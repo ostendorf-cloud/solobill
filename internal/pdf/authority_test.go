@@ -58,7 +58,9 @@ func TestTypstRefusesOverflow(t *testing.T) {
 		edit       func(in *Input)
 	}{
 		{"quote and bracket", "lines[0].description", func(in *Input) {
-			in.Lines[0].Description = []string{"Lieferung „" + w[:14] + "“ (" + w[:14] + " 4711)"}
+			// No space between the quote and the bracket: Typst 0.15
+			// breaks the line at that space, Typst 0.14 did not.
+			in.Lines[0].Description = []string{"Lieferung „" + w[:14] + "“(" + w[:14] + " 4711)"}
 		}},
 		{"long word", "lines[1].description", func(in *Input) { in.Lines[1].Description = []string{w} }},
 		{"unit", "lines[0].unit", func(in *Input) { in.Lines[0].Unit = w[:12] }},
