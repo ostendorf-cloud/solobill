@@ -1,0 +1,40 @@
+{{/*
+The ingress/httpRoute mutual-exclusion guard lives in templates/_helpers.tpl
+and runs from templates/deployment.yaml, which always renders.
+
+The routing is fixed: one rule without matches, a "/" prefix per the Gateway
+API spec, to the site Service on its public port. It names no admin port.
+*/}}
+{{- if .Values.httpRoute.enabled -}}
+{{- if not .Values.httpRoute.parentRefs.name -}}
+{{ fail "httpRoute.parentRefs.name is required when httpRoute.enabled is true" }}
+{{- end -}}
+{{- if not .Values.httpRoute.parentRefs.namespace -}}
+{{ fail "httpRoute.parentRefs.namespace is required when httpRoute.enabled is true: the Gateway this HTTPRoute attaches to usually lives in a different namespace than this release" }}
+{{- end -}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "solobill-site.fullname" . }}
+  labels:
+    {{- include "solobill-site.release.labels" . | nindent 4 }}
+  {{- with .Values.httpRoute.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    - name: {{ .Values.httpRoute.parentRefs.name }}
+      namespace: {{ .Values.httpRoute.parentRefs.namespace }}
+      {{- with .Values.httpRoute.parentRefs.sectionName }}
+      sectionName: {{ . }}
+      {{- end }}
+  {{- with .Values.httpRoute.hostnames }}
+  hostnames:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - backendRefs:
+        - name: {{ include "solobill-site.frontend.fullname" . }}
+          port: {{ .Values.frontend.service.port }}
+{{- end -}}

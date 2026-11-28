@@ -1,0 +1,48 @@
+{{- if .Values.networkPolicy.enabled -}}
+{{- $np := .Values.networkPolicy -}}
+{{- $fe := .Values.frontend -}}
+{{- $egress := $np.egress | default dict -}}
+{{- $publicPeers := include "solobill-site.networkPolicy.peers" (($np.ingress).public | default dict) -}}
+{{- $adminPeers := include "solobill-site.networkPolicy.peers" (($np.ingress).admin | default dict) -}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "solobill-site.frontend.fullname" . }}
+  labels:
+    {{- include "solobill-site.frontend.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "solobill-site.frontend.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    {{- if $egress.enabled }}
+    - Egress
+    {{- end }}
+  ingress:
+    # The public port, scoped by networkPolicy.ingress.public. Empty, the
+    # default, admits any source on this port.
+    - ports:
+        - protocol: TCP
+          port: {{ $fe.service.port }}
+      {{- with $publicPeers }}
+      from:
+        {{- . | nindent 8 }}
+      {{- end }}
+    {{- with $adminPeers }}
+    # The admin port, only from networkPolicy.ingress.admin's peers. An empty
+    # scope renders no rule: a rule with ports and no "from" admits any source.
+    - ports:
+        - protocol: TCP
+          port: {{ $fe.adminPort }}
+      from:
+        {{- . | nindent 8 }}
+    {{- end }}
+  {{- if $egress.enabled }}
+  # No egress rule at all: the site serves its build from memory and opens no
+  # connection, not even DNS. An Egress policyType with an empty list denies
+  # every destination. Replies to the ingress rules above need no rule,
+  # NetworkPolicy applies per connection.
+  egress: []
+  {{- end }}
+{{- end -}}

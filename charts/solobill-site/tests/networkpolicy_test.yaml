@@ -1,0 +1,120 @@
+suite: site NetworkPolicy
+templates:
+  - templates/networkpolicy.yaml
+tests:
+  - it: selects only the site pods
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.podSelector.matchLabels
+          value:
+            app.kubernetes.io/name: solobill-site-frontend
+            app.kubernetes.io/instance: RELEASE-NAME
+
+  - it: admits the public port and nothing else by default, and allows no egress at all
+    asserts:
+      - equal:
+          path: spec.policyTypes
+          value: [Ingress, Egress]
+      - equal:
+          path: spec.ingress
+          value:
+            - ports:
+                - protocol: TCP
+                  port: 8080
+      - equal:
+          path: spec.egress
+          value: []
+
+  - it: follows the ports of the Service
+    set:
+      frontend:
+        service:
+          port: 9090
+        adminPort: 9091
+      networkPolicy:
+        ingress:
+          admin:
+            podSelector:
+              app: prometheus
+    asserts:
+      - equal:
+          path: spec.ingress[0].ports[0].port
+          value: 9090
+      - equal:
+          path: spec.ingress[1].ports[0].port
+          value: 9091
+
+  - it: admits the admin port only from networkPolicy.ingress.admin's peers
+    set:
+      networkPolicy:
+        ingress:
+          admin:
+            namespaceSelector:
+              kubernetes.io/metadata.name: monitoring
+    asserts:
+      - equal:
+          path: spec.ingress[1]
+          value:
+            ports:
+              - protocol: TCP
+                port: 8081
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+
+  - it: ANDs a namespace and a pod selector into one peer and ORs an ipBlock beside it
+    set:
+      networkPolicy:
+        ingress:
+          public:
+            namespaceSelector:
+              kubernetes.io/metadata.name: ingress-nginx
+            podSelector:
+              app.kubernetes.io/name: ingress-nginx
+            ipBlock:
+              cidr: 10.0.0.0/8
+              except:
+                - 10.1.0.0/16
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ingress-nginx
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: ingress-nginx
+            - ipBlock:
+                cidr: 10.0.0.0/8
+                except:
+                  - 10.1.0.0/16
+
+  - it: renders no admin rule while the admin scope is empty
+    asserts:
+      - lengthEqual:
+          path: spec.ingress
+          count: 1
+
+  - it: drops the egress half with networkPolicy.egress.enabled false
+    set:
+      networkPolicy:
+        egress:
+          enabled: false
+    asserts:
+      - equal:
+          path: spec.policyTypes
+          value: [Ingress]
+      - notExists:
+          path: spec.egress
+
+  - it: renders nothing with networkPolicy.enabled false
+    set:
+      networkPolicy:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

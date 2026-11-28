@@ -1,0 +1,19 @@
+apiVersion: v2
+name: solobill-site
+description: The solobill.de marketing site, deployed independently of the app.
+type: application
+# No dependencies: the site frontend holds no state and needs no database.
+#
+# version and appVersion are stamped by release-me on every release; see release-me.yaml.
+version: 0.1.0
+appVersion: 0.1.0
+home: https://github.com/ostendorf-cloud/solobill
+sources:
+  - https://github.com/ostendorf-cloud/solobill
+maintainers:
+  - name: Simon Ostendorf
+    email: github@simon-ostendorf.de
+keywords:
+  - website
+  - landing
+  - solobill

@@ -1,0 +1,79 @@
+suite: site Service and ServiceAccount
+templates:
+  - templates/service.yaml
+  - templates/serviceaccount.yaml
+tests:
+  - it: exposes the public and the admin port and selects the site pods
+    template: templates/service.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec.type
+          value: ClusterIP
+      - equal:
+          path: spec.ports
+          value:
+            - port: 8080
+              targetPort: http
+              protocol: TCP
+              name: http
+            - port: 8081
+              targetPort: admin
+              protocol: TCP
+              name: admin
+      - equal:
+          path: spec.selector
+          value:
+            app.kubernetes.io/name: solobill-site-frontend
+            app.kubernetes.io/instance: RELEASE-NAME
+
+  - it: follows frontend.service.port and frontend.adminPort
+    template: templates/service.yaml
+    set:
+      frontend:
+        service:
+          port: 9090
+        adminPort: 9091
+    asserts:
+      - equal:
+          path: spec.ports[0].port
+          value: 9090
+      - equal:
+          path: spec.ports[1].port
+          value: 9091
+
+  - it: creates a ServiceAccount that mounts no token
+    template: templates/serviceaccount.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-solobill-site-frontend
+      - equal:
+          path: automountServiceAccountToken
+          value: false
+
+  - it: carries the ServiceAccount annotations
+    template: templates/serviceaccount.yaml
+    set:
+      frontend:
+        serviceAccount:
+          annotations:
+            example.org/role: site
+    asserts:
+      - equal:
+          path: metadata.annotations
+          value:
+            example.org/role: site
+
+  - it: renders no ServiceAccount with serviceAccount.create false
+    template: templates/serviceaccount.yaml
+    set:
+      frontend:
+        serviceAccount:
+          create: false
+    asserts:
+      - hasDocuments:
+          count: 0

@@ -1,0 +1,109 @@
+suite: render time guards and schema
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: fails the render when the public and the admin port are the same
+    set:
+      frontend:
+        adminPort: 8080
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            frontend.service.port and frontend.adminPort are both 8080: the public ingress rule
+            admits any source on that port by default, so the admin port would be reachable
+            from anywhere regardless of networkPolicy.ingress.admin. Set them to different
+            values.
+
+  - it: fails the render with the guard even when the NetworkPolicy is off
+    set:
+      networkPolicy:
+        enabled: false
+      frontend:
+        adminPort: 8080
+    asserts:
+      - failedTemplate:
+          errorPattern: both 8080
+
+  - it: rejects a login URL with credentials and never prints it
+    set:
+      site:
+        loginUrl: https://user:s3cr3tTOKEN@app.solobill.de/login
+    asserts:
+      - failedTemplate:
+          errorMessage: site.loginUrl must be an absolute http or https URL without credentials, query or fragment
+
+  - it: rejects a register URL with a query
+    set:
+      site:
+        registerUrl: https://app.solobill.de/register?ref=site
+    asserts:
+      - failedTemplate:
+          errorMessage: site.registerUrl must be an absolute http or https URL without credentials, query or fragment
+
+  - it: rejects a register URL with a fragment
+    set:
+      site:
+        registerUrl: https://app.solobill.de/register#top
+    asserts:
+      - failedTemplate:
+          errorMessage: site.registerUrl must be an absolute http or https URL without credentials, query or fragment
+
+  - it: rejects a javascript link
+    set:
+      site:
+        loginUrl: "javascript:alert(1)"
+    asserts:
+      - failedTemplate:
+          errorMessage: site.loginUrl must be an absolute http or https URL without credentials, query or fragment
+
+  - it: rejects a relative link
+    set:
+      site:
+        registerUrl: /register
+    asserts:
+      - failedTemplate:
+          errorMessage: site.registerUrl must be an absolute http or https URL without credentials, query or fragment
+
+  - it: rejects an empty link
+    set:
+      site:
+        loginUrl: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: /site/loginUrl
+
+  - it: accepts a link with a port and a path
+    set:
+      site:
+        loginUrl: http://localhost:5173/login
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  - it: rejects a root filesystem that is not read only
+    set:
+      securityContext:
+        readOnlyRootFilesystem: false
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - ALL
+    asserts:
+      - failedTemplate:
+          errorPattern: /securityContext/readOnlyRootFilesystem
+
+  - it: rejects a pod that may run as root
+    set:
+      podSecurityContext:
+        runAsNonRoot: false
+    asserts:
+      - failedTemplate:
+          errorPattern: /podSecurityContext/runAsNonRoot
+
+  - it: rejects an unknown frontend key
+    set:
+      frontend:
+        replicas: 2
+    asserts:
+      - failedTemplate:
+          errorPattern: replicas

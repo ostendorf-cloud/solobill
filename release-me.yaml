@@ -10,3 +10,8 @@ files:
   - path: charts/solobill/Chart.yaml
     updater: yaml
     key: appVersion
+  - path: charts/solobill-site/Chart.yaml
+    updater: helm
+  - path: charts/solobill-site/Chart.yaml
+    updater: yaml
+    key: appVersion

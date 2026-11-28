@@ -314,6 +314,30 @@ services:
       # else on that network.
       - "127.0.0.1:8080:8080"
 
+  # The marketing site (the Dockerfile's "site-frontend" stage,
+  # solobill-site-frontend, charts/solobill-site in a cluster). Independent of
+  # every service above: it needs no database and no API. Behind the "site"
+  # profile so a plain `docker compose up --build` does not build it:
+  # `docker compose --profile site up --build site`. The page links are the
+  # binary's own defaults, https://app.solobill.de/login and /register; set
+  # SITE_LOGIN_URL, SITE_REGISTER_URL and SITE_REGISTRATION_ENABLED to point
+  # them at the local app instead.
+  site:
+    profiles: ["site"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: site-frontend
+    restart: unless-stopped
+    environment:
+      LISTEN_ADDR: ":8080"
+      LOG_LEVEL: info
+      # Plain HTTP on localhost: no Strict-Transport-Security header.
+      ALLOW_PLAIN_HTTP: "true"
+    ports:
+      # Loopback only, on 8090 because the frontend above holds 8080.
+      - "127.0.0.1:8090:8080"
+
 volumes:
   postgres-data:
   seaweedfs-data:

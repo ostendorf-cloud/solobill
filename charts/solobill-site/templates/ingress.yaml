@@ -1,0 +1,40 @@
+{{/*
+The ingress/httpRoute mutual-exclusion guard lives in templates/_helpers.tpl
+and runs from templates/deployment.yaml, which always renders.
+
+The routing is fixed: every path of every host goes to the site Service on its
+public port, never the admin port.
+*/}}
+{{- if .Values.ingress.enabled -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "solobill-site.fullname" . }}
+  labels:
+    {{- include "solobill-site.release.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    {{- range .Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "solobill-site.frontend.fullname" $ }}
+                port:
+                  number: {{ $.Values.frontend.service.port }}
+    {{- end }}
+{{- end -}}

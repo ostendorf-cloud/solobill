@@ -1,0 +1,272 @@
+suite: site Deployment
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: renders exactly one Deployment named after the release
+    release:
+      name: web
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Deployment
+      - equal:
+          path: metadata.name
+          value: web-solobill-site-frontend
+
+  - it: selects the site pods by name and instance only, never by version
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: solobill-site-frontend
+            app.kubernetes.io/instance: RELEASE-NAME
+
+  - it: carries the standard labels, the version and the chart version included
+    asserts:
+      - equal:
+          path: metadata.labels
+          value:
+            helm.sh/chart: solobill-site-0.1.0
+            app.kubernetes.io/name: solobill-site-frontend
+            app.kubernetes.io/instance: RELEASE-NAME
+            app.kubernetes.io/version: "0.1.0"
+            app.kubernetes.io/component: frontend
+            app.kubernetes.io/part-of: solobill-site
+            app.kubernetes.io/managed-by: Helm
+
+  - it: runs the site image at the chart's appVersion
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/solobill-site-frontend:0.1.0
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: IfNotPresent
+
+  - it: takes an explicit image tag over the appVersion
+    set:
+      frontend:
+        image:
+          tag: v9.9.9
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/ostendorf-cloud/solobill-site-frontend:v9.9.9
+
+  - it: configures the page with the default links and no register button
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_LOGIN_URL
+            value: https://app.solobill.de/login
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_REGISTER_URL
+            value: https://app.solobill.de/register
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_REGISTRATION_ENABLED
+            value: "false"
+
+  - it: passes site.* through to the page configuration
+    set:
+      site:
+        loginUrl: https://app.example.org/signin
+        registerUrl: https://app.example.org/signup
+        registrationEnabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_LOGIN_URL
+            value: https://app.example.org/signin
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_REGISTER_URL
+            value: https://app.example.org/signup
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_REGISTRATION_ENABLED
+            value: "true"
+
+  - it: derives the listen addresses from the ports
+    set:
+      frontend:
+        service:
+          port: 9090
+        adminPort: 9091
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: LISTEN_ADDR
+            value: ":9090"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ADMIN_LISTEN_ADDR
+            value: ":9091"
+      - equal:
+          path: spec.template.spec.containers[0].ports
+          value:
+            - name: http
+              containerPort: 9090
+              protocol: TCP
+            - name: admin
+              containerPort: 9091
+              protocol: TCP
+
+  - it: sets exactly these variables by default, no proxy list and no development switch
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].env
+          value:
+            - name: LISTEN_ADDR
+              value: ":8080"
+            - name: ADMIN_LISTEN_ADDR
+              value: ":8081"
+            - name: LOG_LEVEL
+              value: "info"
+            - name: RATE_LIMIT_BURST
+              value: "300"
+            - name: RATE_LIMIT_PER
+              value: "1m"
+            - name: SITE_LOGIN_URL
+              value: https://app.solobill.de/login
+            - name: SITE_REGISTER_URL
+              value: https://app.solobill.de/register
+            - name: SITE_REGISTRATION_ENABLED
+              value: "false"
+
+  - it: joins trustedProxies with commas
+    set:
+      trustedProxies:
+        - 10.0.0.0/8
+        - 192.168.0.0/16
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: 10.0.0.0/8,192.168.0.0/16
+
+  - it: probes the admin port, never the public one
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet
+          value:
+            path: /healthz
+            port: admin
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet
+          value:
+            path: /readyz
+            port: admin
+
+  - it: runs as non root with a read only root filesystem and no capabilities
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            fsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+
+  - it: requests resources and limits the memory only
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources
+          value:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+
+  - it: scales with frontend.replicaCount
+    set:
+      frontend:
+        replicaCount: 3
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 3
+
+  - it: uses the created ServiceAccount, or the named one when creation is off
+    set:
+      frontend:
+        serviceAccount:
+          create: false
+          name: shared-sa
+    asserts:
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: shared-sa
+
+  - it: adds pod labels, pod annotations and scheduling hints
+    set:
+      imagePullSecrets:
+        - name: regcred
+      frontend:
+        podLabels:
+          team: web
+        podAnnotations:
+          note: hello
+        nodeSelector:
+          disk: ssd
+        tolerations:
+          - key: dedicated
+            operator: Exists
+        affinity:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution: []
+    asserts:
+      - equal:
+          path: spec.template.metadata.labels.team
+          value: web
+      - equal:
+          path: spec.template.metadata.annotations.note
+          value: hello
+      - equal:
+          path: spec.template.spec.imagePullSecrets
+          value:
+            - name: regcred
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            disk: ssd
+      - equal:
+          path: spec.template.spec.tolerations
+          value:
+            - key: dedicated
+              operator: Exists
+      - exists:
+          path: spec.template.spec.affinity.podAntiAffinity
+
+  - it: honours nameOverride and fullnameOverride
+    set:
+      fullnameOverride: marketing
+    asserts:
+      - equal:
+          path: metadata.name
+          value: marketing-frontend
