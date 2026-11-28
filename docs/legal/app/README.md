@@ -16,8 +16,9 @@ advice.
 - The app (`web/`) has no legal route, no `GovueLegalPage` wiring, no footer link and no
   registration step yet. The landing site has legal pages and a footer as placeholders, this
   README does not cover them.
-- Wiring them is application code and out of scope. The terms draft (issue 164) shares the
-  route and footer work.
+- Wiring them is application code and out of scope. The terms draft (issue 164) added the
+  first legal route, `/terms`, and the footer in the app. The imprint and privacy routes join
+  them in the same way, see `docs/legal/terms/README.md`.
 - The AVV as a download linked at registration needs the registration work of issue 175.
 
 ## Statement to code checklist

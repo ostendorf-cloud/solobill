@@ -150,7 +150,7 @@ describe('App', () => {
 
     expect(apiClient.post).toHaveBeenCalledWith('/auth/logout')
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByRole('banner')).toBeNull()
     expect(me.value).toBeNull()
   })
 
@@ -232,7 +232,19 @@ describe('App', () => {
     mockApi('owner', status(false))
     await renderApp('/en/login')
 
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByRole('banner')).toBeNull()
     expect(apiClient.get).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['/en/customers', 'Terms', '/en/terms'],
+    ['/de/customers', 'AGB', '/de/terms'],
+    ['/en/login', 'Terms', '/en/terms'],
+  ])('links the terms in the footer of %s', async (path, label, href) => {
+    mockApi('owner', status(true))
+    await renderApp(path)
+
+    const footer = await screen.findByRole('contentinfo')
+    expect(within(footer).getByRole('link', { name: label })).toHaveAttribute('href', href)
   })
 })
