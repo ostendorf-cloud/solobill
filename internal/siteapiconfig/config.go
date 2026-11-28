@@ -10,6 +10,7 @@
 package siteapiconfig
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -145,6 +146,11 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 	if n := len(cfg.PoWKey); n > 0 && n < pow.MinKeyLen {
 		fail("WAITLIST_POW_KEY", fmt.Errorf("must be at least %d bytes", pow.MinKeyLen))
+	}
+	// optin requires a secret that serves nothing else, so the key of the
+	// proof of work must differ from it.
+	if len(cfg.Secret) > 0 && bytes.Equal(cfg.Secret, cfg.PoWKey) {
+		fail("WAITLIST_POW_KEY", errors.New("must differ from WAITLIST_SECRET, which serves nothing else"))
 	}
 
 	smtp, err := mail.LoadConfig(getenv)

@@ -170,6 +170,32 @@ func TestLoad_refusals(t *testing.T) {
 	}
 }
 
+// TestLoad_refusesOneKeyForBothPurposes proves that the secret of the opt in
+// tokens and the key of the proof of work must differ, and that the refusal
+// names both variables and neither value.
+func TestLoad_refusesOneKeyForBothPurposes(t *testing.T) {
+	t.Parallel()
+
+	env := validEnv(t)
+	if err := os.WriteFile(env["WAITLIST_POW_KEY_FILE"], []byte(fakeSecret), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := Load(lookup(env))
+	if err == nil {
+		t.Fatal("Load accepted one value for the secret and the proof of work key")
+	}
+
+	for _, name := range []string{"WAITLIST_SECRET", "WAITLIST_POW_KEY"} {
+		if !strings.Contains(err.Error(), name) {
+			t.Errorf("error does not name %s: %v", name, err)
+		}
+	}
+	if strings.Contains(err.Error(), fakeSecret) {
+		t.Error("error text repeats the shared value")
+	}
+}
+
 // TestLoad_errorsCarryNoValue proves that no refusal repeats a secret or a
 // setting it was given, since the error reaches the startup log.
 func TestLoad_errorsCarryNoValue(t *testing.T) {
