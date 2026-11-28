@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+
+import { blockNotes, textStrings, type LegalBlock, type LegalText } from './document'
+import { privacyDe } from './privacy.de'
+import { privacyEn } from './privacy.en'
+
+// One entry per legal text of the app, German and English side by side.
+const documents: Array<{ name: string; de: LegalText; en: LegalText }> = [
+  { name: 'privacy notice', de: privacyDe, en: privacyEn },
+]
+
+/** The structure of one block without its words: type, size and note kinds. */
+function blockShape(block: LegalBlock): string {
+  const kinds = blockNotes(block)
+    .map((n) => n.kind)
+    .join(',')
+  switch (block.type) {
+    case 'ul':
+    case 'ol':
+      return `${block.type}:${block.items.length}:${block.items
+        .map((i) => (i.notes ?? []).map((n) => n.kind).join('+'))
+        .join('|')}`
+    case 'table':
+      return `table:${block.head.length}x${block.rows.length}:${kinds}`
+    case 'lines':
+      return `lines:${block.lines.length}`
+    default:
+      return `${block.type}:${kinds}`
+  }
+}
+
+function shape(text: LegalText): string[][] {
+  return [
+    text.intro.map(blockShape),
+    ...text.sections.map((s) => s.blocks.map(blockShape)),
+    [text.stand.notes.map((n) => n.kind).join(',')],
+  ]
+}
+
+describe.each(documents)('$name', ({ de, en }) => {
+  const texts: Array<[string, LegalText]> = [
+    ['German', de],
+    ['English', en],
+  ]
+
+  it('has the same sections, blocks and notes in both languages', () => {
+    expect(shape(en)).toEqual(shape(de))
+  })
+
+  it('has the same table dimensions and no empty table cell in both languages', () => {
+    for (const [, text] of texts) {
+      for (const block of text.sections.flatMap((s) => s.blocks)) {
+        if (block.type !== 'table') {
+          continue
+        }
+        for (const row of block.rows) {
+          expect(row).toHaveLength(block.head.length)
+          expect(row.every((cell) => cell.trim() !== '')).toBe(true)
+        }
+      }
+    }
+  })
+
+  it('marks the open decisions and the unverified statements', () => {
+    for (const [, text] of texts) {
+      const kinds = new Set(
+        [...text.sections.flatMap((s) => s.blocks), ...text.intro]
+          .flatMap(blockNotes)
+          .map((n) => n.kind),
+      )
+      expect(kinds).toEqual(new Set(['decision', 'unverified']))
+    }
+  })
+
+  it.each(texts)('has no empty section in the %s text', (_name, text) => {
+    for (const section of text.sections) {
+      expect(section.blocks.length, section.title).toBeGreaterThan(0)
+    }
+  })
+
+  // The owner ruled out a dispute resolution clause.
+  it.each(texts)('has no dispute resolution clause in the %s text', (_name, text) => {
+    expect(textStrings(text).join('\n')).not.toMatch(
+      /schlichtung|streitbeilegung|schiedsverfahren|schiedsgericht|verbraucherschlichtung|arbitration|dispute resolution|ec\.europa\.eu\/consumers\/odr|mediation/i,
+    )
+  })
+
+  it.each(texts)(
+    'uses no dash punctuation, typographic quotes or leftover marker in the %s text',
+    (_name, text) => {
+      const all = textStrings(text).join('\n')
+      expect(all).not.toMatch(/[–—“”„‘’]/)
+      expect(all).not.toMatch(/ - /)
+      expect(all).not.toMatch(/\[(OFFEN|OPEN|NICHT GEPRÜFT|NOT VERIFIED)/)
+    },
+  )
+})
+
+describe('privacy notice', () => {
+  it('numbers the sections 1 to 10 in both languages', () => {
+    for (const text of [privacyDe, privacyEn]) {
+      expect(text.sections.map((s) => s.title.split('.')[0])).toEqual(
+        Array.from({ length: 10 }, (_, i) => String(i + 1)),
+      )
+    }
+  })
+
+  it('names the five cookies the code sets, in both languages', () => {
+    for (const text of [privacyDe, privacyEn]) {
+      const cookies = text.sections
+        .flatMap((s) => s.blocks)
+        .flatMap((b) => (b.type === 'table' ? b.rows.map((r) => r[0]) : []))
+      expect(cookies).toEqual([
+        '__Host-session',
+        '__Host-login',
+        'solobill_invite_oidc',
+        '__Host-govue-passkey',
+        '__Host-solobill_invite',
+      ])
+    }
+  })
+})
