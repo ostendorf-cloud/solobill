@@ -29,10 +29,14 @@ page cannot drift.
   in both languages. Search the text modules for `decision(` and `unverified(` to list them.
   The owner removes a note when the point is resolved.
 - govue has no page type for an agreement. `AvvView` borrows the privacy shell, overrides the
-  title and maps the language switch to its own route. A govue issue replaces this.
+  title and maps the language switch to its own route.
+  [govue issue 293](https://github.com/ostendorf-cloud/govue/issues/293), a page type for
+  agreement documents, replaces this.
 - govue's `language.HandleLegal` redirects (`/datenschutz` and the language of `/privacy`) are not
   part of the frontend server's app mode. An unprefixed `/privacy` and `/dpa` reach the page
   through the router's redirect. `/datenschutz` and `/avv` are not served.
+  [govue issue 290](https://github.com/ostendorf-cloud/govue/issues/290) tracks the missing
+  legal aliases and server side redirects in app mode.
 - The link at registration needs the registration work of issue 175. It is not wired.
 - The terms draft (issue 164) has its own wiring and names its own note component, see
   `docs/legal/terms/README.md`. `TermsNote` can be folded into `LegalNote` later.

@@ -3,7 +3,8 @@
 // legal pages are the imprint, the privacy statement and the terms, and it
 // has no page type for an agreement. The shell is built for "privacy" with
 // the agreement's own title, and its language switch goes to the agreement
-// instead of to /privacy. Replace this by a govue page type once one exists.
+// instead of to /privacy. Replace this by a govue page type once one exists:
+// https://github.com/ostendorf-cloud/govue/issues/293 tracks it.
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 

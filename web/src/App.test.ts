@@ -2,6 +2,7 @@ import { ApiError, createGovueI18n } from '@ostendorf-cloud/govue'
 import { render, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Component } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
@@ -11,6 +12,7 @@ import App from './App.vue'
 import { followUrlLocale, withLocale } from './router/locale'
 import { clearSession, me } from './session'
 import type { StatusResponse } from './status'
+import PrivacyView from './views/PrivacyView.vue'
 
 vi.mock('./api', () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), del: vi.fn() },
@@ -47,7 +49,7 @@ function mockApi(role: string, statusAnswer: StatusResponse | Error) {
   })
 }
 
-async function renderApp(path: string) {
+async function renderApp(path: string, privacy: Component = stub) {
   const router: Router = createRouter({
     history: createMemoryHistory(),
     routes: withLocale(
@@ -55,7 +57,7 @@ async function renderApp(path: string) {
         { path: '/', name: 'home', component: stub },
         { path: '/login', name: 'login', component: stub },
         { path: '/account', name: 'account', component: stub },
-        { path: '/privacy', name: 'privacy', component: stub },
+        { path: '/privacy', name: 'privacy', component: privacy },
         { path: '/dpa', name: 'dpa', component: stub },
         {
           path: '/customers',
@@ -250,6 +252,18 @@ describe('App', () => {
     expect(within(footer).getByRole('link', { name: label })).toHaveAttribute('href', href)
   })
 
+  it('keeps a visitor on the privacy notice when the session request fails', async () => {
+    vi.mocked(apiClient.get).mockRejectedValue(
+      new ApiError({ code: 'unauthenticated', message: 'not signed in', status: 401 }),
+    )
+    const { router } = await renderApp('/en/privacy', PrivacyView)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Privacy notice' })).toBeVisible()
+    await vi.waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/me'))
+    expect(router.currentRoute.value.fullPath).toBe('/en/privacy')
+    expect(me.value).toBeNull()
+  })
+
   describe('footer', () => {
     it('links the privacy notice and the agreement in English on an English route', async () => {
       mockApi('owner', status(true))
@@ -284,7 +298,7 @@ describe('App', () => {
       await renderApp('/en/login')
 
       const footer = await screen.findByRole('navigation', { name: 'Footer' })
-      expect(within(footer).getAllByRole('link')).toHaveLength(2)
+      expect(within(footer).getAllByRole('link')).toHaveLength(3)
     })
   })
 })
