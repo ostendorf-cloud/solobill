@@ -1,0 +1,3 @@
+{"document":"RE-20260003","received_on":"2026-02-10","amount_cents":80000,"method":"bank_transfer"}
+{"document":"RE-20260004","received_on":"2026-03-02","amount_cents":25000,"method":"bank_transfer","note":"First part."}
+{"document":"RE-20260004","received_on":"2026-03-20","amount_cents":30000,"method":"bank_transfer","note":"Rest."}
