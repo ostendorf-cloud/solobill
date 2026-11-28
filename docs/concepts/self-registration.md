@@ -10,7 +10,10 @@ Issue #175. Written before any code.
 - An account exists only through an invite or the seed. No signup route is mounted.
 - An invite is created by an owner, and the API returns the raw token. The app sends no mail.
 - A stranger cannot start. The owner of the tool must create the tenant and hand over a link.
-- The landing page can only offer "Anmelden", because no signup exists (`site.md`).
+- The landing page already has a "Registrieren" button. The site serves `/config.json` from
+  `SITE_LOGIN_URL`, `SITE_REGISTER_URL` and `SITE_REGISTRATION_ENABLED`
+  (`internal/siteserver/links.go`, read on `main`, not run). The button leads to
+  `https://app.solobill.de/register` by default. The app mounts no such route yet.
 
 ## Goals
 
@@ -45,6 +48,7 @@ Issue #175. Written before any code.
 - 2026-11-25: password plus TOTP at registration, like the invite path.
 - 2026-11-25: `REGISTRATION_ENABLED` is off by default, in general. The owner turns it on.
 - 2026-11-25: the landing page register buttons follow the switch (landing issue #155).
+  How they follow it is open question 14.
 - 2026-11-25: build order is #149, then #174, then this issue. All three touch the router.
 
 ## Approach
@@ -121,7 +125,8 @@ Issue #175. Written before any code.
   - A pending row, with its plaintext `totp_secret`, lives at most until the purge. It matches
     `invites.totp_secret`, which is plain text too.
   - No send counter. The limits are keyed counters in process memory (see Abuse protection).
-    A counter in the row would not bound anything, since a row is replaced, not added.
+    The cost: a restart or a rollout resets them. A counter column on the row would survive
+    that. The concept accepts the reset, as it runs one replica and the rows are bounded anyway.
   - This model is a recommendation. See open question 22.
 - `terms_acceptances`: `tenant_id`, `account_id`, `document`, `version`, `accepted_at`.
   Tenant scoped with row level security.
@@ -150,6 +155,8 @@ Issue #175. Written before any code.
 - Every registration costs the sender a mail. The answer is the same for every address.
 - Per mailbox: at most 3 mails in 48 hours, at least 10 minutes apart. The mailbox is the lower case
   address with a `+tag` removed. These are govue `optin`'s defaults, read from its doc.
+  `optin` is not reused: its mailbox fold, `mailboxKey`, is unexported in v0.12.0 and its handler
+  owns the whole waitlist flow. The fold and the counters are written again here, a few lines each.
 - Per client address: a limit in front of the registration routes, own values from configuration.
 - A global ceiling on mails per hour for the process. 50 per hour is govue `optin`'s default.
   Trade off: one client can use up the whole ceiling and block every registration for that hour.
@@ -212,15 +219,21 @@ Each line: question, recommendation, who decides.
     the site and leaves the DNS records open. Recommend the same sender. Owner: owner.
 13. Where does the purge run? Recommend an hourly in process task, since one replica runs and the
     delete is idempotent. Alternative: a CronJob like `files verify`. Owner: maintainer.
-14. How does the landing page learn the switch? `site.md` says the site never reads app data.
-    Recommend a value in the site chart, set together with the app value. The risk is drift between
-    the two. Alternative: the site calls `/api/v1/auth/methods` at runtime. Owner: owner, with #155.
+14. The site already has its own switch, `SITE_REGISTRATION_ENABLED`, a variable apart from the
+    app's `REGISTRATION_ENABLED`. The defaults disagree: the site default is `true`, the app
+    default is `false`. With nothing set, the landing page shows "Registrieren" and the link leads
+    to a route the app does not mount. Which fix? Recommend flipping the site default to `false`,
+    so both switches are off together and an owner sets both values to open registration. The risk
+    stays drift between two values. Alternative: the site reads the app switch at runtime from
+    `/api/v1/auth/methods`. `site.md` says the site never reads app data, so that needs a decision
+    against it. Owner: owner, with #155.
 15. Where does the token sit in the link, and which request carries it? Recommend the URL fragment,
     so it stays out of access logs. The SPA reads it and posts it in the body of step 3 only. The
     API answers with a `__Host-` cookie that carries the token, as the invite path does, and step 4
     reads the token from that cookie, because `CredentialsRequest` has no token field. The cookie
     needs an own name and the same Secure and plain pair as `inviteCookieName`. The invite link
-    shape is unverified. Owner: maintainer.
+    carries tenant and token in its query string (`internal/httpapi/auth_handlers.go`). The
+    registration link has no tenant, so only the token moves to the fragment. Owner: maintainer.
 16. What is the tenant name? `tenants.name` must not be empty. Recommend the slug until the seller
     profile sets a legal name. Owner: maintainer.
 17. Does the table `registrations` need an entry in `tablesWithoutTenantID`? Recommend yes, with the
