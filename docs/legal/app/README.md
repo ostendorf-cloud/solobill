@@ -13,8 +13,9 @@ advice.
 
 ## Why markdown under docs/
 
-- The app has no legal route, no `GovueLegalPage` wiring, no footer link and no registration
-  step yet.
+- The app (`web/`) has no legal route, no `GovueLegalPage` wiring, no footer link and no
+  registration step yet. The landing site has legal pages and a footer as placeholders, this
+  README does not cover them.
 - Wiring them is application code and out of scope. The terms draft (issue 164) shares the
   route and footer work.
 - The AVV as a download linked at registration needs the registration work of issue 175.
