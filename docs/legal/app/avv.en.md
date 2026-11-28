@@ -260,5 +260,8 @@ marked not verified.
   (issue 175) brings sending over SMTP. `[OPEN: Name, seat and operator of the SMTP service.
   If it is an own mail server, there is no sub-processor. If it is a provider, it is entered
   here and needs its own contract.]`
+- Identity provider: OIDC sign in uses an identity provider (currently Keycloak). `[OPEN: Who
+  runs it and whether it is open to users of the application. If a third party runs it, that
+  party is entered here for users who sign in over OIDC.]`
 - Backup storage: `[OPEN: Location and operator. If a third party holds it, that party is
   entered here.]`

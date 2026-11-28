@@ -274,5 +274,8 @@ als nicht geprüft markiert.
   `[OFFEN: Name, Sitz und Betreiber des SMTP-Dienstes. Ist er ein eigener Mailserver, gibt es
   keinen Unterauftragsverarbeiter. Ist er ein Dienstleister, wird er hier eingetragen und
   braucht einen eigenen Vertrag.]`
+- Identitätsanbieter: Die Anmeldung über OIDC nutzt einen Identitätsanbieter (derzeit
+  Keycloak). `[OFFEN: Wer ihn betreibt und ob er für Nutzer der Anwendung offen ist. Betreibt
+  ihn ein Dritter, wird dieser hier für Nutzer eingetragen, die sich über OIDC anmelden.]`
 - Sicherungsspeicher: `[OFFEN: Ort und Betreiber. Liegt er bei einem Dritten, wird dieser hier
   eingetragen.]`
