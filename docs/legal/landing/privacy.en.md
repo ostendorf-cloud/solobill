@@ -22,7 +22,8 @@ Markers in the draft:
   email.
 
 `[NOT VERIFIED: "No third party services" holds once the code of the website (folder landing/)
-is checked. It does not exist yet.]`
+is checked completely. The frontend and server of the website exist. The waitlist API, the
+Umami wiring and the real legal texts do not exist yet.]`
 
 `[NOT VERIFIED: "No cookies" holds only while the language choice is kept in local storage. The
 storage kind is not decided, see section 4.]`
@@ -89,9 +90,6 @@ When you open the website, our application writes one log line. It contains:
 
 The application does not log the browser type (user agent).
 
-`[NOT VERIFIED: The fields of the website's access log. The list follows the govue access log
-and must be checked against the code of solobill.de.]`
-
 The ingress in front of it (the reverse proxy) keeps its own access log. It contains the IP
 address, date and time, the request line, the HTTP status code, the number of bytes sent, the
 browser type (user agent) and, if your browser sends it, the referrer.
@@ -109,16 +107,17 @@ owner confirms that the same period applies.]`
 
 ## 6. Protection against overload
 
-We limit how many requests one IP address may send to the waitlist form in a short time. For
-this the server counts the requests per address (for IPv6 per network of the first 64 bits). The
-counter lives only in working memory. It is not written to disk and not passed to third parties.
-When an address stops sending requests, the counter is dropped. The legal basis is Art. 6(1)(f)
-GDPR. Our legitimate interest is protection against overload and abuse.
+We limit how many requests one IP address may send to the website in a short time. For this the
+server counts the requests per address (for IPv6 per network of the first 64 bits). The counter
+lives only in working memory. It is not written to disk and not passed to third parties. When an
+address stops sending requests, the counter is dropped. The waitlist form may carry a further
+limit per IP address. The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is protection
+against overload and abuse.
 
-`[NOT VERIFIED: The limit per IP address on the waitlist form comes from the govue optin
-package. The concept plans only a limit per mailbox for confirmation emails and does not name a
-limit per IP address. A limit on the whole website is not planned. Add one here only if the code
-of solobill.de sets it.]`
+`[NOT VERIFIED: The limit on the whole website is set in internal/siteserver and applies to
+every route (govue frontend). Recheck it when the waitlist API lands. The further limit per IP
+address on the waitlist form comes from the govue optin package. The concept plans only a limit
+per mailbox for confirmation emails and does not name a limit per IP address.]`
 
 ## 7. Visitor statistics with Umami
 

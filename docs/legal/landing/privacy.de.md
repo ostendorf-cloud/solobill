@@ -22,7 +22,8 @@ Markierungen im Entwurf:
   Das tun wir nur nach Ihrer Bestätigung per E-Mail.
 
 `[NICHT GEPRÜFT: Die Aussage "keine Dienste von Dritten" gilt, sobald der Code der Website
-(Ordner landing/) geprüft ist. Er existiert noch nicht.]`
+(Ordner landing/) vollständig geprüft ist. Frontend und Server der Website existieren. Die
+Warteliste-API, die Anbindung von Umami und die eigentlichen Rechtstexte existieren noch nicht.]`
 
 `[NICHT GEPRÜFT: "Keine Cookies" gilt nur, solange die Sprachwahl im lokalen Speicher liegt. Die
 Speicherart ist nicht entschieden, siehe Abschnitt 4.]`
@@ -92,9 +93,6 @@ Beim Aufruf der Website schreibt unsere Anwendung eine Protokollzeile. Sie enth�
 
 Die Anwendung protokolliert den Browsertyp (User-Agent) nicht.
 
-`[NICHT GEPRÜFT: Die Felder des Zugriffsprotokolls der Website. Die Liste folgt dem
-Zugriffsprotokoll von govue und ist am Code von solobill.de zu prüfen.]`
-
 Der vorgeschaltete Ingress (der Reverse-Proxy) führt ein eigenes Zugriffsprotokoll. Es enthält die
 IP-Adresse, Datum und Uhrzeit, die Anfragezeile, den HTTP-Statuscode, die übertragene
 Datenmenge, den Browsertyp (User-Agent) und, falls Ihr Browser ihn sendet, den Referrer.
@@ -112,17 +110,18 @@ Speicherdauer: `[OFFEN: Aufbewahrungsdauer der Logs für solobill.de. Bei ostend
 
 ## 6. Schutz vor Überlastung
 
-Wir begrenzen, wie viele Anfragen eine IP-Adresse in kurzer Zeit an das Formular der Warteliste
-stellen darf. Dazu zählt der Server die Anfragen je Adresse (bei IPv6 je Netz der ersten 64
-Bit). Der Zähler liegt nur im Arbeitsspeicher. Er wird nicht auf Festplatte geschrieben und nicht
-an Dritte gegeben. Wenn eine Adresse nicht mehr anfragt, wird der Zähler verworfen. Rechtsgrundlage
-ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist der Schutz vor Überlastung und
-Missbrauch.
+Wir begrenzen, wie viele Anfragen eine IP-Adresse in kurzer Zeit an die Website stellen darf.
+Dazu zählt der Server die Anfragen je Adresse (bei IPv6 je Netz der ersten 64 Bit). Der Zähler
+liegt nur im Arbeitsspeicher. Er wird nicht auf Festplatte geschrieben und nicht an Dritte
+gegeben. Wenn eine Adresse nicht mehr anfragt, wird der Zähler verworfen. Für das Formular der
+Warteliste kann eine weitere Begrenzung je IP-Adresse gelten. Rechtsgrundlage ist Art. 6 Abs. 1
+lit. f DSGVO. Unser berechtigtes Interesse ist der Schutz vor Überlastung und Missbrauch.
 
-`[NICHT GEPRÜFT: Die Begrenzung je IP-Adresse am Formular der Warteliste stammt aus dem Paket
-optin von govue. Das Konzept plant nur eine Begrenzung je Postfach für Bestätigungs-E-Mails und
-nennt keine Begrenzung je IP-Adresse. Eine Begrenzung für die ganze Website ist nicht geplant.
-Hier nur ergänzen, wenn der Code von solobill.de sie setzt.]`
+`[NICHT GEPRÜFT: Die Begrenzung für die ganze Website ist in internal/siteserver gesetzt und
+gilt für jede Route (govue frontend). Erneut prüfen, sobald die Warteliste-API da ist. Die
+weitere Begrenzung je IP-Adresse am Formular der Warteliste stammt aus dem Paket optin von
+govue. Das Konzept plant nur eine Begrenzung je Postfach für Bestätigungs-E-Mails und nennt
+keine Begrenzung je IP-Adresse.]`
 
 ## 7. Besucherstatistik mit Umami
 

@@ -10,9 +10,10 @@ They are review material for the owner and a lawyer. They are not legal advice.
 
 ## Why markdown under docs/
 
-- The landing site (`landing/`, issues 154 and 155) does not exist on main yet.
+- The landing frontend and its server (`landing/`, `internal/siteserver`) exist on main. Its
+  legal pages are placeholders. The waitlist API and the Umami wiring do not exist on main yet.
 - Wiring the texts into pages, routes and the footer is application code and is out of scope.
-- When the site exists, its legal pages take these texts as the starting point, see
+- The legal pages of the landing take these texts as the starting point, see
   `website-conventions`.
 
 ## Deviation from the issue
@@ -29,7 +30,12 @@ They are review material for the owner and a lawyer. They are not legal advice.
 - Imprint mail `info@solobill.de`: `docs/concepts/site.md`.
 - Waitlist rules (48 hours, immediate deletion on unsubscribe, 12 months after the launch mail,
   no IP address): `docs/concepts/site.md` and the govue `optin` package documentation.
-- Umami, proof of work, theme key `govue-theme`, access log fields: govue v0.12.0 sources.
+- Umami, proof of work, theme key `govue-theme`: govue v0.12.0 sources.
+- Access log fields of the website (time, client address, method, route pattern, status, bytes,
+  duration, no user agent): the `middleware.AccessLog` that govue v0.12.0 `frontend.New` sets up.
+- Request limit on the whole website, keyed by IPv4 address or IPv6 /64, kept in memory:
+  `internal/siteserver/server.go` passes `middleware.NewRateLimit` as `frontend.Config.RateLimit`.
+  govue v0.12.0 applies it to every route.
 - Language choice key `govue-language`, local storage or cookie: govue v0.12.0
   `web/src/i18n/languageStorage.ts` and `language/language.go`.
 - Send counter that outlives an unsubscribe, per mailbox limit in the store: govue `optin`
@@ -55,11 +61,14 @@ They are review material for the owner and a lawyer. They are not legal advice.
 
 ## Statements the code does not prove yet
 
-- `[NOT VERIFIED]` The website uses no third party service. The code does not exist.
+- `[NOT VERIFIED]` The website uses no third party service. The landing frontend and server
+  exist, the waitlist API, the Umami wiring and the real legal texts do not.
 - `[NOT VERIFIED]` No cookies. It holds only with the local storage kind for the language choice.
-- `[NOT VERIFIED]` Fields of the website access log and of the ingress log.
+- `[NOT VERIFIED]` Fields of the ingress log.
+- `[NOT VERIFIED]` Limit on the whole website. It is set in `internal/siteserver`. Recheck it when
+  the waitlist API lands.
 - `[NOT VERIFIED]` Limit per IP address on the waitlist form. The concept names only a limit per
-  mailbox. No site wide limit is planned.
+  mailbox.
 - `[NOT VERIFIED]` Umami derived data and monthly visitor id for the instance of solobill.de.
 - `[NOT VERIFIED]` A privacy notice of the application exists. Issue 165 tracks it.
 - `[NOT VERIFIED]` Umami is wired through govue `analytics` as described.
@@ -72,5 +81,7 @@ They are review material for the owner and a lawyer. They are not legal advice.
 ## Checklist when the site is built
 
 - Compare every statement in the privacy policy with the code of `landing/`.
+- The access log of `frontend.New` (client address, no user agent) settles the log field claim of
+  the website. Only the ingress log stays unverified.
 - Remove each marker once the owner supplied the fact or the code proves it.
 - Check that the footer links both pages on every page and that the routes redirect by locale.
