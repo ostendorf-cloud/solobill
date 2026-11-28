@@ -13,6 +13,7 @@ import deExpenses from './de/expenses.json'
 import deHome from './de/home.json'
 import deImports from './de/imports.json'
 import deLegal from './de/legal.json'
+import deLegalDocs from './de/legalDocs.json'
 import deLogin from './de/login.json'
 import deNotFound from './de/notFound.json'
 import deProfile from './de/profile.json'
@@ -28,6 +29,7 @@ import enExpenses from './en/expenses.json'
 import enHome from './en/home.json'
 import enImports from './en/imports.json'
 import enLegal from './en/legal.json'
+import enLegalDocs from './en/legalDocs.json'
 import enLogin from './en/login.json'
 import enNotFound from './en/notFound.json'
 import enProfile from './en/profile.json'
@@ -49,6 +51,7 @@ export const de = {
   assets: deAssets,
   reports: deReports,
   imports: deImports,
+  legalDocs: deLegalDocs,
 }
 
 export const en = {
@@ -67,4 +70,5 @@ export const en = {
   assets: enAssets,
   reports: enReports,
   imports: enImports,
+  legalDocs: enLegalDocs,
 }
