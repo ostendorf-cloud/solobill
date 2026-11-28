@@ -5,21 +5,37 @@ advice.
 
 ## Files
 
-- `avv.de.md`: the agreement under Art. 28 GDPR in formal German. It is binding. Annex 1 holds
+The texts are typed modules under `web/src/legal`. The page renders them, so the draft and the
+page cannot drift.
+
+- `avv.de.ts`: the agreement under Art. 28 GDPR in formal German. It is binding. Annex 1 holds
   the data, annex 2 the measures, annex 3 the sub-processor list.
-- `avv.en.md`: English convenience translation.
-- `privacy.de.md`: the privacy notice of the app in German. It is binding.
-- `privacy.en.md`: English translation.
+- `avv.en.ts`: English convenience translation.
+- `privacy.de.ts`: the privacy notice of the app in German. It is binding.
+- `privacy.en.ts`: English translation.
+- `document.ts`: the shape of a text and the two note kinds.
+- `document.test.ts`: fails when German and English differ in sections, blocks, table size or
+  note kinds, or when a text holds a dispute resolution clause, a dash, a typographic quote or
+  a leftover marker.
 
-## Why markdown under docs/
+## Wiring
 
-- The app (`web/`) has no legal route, no `GovueLegalPage` wiring, no footer link and no
-  registration step yet. The landing site has legal pages and a footer as placeholders, this
-  README does not cover them.
-- Wiring them is application code and out of scope. The terms draft (issue 164) added the
-  first legal route, `/terms`, and the footer in the app. The imprint and privacy routes join
-  them in the same way, see `docs/legal/terms/README.md`.
-- The AVV as a download linked at registration needs the registration work of issue 175.
+- `web/src/views/PrivacyView.vue` and `AvvView.vue` render a text through
+  `components/LegalDocument.vue` in govue's `GovueLegalPage`.
+- The routes are `/de/privacy`, `/en/privacy`, `/de/dpa` and `/en/dpa`
+  (`web/src/router/routes/legalDocs.ts`). A visitor needs no session.
+- `App.vue` renders govue's footer on every route with the privacy link and the agreement link.
+- Every open point shows on the page as a note labelled `OWNER DECISION:` or `NOT VERIFIED:`,
+  in both languages. Search the text modules for `decision(` and `unverified(` to list them.
+  The owner removes a note when the point is resolved.
+- govue has no page type for an agreement. `AvvView` borrows the privacy shell, overrides the
+  title and maps the language switch to its own route. A govue issue replaces this.
+- govue's `language.HandleLegal` redirects (`/datenschutz` and the language of `/privacy`) are not
+  part of the frontend server's app mode. An unprefixed `/privacy` and `/dpa` reach the page
+  through the router's redirect. `/datenschutz` and `/avv` are not served.
+- The link at registration needs the registration work of issue 175. It is not wired.
+- The terms draft (issue 164) has its own wiring and names its own note component, see
+  `docs/legal/terms/README.md`. `TermsNote` can be folded into `LegalNote` later.
 
 ## Statement to code checklist
 
@@ -52,6 +68,7 @@ advice.
 | No audit log | AVV annex 2 | search of `db/migrations`, `internal` | read |
 | App sends no email | AVV annex 3, privacy 6 | `internal/config/config.go` has no SMTP setting | read |
 | Backups, TLS, encryption at rest, incident process | AVV | none | not verified |
+| A visitor reads both pages without a session | pages | `web/src/session.ts` (a failed `/me` sets a flag only), `PrivacyView.vue` and `AvvView.vue` call no API | read, not run against the real server |
 
 ## Data flow to statement checklist
 
