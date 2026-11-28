@@ -334,6 +334,38 @@ func fitCells(t *testing.T, bin string, src Source) []cellRect {
 	return cells
 }
 
+// boxPerEm is the height of pdftotext's word box per em of the Go fonts:
+// 8.675 pt at 9 pt, 9.64 pt at 10 pt in the rendered documents.
+const boxPerEm = 0.9634
+
+// inkFreeTail is the width of the glyphs at the end of the word b that
+// print nothing: spaces and soft hyphens. Typst 0.15 lets a space before
+// a soft hyphen at the end of a right aligned line hang past the cell's
+// edge (the line is aligned by its inked part), where Typst 0.14 counted
+// it into the line. pdftotext still reports the space and the soft
+// hyphen as part of the word. They have no ink, so only the glyphs
+// before them have to lie inside the cell. The width is the advance of
+// each trailing space at the font size the box height implies. A soft
+// hyphen has no advance.
+func inkFreeTail(m *metrics, b wordBox) float64 {
+	size := (b.yMax - b.yMin) / boxPerEm
+	rs := []rune(b.text)
+	var tail float64
+	for i := len(rs) - 1; i >= 0; i-- {
+		if !unicode.IsSpace(rs[i]) && rs[i] != softHyphen {
+			break
+		}
+		if rs[i] != softHyphen { // Typst gives it no advance
+			tail += m.em(regular, rs[i]) * size
+		}
+	}
+
+	return tail
+}
+
+// softHyphen is U+00AD, which prints only where a line breaks at it.
+const softHyphen = rune(0x00AD)
+
 // assertNotClipped compares every word pdftotext finds with the fit
 // cells: a word that touches a cell must lie inside one horizontally.
 // Clipped glyphs stay in the text layer, so this sees what the overflow
@@ -352,6 +384,10 @@ func assertNotClipped(t *testing.T, bin, pdftotext string, src Source, pdf []byt
 		allowed[w] = true
 	}
 	cells := fitCells(t, bin, src)
+	m, err := loadMetrics()
+	if err != nil {
+		t.Fatal(err)
+	}
 	reported := 0
 	report := func(format string, args ...any) {
 		t.Errorf(format, args...)
@@ -361,6 +397,12 @@ func assertNotClipped(t *testing.T, bin, pdftotext string, src Source, pdf []byt
 		if reported > 5 {
 			return
 		}
+		// A word of spaces and soft hyphens only prints nothing, so no
+		// glyph of it can be clipped.
+		if strings.Trim(b.text, "  \t"+string(softHyphen)) == "" {
+			continue
+		}
+		b.xMax -= inkFreeTail(m, b)
 		touched, inside := false, false
 		for _, c := range cells {
 			if c.page != b.page+1 {

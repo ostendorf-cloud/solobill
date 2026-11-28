@@ -15,7 +15,7 @@
 
 ## Decision
 
-- `internal/pdf` renders through `typst compile` from Typst 0.14.2, in the image and in the tests.
+- `internal/pdf` renders through `typst compile` from Typst 0.15.1, in the image and in the tests.
 - The spike in #74 kept Typst: the renderer, the template `document-v1` and the golden tests
   merged with it.
 - Typst enforces PDF/A-3b (`pdf.PDFStandard`) and reads only the bundled fonts.
@@ -27,11 +27,14 @@
 
 ## Consequences
 
-- Licence: Apache-2.0, read from the `LICENSE` of the local 0.14.2 install. `LICENSE` and
+- Licence: Apache-2.0, read from the `LICENSE` of the local 0.15.1 install
+  (the `LICENSE` is byte identical to the one of 0.14.2). `LICENSE` and
   `NOTICE` ship under `/usr/local/share/doc/typst/`.
 - Image size added: not verified. No image was built for this record.
 - Both architectures run in CI only. Neither was built or run locally for this record.
-- The worst case payload renders to about 18 KB a page with 0.14.2 (`TestWorstCaseRender`).
+- The worst case payloads render to at most 2.0 MB in total and 44 KB a page with 0.15.1
+  (`TestWorstCaseRender`, 53 KB a page with 0.14.2). The earlier figure of 18 KB a page did not
+  match a re-measure with 0.14.2.
 - Renovate moves the version but not the checksums. Every bump needs the two release asset
   digests copied by hand, and the image build fails until they are.
 - Every bump also needs two more manual steps: the Go constant `pdf.TypstVersion` and the golden

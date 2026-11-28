@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -84,6 +85,11 @@ func TestLogoTemplateVersion(t *testing.T) {
 	}
 }
 
+// pdfImage matches an image XObject in the raw PDF. PDF allows white
+// space between the name tokens: Typst 0.14 writes "/Subtype /Image",
+// Typst 0.15 writes "/Subtype/Image".
+var pdfImage = regexp.MustCompile(`/Subtype\s*/Image\b`)
+
 // TestRenderLogo renders the same invoice with and without the logo.
 // The logo is an image in the PDF, and the text a reader sees is the
 // same: the logo sits outside the flow and moves nothing.
@@ -104,10 +110,10 @@ func TestRenderLogo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Contains(withPDF, []byte("/Subtype /Image")) {
+	if !pdfImage.Match(withPDF) {
 		t.Error("the PDF with a logo holds no image")
 	}
-	if bytes.Contains(withoutPDF, []byte("/Subtype /Image")) {
+	if pdfImage.Match(withoutPDF) {
 		t.Error("the PDF without a logo holds an image")
 	}
 

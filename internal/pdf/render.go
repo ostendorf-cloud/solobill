@@ -464,7 +464,7 @@ func minimalEnv(dir string) []string {
 
 // TypstVersion is the Typst release the templates and the PDF hashes in
 // the tests are pinned to, the same as mise.toml.
-const TypstVersion = "0.14.2"
+const TypstVersion = "0.15.1"
 
 // ErrTypstVersion is a Typst binary of another version than
 // TypstVersion.
@@ -488,7 +488,7 @@ func (r *Renderer) CheckVersion(ctx context.Context) error {
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
-	// The output is "typst 0.14.2 (b33de9de)".
+	// The output is "typst 0.15.1 (<commit>)".
 	fields := strings.Fields(string(out.Bytes()))
 	if len(fields) < 2 || fields[0] != "typst" || fields[1] != TypstVersion {
 		return fmt.Errorf("%w: %q, want %s", ErrTypstVersion, bytes.TrimSpace(out.Bytes()), TypstVersion)

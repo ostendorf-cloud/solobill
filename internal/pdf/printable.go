@@ -86,9 +86,9 @@ var documentV1Limits = Limits{
 }
 
 // MaxPages is the most pages a document-v1 PDF has. The largest payloads
-// the limits allow render to about 18 KB a page with typst 0.14.2
-// (TestWorstCaseRender), so MaxPages pages stay far below the 10 MiB
-// output limit.
+// the limits allow render to at most 2.0 MB in total and 44 KB a page
+// with typst 0.15.1 (TestWorstCaseRender, the "short" case), so
+// MaxPages pages stay below the 10 MiB output limit.
 const MaxPages = 200
 
 // limitsByTemplate pins the limits per template version.
