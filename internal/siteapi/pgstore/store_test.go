@@ -3,6 +3,7 @@ package pgstore
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -87,17 +88,22 @@ func TestStoreError_keepsTheCodeAndDropsTheText(t *testing.T) {
 	t.Parallel()
 
 	const address = "ada.lovelace@example.org"
+	// PgError.Error prints Severity, Message and Code, never Detail. The
+	// address sits in Message too, the way a value rejected by an input check
+	// is quoted, so the assertion below can fail when the text passes through.
 	pgErr := &pgconn.PgError{
 		Code:           codeUniqueViolation,
-		Message:        "duplicate key value violates unique constraint",
+		Message:        `invalid input syntax for type bytea: "` + address + `"`,
 		Detail:         "Key (address)=(" + address + ") already exists.",
 		ConstraintName: "waitlist_entries_pkey",
 	}
 
 	err := storeError("insert", pgErr)
 
-	if strings.Contains(err.Error(), address) {
-		t.Errorf("error text %q carries the address", err.Error())
+	for name, text := range map[string]string{"Error": err.Error(), "%+v": fmt.Sprintf("%+v", err)} {
+		if strings.Contains(text, address) {
+			t.Errorf("%s text %q carries the address", name, text)
+		}
 	}
 	for _, want := range []string{"insert", codeUniqueViolation, "waitlist_entries_pkey"} {
 		if !strings.Contains(err.Error(), want) {
