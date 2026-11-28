@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/ostendorf-cloud/govue/optin"
@@ -306,30 +307,41 @@ VALUES (decode(repeat('ab', 32), 'hex'), 3, 'ada@example.org', now(), 1)`)
 }
 
 // TestRole_cannotReadTheAppsTables proves the waitlist role has no grant on
-// the app's database. The app's tables exist (checked through the admin
-// connection), the role holds no privilege on them (checked in the
+// the app's database. It covers every table of the public schema, read from
+// pg_tables through the admin connection, so a new app table needs no edit
+// here. The role holds no privilege on any of them (checked in the
 // catalogue) and a query as the role is refused with 42501.
 func TestRole_cannotReadTheAppsTables(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
 
-	for _, table := range []string{"tenants", "accounts", "documents", "customers"} {
+	rows, err := f.admin.Query(ctx, `SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`)
+	if err != nil {
+		t.Fatalf("list the app's tables: %v", err)
+	}
+	tables, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatalf("read the app's tables: %v", err)
+	}
+	if len(tables) == 0 {
+		t.Fatal("the app database has no table in the public schema: apply db/migrations first")
+	}
+
+	for _, table := range tables {
 		t.Run(table, func(t *testing.T) {
-			var exists, privileged bool
-			err := f.admin.QueryRow(ctx,
-				`SELECT to_regclass($1) IS NOT NULL, has_table_privilege($2, $1, 'SELECT')`,
-				table, testSiteRole).Scan(&exists, &privileged)
+			qualified := pgx.Identifier{"public", table}.Sanitize()
+
+			var privileged bool
+			err := f.admin.QueryRow(ctx, `SELECT has_table_privilege($1::name, $2::text, 'SELECT')`,
+				testSiteRole, qualified).Scan(&privileged)
 			if err != nil {
 				t.Fatalf("catalogue lookup: %v", err)
-			}
-			if !exists {
-				t.Fatalf("%s does not exist on the app database: apply db/migrations first", table)
 			}
 			if privileged {
 				t.Fatalf("%s has SELECT for %s in the catalogue", table, testSiteRole)
 			}
 
-			_, err = f.siteOnAppDB.Exec(ctx, `SELECT count(*) FROM `+table)
+			_, err = f.siteOnAppDB.Exec(ctx, `SELECT count(*) FROM `+qualified)
 			var pgErr *pgconn.PgError
 			if !errors.As(err, &pgErr) || pgErr.Code != sqlstateInsufficientPrivilege {
 				t.Fatalf("got %v, want SQLSTATE %s", err, sqlstateInsufficientPrivilege)
