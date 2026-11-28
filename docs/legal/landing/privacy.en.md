@@ -3,8 +3,8 @@
 Draft for solobill.de. Not legal advice. The owner reviews the text before it goes live.
 The German version is binding.
 
-This policy covers the website solobill.de. The application at app.solobill.de has its own
-privacy notice.
+This policy covers the website solobill.de. The application at app.solobill.de is not covered
+here, see section 10.
 
 Markers in the draft:
 
@@ -15,13 +15,17 @@ Markers in the draft:
 
 - This website sets no cookies.
 - It loads no third party services and shows no advertising.
-- If you change the colour mode, your browser remembers the choice on your device.
+- If you change the colour mode or the language, your browser remembers the choice on your
+  device.
 - We count page views on the server with Umami, without a script and without a cookie.
 - If you join the waitlist, we store your email address. We do this only after you confirm by
   email.
 
 `[NOT VERIFIED: "No third party services" holds once the code of the website (folder landing/)
 is checked. It does not exist yet.]`
+
+`[NOT VERIFIED: "No cookies" holds only while the language choice is kept in local storage. The
+storage kind is not decided, see section 4.]`
 
 ## 2. Controller
 
@@ -49,11 +53,27 @@ operation of the website.
 
 This website sets no cookies. We therefore show no cookie banner.
 
+`[NOT VERIFIED: "No cookies" and "no cookie banner" depend on how the language choice below is
+stored. See the marker after the language paragraph.]`
+
 If you choose the colour mode with the switch in the header (light, dark or like the system),
 your browser stores the choice in local storage (localStorage) under the key `govue-theme`. The
 choice stays on your device and does not go to our server. You can delete it in your browser
-settings. It only restores your choice on your next visit. We read nothing else from your
-device.
+settings. It only restores your choice on your next visit.
+
+If you choose a language with the language switch in the header, your browser stores the choice
+in local storage (localStorage) under the key `govue-language`. The choice stays on your device
+and does not go to our server. You can delete it in your browser settings. It only restores your
+choice on your next visit.
+
+`[NOT VERIFIED: Storage kind of the language choice. govue v0.12.0 uses local storage by
+default. With the kind "cookie" it sets a cookie named govue-language instead, valid for one year,
+only when you pick a language. The server then reads that cookie to send you to your language.
+In that case this section, the summary and the statement "no cookie banner" must change.]`
+
+`[OPEN: The owner decides the storage kind of the language choice: local storage or cookie.]`
+
+We read nothing else from your device.
 
 ## 5. Server logs
 
@@ -89,23 +109,43 @@ owner confirms that the same period applies.]`
 
 ## 6. Protection against overload
 
-We limit how many requests one IP address may send in a short time. For this the server counts
-the requests per address (for IPv6 per network of the first 64 bits). The counter lives only in
-working memory. It is not written to disk and not passed to third parties. When an address stops
-sending requests, the counter is dropped. The legal basis is Art. 6(1)(f) GDPR. Our legitimate
-interest is protection against overload and abuse.
+We limit how many requests one IP address may send to the waitlist form in a short time. For
+this the server counts the requests per address (for IPv6 per network of the first 64 bits). The
+counter lives only in working memory. It is not written to disk and not passed to third parties.
+When an address stops sending requests, the counter is dropped. The legal basis is Art. 6(1)(f)
+GDPR. Our legitimate interest is protection against overload and abuse.
+
+`[NOT VERIFIED: The limit per IP address on the waitlist form comes from the govue optin
+package. The concept plans only a limit per mailbox for confirmation emails and does not name a
+limit per IP address. A limit on the whole website is not planned. Add one here only if the code
+of solobill.de sets it.]`
 
 ## 7. Visitor statistics with Umami
 
-We count page views with the open source software Umami. It runs on our own hardware in
-Germany. No script runs in your browser, no cookie is set, and nothing is stored on or read
-from your device. Instead our server reports the page view to Umami. It reports:
+We count page views with the open source software Umami. No script runs in your browser, no
+cookie is set, and nothing is stored on or read from your device. Instead our server reports the
+page view to Umami. It reports:
 
 - the page viewed, as a route pattern without parameters
 - the referring page (referrer) without path and parameters, if your browser sends it
 - the preferred language of your browser
 - browser type, browser version and operating system (user agent)
 - your IP address, shortened to the /24 network (IPv4) or the /48 network (IPv6)
+
+Umami derives the country, region and city from the shortened IP address. From the shortened IP
+address, the user agent, a secret key and the current month, Umami forms a pseudonymous visitor
+identifier that groups the page views of one visit. The identifier changes every month. Umami
+stores neither the IP address nor the full user agent. It stores only the derived data (country,
+region, city, browser, operating system) together with the pseudonymous identifier. We merge
+this with no other data and identify no individual visitor.
+
+`[NOT VERIFIED: The derived data and the monthly identifier come from the privacy policy of
+ostendorf.tech and the govue analytics code, which documents the geo lookup. Check them against
+the Umami instance of solobill.de.]`
+
+`[OPEN: Whether solobill.de uses the same Umami instance as ostendorf.tech, and whether that
+instance runs on our own hardware in Germany. The repository does not say. The statement that
+no data goes to third parties depends on it.]`
 
 We do not count requests with the signal "Do Not Track" or "Global Privacy Control",
 prefetches, bots and requests from private address ranges.
@@ -157,11 +197,12 @@ consent text.
 - An unconfirmed entry is deleted 48 hours after the request. A purge job checks this at short
   intervals. `[NOT VERIFIED: Interval of the purge job, govue default: hourly.]`
 - A confirmed entry is deleted 12 months after the launch message.
-- When you unsubscribe, we delete your entry at once. We keep nothing, not even a hash of your
-  address. If you sign up again later, the entry starts anew.
+- When you unsubscribe, we delete your entry at once. The only exception is the counter for
+  confirmation emails below. Apart from it we keep nothing of your entry. If you sign up again
+  later, the entry starts anew.
 - The counter for confirmation emails ends with its counting period (48 hours, then at most
-  10 minutes after the last email). `[NOT VERIFIED: Counting period and gap follow the govue
-  defaults.]`
+  10 minutes after the last email). It outlives an unsubscribe until then. It holds a keyed hash
+  and no address. `[NOT VERIFIED: Counting period and gap follow the govue defaults.]`
 
 ### Legal basis
 
@@ -177,11 +218,12 @@ withdrawal stays unaffected.
 
 When you submit, your browser solves a small computing task (proof of work). The server does
 not store the task. It only keeps a checksum of the solved task in working memory, so that a
-solution counts once. It cannot be linked to a person. No cookie is set, nothing is stored in
-the browser and no third party is called. The server also limits requests per IP address (for
-IPv6 per network of the first 64 bits) and the number of emails per mailbox, in working memory.
-The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is protection against spam and
-against third parties receiving unwanted emails.
+solution counts once. It cannot be linked to a person. The form sets no cookie, stores nothing
+in the browser and calls no third party. The server also limits the requests to the form per IP
+address, see section 6, in working memory. It limits the number of confirmation emails per
+mailbox with the counter in the waitlist store described above, which is kept in the database
+and not in working memory. The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is
+protection against spam and against third parties receiving unwanted emails.
 
 ## 9. Sending emails
 
@@ -199,8 +241,10 @@ DMARC are set.]`
 ## 10. Logging in to the application
 
 The button "Log in" leads to app.solobill.de. Clicking it is an ordinary link. This website
-sends no data to the application when you do. The privacy notice of the application applies
-there.
+sends no data to the application when you do. This policy does not cover the application.
+
+`[NOT VERIFIED: A privacy notice for the application does not exist yet. Issue 165 tracks it.
+Add its link here once it is published.]`
 
 ## 11. Your rights
 

@@ -30,9 +30,20 @@ They are review material for the owner and a lawyer. They are not legal advice.
 - Waitlist rules (48 hours, immediate deletion on unsubscribe, 12 months after the launch mail,
   no IP address): `docs/concepts/site.md` and the govue `optin` package documentation.
 - Umami, proof of work, theme key `govue-theme`, access log fields: govue v0.12.0 sources.
+- Language choice key `govue-language`, local storage or cookie: govue v0.12.0
+  `web/src/i18n/languageStorage.ts` and `language/language.go`.
+- Send counter that outlives an unsubscribe, per mailbox limit in the store: govue `optin`
+  package documentation. `docs/concepts/site.md` says no trace of an unsubscribed address stays.
+  The privacy policy follows the package documentation.
+- Umami derived country, region, city and the monthly visitor id: `PrivacyView.vue` in the
+  ostendorf.tech repository and govue `analytics`.
 
 ## Placeholders and open facts for the owner
 
+- `[OPEN]` Storage kind of the language choice (local storage or cookie). It decides the
+  statements "no cookies" and "no cookie banner".
+- `[OPEN]` Same Umami instance as ostendorf.tech, and whether it runs on own hardware in
+  Germany.
 - `[OPEN]` Hosting of solobill.de on the same own hardware as ostendorf.tech.
 - `[OPEN]` Retention of server logs (ostendorf.tech: 30 days).
 - `[OPEN]` Retention of Umami data (ostendorf.tech: 14 months).
@@ -45,7 +56,12 @@ They are review material for the owner and a lawyer. They are not legal advice.
 ## Statements the code does not prove yet
 
 - `[NOT VERIFIED]` The website uses no third party service. The code does not exist.
+- `[NOT VERIFIED]` No cookies. It holds only with the local storage kind for the language choice.
 - `[NOT VERIFIED]` Fields of the website access log and of the ingress log.
+- `[NOT VERIFIED]` Limit per IP address on the waitlist form. The concept names only a limit per
+  mailbox. No site wide limit is planned.
+- `[NOT VERIFIED]` Umami derived data and monthly visitor id for the instance of solobill.de.
+- `[NOT VERIFIED]` A privacy notice of the application exists. Issue 165 tracks it.
 - `[NOT VERIFIED]` Umami is wired through govue `analytics` as described.
 - `[NOT VERIFIED]` The deletion of confirmed entries 12 months after the launch message. govue
   `optin` offers `DeleteConfirmedBefore`, but stores no launch time.

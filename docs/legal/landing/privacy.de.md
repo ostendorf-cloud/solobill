@@ -3,8 +3,8 @@
 Entwurf für solobill.de. Kein Rechtsrat. Der Eigentümer prüft den Text vor der Veröffentlichung.
 Verbindlich ist die deutsche Fassung.
 
-Diese Erklärung gilt für die Website solobill.de. Die Anwendung unter app.solobill.de hat eine
-eigene Datenschutzerklärung.
+Diese Erklärung gilt für die Website solobill.de. Die Anwendung unter app.solobill.de ist hier
+nicht erfasst, siehe Abschnitt 10.
 
 Markierungen im Entwurf:
 
@@ -15,13 +15,17 @@ Markierungen im Entwurf:
 
 - Diese Website setzt keine Cookies.
 - Sie lädt keine Dienste von Dritten und zeigt keine Werbung.
-- Wenn Sie die Farbdarstellung umstellen, merkt sich Ihr Browser die Wahl auf Ihrem Gerät.
+- Wenn Sie die Farbdarstellung oder die Sprache umstellen, merkt sich Ihr Browser die Wahl auf
+  Ihrem Gerät.
 - Seitenaufrufe zählen wir auf dem Server mit Umami, ohne Skript und ohne Cookie.
 - Wenn Sie sich in die Warteliste eintragen, speichern wir Ihre E-Mail-Adresse.
   Das tun wir nur nach Ihrer Bestätigung per E-Mail.
 
 `[NICHT GEPRÜFT: Die Aussage "keine Dienste von Dritten" gilt, sobald der Code der Website
 (Ordner landing/) geprüft ist. Er existiert noch nicht.]`
+
+`[NICHT GEPRÜFT: "Keine Cookies" gilt nur, solange die Sprachwahl im lokalen Speicher liegt. Die
+Speicherart ist nicht entschieden, siehe Abschnitt 4.]`
 
 ## 2. Verantwortlicher
 
@@ -49,11 +53,30 @@ zuverlässiger und sicherer Betrieb der Website.
 
 Diese Website setzt keine Cookies. Wir zeigen deshalb kein Cookie-Banner an.
 
+`[NICHT GEPRÜFT: "Keine Cookies" und "kein Cookie-Banner" hängen davon ab, wie die Sprachwahl
+unten gespeichert wird. Siehe die Markierung nach dem Absatz zur Sprache.]`
+
 Wenn Sie über den Schalter in der Kopfzeile die Farbdarstellung wählen (hell, dunkel oder wie
 das System), speichert Ihr Browser die Wahl im lokalen Speicher (localStorage) unter dem
 Schlüssel `govue-theme`. Die Wahl bleibt auf Ihrem Gerät und geht nicht an unseren Server. Sie
 können sie in den Browser-Einstellungen löschen. Sie dient allein dazu, Ihre Auswahl beim
-nächsten Besuch wiederherzustellen. Darüber hinaus lesen wir nichts von Ihrem Gerät aus.
+nächsten Besuch wiederherzustellen.
+
+Wenn Sie über den Sprachschalter in der Kopfzeile eine Sprache wählen, speichert Ihr Browser die
+Wahl im lokalen Speicher (localStorage) unter dem Schlüssel `govue-language`. Die Wahl bleibt auf
+Ihrem Gerät und geht nicht an unseren Server. Sie können sie in den Browser-Einstellungen
+löschen. Sie dient allein dazu, Ihre Auswahl beim nächsten Besuch wiederherzustellen.
+
+`[NICHT GEPRÜFT: Speicherart der Sprachwahl. govue v0.12.0 nutzt standardmäßig den lokalen
+Speicher. Bei der Art "cookie" setzt es stattdessen ein Cookie namens govue-language mit einem
+Jahr Laufzeit, nur wenn Sie eine Sprache wählen. Der Server liest dieses Cookie, um Sie zu Ihrer
+Sprache weiterzuleiten. Dann müssen dieser Abschnitt, die Kurzfassung und die Aussage "kein
+Cookie-Banner" geändert werden.]`
+
+`[OFFEN: Der Eigentümer entscheidet die Speicherart der Sprachwahl: lokaler Speicher oder
+Cookie.]`
+
+Darüber hinaus lesen wir nichts von Ihrem Gerät aus.
 
 ## 5. Server-Logs
 
@@ -89,24 +112,45 @@ Speicherdauer: `[OFFEN: Aufbewahrungsdauer der Logs für solobill.de. Bei ostend
 
 ## 6. Schutz vor Überlastung
 
-Wir begrenzen, wie viele Anfragen eine IP-Adresse in kurzer Zeit stellen darf. Dazu zählt der
-Server die Anfragen je Adresse (bei IPv6 je Netz der ersten 64 Bit). Der Zähler liegt nur im
-Arbeitsspeicher. Er wird nicht auf Festplatte geschrieben und nicht an Dritte gegeben. Wenn eine
-Adresse nicht mehr anfragt, wird der Zähler verworfen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f
-DSGVO. Unser berechtigtes Interesse ist der Schutz vor Überlastung und Missbrauch.
+Wir begrenzen, wie viele Anfragen eine IP-Adresse in kurzer Zeit an das Formular der Warteliste
+stellen darf. Dazu zählt der Server die Anfragen je Adresse (bei IPv6 je Netz der ersten 64
+Bit). Der Zähler liegt nur im Arbeitsspeicher. Er wird nicht auf Festplatte geschrieben und nicht
+an Dritte gegeben. Wenn eine Adresse nicht mehr anfragt, wird der Zähler verworfen. Rechtsgrundlage
+ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist der Schutz vor Überlastung und
+Missbrauch.
+
+`[NICHT GEPRÜFT: Die Begrenzung je IP-Adresse am Formular der Warteliste stammt aus dem Paket
+optin von govue. Das Konzept plant nur eine Begrenzung je Postfach für Bestätigungs-E-Mails und
+nennt keine Begrenzung je IP-Adresse. Eine Begrenzung für die ganze Website ist nicht geplant.
+Hier nur ergänzen, wenn der Code von solobill.de sie setzt.]`
 
 ## 7. Besucherstatistik mit Umami
 
-Wir zählen Seitenaufrufe mit der Open-Source-Software Umami. Sie läuft auf unserer eigenen
-Hardware in Deutschland. Es läuft kein Skript in Ihrem Browser, es wird kein Cookie gesetzt und
-nichts auf Ihrem Gerät gespeichert oder ausgelesen. Stattdessen meldet unser Server den Aufruf
-an Umami. Gemeldet werden:
+Wir zählen Seitenaufrufe mit der Open-Source-Software Umami. Es läuft kein Skript in Ihrem
+Browser, es wird kein Cookie gesetzt und nichts auf Ihrem Gerät gespeichert oder ausgelesen.
+Stattdessen meldet unser Server den Aufruf an Umami. Gemeldet werden:
 
 - die aufgerufene Seite als Routenmuster, ohne Parameter
 - die Herkunftsseite (Referrer) ohne Pfad und Parameter, wenn Ihr Browser sie sendet
 - die bevorzugte Sprache Ihres Browsers
 - Browsertyp, Browserversion und Betriebssystem (User-Agent)
 - Ihre IP-Adresse, gekürzt auf das Netz /24 (IPv4) beziehungsweise /48 (IPv6)
+
+Aus der gekürzten IP-Adresse ermittelt Umami Land, Region und Stadt. Aus gekürzter IP-Adresse,
+User-Agent, einem geheimen Schlüssel und dem laufenden Monat bildet Umami eine pseudonyme
+Besucherkennung, die die Seitenaufrufe eines Besuchs zusammenfasst. Die Kennung wechselt jeden
+Monat. Umami speichert weder die IP-Adresse noch den vollständigen User-Agent, sondern nur die
+daraus abgeleiteten Angaben (Land, Region, Stadt, Browser, Betriebssystem) zusammen mit der
+pseudonymen Kennung. Wir führen sie mit keinen anderen Daten zusammen und identifizieren keine
+einzelnen Besucher.
+
+`[NICHT GEPRÜFT: Die abgeleiteten Angaben und die monatliche Kennung stammen aus der
+Datenschutzerklärung von ostendorf.tech und aus dem Code von govue analytics, der die
+Standortermittlung dokumentiert. Am Umami von solobill.de zu prüfen.]`
+
+`[OFFEN: Ob solobill.de dasselbe Umami wie ostendorf.tech nutzt und ob dieses auf eigener
+Hardware in Deutschland läuft. Das Repository sagt es nicht. Die Aussage, dass keine Daten an
+Dritte gehen, hängt davon ab.]`
 
 Nicht gezählt werden Aufrufe mit dem Signal "Do Not Track" oder "Global Privacy Control",
 Vorabrufe, Bots und Aufrufe aus privaten Adressbereichen.
@@ -161,10 +205,12 @@ Anfragezeit, Bestätigungszeit und Version des Einwilligungstexts nach.
 - Ein unbestätigter Eintrag wird 48 Stunden nach der Anfrage gelöscht. Ein Löschlauf prüft das
   in kurzen Abständen. `[NICHT GEPRÜFT: Intervall des Löschlaufs, Vorgabe von govue: stündlich.]`
 - Ein bestätigter Eintrag wird 12 Monate nach der Start-Nachricht gelöscht.
-- Wenn Sie sich abmelden, löschen wir Ihren Eintrag sofort. Wir behalten nichts zurück, auch
-  keinen Hash Ihrer Adresse. Tragen Sie sich danach erneut ein, beginnt der Eintrag neu.
+- Wenn Sie sich abmelden, löschen wir Ihren Eintrag sofort. Einzige Ausnahme ist der Zähler für
+  Bestätigungs-E-Mails unten. Davon abgesehen behalten wir nichts von Ihrem Eintrag zurück.
+  Tragen Sie sich danach erneut ein, beginnt der Eintrag neu.
 - Der Zähler für Bestätigungs-E-Mails endet mit seinem Zählzeitraum (48 Stunden, danach höchstens
-  10 Minuten). `[NICHT GEPRÜFT: Zählzeitraum und Abstand nach den Vorgaben von govue.]`
+  10 Minuten). Er überdauert bis dahin eine Abmeldung. Er enthält einen Schlüssel-Hash und keine
+  Adresse. `[NICHT GEPRÜFT: Zählzeitraum und Abstand nach den Vorgaben von govue.]`
 
 ### Rechtsgrundlage
 
@@ -181,9 +227,11 @@ Ihr Browser löst beim Absenden eine kleine Rechenaufgabe (Proof of Work). Der S
 die Aufgabe nicht. Er merkt sich nur eine Prüfsumme der gelösten Aufgabe im Arbeitsspeicher,
 damit eine Lösung nur einmal gilt. Sie lässt sich keiner Person zuordnen. Es wird kein Cookie
 gesetzt, nichts im Browser gespeichert und kein Dritter aufgerufen. Außerdem begrenzt der Server
-im Arbeitsspeicher die Anfragen je IP-Adresse (bei IPv6 je Netz der ersten 64 Bit) und die
-Zahl der E-Mails je Postfach. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes
-Interesse ist der Schutz vor Spam und davor, dass Dritte unerwünschte E-Mails erhalten.
+im Arbeitsspeicher die Anfragen an das Formular je IP-Adresse, siehe Abschnitt 6. Die Zahl der
+Bestätigungs-E-Mails je Postfach begrenzt er mit dem oben beschriebenen Zähler im Speicher der
+Warteliste. Dieser liegt in der Datenbank und nicht im Arbeitsspeicher. Rechtsgrundlage ist
+Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist der Schutz vor Spam und davor, dass
+Dritte unerwünschte E-Mails erhalten.
 
 ## 9. Versand von E-Mails
 
@@ -201,8 +249,11 @@ gesetzt sind.]`
 ## 10. Anmelden in der Anwendung
 
 Der Knopf "Anmelden" führt zu app.solobill.de. Ein Klick darauf ist ein gewöhnlicher Link.
-Diese Website sendet dabei keine Daten an die Anwendung. Dort gilt die Datenschutzerklärung der
+Diese Website sendet dabei keine Daten an die Anwendung. Diese Erklärung gilt nicht für die
 Anwendung.
+
+`[NICHT GEPRÜFT: Eine Datenschutzerklärung der Anwendung existiert noch nicht. Issue 165
+verfolgt sie. Den Link hier ergänzen, sobald sie veröffentlicht ist.]`
 
 ## 11. Ihre Rechte
 
