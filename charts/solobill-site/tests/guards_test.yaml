@@ -92,6 +92,56 @@ tests:
       - failedTemplate:
           errorPattern: /securityContext/readOnlyRootFilesystem
 
+  - it: rejects an empty capabilities drop list
+    set:
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: []
+    asserts:
+      - failedTemplate:
+          errorPattern: /securityContext/capabilities/drop
+
+  - it: rejects a capabilities drop list without ALL
+    set:
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop:
+            - NET_RAW
+    asserts:
+      - failedTemplate:
+          errorPattern: /securityContext/capabilities/drop
+
+  - it: rejects an unconfined seccomp profile
+    set:
+      podSecurityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: Unconfined
+    asserts:
+      - failedTemplate:
+          errorPattern: /podSecurityContext/seccompProfile/type
+
+  - it: rejects a seccomp profile whose type is removed with null
+    set:
+      podSecurityContext:
+        seccompProfile:
+          type: null
+    asserts:
+      - failedTemplate:
+          errorPattern: /podSecurityContext/seccompProfile
+
+  - it: rejects a seccomp profile removed with null
+    set:
+      podSecurityContext:
+        seccompProfile: null
+    asserts:
+      - failedTemplate:
+          errorPattern: /podSecurityContext
+
   - it: rejects a pod that may run as root
     set:
       podSecurityContext:

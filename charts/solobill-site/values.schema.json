@@ -36,13 +36,20 @@
     "fullnameOverride": { "type": "string" },
     "podSecurityContext": {
       "type": "object",
-      "required": ["runAsNonRoot"],
+      "required": ["runAsNonRoot", "seccompProfile"],
       "properties": {
         "runAsNonRoot": { "const": true },
         "runAsUser": { "type": "integer" },
         "runAsGroup": { "type": "integer" },
         "fsGroup": { "type": "integer" },
-        "seccompProfile": { "type": "object" }
+        "seccompProfile": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "RuntimeDefault" }
+          }
+        }
       }
     },
     "securityContext": {
@@ -55,7 +62,7 @@
           "type": "object",
           "required": ["drop"],
           "properties": {
-            "drop": { "type": "array", "items": { "type": "string" } }
+            "drop": { "type": "array", "contains": { "const": "ALL" } }
           }
         }
       }

@@ -17,7 +17,9 @@ and rolled back on their own.
 - The site holds no secret, keeps no state, writes nothing and opens no connection.
 - It scales freely through `frontend.replicaCount`.
 - It runs as uid `65532` with a read only root filesystem, no capabilities and a `RuntimeDefault`
-  seccomp profile. The schema rejects a value that weakens any of that.
+  seccomp profile. The schema rejects `runAsNonRoot: false`, a seccomp profile other than
+  `RuntimeDefault`, a missing seccomp profile, a writable root filesystem, privilege escalation and
+  a capabilities `drop` list without `ALL`. It does not pin the uid.
 - A later waitlist API (`-api`) gets its own objects in this chart. The `-frontend` suffix keeps
   their names apart.
 
@@ -98,8 +100,8 @@ per environment.
 | --- | --- | --- |
 | `imagePullSecrets` | `[]` | Pull secrets of the pod. |
 | `nameOverride`, `fullnameOverride` | `""` | Overrides of the generated names. |
-| `podSecurityContext` | uid and gid `65532`, `runAsNonRoot` | Pod security context. `runAsNonRoot` must stay `true`. |
-| `securityContext` | read only root, no escalation, drop `ALL` | Container security context. The schema pins those three. |
+| `podSecurityContext` | uid and gid `65532`, `runAsNonRoot`, `RuntimeDefault` seccomp | Pod security context. `runAsNonRoot` must stay `true` and `seccompProfile.type` must stay `RuntimeDefault`. |
+| `securityContext` | read only root, no escalation, drop `ALL` | Container security context. The schema pins those three: `drop` must contain `ALL`. |
 | `trustedProxies` | `[]` | CIDRs whose `X-Forwarded-For` is trusted. Rendered as `TRUSTED_PROXIES`. Required with a route. |
 | `site.loginUrl` | `https://app.solobill.de/login` | Target of the "Anmelden" buttons. |
 | `site.registerUrl` | `https://app.solobill.de/register` | Target of the "Registrieren" button. |

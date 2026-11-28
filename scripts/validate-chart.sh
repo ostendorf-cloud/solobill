@@ -410,9 +410,11 @@ echo "all site combinations valid (${mode})"
 
 if [ "$mode" = "lint" ]; then
   # Same isolation rule as the guards above: every other requirement is satisfied and exactly
-  # one is violated. The schema cases check the values.schema.json pattern on the page links:
-  # a link with credentials, a query, a relative path or a javascript scheme ends up in an
-  # href of every visitor's page, and cmd/site-frontend refuses to start on it.
+  # one is violated. A template guard checks the page links, not the schema: a link with
+  # credentials, a query, a relative path or a javascript scheme ends up in an href of every
+  # visitor's page, and cmd/site-frontend refuses to start on it. The last four cases are
+  # values.schema.json rules on the pod security settings, matched by the key path the
+  # schema error names.
   site_guard_names=(
     "ingress.enabled and httpRoute.enabled both true"
     "ingress.enabled true, trustedProxies empty"
@@ -424,6 +426,10 @@ if [ "$mode" = "lint" ]; then
     "site.registerUrl carries a query"
     "site.loginUrl has a javascript scheme"
     "site.registerUrl is relative"
+    "securityContext.capabilities.drop is empty"
+    "securityContext.capabilities.drop lacks ALL"
+    "podSecurityContext.seccompProfile.type is Unconfined"
+    "podSecurityContext.seccompProfile is removed"
   )
 
   site_guard_sets=(
@@ -437,6 +443,10 @@ if [ "$mode" = "lint" ]; then
     "site.registerUrl=https://app.solobill.de/register?ref=site"
     "site.loginUrl=javascript:alert(1)"
     "site.registerUrl=/register"
+    "securityContext.capabilities.drop={}"
+    "securityContext.capabilities.drop[0]=NET_RAW"
+    "podSecurityContext.seccompProfile.type=Unconfined"
+    "podSecurityContext.seccompProfile=null"
   )
 
   site_guard_messages=(
@@ -450,6 +460,10 @@ if [ "$mode" = "lint" ]; then
     "site.registerUrl must be an absolute http or https URL"
     "site.loginUrl must be an absolute http or https URL"
     "site.registerUrl must be an absolute http or https URL"
+    "at '/securityContext/capabilities/drop': no items match contains schema"
+    "at '/securityContext/capabilities/drop': no items match contains schema"
+    "at '/podSecurityContext/seccompProfile/type': value must be 'RuntimeDefault'"
+    "at '/podSecurityContext': missing property 'seccompProfile'"
   )
 
   for i in "${!site_guard_names[@]}"; do
