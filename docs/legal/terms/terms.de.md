@@ -96,10 +96,10 @@ Testphase. Bis dahin sieht der Entwurf keine Entgeltklausel vor.]`
    exportieren. `[NICHT GEPRÜFT: Einen vollständigen Export aller Daten eines Kontos gibt es im
    Code nicht. Der Eigentümer entscheidet, ob und wie er ihn bis zur Registrierung baut oder
    den Export auf Anfrage zusagt.]`
-5. Der Anbieter sichert die Datenbank regelmäßig. `[NICHT GEPRÜFT: Es gibt in diesem
-   Repository keinen Nachweis über Sicherungen. Der Eigentümer nennt Rhythmus, Aufbewahrung der
-   Sicherungen und Wiederherstellung. Eine Zusage zur Wiederherstellung gibt der Entwurf
-   nicht.]`
+5. `[OFFEN: Sicherungen der Datenbank. Es gibt in diesem Repository keinen Nachweis über
+   Sicherungen. Der Eigentümer entscheidet, ob der Anbieter Sicherungen zusagt, und nennt
+   Rhythmus, Aufbewahrung der Sicherungen und Wiederherstellung. Eine Zusage zu Sicherungen
+   oder zur Wiederherstellung gibt der Entwurf nicht.]`
 6. Der Nutzer darf keine rechtswidrigen Inhalte hochladen und keine Schadsoftware. Belege sind
    Bilder oder PDF-Dokumente, die der Nutzer zur Buchführung braucht.
 

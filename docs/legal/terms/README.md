@@ -36,7 +36,7 @@ They are review material for the owner and a lawyer. They are not legal advice.
 | Single instance, sessions in memory, restart signs out | 6.3 | `charts/solobill/README.md` | verified by file read |
 | Password, TOTP, passkey | 4.3 | `internal/auth`, migration `passkey_credentials` | verified by file read |
 | Record of terms version and time | 4.5 | `docs/concepts/registration.md` on branch 175 | not verified, planned |
-| Backups | 7.5 | none | not verified |
+| Backups | 7.5 | none | open decision, the text makes no promise |
 | Account deletion, deletion of receipts | 10.3 | none, `storage.ObjectStore` has no delete | not verified, no such path |
 | Retention periods named | 7.3 | Section 147 AO, Section 14b UStG, `docs/concepts/solobill.md` | taken from the concept doc, not checked against the statute text |
 

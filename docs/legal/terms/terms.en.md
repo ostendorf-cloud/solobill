@@ -91,9 +91,9 @@ payment method, VAT, default and a trial period. Until then the draft has no pay
 4. Export: the user can download invoices as PDF and export the EÜR of a year as CSV.
    `[NOT VERIFIED: The code has no complete export of all data of an account. The owner decides
    whether to build it before registration opens or to promise an export on request.]`
-5. The Provider backs up the database regularly. `[NOT VERIFIED: This repository holds no
-   evidence of backups. The owner names the schedule, the retention of backups and the
-   restore. The draft makes no promise about restoring.]`
+5. `[OPEN: Backups of the database. This repository holds no evidence of backups. The owner
+   decides whether the Provider promises backups and names the schedule, the retention of
+   backups and the restore. The draft makes no promise about backups or restoring.]`
 6. The user does not upload unlawful content or malware. Receipts are images or PDF documents
    the user needs for bookkeeping.
 
