@@ -19,6 +19,7 @@ Markers in the draft:
 - We set only the cookies needed for signing in. There are no advertising or analytics
   cookies.
 - We run the Service on our own hardware in Germany, without a hosting provider.
+  `[OPEN: The owner confirms.]`
 - We use no analytics service in the application. `[NOT VERIFIED: A search of the code found
   none. The owner confirms.]`
 
@@ -43,6 +44,8 @@ If you have an account, we store:
 - your password as an Argon2id hash, not in plain text, if you sign in with a password
 - your TOTP secret for the second factor and the counter of the last code used
 - your passkeys: identifier, name, public key, counter, times of use
+- the user handle of your account for passkeys, a random value that exists while you hold at
+  least one passkey
 - the identifier (subject) of your account at the identity provider, if you sign in over OIDC
 - the times the account was created and changed
 
@@ -124,6 +127,7 @@ Name of the key for the language choice.]`
 ## 6. Recipients
 
 - We run the Service ourselves on our own hardware in Germany. There is no hosting provider.
+  `[OPEN: The owner confirms.]`
 - Email: as of the repository the application sends no email. The planned registration brings
   it. `[OPEN: Name and operator of the SMTP service, see annex 3 of the data processing
   agreement.]`

@@ -19,6 +19,7 @@ Markierungen im Entwurf:
 - Wir setzen nur Cookies, die für die Anmeldung nötig sind. Es gibt keine Werbe- und keine
   Analyse-Cookies.
 - Wir betreiben den Dienst auf eigener Hardware in Deutschland, ohne Hosting-Anbieter.
+  `[OFFEN: Der Eigentümer bestätigt.]`
 - Wir nutzen keine Analyse-Dienste in der Anwendung. `[NICHT GEPRÜFT: Eine Suche im Code
   fand keine. Der Eigentümer bestätigt.]`
 
@@ -43,6 +44,8 @@ Wenn Sie ein Konto haben, speichern wir:
 - Ihr Passwort als Argon2id-Hash, nicht im Klartext, wenn Sie sich mit Passwort anmelden
 - Ihr TOTP-Geheimnis für die zweite Stufe und den Zähler des zuletzt benutzten Codes
 - Ihre Passkeys: Kennung, Name, öffentlicher Schlüssel, Zähler, Zeitpunkte der Nutzung
+- die Benutzerkennung (User Handle) Ihres Kontos für Passkeys, ein Zufallswert, der besteht,
+  solange Sie mindestens einen Passkey haben
 - die Kennung (Subjekt) Ihres Kontos beim Identitätsanbieter, wenn Sie sich über OIDC anmelden
 - Zeitpunkte der Anlage und der Änderung des Kontos
 
@@ -129,7 +132,7 @@ Auswahl wiederherzustellen. `[NICHT GEPRÜFT: Name des Schlüssels für die Spra
 ## 6. Empfänger
 
 - Wir betreiben den Dienst selbst auf eigener Hardware in Deutschland. Es gibt keinen
-  Hosting-Anbieter.
+  Hosting-Anbieter. `[OFFEN: Der Eigentümer bestätigt.]`
 - E-Mail: Die Anwendung versendet im Stand des Repositorys keine E-Mail. Die geplante
   Registrierung bringt sie. `[OFFEN: Name und Betreiber des SMTP-Dienstes, siehe Anlage 3 der
   Vereinbarung zur Auftragsverarbeitung.]`

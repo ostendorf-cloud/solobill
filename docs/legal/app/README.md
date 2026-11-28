@@ -26,7 +26,7 @@ advice.
 | Tenant separation by row level security, app role without `BYPASSRLS` | AVV annex 2 | `db/migrations`, `AGENTS.md`, `charts/solobill/README.md` | read, role in production not verified |
 | Passwords as Argon2id hash | AVV annex 2, privacy 3 | `internal/auth/login.go`, `internal/httpapi/auth_handlers.go` | read, parameters not verified |
 | TOTP secret in plain text, 32 characters | AVV annex 2, privacy 3 | `db/migrations/20261112233249_create_accounts.sql` | read |
-| Passkeys stored with name, counter, data | privacy 3 | `db/migrations/20261120090000_create_passkey_credentials.sql` | read |
+| Passkeys stored with name, counter, data, and a user handle per account | privacy 3 | `db/migrations/20261120090000_create_passkey_credentials.sql` | read |
 | OIDC subject stored | privacy 3 | `accounts.oidc_subject` | read |
 | Invite stores email, role, token hash, expiry | privacy 3 | `db/migrations/20261112233253_create_invites.sql`, `internal/config/config.go` (7 days) | read |
 | Customer fields | AVV annex 1 | `db/migrations/20261113150832_create_customers.sql` | read |
