@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 
 import { files } from './entry-server'
+import { messages } from './locales'
 
 // The prerender entry is what govue-prerender --out-dir calls. These tests run
 // it against the real index.html template, so the pages, the sitemap and the
@@ -100,6 +101,42 @@ describe('files', () => {
       )
     },
   )
+
+  it.each([
+    ['de/index.html', 'de'],
+    ['en/index.html', 'en'],
+  ] as const)('gives %s the title and description of its language', (path, code) => {
+    const html = output.get(path) ?? ''
+    expect(html).toContain(`<title>${messages[code].meta.title}</title>`)
+    expect(html).toContain(
+      `<meta name="description" content="${messages[code].meta.description}" />`,
+    )
+    expect(html.match(/<title>/g)).toHaveLength(1)
+  })
+
+  it('keeps the brand title on the legal pages and the 404 pages', () => {
+    for (const path of ['de/imprint/index.html', 'en/privacy/index.html', 'de/404.html']) {
+      const html = output.get(path) ?? ''
+      expect(html, path).toContain('<title>solobill</title>')
+      expect(html, path).not.toContain('name="description"')
+    }
+  })
+
+  it.each([
+    ['de/index.html', 'In Entwicklung', 'Preise', 'Warteliste'],
+    ['en/index.html', 'In development', 'Prices', 'Waitlist'],
+  ])('writes the sections of the start page in %s', (path, status, pricing, waitlist) => {
+    const html = output.get(path) ?? ''
+    expect(html).toContain(status)
+    expect(html).toContain(pricing)
+    expect(html).toContain(waitlist)
+    expect(html).toContain('data-placeholder="waitlist"')
+  })
+
+  it('addresses a German visitor with Sie in the prerendered footer and page', () => {
+    const text = (output.get('de/index.html') ?? '').replace(/<[^>]*>/g, ' ')
+    expect(text).not.toMatch(/\b(du|dich|dein|deine)\b/i)
+  })
 
   it('leaves no placeholder behind', () => {
     for (const [path, html] of output) {

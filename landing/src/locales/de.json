@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "title": "solobill in Entwicklung: Buchhaltung für Einzelunternehmer",
+    "description": "solobill befindet sich in Entwicklung. Geplant sind Angebote, Rechnungen, Belege und die EÜR für Einzelunternehmer. Die Preise werden vor dem Start bekannt gegeben."
+  },
+  "hero": {
+    "title": "Buchhaltung für Einzelunternehmer",
+    "lead": "solobill ist in Entwicklung. Geplant sind Angebote, Rechnungen, Belege und die Einnahmen-Überschuss-Rechnung (EÜR) an einem Ort.",
+    "status": "In Entwicklung",
+    "login": "Anmelden",
+    "register": "Registrieren"
+  },
+  "problem": {
+    "heading": "Das Problem",
+    "items": [
+      "Angebote und Rechnungen entstehen oft von Hand. Nummerierung, Umsatzsteuer und Summen hängen dann an der Sorgfalt, nicht am Werkzeug.",
+      "Für die EÜR am Jahresende müssen Einnahmen und Ausgaben aus Belegen und Kontoauszügen rekonstruiert werden. Wie eine Zahl entstanden ist, bleibt offen.",
+      "Bei einer Prüfung nach den GoBD stützen sich Einzelunternehmer oft auf Dateien in Ordnern, ohne Unveränderbarkeit und ohne Änderungsprotokoll."
+    ]
+  },
+  "capabilities": {
+    "heading": "Geplante Funktionen",
+    "lead": "Alle Funktionen auf dieser Seite sind geplant. Keine davon ist heute vollständig nutzbar.",
+    "badge": "Geplant",
+    "items": [
+      {
+        "title": "Angebote, Rechnungen und Korrekturen",
+        "text": "Angebote und Rechnungen sollen ausgestellt werden können. Eine ausgestellte Rechnung soll nie mehr verändert werden, eine Korrektur soll ein eigenes Dokument sein."
+      },
+      {
+        "title": "Lückenlose Rechnungsnummern",
+        "text": "Rechnungsnummern sollen pro Jahr und Dokumentart lückenlos vergeben und nie wiederverwendet werden."
+      },
+      {
+        "title": "Rabatte",
+        "text": "Rabatte sollen je Position und auf das ganze Dokument möglich sein, als Prozentsatz oder als Betrag. Der Rabatt soll auf dem Dokument ausgewiesen werden."
+      },
+      {
+        "title": "Umsatzsteuer",
+        "text": "Die Kleinunternehmerregelung nach § 19 UStG und die Regelbesteuerung sollen beide unterstützt werden."
+      },
+      {
+        "title": "Ausgaben und Belege",
+        "text": "Ausgaben sollen zusammen mit ihren Belegen erfasst werden können."
+      },
+      {
+        "title": "Einnahmen-Überschuss-Rechnung (EÜR)",
+        "text": "Die EÜR soll aus den erfassten Zahlungen entstehen. Jede Zahl soll sich auf die Dokumente zurückführen lassen, aus denen sie stammt."
+      }
+    ]
+  },
+  "status": {
+    "heading": "Status: in Entwicklung",
+    "text": "solobill befindet sich in Entwicklung. Die beschriebenen Funktionen sind geplant, ihr Umfang und ihre Reihenfolge können sich ändern.",
+    "caution": "Verwenden Sie solobill derzeit nicht als alleinige Grundlage für Ihre Buchführung oder Ihre Steuererklärung."
+  },
+  "pricing": {
+    "heading": "Preise",
+    "text": "Die Preise stehen noch nicht fest. Sie werden vor dem Start bekannt gegeben."
+  },
+  "waitlist": {
+    "heading": "Warteliste",
+    "text": "Die Warteliste ist in Vorbereitung. Hier werden Sie sich später eintragen können, um beim Start benachrichtigt zu werden."
+  }
+}

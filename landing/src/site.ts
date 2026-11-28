@@ -1,4 +1,4 @@
-import type { LegalPage } from '@ostendorf-cloud/govue'
+import type { Formality, LegalPage } from '@ostendorf-cloud/govue'
 
 /**
  * The origin of the site, for the canonical links, the hreflang alternates
@@ -7,6 +7,12 @@ import type { LegalPage } from '@ostendorf-cloud/govue'
  */
 export const SITE_ORIGIN: string =
   (import.meta.env.VITE_SITE_URL as string | undefined) ?? 'https://solobill.de'
+
+/**
+ * How govue's own texts address a German visitor: "Sie". The browser and the
+ * prerender install it the same way, so both say the same.
+ */
+export const FORMALITY: Formality = 'formal'
 
 /**
  * The legal pages of the site, in footer order. The site sells nothing yet,
