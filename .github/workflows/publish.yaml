@@ -182,26 +182,34 @@ jobs:
           version="${TAG_NAME#v}"
           echo "version=${version}" >> "${GITHUB_OUTPUT}"
 
-      - name: Package the chart
-        run: helm package charts/solobill
+      # Two charts under one tag: the app's and the marketing site's
+      # (docs/adr/0002-site-own-deployment.md). release-me stamps both Chart.yaml files.
+      - name: Package the charts
+        run: |
+          helm package charts/solobill
+          helm package charts/solobill-site
 
-      - name: Verify the packaged chart version matches the release
+      - name: Verify the packaged chart versions match the release
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          package="solobill-${VERSION}.tgz"
-          if [ ! -f "${package}" ]; then
-            actual="$(ls solobill-*.tgz)"
-            echo "packaged chart version does not match the release version ${VERSION}: found ${actual}" >&2
-            exit 1
-          fi
+          for chart in solobill solobill-site; do
+            package="${chart}-${VERSION}.tgz"
+            if [ ! -f "${package}" ]; then
+              actual="$(ls "${chart}"-*.tgz)"
+              echo "packaged ${chart} chart version does not match the release version ${VERSION}: found ${actual}" >&2
+              exit 1
+            fi
+          done
 
       - name: Log in to GHCR
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "${GITHUB_TOKEN}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
 
-      - name: Push the chart
+      - name: Push the charts
         env:
           VERSION: ${{ steps.version.outputs.version }}
-        run: helm push "solobill-${VERSION}.tgz" oci://ghcr.io/ostendorf-cloud/charts
+        run: |
+          helm push "solobill-${VERSION}.tgz" oci://ghcr.io/ostendorf-cloud/charts
+          helm push "solobill-site-${VERSION}.tgz" oci://ghcr.io/ostendorf-cloud/charts

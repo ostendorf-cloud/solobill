@@ -141,7 +141,10 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   - A URL must be absolute http or https without credentials, query or fragment. The server
     refuses to start otherwise. The client checks only the scheme and the host and ignores a URL
     that fails that, so a `javascript:` link never reaches the page.
-  - The site chart, which holds these as values, is not part of `charts/solobill`.
+  - The site chart, which holds these as values, is `charts/solobill-site`, not part of
+    `charts/solobill`. It is one `frontend` Deployment of `solobill-site-frontend`, released under
+    the same tag. `internal/envsync` pins its image name and its place in `publish.yaml` and
+    `release-me.yaml`. See its README.
 - `internal/siteserver`'s `ThemeColor` and `ThemeColorDark` equal the theme's `--color-bg`. A test
   fails when they differ.
 - The start page copy is `landing/src/locales/{de,en}.json`, a product in development: every

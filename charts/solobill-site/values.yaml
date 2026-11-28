@@ -1,0 +1,175 @@
+# Default values for the solobill-site chart: the prerendered marketing site,
+# one Deployment of the solobill-site-frontend image (cmd/site-frontend). It
+# holds no secret, keeps no state, opens no outbound connection and writes
+# nothing. See README.md for what each value does and for the upgrade notes.
+#
+# The chart is separate from charts/solobill on purpose (docs/adr/0002): the
+# site and the app are released under one tag, but installed, scaled and
+# rolled back on their own. Nothing in this file is shared with that chart.
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# Matches the Dockerfile's distroless "nonroot" base image, uid/gid 65532.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+# readOnlyRootFilesystem is safe: cmd/site-frontend reads its build once at
+# startup, serves it from memory and writes nothing.
+securityContext:
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+# CIDRs of the TCP peers whose X-Forwarded-For entry the site trusts, for its
+# access log and its rate limit. Set it to the ingress controller's or the
+# Gateway data plane's pod or service CIDR. Empty is only valid while neither
+# ingress.enabled nor httpRoute.enabled is true: behind a proxy every client
+# would otherwise share one rate limit bucket, keyed to the proxy's address.
+# Rendered as TRUSTED_PROXIES.
+trustedProxies: []
+
+# What differs between environments is read by the page at runtime from
+# /config.json, which cmd/site-frontend serves from these three values. The
+# prerendered build is never rebuilt per environment.
+site:
+  # Where the "Anmelden" buttons lead. Absolute http or https URL without
+  # credentials, query or fragment. Rendered as SITE_LOGIN_URL.
+  loginUrl: "https://app.solobill.de/login"
+  # Where the "Registrieren" button leads, with the same rules. Rendered as
+  # SITE_REGISTER_URL.
+  registerUrl: "https://app.solobill.de/register"
+  # Whether the register button shows at all. Off by default, unlike the
+  # binary's own default: the app has no registration yet, so a button that
+  # leads to a missing route would be a broken link on the front page. Turn it
+  # on in the same release that opens the registration. Rendered as
+  # SITE_REGISTRATION_ENABLED.
+  registrationEnabled: false
+
+frontend:
+  # Stateless: more than one replica is fine.
+  replicaCount: 1
+  image:
+    # publish.yaml pushes it, internal/envsync pins the name.
+    repository: ghcr.io/ostendorf-cloud/solobill-site-frontend
+    # Defaults to .Chart.AppVersion when left empty: the images and this chart
+    # share one release tag.
+    tag: ""
+    pullPolicy: IfNotPresent
+  serviceAccount:
+    # No RBAC: the site makes no Kubernetes API calls.
+    create: true
+    annotations: {}
+    name: ""
+  podAnnotations: {}
+  podLabels: {}
+  service:
+    type: ClusterIP
+    # The container port and LISTEN_ADDR together, so the two cannot drift.
+    port: 8080
+  # The admin port: /healthz, /readyz and /metrics, never routed. The
+  # container port and ADMIN_LISTEN_ADDR together. Must differ from
+  # service.port above, templates/deployment.yaml fails the render otherwise.
+  adminPort: 8081
+  logLevel: "info"
+  # Per client token bucket over every request. One load of the site fetches
+  # a page and a few files, so the burst stays well above one load. Keyed on
+  # the client address, so it needs trustedProxies behind an ingress or a
+  # gateway.
+  rateLimitBurst: 300
+  rateLimitPer: "1m"
+  resources:
+    requests:
+      # Static files from memory: the whole build is read once at startup.
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      # No CPU limit: a throttled static server only adds latency, and the
+      # request above keeps its share under contention.
+      memory: 128Mi
+  # Both probes target adminPort.
+  livenessProbe:
+    initialDelaySeconds: 2
+    periodSeconds: 10
+    failureThreshold: 3
+  readinessProbe:
+    initialDelaySeconds: 2
+    periodSeconds: 10
+    failureThreshold: 3
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# A NetworkPolicy over this chart's own pods: who may reach them, and what
+# they may reach. It does nothing unless the cluster's CNI enforces
+# NetworkPolicy: a cluster that does not accepts and stores the object and
+# enforces none of it. See README.md.
+networkPolicy:
+  # On by default: the admin port carries /metrics, /healthz and /readyz and
+  # is reachable from any pod in the cluster without this.
+  enabled: true
+  ingress:
+    # Scopes who may reach frontend.service.port. Empty, the default, admits
+    # any source: traffic arrives from an ingress controller or a Gateway in a
+    # cluster owned namespace this chart cannot name in advance.
+    # namespaceSelector and podSelector are ANDed in one peer, ipBlock is its
+    # own peer, ORed with them.
+    public:
+      namespaceSelector: {}
+      podSelector: {}
+      ipBlock: {}
+    # Scopes who may reach frontend.adminPort. Empty, the default, admits
+    # nothing: no rule for that port is rendered. Set it to the pods that
+    # scrape the admin port, for example a Prometheus. Kubelet probes
+    # originate from the node and need no rule.
+    admin:
+      namespaceSelector: {}
+      podSelector: {}
+      ipBlock: {}
+  egress:
+    # Off switch for the egress half alone. On, the policy carries an empty
+    # egress list: the site opens no connection, not even DNS, so every
+    # destination is denied.
+    enabled: true
+
+# The routing is fixed: every path of every host goes to the site on
+# frontend.service.port, never to the admin port. Off by default: a default
+# install renders no external route until ingress or httpRoute is chosen.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: solobill.example.com
+  tls: []
+
+# Gateway API alternative to ingress above, mutually exclusive with it (the
+# render fails when both are on). The HTTPRoute and Gateway kinds are Gateway
+# API CRDs: this chart never ships them and never creates the Gateway. The CRDs
+# and a Gateway whose listener allows this release's namespace are
+# prerequisites. Its TLS lives on the Gateway's listener, not here.
+httpRoute:
+  enabled: false
+  # Hostnames this HTTPRoute matches, mirroring ingress.hosts.
+  hostnames: []
+  annotations: {}
+  parentRefs:
+    # Name of the Gateway this HTTPRoute attaches to. Required when
+    # httpRoute.enabled is true.
+    name: ""
+    # Namespace the Gateway lives in. Required when httpRoute.enabled is true:
+    # a Gateway is usually platform owned and lives in another namespace than
+    # this release.
+    namespace: ""
+    # Optional: the listener to attach to, when the Gateway exposes more than
+    # one.
+    sectionName: ""

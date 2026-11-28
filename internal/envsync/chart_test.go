@@ -59,3 +59,58 @@ func TestChartImagesMatchPublish(t *testing.T) {
 		t.Error("publish.yaml does not push ghcr.io/<owner>/solobill-<image>")
 	}
 }
+
+// TestSiteChartImageMatchesPublish fails when the site chart runs another
+// image than the site-frontend one publish.yaml pushes, or when publish.yaml
+// does not package and push the site chart next to the app's.
+func TestSiteChartImageMatchesPublish(t *testing.T) {
+	t.Parallel()
+
+	values, err := os.ReadFile("../../charts/solobill-site/values.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, m := range chartImageRepo.FindAllStringSubmatch(string(values), -1) {
+		got = append(got, m[1])
+	}
+	want := []string{"ghcr.io/ostendorf-cloud/solobill-site-frontend"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("charts/solobill-site/values.yaml image repositories = %q, want %q", got, want)
+	}
+
+	publish, err := os.ReadFile("../../.github/workflows/publish.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{
+		"helm package charts/solobill-site",
+		`helm push "solobill-site-${VERSION}.tgz" oci://ghcr.io/ostendorf-cloud/charts`,
+	} {
+		if !strings.Contains(string(publish), line) {
+			t.Errorf("publish.yaml does not contain %q", line)
+		}
+	}
+}
+
+// TestChartsAreVersionedByReleaseMe fails when release-me.yaml leaves the
+// version or the appVersion of one chart unstamped: a chart left at its old
+// version would publish under the old tag.
+func TestChartsAreVersionedByReleaseMe(t *testing.T) {
+	t.Parallel()
+
+	releaseMe, err := os.ReadFile("../../release-me.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, chart := range []string{"charts/solobill/Chart.yaml", "charts/solobill-site/Chart.yaml"} {
+		for _, entry := range []string{
+			"- path: " + chart + "\n    updater: helm\n",
+			"- path: " + chart + "\n    updater: yaml\n    key: appVersion\n",
+		} {
+			if !strings.Contains(string(releaseMe), entry) {
+				t.Errorf("release-me.yaml does not contain the entry %q", entry)
+			}
+		}
+	}
+}

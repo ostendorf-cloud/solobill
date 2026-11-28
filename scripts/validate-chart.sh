@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Validates charts/solobill: a must-succeed set for its default values and every documented
+# Validates charts/solobill and charts/solobill-site (the second one in the section at the end
+# of this file): a must-succeed set for its default values and every documented
 # non-default combination, and a must-fail set proving every fail and required guard in its
 # templates actually rejects the values it is meant to reject. CI and a local run share the
 # exact same logic. The must-succeed combinations below mirror
@@ -345,4 +346,154 @@ if [ "$mode" = "lint" ]; then
   done
 
   echo "all guards fail as expected, each naming itself (lint)"
+fi
+
+# ---------------------------------------------------------------------------------------------
+# charts/solobill-site: the marketing site's own chart. The same two modes, the same shape: a
+# must-succeed set mirroring charts/solobill-site/tests/*_test.yaml, and, in lint mode, a
+# must-fail set with one case per render-time guard and per schema rule on the page links.
+# The chart has no required value, so the baseline is empty.
+# ---------------------------------------------------------------------------------------------
+site_chart="charts/solobill-site"
+
+# The two external routes, each valid on its own: trustedProxies set, because both routes
+# require it, and for the HTTPRoute both parentRefs fields.
+site_ingress_valid="trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx"
+site_ingress_valid="${site_ingress_valid},ingress.hosts[0].host=solobill.example.org"
+site_httproute_valid="trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=solobill.example.org"
+site_httproute_valid="${site_httproute_valid},httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
+
+site_names=(
+  "site: default values"
+  "site: ingress enabled"
+  "site: httpRoute enabled"
+  "site: registration open with its own links"
+  "site: networkPolicy scoped"
+  "site: networkPolicy with the egress half off"
+)
+
+site_sets=(
+  "site.registrationEnabled=false"
+  "${site_ingress_valid}"
+  "${site_httproute_valid}"
+  "site.registrationEnabled=true,site.loginUrl=https://app.example.org/signin,site.registerUrl=https://app.example.org/signup"
+  "networkPolicy.ingress.admin.namespaceSelector.kubernetes\\.io/metadata\\.name=monitoring,networkPolicy.ingress.public.ipBlock.cidr=10.0.0.0/8"
+  "networkPolicy.egress.enabled=false"
+)
+
+for i in "${!site_names[@]}"; do
+  name="${site_names[$i]}"
+  set_args="${site_sets[$i]}"
+
+  echo "==> validating combination (${mode}): ${name}"
+
+  case "$mode" in
+    lint)
+      if ! helm lint "${site_chart}" --set "${set_args}"; then
+        echo "validate-chart: helm lint failed for combination: ${name}" >&2
+        exit 1
+      fi
+      ;;
+    kubeconform)
+      if ! helm template "${site_chart}" --set "${set_args}" \
+        | kubeconform -strict -summary \
+          -schema-location default \
+          -schema-location "${gateway_api_schema_location}"; then
+        echo "validate-chart: kubeconform failed for combination: ${name}" >&2
+        exit 1
+      fi
+      ;;
+  esac
+done
+
+echo "all site combinations valid (${mode})"
+
+if [ "$mode" = "lint" ]; then
+  # Same isolation rule as the guards above: every other requirement is satisfied and exactly
+  # one is violated. A template guard checks the page links, not the schema: a link with
+  # credentials, a query, a relative path or a javascript scheme ends up in an href of every
+  # visitor's page, and cmd/site-frontend refuses to start on it. The last four cases are
+  # values.schema.json rules on the pod security settings, matched by the key path the
+  # schema error names.
+  site_guard_names=(
+    "ingress.enabled and httpRoute.enabled both true"
+    "ingress.enabled true, trustedProxies empty"
+    "httpRoute.enabled true, trustedProxies empty"
+    "httpRoute.enabled true, httpRoute.parentRefs.name empty"
+    "httpRoute.enabled true, httpRoute.parentRefs.namespace empty"
+    "frontend.service.port equals frontend.adminPort"
+    "site.loginUrl carries credentials"
+    "site.registerUrl carries a query"
+    "site.loginUrl has a javascript scheme"
+    "site.registerUrl is relative"
+    "securityContext.capabilities.drop is empty"
+    "securityContext.capabilities.drop lacks ALL"
+    "podSecurityContext.seccompProfile.type is Unconfined"
+    "podSecurityContext.seccompProfile is removed"
+  )
+
+  site_guard_sets=(
+    "${site_ingress_valid},httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
+    "ingress.enabled=true,ingress.className=nginx"
+    "httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
+    "trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=,httpRoute.parentRefs.namespace=gateway-system"
+    "trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace="
+    "frontend.adminPort=8080"
+    "site.loginUrl=https://u:s3cr3tTOKEN@app.solobill.de/login"
+    "site.registerUrl=https://app.solobill.de/register?ref=site"
+    "site.loginUrl=javascript:alert(1)"
+    "site.registerUrl=/register"
+    "securityContext.capabilities.drop={}"
+    "securityContext.capabilities.drop[0]=NET_RAW"
+    "podSecurityContext.seccompProfile.type=Unconfined"
+    "podSecurityContext.seccompProfile=null"
+  )
+
+  site_guard_messages=(
+    "ingress.enabled and httpRoute.enabled cannot both be true"
+    "ingress.enabled or httpRoute.enabled is true but trustedProxies is empty"
+    "ingress.enabled or httpRoute.enabled is true but trustedProxies is empty"
+    "httpRoute.parentRefs.name is required when httpRoute.enabled is true"
+    "httpRoute.parentRefs.namespace is required when httpRoute.enabled is true"
+    "frontend.service.port and frontend.adminPort are both"
+    "site.loginUrl must be an absolute http or https URL"
+    "site.registerUrl must be an absolute http or https URL"
+    "site.loginUrl must be an absolute http or https URL"
+    "site.registerUrl must be an absolute http or https URL"
+    "at '/securityContext/capabilities/drop': no items match contains schema"
+    "at '/securityContext/capabilities/drop': no items match contains schema"
+    "at '/podSecurityContext/seccompProfile/type': value must be 'RuntimeDefault'"
+    "at '/podSecurityContext': missing property 'seccompProfile'"
+  )
+
+  for i in "${!site_guard_names[@]}"; do
+    name="${site_guard_names[$i]}"
+    set_args="${site_guard_sets[$i]}"
+    message="${site_guard_messages[$i]}"
+
+    echo "==> validating site guard (must fail): ${name}"
+
+    if output=$(helm template "${site_chart}" --set "${set_args}" 2>&1); then
+      echo "validate-chart: site guard did not fire, expected this combination to fail the render: ${name}" >&2
+      echo "rendered output:" >&2
+      echo "${output}" >&2
+      exit 1
+    fi
+
+    if ! grep -qF "${message}" <<<"${output}"; then
+      echo "validate-chart: combination failed, but not naming the guard under test: ${name}" >&2
+      echo "expected the render's error to contain: ${message}" >&2
+      echo "actual output:" >&2
+      echo "${output}" >&2
+      exit 1
+    fi
+
+    # The link with credentials carries the fake token s3cr3tTOKEN: no message may print it.
+    if grep -qF "s3cr3tTOKEN" <<<"${output}"; then
+      echo "validate-chart: the error text prints the URL (the fake token is in it): ${name}" >&2
+      exit 1
+    fi
+  done
+
+  echo "all site guards fail as expected, each naming itself (lint)"
 fi

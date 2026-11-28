@@ -1,0 +1,111 @@
+{{- /*
+The render time guards live in templates/_helpers.tpl and are included here
+because this Deployment always renders: a guard fires whatever else is on, and
+exactly once. Helm aborts the whole render at the first fail.
+*/ -}}
+{{- include "solobill-site.guards" . -}}
+{{- $fe := .Values.frontend -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "solobill-site.frontend.fullname" . }}
+  labels:
+    {{- include "solobill-site.frontend.labels" . | nindent 4 }}
+spec:
+  replicas: {{ $fe.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "solobill-site.frontend.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "solobill-site.frontend.labels" . | nindent 8 }}
+        {{- with $fe.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with $fe.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "solobill-site.frontend.serviceAccountName" . }}
+      # The site makes no Kubernetes API calls.
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: frontend
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ $fe.image.repository }}:{{ $fe.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ $fe.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ $fe.service.port }}
+              protocol: TCP
+            # /healthz, /readyz and /metrics: the probes target this port,
+            # and no Ingress or HTTPRoute rule ever names it.
+            - name: admin
+              containerPort: {{ $fe.adminPort }}
+              protocol: TCP
+          env:
+            # Derived from the ports above, so they cannot drift apart.
+            - name: LISTEN_ADDR
+              value: {{ printf ":%v" $fe.service.port | quote }}
+            - name: ADMIN_LISTEN_ADDR
+              value: {{ printf ":%v" $fe.adminPort | quote }}
+            - name: LOG_LEVEL
+              value: {{ $fe.logLevel | quote }}
+            - name: RATE_LIMIT_BURST
+              value: {{ $fe.rateLimitBurst | quote }}
+            - name: RATE_LIMIT_PER
+              value: {{ $fe.rateLimitPer | quote }}
+            {{- if .Values.trustedProxies }}
+            - name: TRUSTED_PROXIES
+              value: {{ join "," .Values.trustedProxies | quote }}
+            {{- end }}
+            # The runtime configuration of the page, served as /config.json.
+            - name: SITE_LOGIN_URL
+              value: {{ .Values.site.loginUrl | quote }}
+            - name: SITE_REGISTER_URL
+              value: {{ .Values.site.registerUrl | quote }}
+            - name: SITE_REGISTRATION_ENABLED
+              value: {{ .Values.site.registrationEnabled | quote }}
+            {{- /*
+            FRONTEND_BUILD_DIR is never set: the image's default is the build
+            it carries. FRONTEND_DEV_API_PROXY and ALLOW_PLAIN_HTTP are never
+            set either: the first is for docker-compose.yaml only, and the
+            cluster serves HTTPS, so HSTS stays on.
+            */}}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: admin
+            initialDelaySeconds: {{ $fe.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ $fe.livenessProbe.periodSeconds }}
+            failureThreshold: {{ $fe.livenessProbe.failureThreshold }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: admin
+            initialDelaySeconds: {{ $fe.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ $fe.readinessProbe.periodSeconds }}
+            failureThreshold: {{ $fe.readinessProbe.failureThreshold }}
+          resources:
+            {{- toYaml $fe.resources | nindent 12 }}
+      {{- with $fe.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $fe.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $fe.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

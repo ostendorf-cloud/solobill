@@ -1,0 +1,186 @@
+# solobill-site
+
+Installs the solobill marketing site on a Kubernetes cluster.
+
+The site is the prerendered Vue build of `landing/`, served by `cmd/site-frontend` (govue's
+`frontend` package in prerendered mode). The chart is separate from `charts/solobill` on purpose
+(`docs/adr/0002-site-own-deployment.md`): both are released under one tag, but installed, scaled
+and rolled back on their own.
+
+## Parts
+
+| Part | Image | Objects | Values |
+| --- | --- | --- | --- |
+| Frontend | `ghcr.io/ostendorf-cloud/solobill-site-frontend` | `<release>-solobill-site-frontend` | `frontend.*` |
+
+- One `Deployment`, one `Service`, one `ServiceAccount` and one `NetworkPolicy`.
+- The site holds no secret, keeps no state, writes nothing and opens no connection.
+- It scales freely through `frontend.replicaCount`.
+- It runs as uid `65532` with a read only root filesystem, no capabilities and a `RuntimeDefault`
+  seccomp profile. The schema rejects `runAsNonRoot: false`, a seccomp profile other than
+  `RuntimeDefault`, a missing seccomp profile, a writable root filesystem, privilege escalation and
+  a capabilities `drop` list without `ALL`. It does not pin the uid.
+- A later waitlist API (`-api`) gets its own objects in this chart. The `-frontend` suffix keeps
+  their names apart.
+
+## Prerequisites
+
+- A Kubernetes cluster. The chart declares no minimum version.
+- Only if `httpRoute.enabled` is set: the Gateway API CRDs and a running `Gateway` whose listener
+  allows this release's namespace. This chart ships neither.
+- Only if `ingress.enabled` is set: an ingress controller.
+- A CNI that enforces `NetworkPolicy`. Without one the object is stored and nothing is enforced.
+
+## Installing
+
+```sh
+helm install solobill-site oci://ghcr.io/ostendorf-cloud/charts/solobill-site \
+  --version <version> \
+  --namespace solobill \
+  --set site.registrationEnabled=true
+```
+
+- The namespace comes from the release, never from a template.
+- A default install renders no external route. Pick `ingress` or `httpRoute`, not both.
+- Both routes need `trustedProxies`. Behind a proxy every client would otherwise share one rate
+  limit bucket keyed to the proxy's own address. The render fails when it is empty.
+
+Ingress example:
+
+```yaml
+trustedProxies:
+  - 10.42.0.0/16
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: solobill.de
+  tls:
+    - secretName: solobill-de-tls
+      hosts:
+        - solobill.de
+```
+
+HTTPRoute example:
+
+```yaml
+trustedProxies:
+  - 10.42.0.0/16
+httpRoute:
+  enabled: true
+  hostnames:
+    - solobill.de
+  parentRefs:
+    name: public
+    namespace: gateway-system
+```
+
+- An `Ingress` carries its own `tls` block, so the chart owns that certificate configuration.
+- An `HTTPRoute` has no `tls` field. TLS ends on the `Gateway` listener, which the cluster owns.
+- Every path of every host goes to the site on `frontend.service.port`.
+- The admin port is never routed.
+
+## Page configuration
+
+The page reads what differs per environment at runtime from `/config.json`. The binary serves it
+from three environment variables, which these values render. The prerendered build is never rebuilt
+per environment.
+
+- `site.loginUrl` becomes `SITE_LOGIN_URL`.
+- `site.registerUrl` becomes `SITE_REGISTER_URL`.
+- `site.registrationEnabled` becomes `SITE_REGISTRATION_ENABLED`.
+- A link must be an absolute http or https URL without credentials, query or fragment. The binary
+  refuses to start otherwise, so the chart fails the render first.
+- The failure message names the key and never prints the value. A URL may carry a password by
+  mistake, and Helm's own schema errors would print it.
+
+## Values
+
+| Value | Default | Meaning |
+| --- | --- | --- |
+| `imagePullSecrets` | `[]` | Pull secrets of the pod. |
+| `nameOverride`, `fullnameOverride` | `""` | Overrides of the generated names. |
+| `podSecurityContext` | uid and gid `65532`, `runAsNonRoot`, `RuntimeDefault` seccomp | Pod security context. `runAsNonRoot` must stay `true` and `seccompProfile.type` must stay `RuntimeDefault`. |
+| `securityContext` | read only root, no escalation, drop `ALL` | Container security context. The schema pins those three: `drop` must contain `ALL`. |
+| `trustedProxies` | `[]` | CIDRs whose `X-Forwarded-For` is trusted. Rendered as `TRUSTED_PROXIES`. Required with a route. |
+| `site.loginUrl` | `https://app.solobill.de/login` | Target of the "Anmelden" buttons. |
+| `site.registerUrl` | `https://app.solobill.de/register` | Target of the "Registrieren" button. |
+| `site.registrationEnabled` | `false` | Shows the register button. Off, because the app has no registration yet. |
+| `frontend.replicaCount` | `1` | Replicas. |
+| `frontend.image.repository` | `ghcr.io/ostendorf-cloud/solobill-site-frontend` | Image repository. |
+| `frontend.image.tag` | `""` | Image tag. Empty means the chart's `appVersion`. |
+| `frontend.image.pullPolicy` | `IfNotPresent` | Pull policy. |
+| `frontend.serviceAccount.create` | `true` | Creates the `ServiceAccount`. It has no RBAC and no mounted token. |
+| `frontend.serviceAccount.annotations` | `{}` | Annotations of the `ServiceAccount`. |
+| `frontend.serviceAccount.name` | `""` | Name of the `ServiceAccount`. Empty means the generated name. |
+| `frontend.podAnnotations`, `frontend.podLabels` | `{}` | Extra metadata of the pod. |
+| `frontend.service.type` | `ClusterIP` | Service type. |
+| `frontend.service.port` | `8080` | Public port and `LISTEN_ADDR`. |
+| `frontend.adminPort` | `8081` | Port of `/healthz`, `/readyz` and `/metrics`. Must differ from `frontend.service.port`. |
+| `frontend.logLevel` | `info` | One of `debug`, `info`, `warn`, `error`. |
+| `frontend.rateLimitBurst` | `300` | Burst of the per client rate limit. |
+| `frontend.rateLimitPer` | `1m` | Refill period of the rate limit. |
+| `frontend.resources` | request 10m CPU, 32Mi memory, limit 128Mi memory | No CPU limit: throttling a static server only adds latency. |
+| `frontend.livenessProbe`, `frontend.readinessProbe` | 2s delay, 10s period, 3 failures | Both probes use the admin port. |
+| `frontend.nodeSelector`, `frontend.tolerations`, `frontend.affinity` | empty | Scheduling hints. |
+| `networkPolicy.enabled` | `true` | Renders the `NetworkPolicy`. |
+| `networkPolicy.ingress.public` | empty | Who may reach the public port. Empty admits any source. |
+| `networkPolicy.ingress.admin` | empty | Who may reach the admin port. Empty admits nobody. |
+| `networkPolicy.egress.enabled` | `true` | On, the policy denies all egress, DNS included. |
+| `ingress.enabled` | `false` | Renders an `Ingress`. |
+| `ingress.className`, `ingress.annotations`, `ingress.hosts`, `ingress.tls` | empty | The `Ingress` settings. |
+| `httpRoute.enabled` | `false` | Renders an `HTTPRoute`. |
+| `httpRoute.hostnames`, `httpRoute.annotations` | empty | The `HTTPRoute` settings. |
+| `httpRoute.parentRefs.name`, `.namespace`, `.sectionName` | empty | The `Gateway` to attach to. Name and namespace are required with the route on. |
+
+`values.yaml` documents every key in place. `values.schema.json` rejects an unknown `frontend` or
+`site` key.
+
+## Network policy
+
+- The policy selects only this chart's pods and denies everything it does not allow.
+- Public port: any source by default. Traffic arrives from an ingress controller or a `Gateway` in
+  a namespace this chart cannot name in advance. Scope it with `networkPolicy.ingress.public`.
+- Admin port: no rule by default. Scope it to your scraper with `networkPolicy.ingress.admin`.
+- Kubelet probes come from the node and need no rule.
+- `namespaceSelector` and `podSelector` of one scope go into one peer and are ANDed. `ipBlock` is
+  its own peer and is ORed with them. Each selector is a plain label map, not a full
+  `LabelSelector`.
+
+## Upgrade notes
+
+- This is the first release of the chart. Nothing to migrate.
+- The `Deployment` selector uses `app.kubernetes.io/name: <name>-frontend`. It stays stable across
+  upgrades because it never carries the version.
+- The default `site.registrationEnabled` is `false`, unlike the binary's own default of `true`.
+  Turn it on in the release that opens the registration.
+
+## Uninstalling
+
+```sh
+helm uninstall solobill-site --namespace solobill
+```
+
+- Everything this chart created is removed. It owns no `PersistentVolumeClaim`, no `Secret` and no
+  CRD, so nothing stays behind.
+- The `Gateway`, the ingress controller and the Gateway API CRDs are not this chart's and stay.
+
+## Not in this chart yet
+
+- The waitlist API and its database wiring. They wait for the waitlist API to merge.
+- Umami analytics. `cmd/site-frontend` has no Umami wiring yet, so there is nothing to configure.
+- Legal pages are part of the image, not of this chart.
+
+## Verification
+
+```sh
+task lint:helm
+task validate:kubeconform
+task test:helm
+```
+
+- `lint:helm` runs `helm lint` over every documented combination and renders each guard's
+  must-fail set, asserting the error names the guard.
+- `validate:kubeconform` validates the rendered objects against the Kubernetes schemas and a
+  Gateway API schema catalog.
+- `test:helm` runs the helm-unittest suites in `tests/`.

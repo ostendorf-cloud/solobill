@@ -1,0 +1,247 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "solobill-site",
+  "type": "object",
+  "required": ["site", "frontend", "networkPolicy", "ingress", "httpRoute"],
+  "definitions": {
+    "peerScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "namespaceSelector and podSelector are each a plain label map (a matchLabels block), not the full Kubernetes LabelSelector shape, and go into one peer, so they are ANDed. ipBlock is its own peer, ORed with them, because the API rejects a peer carrying both.",
+      "properties": {
+        "namespaceSelector": { "type": "object" },
+        "podSelector": { "type": "object" },
+        "ipBlock": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "cidr": { "type": "string" },
+            "except": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "linkUrl": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An absolute http or https URL without credentials, query or fragment. cmd/site-frontend refuses to start on any other, because the URL ends up in an href of every visitor's page. Checked by a template fail guard, not a schema pattern: a schema error prints the rejected value, and a URL with credentials must never reach a log."
+    }
+  },
+  "properties": {
+    "imagePullSecrets": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "nameOverride": { "type": "string" },
+    "fullnameOverride": { "type": "string" },
+    "podSecurityContext": {
+      "type": "object",
+      "required": ["runAsNonRoot", "seccompProfile"],
+      "properties": {
+        "runAsNonRoot": { "const": true },
+        "runAsUser": { "type": "integer" },
+        "runAsGroup": { "type": "integer" },
+        "fsGroup": { "type": "integer" },
+        "seccompProfile": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "RuntimeDefault" }
+          }
+        }
+      }
+    },
+    "securityContext": {
+      "type": "object",
+      "required": ["readOnlyRootFilesystem", "allowPrivilegeEscalation", "capabilities"],
+      "properties": {
+        "readOnlyRootFilesystem": { "const": true },
+        "allowPrivilegeEscalation": { "const": false },
+        "capabilities": {
+          "type": "object",
+          "required": ["drop"],
+          "properties": {
+            "drop": { "type": "array", "contains": { "const": "ALL" } }
+          }
+        }
+      }
+    },
+    "trustedProxies": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "CIDRs of the TCP peers whose X-Forwarded-For entry the site trusts. Required, by a template fail guard, once ingress or httpRoute is enabled."
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["loginUrl", "registerUrl", "registrationEnabled"],
+      "description": "The runtime configuration of the page, served as /config.json.",
+      "properties": {
+        "loginUrl": { "$ref": "#/definitions/linkUrl" },
+        "registerUrl": { "$ref": "#/definitions/linkUrl" },
+        "registrationEnabled": { "type": "boolean" }
+      }
+    },
+    "frontend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replicaCount", "image", "service", "adminPort", "logLevel", "rateLimitBurst", "rateLimitPer", "resources"],
+      "description": "The site: cmd/site-frontend serving the prerendered build. Stateless, so more than one replica is fine.",
+      "properties": {
+        "replicaCount": { "type": "integer", "minimum": 1 },
+        "image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["repository"],
+          "properties": {
+            "repository": { "type": "string", "minLength": 1 },
+            "tag": { "type": "string" },
+            "pullPolicy": {
+              "type": "string",
+              "enum": ["Always", "IfNotPresent", "Never"]
+            }
+          }
+        },
+        "serviceAccount": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "create": { "type": "boolean" },
+            "annotations": { "type": "object" },
+            "name": { "type": "string" }
+          }
+        },
+        "podAnnotations": { "type": "object" },
+        "podLabels": { "type": "object" },
+        "service": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "port"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["ClusterIP", "NodePort", "LoadBalancer"]
+            },
+            "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "adminPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "The admin port: /healthz, /readyz and /metrics. Never routed. Must differ from frontend.service.port: templates/deployment.yaml fails the render otherwise."
+        },
+        "logLevel": {
+          "type": "string",
+          "enum": ["debug", "info", "warn", "error"]
+        },
+        "rateLimitBurst": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "rateLimitPer": { "type": "string", "minLength": 1 },
+        "resources": {
+          "type": "object",
+          "required": ["requests"],
+          "description": "Resource requests are always set, a limit only where the workload tolerates one.",
+          "properties": {
+            "requests": { "type": "object", "minProperties": 1 },
+            "limits": { "type": "object" }
+          }
+        },
+        "livenessProbe": {
+          "type": "object",
+          "properties": {
+            "initialDelaySeconds": { "type": "integer", "minimum": 0 },
+            "periodSeconds": { "type": "integer", "minimum": 1 },
+            "failureThreshold": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "readinessProbe": {
+          "type": "object",
+          "properties": {
+            "initialDelaySeconds": { "type": "integer", "minimum": 0 },
+            "periodSeconds": { "type": "integer", "minimum": 1 },
+            "failureThreshold": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "nodeSelector": { "type": "object" },
+        "tolerations": { "type": "array" },
+        "affinity": { "type": "object" }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "required": ["enabled"],
+      "description": "A NetworkPolicy over this chart's own pods. It has no effect on a cluster whose CNI does not implement NetworkPolicy: such a cluster stores the object without error and enforces none of it.",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "ingress": {
+          "type": "object",
+          "properties": {
+            "public": {
+              "$ref": "#/definitions/peerScope",
+              "description": "Scopes who may reach frontend.service.port. Every selector empty, the default, admits any source."
+            },
+            "admin": {
+              "$ref": "#/definitions/peerScope",
+              "description": "Scopes who may reach frontend.adminPort. Every selector empty, the default, admits nothing: the rule is omitted."
+            }
+          }
+        },
+        "egress": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "className": { "type": "string" },
+        "annotations": { "type": "object" },
+        "hosts": {
+          "type": "array",
+          "description": "The hosts of the Ingress. The routing is fixed on every host: every path goes to the site.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["host"],
+            "properties": {
+              "host": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "tls": { "type": "array" }
+      }
+    },
+    "httpRoute": {
+      "type": "object",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "hostnames": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "annotations": { "type": "object" },
+        "parentRefs": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Name of the Gateway this HTTPRoute attaches to. Required when httpRoute.enabled is true; enforced by a template fail guard, not minLength, because the default is empty."
+            },
+            "namespace": {
+              "type": "string",
+              "description": "Namespace the Gateway lives in. Required when httpRoute.enabled is true; see parentRefs.name."
+            },
+            "sectionName": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

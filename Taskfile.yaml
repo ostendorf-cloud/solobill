@@ -82,7 +82,7 @@ tasks:
     env:
       HELM_PLUGINS: .task/helm-plugins
     cmds:
-      - helm unittest charts/solobill
+      - helm unittest charts/solobill charts/solobill-site
 
   generate:sqlc:
     desc: Regenerate the sqlc query code under internal/storage/postgres/sqlcgen
