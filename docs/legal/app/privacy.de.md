@@ -58,8 +58,12 @@ Ihre Risikoabwägung zählt.
 ### Einladung
 
 Wenn jemand Sie einlädt, speichern wir Ihre E-Mail-Adresse, die Rolle, einen Hash des
-Einladungs-Tokens, die Ablaufzeit und den Zeitpunkt der Einlösung. Eine Einladung gilt
-standardmäßig sieben Tage.
+Einladungs-Tokens, die Ablaufzeit, den Zeitpunkt der Einlösung und die Kennung des Kontos,
+das die Einladung angelegt hat. Eine Einladung gilt standardmäßig sieben Tage.
+
+Beim Einlösen erzeugen wir das TOTP-Geheimnis für Ihr neues Konto und speichern es bei der
+Einladung, bis Sie es mit einem Code bestätigen. Auch dieses Geheimnis liegt im Klartext in der
+Datenbank.
 
 ### Verkäuferprofil und Buchungen
 
@@ -107,11 +111,18 @@ Wir setzen nur technisch notwendige Cookies. Ein Einwilligungsbanner ist dafür 
 | `__Host-login` | speichert den Zustand einer laufenden Anmeldung über OIDC | kurz, nur für diesen Ablauf |
 | `solobill_invite_oidc` | speichert eine laufende Einladung über OIDC | kurz, nur für diesen Ablauf |
 | `__Host-govue-passkey` | speichert den Zustand einer laufenden Passkey-Anmeldung | kurz, nur für diesen Ablauf |
+| `__Host-solobill_invite` | trägt eine laufende Einladung mit lokalem Konto | eine Stunde |
+
+Das Cookie `__Host-solobill_invite` trägt die Mandantenkennung und das Einladungs-Token vom
+Anfordern des TOTP-Geheimnisses bis zur Bestätigung. Es ist HttpOnly, Secure und SameSite
+Strict. Es enthält nur Werte, die der Einladungslink dem Browser bereits geliefert hat.
 
 `[NICHT GEPRÜFT: Die Namen der ersten, zweiten und vierten Zeile stammen aus der
-govue-Dokumentation und sind im laufenden Dienst zu prüfen. Ohne TLS (nur Entwicklung) fehlt
-das Cookie-Präfix. Die Sitzungsdauer von govue ist 2 Stunden ohne Aktivität und höchstens
-12 Stunden. solobill setzt eigene Werte nicht, das ist noch zu prüfen.]`
+govue-Dokumentation und sind im laufenden Dienst zu prüfen. Die Angaben zur fünften Zeile
+stammen aus dem Code (internal/httpapi/auth_handlers.go), nicht aus einem laufenden Dienst.
+Ohne TLS (nur Entwicklung) fehlt das Cookie-Präfix. Die Sitzungsdauer von govue ist
+2 Stunden ohne Aktivität und höchstens 12 Stunden. solobill setzt eigene Werte nicht, das ist
+noch zu prüfen.]`
 
 Der CSRF-Schutz nutzt kein eigenes Cookie. Das Token wird aus der Sitzung abgeleitet.
 
@@ -146,11 +157,14 @@ den E-Mail-Dienst.]`
 
 ## 7. Speicherdauer
 
-- Konto und Buchungen: bis zum Ende des Vertrags. Ausgestellte Dokumente, gebuchte Zahlungen und
-  Ausgaben und Belege sind unveränderlich. Die Anwendung löscht sie nicht.
-  `[NICHT GEPRÜFT: Es gibt keinen Weg, ein Konto oder dessen Daten zu löschen. Der Eigentümer
-  legt fest, wann und wie nach dem Vertragsende gelöscht wird, siehe Vereinbarung zur
-  Auftragsverarbeitung, Ziffer 9.]`
+- Konto und Buchungen: bis zum Ende des Vertrags. Ausgestellte Dokumente, gebuchte Zahlungen,
+  gebuchte Ausgaben, gebuchte sonstige Einnahmen und Belege und andere Dateien sind
+  unveränderlich. Die Anwendung löscht sie nicht. Entwürfe von Dokumenten, Ausgaben und
+  sonstigen Einnahmen und einzelne Passkeys können Sie löschen. Kunden und Katalogartikel werden
+  nur als gelöscht markiert.
+  `[NICHT GEPRÜFT: Es gibt keinen Weg, ein Konto, einen Mandanten oder alle Daten eines Kontos zu
+  löschen. Der Eigentümer legt fest, wann und wie nach dem Vertragsende gelöscht wird, siehe
+  Vereinbarung zur Auftragsverarbeitung, Ziffer 9.]`
 - Einladungen: bis zur Einlösung oder zum Ablauf. `[NICHT GEPRÜFT: ob abgelaufene Einladungen
   gelöscht werden.]`
 - Logs: `[OFFEN: Dauer]`

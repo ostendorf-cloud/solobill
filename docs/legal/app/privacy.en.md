@@ -58,7 +58,12 @@ your risk assessment.
 ### Invitation
 
 If someone invites you, we store your email address, the role, a hash of the invite token, the
-expiry time and the time of redemption. An invitation is valid for seven days by default.
+expiry time, the time of redemption and the identifier of the account that created the
+invitation. An invitation is valid for seven days by default.
+
+When you redeem it, we generate the TOTP secret for your new account and store it with the
+invitation until you confirm it with a code. This secret also sits in plain text in the
+database.
 
 ### Seller profile and entries
 
@@ -103,11 +108,18 @@ We set only technically necessary cookies. A consent banner is not needed for th
 | `__Host-login` | holds the state of a sign in in progress over OIDC | short, for that flow only |
 | `solobill_invite_oidc` | holds an invitation in progress over OIDC | short, for that flow only |
 | `__Host-govue-passkey` | holds the state of a passkey sign in in progress | short, for that flow only |
+| `__Host-solobill_invite` | carries an invitation with a local account in progress | one hour |
+
+The cookie `__Host-solobill_invite` carries the tenant identifier and the invite token from the
+request for the TOTP secret to its confirmation. It is HttpOnly, Secure and SameSite Strict. It
+holds only values the invite link already gave your browser.
 
 `[NOT VERIFIED: The names in the first, second and fourth row come from the govue
-documentation and are checked against the running Service. Without TLS (development only) the
-cookie prefix is missing. The govue session lasts 2 hours without activity and at most
-12 hours. solobill sets no values of its own, this is still to be checked.]`
+documentation and are checked against the running Service. The details of the fifth row come
+from the code (internal/httpapi/auth_handlers.go), not from a running Service. Without TLS
+(development only) the cookie prefix is missing. The govue session lasts 2 hours without
+activity and at most 12 hours. solobill sets no values of its own, this is still to be
+checked.]`
 
 CSRF protection uses no cookie of its own. The token is derived from the session.
 
@@ -141,10 +153,12 @@ service.]`
 
 ## 7. Retention
 
-- Account and entries: until the end of the contract. Issued documents, booked payments and
-  expenses and receipts are immutable. The application does not delete them. `[NOT VERIFIED:
-  There is no way to delete an account or its data. The owner decides when and how to delete
-  after the contract ends, see the data processing agreement, section 9.]`
+- Account and entries: until the end of the contract. Issued documents, booked payments, booked
+  expenses, booked other income, receipts and other files are immutable. The application does
+  not delete them. You can delete drafts of documents, expenses and other income and single
+  passkeys. Customers and catalogue items are only marked as deleted. `[NOT VERIFIED: There is
+  no way to delete an account, a tenant or all data of an account. The owner decides when and
+  how to delete after the contract ends, see the data processing agreement, section 9.]`
 - Invitations: until redemption or expiry. `[NOT VERIFIED: whether expired invitations are
   deleted.]`
 - Logs: `[OPEN: period]`

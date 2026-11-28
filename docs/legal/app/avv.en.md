@@ -44,7 +44,7 @@ The Processor processes the data to provide the Service:
 - compute offers and invoices and output them as PDF
 - record payments, expenses, other income and receipts
 - compute reports, for example the EÜR, and provide them as CSV
-- back up and restore `[NOT VERIFIED: see annex 2 and section 7]`
+- back up and restore `[NOT VERIFIED: see annex 2 and section 9]`
 
 The Processor processes the data for no other purpose unless a law requires it. In that case it
 tells the Customer of the requirement beforehand, as far as the law permits.
@@ -134,12 +134,14 @@ owner confirms.]`
 2. The Customer can download invoices as PDF and the EÜR as CSV itself. `[NOT VERIFIED: The
    code has no complete export of all data of an account. The owner decides whether to build
    it or to deliver on request, and in which format.]`
-3. The Service has no way to delete an account or its data. Customers are only marked as
-   deleted. Issued documents, booked payments and expenses and uploaded receipts are immutable
-   and the application never deletes them. `[NOT VERIFIED: Deletion after the end of the
-   contract is not provided for technically. The owner decides how and when to delete, also
-   with a view to the retention duties of the Customer (Section 147 AO, Section 14b UStG) that
-   bind it as a trader.]`
+3. The Service has no way to delete an account, a tenant or all data of an account. The
+   Customer can delete drafts of documents, expenses and other income and single passkeys.
+   Customers and catalogue items are only marked as deleted. Issued documents, booked payments,
+   booked expenses, booked other income and uploaded or generated files are immutable and the
+   application never deletes them. `[NOT VERIFIED: Deletion after the end of the contract is
+   not provided for technically. The owner decides how and when to delete, also with a view to
+   the retention duties of the Customer (Section 147 AO, Section 14b UStG) that bind it as a
+   trader.]`
 4. Backups are overwritten after `[OPEN: period]`. `[NOT VERIFIED: Schedule and retention of
    backups are unknown.]`
 
@@ -178,16 +180,19 @@ Most fields are optional.
 | Area | Data | Data subjects |
 | --- | --- | --- |
 | Customers | name, email, VAT ID, street, postcode, city, country, further document fields | customers, contact persons |
-| Documents | frozen invoice and offer data with customer details, lines, amounts, numbers | customers |
-| Payments | amounts, date, link to documents | customers |
-| Expenses | supplier (free text, up to 200 characters), amounts, date, receipt link | suppliers |
-| Other income | amounts, description, date | anyone, depending on free text |
-| Receipts | files (image or PDF), file name, checksum, size, time | anyone, depending on content |
+| Documents | frozen invoice and offer data with customer details, lines, amounts, numbers, notes (free text, up to 1000 characters), payment terms (free text, up to 1000 characters), customer reference (free text, up to 200 characters) | customers |
+| Payments | amounts, date, payment method, note (free text, up to 1000 characters), link to documents | customers |
+| Expenses | supplier (free text, up to 200 characters), description (free text, up to 1000 characters), amounts, date, receipt link | suppliers |
+| Other income | amounts, description (free text, up to 1000 characters), date | anyone, depending on free text |
+| Files | purpose (receipt, logo, original file of an import, generated PDF of a document), file (PDF, image or XML), file name, checksum, size, time, retention period, identifier of the uploading account | anyone, depending on content. Stored invoice PDFs contain customer data. |
 | Catalogue | items, prices | none |
 | Seller profile | name, address, tax number, VAT ID, bank details, email, phone, website | the Customer itself |
+| Tenant | name, identifier (slug) | the Customer itself |
 | Customer accounts | email, role, status, password hash, TOTP secret, passkey data, OIDC subject | the Customer's users |
+| Invitations | email, role, token hash, expiry time, time of redemption, pending TOTP secret, identifier of the inviting account | invited users of the Customer |
 
 `[NOT VERIFIED: The list follows a read of the migrations and not every function of the code.
+Assets, VAT regime periods and EÜR assignments with their free text fields are still missing.
 Before publication it is compared field by field with the schemas.]`
 
 ## Annex 2: Technical and organisational measures
@@ -197,16 +202,21 @@ marked not verified.
 
 ### Confidentiality
 
-- Tenant separation: every table with tenant data has row level security. The application
-  connects with a role without superuser and without `BYPASSRLS`. Evidence: `db/migrations`,
-  `AGENTS.md`, `charts/solobill/README.md`. The chart cannot enforce the right role.
-  `[NOT VERIFIED: actual role in production]`
+- Tenant separation: every table with a tenant identifier has row level security. The table
+  `tenants` has none, because a row there is a tenant and belongs to no one. It holds only the
+  name and identifier (slug) of the tenant. The application resolves the slug before a tenant
+  is set. The application connects with a role without superuser and without `BYPASSRLS`.
+  Evidence: `db/migrations`, `AGENTS.md`, `charts/solobill/README.md`. The chart cannot enforce
+  the right role. `[NOT VERIFIED: actual role in production]`
 - Access control: passwords are stored as an Argon2id hash. TOTP as a second factor, passkeys
   and OIDC login exist. Evidence: `internal/auth`. `[NOT VERIFIED: Argon2id parameters]`
-- The TOTP secret sits in plain text (Base32) in the database. There is no application level
-  encryption. Evidence: `db/migrations/20261112233249_create_accounts.sql`.
-- Sessions: a cookie with a signed identifier, HttpOnly, Secure and the `__Host-` prefix in
-  production. Evidence: `internal/config/config.go`, govue `session`.
+- The TOTP secret sits in plain text (Base32) in the database. The same holds for the pending
+  secret of an invitation. There is no application level encryption. Evidence:
+  `db/migrations/20261112233249_create_accounts.sql`,
+  `db/migrations/20261112233253_create_invites.sql`.
+- Sessions: a cookie with a random identifier that has no meaning of its own. The state of the
+  session sits in a store on the server. The cookie is HttpOnly, Secure and has the `__Host-`
+  prefix in production. Evidence: `internal/config/config.go`, govue `session`.
 - CSRF protection for state changing requests. Evidence: govue `csrf`, `internal/httpapi`.
 - Rate limits for login attempts per address and account. Evidence:
   `internal/httpapi/login_limits.go`.
@@ -217,8 +227,8 @@ marked not verified.
 
 ### Integrity
 
-- Issued documents, their lines, payments, booked expenses and receipt data are immutable
-  through triggers and grants. Evidence: `db/migrations`, `docs/concepts/solobill.md`.
+- Issued documents, their lines, payments, booked expenses, booked other income and file
+  records are immutable through triggers and grants. Evidence: `db/migrations`, `docs/concepts/solobill.md`.
 - Receipts carry a SHA-256 checksum. It is recomputed on download. Evidence:
   `docs/concepts/solobill.md`.
 - The object store is to get versioning and object lock. `[NOT VERIFIED: The concept names both

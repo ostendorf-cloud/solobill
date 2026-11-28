@@ -45,7 +45,7 @@ Der Auftragnehmer verarbeitet die Daten, um den Dienst bereitzustellen:
 - Angebote und Rechnungen berechnen und als PDF ausgeben
 - Zahlungen, Ausgaben, sonstige Einnahmen und Belege erfassen
 - Auswertungen berechnen, zum Beispiel die EÜR, und als CSV bereitstellen
-- sichern und wiederherstellen `[NICHT GEPRÜFT: siehe Anlage 2 und Ziffer 7]`
+- sichern und wiederherstellen `[NICHT GEPRÜFT: siehe Anlage 2 und Ziffer 9]`
 
 Der Auftragnehmer verarbeitet die Daten für keinen anderen Zweck, es sei denn, ein Gesetz
 verlangt es. Dann teilt er dem Auftraggeber die Anforderung vorher mit, soweit das Gesetz es
@@ -144,12 +144,15 @@ aus Anlage 3. Der Eigentümer bestätigt.]`
 2. Der Auftraggeber kann Rechnungen als PDF und die EÜR als CSV selbst abrufen.
    `[NICHT GEPRÜFT: Einen vollständigen Export aller Daten eines Kontos gibt es im Code nicht.
    Der Eigentümer entscheidet, ob er ihn baut oder auf Anfrage liefert, und in welchem Format.]`
-3. Der Dienst hat keinen Weg, ein Konto oder seine Daten zu löschen. Kunden werden nur als
-   gelöscht markiert. Ausgestellte Dokumente, gebuchte Zahlungen und Ausgaben und hochgeladene
-   Belege sind unveränderlich und werden von der Anwendung nie gelöscht. `[NICHT GEPRÜFT: Eine
-   Löschung nach dem Vertragsende ist technisch nicht vorgesehen. Der Eigentümer entscheidet,
-   wie und wann er löscht, auch mit Blick auf die Aufbewahrungspflichten des Auftraggebers
-   (§ 147 AO, § 14b UStG), die ihn als Unternehmer treffen.]`
+3. Der Dienst hat keinen Weg, ein Konto, einen Mandanten oder alle Daten eines Kontos zu
+   löschen. Der Auftraggeber kann Entwürfe von Dokumenten, Ausgaben und sonstigen Einnahmen
+   und einzelne Passkeys löschen. Kunden und Katalogartikel werden nur als gelöscht markiert.
+   Ausgestellte Dokumente, gebuchte Zahlungen, gebuchte Ausgaben, gebuchte sonstige Einnahmen
+   und hochgeladene oder erzeugte Dateien sind unveränderlich und werden von der Anwendung nie
+   gelöscht. `[NICHT GEPRÜFT: Eine Löschung nach dem Vertragsende ist technisch nicht
+   vorgesehen. Der Eigentümer entscheidet, wie und wann er löscht, auch mit Blick auf die
+   Aufbewahrungspflichten des Auftraggebers (§ 147 AO, § 14b UStG), die ihn als Unternehmer
+   treffen.]`
 4. Sicherungen werden nach `[OFFEN: Frist]` überschrieben. `[NICHT GEPRÜFT: Rhythmus und
    Aufbewahrung der Sicherungen sind unbekannt.]`
 
@@ -188,17 +191,21 @@ ausfüllt. Die meisten Felder sind optional.
 | Datenbereich | Daten | Betroffene |
 | --- | --- | --- |
 | Kunden | Name, E-Mail, USt-IdNr., Straße, PLZ, Ort, Land, weitere Dokumentfelder | Kunden, Ansprechpersonen |
-| Dokumente | eingefrorene Rechnungs- und Angebotsdaten mit Kundenangaben, Positionen, Beträge, Nummern | Kunden |
-| Zahlungen | Beträge, Datum, Bezug zu Dokumenten | Kunden |
-| Ausgaben | Lieferant (Freitext, bis 200 Zeichen), Beträge, Datum, Belegbezug | Lieferanten |
-| Sonstige Einnahmen | Beträge, Beschreibung, Datum | beliebig, je nach Freitext |
-| Belege | Dateien (Bild oder PDF), Dateiname, Prüfsumme, Größe, Zeitpunkt | beliebig, je nach Inhalt |
+| Dokumente | eingefrorene Rechnungs- und Angebotsdaten mit Kundenangaben, Positionen, Beträge, Nummern, Notizen (Freitext, bis 1000 Zeichen), Zahlungsbedingungen (Freitext, bis 1000 Zeichen), Kundenreferenz (Freitext, bis 200 Zeichen) | Kunden |
+| Zahlungen | Beträge, Datum, Zahlart, Notiz (Freitext, bis 1000 Zeichen), Bezug zu Dokumenten | Kunden |
+| Ausgaben | Lieferant (Freitext, bis 200 Zeichen), Beschreibung (Freitext, bis 1000 Zeichen), Beträge, Datum, Belegbezug | Lieferanten |
+| Sonstige Einnahmen | Beträge, Beschreibung (Freitext, bis 1000 Zeichen), Datum | beliebig, je nach Freitext |
+| Dateien | Zweck (Beleg, Logo, Originaldatei eines Imports, erzeugtes PDF eines Dokuments), Datei (PDF, Bild oder XML), Dateiname, Prüfsumme, Größe, Zeitpunkt, Aufbewahrungsfrist, Kennung des hochladenden Kontos | beliebig, je nach Inhalt. Gespeicherte Rechnungs-PDFs enthalten Kundendaten. |
 | Katalog | Artikel, Preise | keine |
 | Verkäuferprofil | Name, Anschrift, Steuernummer, USt-IdNr., Bankverbindung, E-Mail, Telefon, Website | der Auftraggeber selbst |
+| Mandant | Name, Kennung (Slug) | der Auftraggeber selbst |
 | Konten des Auftraggebers | E-Mail, Rolle, Status, Passwort-Hash, TOTP-Geheimnis, Passkey-Daten, OIDC-Subjekt | Nutzer des Auftraggebers |
+| Einladungen | E-Mail, Rolle, Token-Hash, Ablaufzeit, Zeitpunkt der Einlösung, noch nicht bestätigtes TOTP-Geheimnis, Kennung des einladenden Kontos | eingeladene Nutzer des Auftraggebers |
 
 `[NICHT GEPRÜFT: Die Liste folgt einer Durchsicht der Migrationen und nicht jeder Funktion
-des Codes. Vor der Veröffentlichung wird sie Feld für Feld gegen die Schemata abgeglichen.]`
+des Codes. Anlagegüter, Zeiträume der Umsatzsteuerregelung und EÜR-Zuordnungen mit ihren
+Freitextfeldern fehlen noch. Vor der Veröffentlichung wird sie Feld für Feld gegen die Schemata
+abgeglichen.]`
 
 ## Anlage 2: Technische und organisatorische Maßnahmen
 
@@ -207,17 +214,23 @@ als nicht geprüft markiert.
 
 ### Vertraulichkeit
 
-- Mandantentrennung: Jede Tabelle mit Mandantendaten hat eine Row Level Security. Die Anwendung
-  verbindet sich mit einer Rolle ohne Superuser und ohne `BYPASSRLS`. Nachweis:
-  `db/migrations`, `AGENTS.md`, `charts/solobill/README.md`. Der Betrieb mit der richtigen
-  Rolle kann das Chart nicht erzwingen. `[NICHT GEPRÜFT: tatsächliche Rolle in Produktion]`
+- Mandantentrennung: Jede Tabelle mit einer Mandantenkennung hat eine Row Level Security. Die
+  Tabelle `tenants` hat keine, denn eine Zeile dort ist ein Mandant und gehört keinem. Sie
+  enthält nur Name und Kennung (Slug) des Mandanten. Die Anwendung löst den Slug auf, bevor ein
+  Mandant gesetzt ist. Die Anwendung verbindet sich mit einer Rolle ohne Superuser und ohne
+  `BYPASSRLS`. Nachweis: `db/migrations`, `AGENTS.md`, `charts/solobill/README.md`. Der Betrieb
+  mit der richtigen Rolle kann das Chart nicht erzwingen. `[NICHT GEPRÜFT: tatsächliche Rolle
+  in Produktion]`
 - Zugangskontrolle: Passwörter werden als Argon2id-Hash gespeichert. Es gibt TOTP als zweiten
   Faktor, Passkeys und die Anmeldung über OIDC. Nachweis: `internal/auth`.
   `[NICHT GEPRÜFT: Argon2id-Parameter]`
-- Das TOTP-Geheimnis liegt im Klartext (Base32) in der Datenbank. Eine Verschlüsselung auf
-  Anwendungsebene gibt es nicht. Nachweis: `db/migrations/20261112233249_create_accounts.sql`.
-- Sitzungen: ein Cookie mit signierter Kennung, HttpOnly, Secure und `__Host-`-Präfix in
-  Produktion. Nachweis: `internal/config/config.go`, govue `session`.
+- Das TOTP-Geheimnis liegt im Klartext (Base32) in der Datenbank. Das gilt auch für das noch
+  nicht bestätigte Geheimnis einer Einladung. Eine Verschlüsselung auf Anwendungsebene gibt es
+  nicht. Nachweis: `db/migrations/20261112233249_create_accounts.sql`,
+  `db/migrations/20261112233253_create_invites.sql`.
+- Sitzungen: ein Cookie mit einer zufälligen Kennung ohne eigene Bedeutung. Der Zustand der
+  Sitzung liegt in einem Speicher auf dem Server. Das Cookie ist HttpOnly, Secure und hat in
+  Produktion das Präfix `__Host-`. Nachweis: `internal/config/config.go`, govue `session`.
 - CSRF-Schutz für ändernde Anfragen. Nachweis: govue `csrf`, `internal/httpapi`.
 - Begrenzung von Anmeldeversuchen je Adresse und Konto. Nachweis:
   `internal/httpapi/login_limits.go`.
@@ -228,8 +241,8 @@ als nicht geprüft markiert.
 
 ### Integrität
 
-- Ausgestellte Dokumente, ihre Positionen, Zahlungen, gebuchte Ausgaben und Belegdaten sind
-  durch Trigger und Rechtevergabe unveränderlich. Nachweis: `db/migrations`,
+- Ausgestellte Dokumente, ihre Positionen, Zahlungen, gebuchte Ausgaben, gebuchte sonstige
+  Einnahmen und Dateidatensätze sind durch Trigger und Rechtevergabe unveränderlich. Nachweis: `db/migrations`,
   `docs/concepts/solobill.md`.
 - Belege tragen eine SHA-256-Prüfsumme. Beim Abruf wird sie neu berechnet. Nachweis:
   `docs/concepts/solobill.md`.
