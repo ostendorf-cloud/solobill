@@ -16,7 +16,7 @@ export const termsDe: TermsText = {
           notes: [
             {
               kind: 'decision',
-              text: 'Der Eigentümer bestätigt, dass diese Angaben für den Dienst gelten. Sie stammen aus dem Impressum der Webseite solobill.de, dem Entwurf unter docs/legal/landing.',
+              text: 'Der Eigentümer bestätigt, dass diese Angaben für den Dienst gelten. Sie stammen aus dem Impressum der Webseite solobill.de, dem Entwurf des Impressums der Landingpage (Pull Request 192, nicht gemergt).',
             },
           ],
         },
@@ -197,7 +197,7 @@ export const termsDe: TermsText = {
           text: 'Nicht erlaubt sind:',
           bullets: [
             'Angriffe auf den Dienst, das Umgehen von Schutzmaßnahmen und das Überlasten des Dienstes',
-            'automatisierte Massenabfragen außerhalb der dokumentierten Schnittstellen',
+            'automatisierte Massenabfragen',
             'der Zugriff auf Daten anderer Nutzer oder der Versuch dazu',
             'die Weitergabe des Zugangs an Dritte',
             'die Nutzung für Rechnungen, die gegen Gesetze verstoßen',

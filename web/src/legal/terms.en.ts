@@ -16,7 +16,7 @@ export const termsEn: TermsText = {
           notes: [
             {
               kind: 'decision',
-              text: 'The owner confirms that these details apply to the Service. They come from the imprint of the website solobill.de, the draft under docs/legal/landing.',
+              text: 'The owner confirms that these details apply to the Service. They come from the imprint of the website solobill.de, the landing imprint draft (pull request 192, not merged).',
             },
           ],
         },
@@ -105,7 +105,7 @@ export const termsEn: TermsText = {
       notes: [
         {
           kind: 'decision',
-          text: 'The pricing model is not set. The owner decides: free or paid, price, billing period, payment method, VAT, default and a trial period. Until then the draft has no payment clause.',
+          text: 'The pricing model is not set. The owner decides: free or paid, price, billing period, payment method, VAT, late payment and a trial period. Until then the draft has no payment clause.',
         },
         {
           kind: 'decision',
@@ -197,7 +197,7 @@ export const termsEn: TermsText = {
           text: 'The following is not permitted:',
           bullets: [
             'attacks on the Service, bypassing protections and overloading the Service',
-            'automated bulk requests outside the documented interfaces',
+            'automated bulk requests',
             'access to the data of other users or attempts to gain it',
             'passing the access to third parties',
             'use for invoices that break the law',
@@ -253,7 +253,7 @@ export const termsEn: TermsText = {
       title: '10. Term and termination',
       items: [
         {
-          text: 'The contract runs for an indefinite time. The user can terminate at any time, with a fee at the end of the current billing period. The Provider can terminate with a notice of [period].',
+          text: 'The contract runs for an indefinite time. The user can terminate at any time, where a fee is charged, at the end of the current billing period. The Provider can terminate with a notice of [period].',
           notes: [
             {
               kind: 'decision',
@@ -336,7 +336,7 @@ export const termsEn: TermsText = {
     },
   ],
   stand: {
-    text: 'Version: [date and version]',
+    text: 'As of: [date and version]',
     notes: [
       {
         kind: 'decision',

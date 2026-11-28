@@ -69,7 +69,7 @@ They are review material for the owner and a lawyer. They are not legal advice.
 | Backups | 7.5 | `docs/concepts/solobill.md` line 462, `charts/solobill/values.yaml` line 660 | a cluster database backup is stated there, no operating proof, the text makes no promise |
 | Account deletion, deletion of receipts | 10.3 | none, `storage.ObjectStore` has no delete | not verified, no such path |
 | Retention periods named | 7.3 | Section 147 AO, Section 14b UStG, `docs/concepts/solobill.md` | taken from the concept doc, not checked against the statute text |
-| Provider details | 1.2 | `docs/legal/landing`, `docs/concepts/site.md` | taken from the landing imprint draft, the owner confirms |
+| Provider details | 1.2 | landing imprint draft (pull request 192, not merged), `docs/concepts/site.md` | taken from the draft, the owner confirms |
 | Privacy notice and AVV of the app linked | 7.1 | `docs/legal/app` | not verified, drafts (issue 165), not linked in the app |
 
 ## Open owner decisions
