@@ -144,8 +144,14 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   - The site chart, which holds these as values, is not part of `charts/solobill`.
 - `internal/siteserver`'s `ThemeColor` and `ThemeColorDark` equal the theme's `--color-bg`. A test
   fails when they differ.
-- The legal pages are placeholders until the owner supplies the texts. Content, forms and chart
-  are later issues.
+- The start page copy is `landing/src/locales/{de,en}.json`, a product in development: every
+  capability is phrased as planned. `landing/src/locales/locales.test.ts` fails on a key missing
+  in one language and on a capability sentence without a planned word or with a present tense
+  claim (the word lists are in `wording.ts`). German govue texts use the formal register
+  (`FORMALITY` in `landing/src/site.ts`). The waitlist section is a placeholder until its form
+  issue.
+- The legal pages are placeholders until the owner supplies the texts. Forms and chart are later
+  issues.
 
 ## govue's two halves move together
 

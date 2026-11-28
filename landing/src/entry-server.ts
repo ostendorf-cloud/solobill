@@ -8,8 +8,10 @@ import {
 } from '@ostendorf-cloud/govue/server'
 import type { Component } from 'vue'
 
+import { messagesFor } from './locales'
+import { applyMeta } from './meta'
 import { componentFor, NotFoundPage, routes } from './pages'
-import { SITE_ORIGIN } from './site'
+import { FORMALITY, SITE_ORIGIN } from './site'
 import { startTheme } from './theme'
 
 /**
@@ -22,7 +24,7 @@ import { startTheme } from './theme'
 function renderPage(component: Component, locale: LocaleCode): Promise<string> {
   return render(component, {
     setup: (app) => {
-      app.use(createGovueI18n({ locale }))
+      app.use(createGovueI18n({ locale, formality: FORMALITY }))
     },
   })
 }
@@ -55,6 +57,13 @@ export async function files(template: string): Promise<PrerenderFile[]> {
     template,
     render: (variant) => renderPage(componentFor(variant), variant.locale),
   })
+  // The start page has a title and a description of its own, in its language.
+  for (const page of pages) {
+    const code = localeCodes.find((c) => page.path === `${c}/index.html`)
+    if (code !== undefined) {
+      page.content = applyMeta(page.content, messagesFor(code).meta)
+    }
+  }
   const notFound = await Promise.all(localeCodes.map((code) => notFoundFile(template, code)))
   return [...pages, ...notFound]
 }

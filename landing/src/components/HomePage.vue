@@ -1,19 +1,27 @@
 <script setup lang="ts">
-import { GovueFooter, GovuePage, GovueSkipLink, useLanguage } from '@ostendorf-cloud/govue'
+import {
+  GovueBadge,
+  GovueCard,
+  GovueFooter,
+  GovuePage,
+  GovueSkipLink,
+  useLanguage,
+} from '@ostendorf-cloud/govue'
 import type { LocaleCode } from '@ostendorf-cloud/govue'
 import { computed } from 'vue'
 
+import { messagesFor } from '../locales'
 import { siteConfig } from '../siteConfig'
 import { LEGAL } from '../site'
-import { texts } from '../texts'
 import SiteHeader from './SiteHeader.vue'
+import WaitlistSection from './WaitlistSection.vue'
 
-// The start page. The marketing content is a later issue (#156): this page
-// proves the pipeline, from the route table through the prerender to the
-// server. The hero's two buttons lead into the app, to the URLs of the
+// The start page: a product in development. Every capability is phrased as
+// planned, see locales/wording.ts. The texts are the locale files, one per
+// language. The hero's two buttons lead into the app, to the URLs of the
 // runtime configuration, see siteConfig.ts.
 const { locale } = useLanguage()
-const t = computed(() => texts[locale.value as LocaleCode].home)
+const t = computed(() => messagesFor(locale.value as LocaleCode))
 
 // The same classes as GovueButton's primary and secondary variant, on a link:
 // the buttons navigate, they submit nothing.
@@ -26,9 +34,12 @@ const secondary = `${buttonBase} border border-border-strong bg-surface text-tex
 <template>
   <GovueSkipLink />
   <SiteHeader path="/" />
-  <GovuePage :title="t.title" :lead="t.lead">
+  <GovuePage :title="t.hero.title" :lead="t.hero.lead">
+    <div>
+      <GovueBadge kind="info" data-testid="status-badge">{{ t.hero.status }}</GovueBadge>
+    </div>
     <div class="flex flex-wrap gap-3" data-testid="hero-actions">
-      <a :href="siteConfig.loginUrl" :class="primary">{{ t.login }}</a>
+      <a :href="siteConfig.loginUrl" :class="primary">{{ t.hero.login }}</a>
       <!-- Until the configuration is loaded, which is the prerendered markup,
            the register button keeps its place but is neither seen nor
            reachable. A load that fails removes it, so a site with
@@ -39,10 +50,41 @@ const secondary = `${buttonBase} border border-border-strong bg-surface text-tex
         :class="[secondary, siteConfig.loaded ? '' : 'invisible']"
         :aria-hidden="siteConfig.loaded ? undefined : 'true'"
         :tabindex="siteConfig.loaded ? undefined : -1"
-        >{{ t.register }}</a
+        >{{ t.hero.register }}</a
       >
     </div>
-    <p class="text-base text-text-muted">{{ t.note }}</p>
+
+    <GovueCard id="problem" as="section" :title="t.problem.heading">
+      <ul class="flex list-disc flex-col gap-3 pl-5 text-base text-text">
+        <li v-for="item in t.problem.items" :key="item">{{ item }}</li>
+      </ul>
+    </GovueCard>
+
+    <GovueCard id="capabilities" as="section" :title="t.capabilities.heading">
+      <p class="mb-4 text-base text-text-muted">{{ t.capabilities.lead }}</p>
+      <ul class="flex flex-col gap-5">
+        <li v-for="item in t.capabilities.items" :key="item.title" class="flex flex-col gap-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-base font-semibold text-text">{{ item.title }}</h3>
+            <GovueBadge kind="warning">{{ t.capabilities.badge }}</GovueBadge>
+          </div>
+          <p class="text-base text-text">{{ item.text }}</p>
+        </li>
+      </ul>
+    </GovueCard>
+
+    <GovueCard id="status" as="section" :title="t.status.heading">
+      <div class="flex flex-col gap-3 text-base text-text">
+        <p>{{ t.status.text }}</p>
+        <p>{{ t.status.caution }}</p>
+      </div>
+    </GovueCard>
+
+    <GovueCard id="pricing" as="section" :title="t.pricing.heading">
+      <p class="text-base text-text">{{ t.pricing.text }}</p>
+    </GovueCard>
+
+    <WaitlistSection />
   </GovuePage>
   <GovueFooter :legal="LEGAL" />
 </template>

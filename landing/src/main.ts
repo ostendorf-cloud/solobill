@@ -2,6 +2,7 @@ import { createGovueI18n, localeFromPath } from '@ostendorf-cloud/govue'
 import { createApp } from 'vue'
 
 import { componentForPath } from './pages'
+import { FORMALITY } from './site'
 import { loadSiteConfig } from './siteConfig'
 import { startTheme } from './theme'
 import './styles.css'
@@ -24,7 +25,7 @@ async function start(): Promise<void> {
   await loadSiteConfig()
 
   const app = createApp(componentForPath(path))
-  app.use(createGovueI18n(locale === undefined ? {} : { locale }))
+  app.use(createGovueI18n({ formality: FORMALITY, ...(locale === undefined ? {} : { locale }) }))
   app.mount('#app')
 }
 

@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "title": "solobill in development: bookkeeping for sole traders",
+    "description": "solobill is in development. Offers, invoices, receipts and the EÜR for sole traders are planned. Prices will be announced before launch."
+  },
+  "hero": {
+    "title": "Bookkeeping for sole traders",
+    "lead": "solobill is in development. Offers, invoices, receipts and the income and expense statement (EÜR) in one place are planned.",
+    "status": "In development",
+    "login": "Log in",
+    "register": "Sign up"
+  },
+  "problem": {
+    "heading": "The problem",
+    "items": [
+      "Offers and invoices are often written by hand. Numbering, VAT and totals then depend on care, not on the tool.",
+      "At year end, the EÜR means rebuilding income and expenses from receipts and bank statements. How a figure came about stays unclear.",
+      "For an audit under the GoBD, sole traders often rely on files in folders, with no immutability and no change log."
+    ]
+  },
+  "capabilities": {
+    "heading": "Planned functions",
+    "lead": "Every function on this page is planned. None of them is fully usable today.",
+    "badge": "Planned",
+    "items": [
+      {
+        "title": "Offers, invoices and corrections",
+        "text": "Offers and invoices are planned. An issued invoice should never change again, and a correction should be a document of its own."
+      },
+      {
+        "title": "Gapless invoice numbers",
+        "text": "Invoice numbers should be assigned without gaps per year and document type, and never reused."
+      },
+      {
+        "title": "Discounts",
+        "text": "Discounts should be possible per line and on the whole document, as a percentage or as an amount. The discount should appear on the document."
+      },
+      {
+        "title": "VAT",
+        "text": "Both the small business rule under section 19 UStG and standard taxation should be supported."
+      },
+      {
+        "title": "Expenses and receipts",
+        "text": "Expenses should be recorded together with their receipts."
+      },
+      {
+        "title": "Income and expense statement (EÜR)",
+        "text": "The EÜR should be built from the recorded payments. Every figure should trace back to the documents it comes from."
+      }
+    ]
+  },
+  "status": {
+    "heading": "Status: in development",
+    "text": "solobill is in development. The functions described here are planned, and their scope and order may change.",
+    "caution": "For now, do not use solobill as the only basis for your bookkeeping or your tax return."
+  },
+  "pricing": {
+    "heading": "Prices",
+    "text": "Prices are not set yet. They will be announced before launch."
+  },
+  "waitlist": {
+    "heading": "Waitlist",
+    "text": "The waitlist is in preparation. You will be able to sign up here later to be notified at launch."
+  }
+}
