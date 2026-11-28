@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { blockNotes, textStrings, type LegalBlock, type LegalText } from './document'
 import { privacyDe } from './privacy.de'
 import { privacyEn } from './privacy.en'
+import { avvDe } from './avv.de'
+import { avvEn } from './avv.en'
 
 // One entry per legal text of the app, German and English side by side.
 const documents: Array<{ name: string; de: LegalText; en: LegalText }> = [
   { name: 'privacy notice', de: privacyDe, en: privacyEn },
+  { name: 'data processing agreement', de: avvDe, en: avvEn },
 ]
 
 /** The structure of one block without its words: type, size and note kinds. */
@@ -94,6 +97,31 @@ describe.each(documents)('$name', ({ de, en }) => {
       expect(all).not.toMatch(/\[(OFFEN|OPEN|NICHT GEPRÜFT|NOT VERIFIED)/)
     },
   )
+})
+
+describe('data processing agreement', () => {
+  it('has the parties, the clauses 1 to 12 and the annexes 1 to 3 in both languages', () => {
+    for (const [text, party, annex] of [
+      [avvDe, 'Parteien', 'Anlage'],
+      [avvEn, 'Parties', 'Annex'],
+    ] as const) {
+      const titles = text.sections.map((s) => s.title)
+      expect(titles[0]).toBe(party)
+      const clauses = titles.filter((t) => /^\d+\./.test(t)).map((t) => t.split('.')[0])
+      expect(clauses).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1)))
+      const annexes = titles.filter((t) => t.startsWith(annex)).map((t) => t.split(':')[0])
+      expect(annexes).toEqual([1, 2, 3].map((n) => `${annex} ${n}`))
+    }
+  })
+
+  it('names no sub-processor in annex 3 as a present fact', () => {
+    // The owner has not confirmed any provider yet, so the annex must stay a decision.
+    for (const text of [avvDe, avvEn]) {
+      const annex = text.sections[text.sections.length - 1]
+      const notes = annex.blocks.flatMap(blockNotes)
+      expect(notes.some((n) => n.kind === 'decision')).toBe(true)
+    }
+  })
 })
 
 describe('privacy notice', () => {
