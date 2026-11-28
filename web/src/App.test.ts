@@ -55,6 +55,8 @@ async function renderApp(path: string) {
         { path: '/', name: 'home', component: stub },
         { path: '/login', name: 'login', component: stub },
         { path: '/account', name: 'account', component: stub },
+        { path: '/privacy', name: 'privacy', component: stub },
+        { path: '/dpa', name: 'dpa', component: stub },
         {
           path: '/customers',
           name: 'customers',
@@ -246,5 +248,43 @@ describe('App', () => {
 
     const footer = await screen.findByRole('contentinfo')
     expect(within(footer).getByRole('link', { name: label })).toHaveAttribute('href', href)
+  })
+
+  describe('footer', () => {
+    it('links the privacy notice and the agreement in English on an English route', async () => {
+      mockApi('owner', status(true))
+      await renderApp('/en/customers')
+
+      const footer = await screen.findByRole('navigation', { name: 'Footer' })
+      expect(within(footer).getByRole('link', { name: 'Privacy' })).toHaveAttribute(
+        'href',
+        '/en/privacy',
+      )
+      expect(
+        within(footer).getByRole('link', { name: 'Data processing agreement' }),
+      ).toHaveAttribute('href', '/en/dpa')
+    })
+
+    it('links both in German on a German route', async () => {
+      mockApi('owner', status(true))
+      await renderApp('/de/customers')
+
+      const footer = await screen.findByRole('navigation', { name: 'Fußbereich' })
+      expect(within(footer).getByRole('link', { name: 'Datenschutz' })).toHaveAttribute(
+        'href',
+        '/de/privacy',
+      )
+      expect(
+        within(footer).getByRole('link', { name: 'Auftragsverarbeitung (AVV)' }),
+      ).toHaveAttribute('href', '/de/dpa')
+    })
+
+    it('shows the footer on the login route, where nobody is signed in', async () => {
+      mockApi('owner', status(false))
+      await renderApp('/en/login')
+
+      const footer = await screen.findByRole('navigation', { name: 'Footer' })
+      expect(within(footer).getAllByRole('link')).toHaveLength(2)
+    })
   })
 })

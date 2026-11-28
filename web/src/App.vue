@@ -34,6 +34,17 @@ const logoutError = ref('')
 const bare = computed(() => typeof route.name === 'string' && BARE_ROUTES.includes(route.name))
 const showBanner = computed(() => me.value !== null && gobdBannerVisible(status.value))
 
+// The footer links the privacy notice (govue builds that link) and the data
+// processing agreement, which govue has no page type for. The footer shows on
+// every route, the bare ones included, so a visitor reads both before signing
+// in.
+const footerLinks = computed(() => [
+  {
+    href: router.resolve({ name: 'dpa', params: { locale: routeLocale(route) } }).href,
+    label: t('legalDocs.dpaLink'),
+  },
+])
+
 // Entering a bare route ends the session in the shell, whoever ended it: the
 // shell's own button, a view's own sign out or a 401. Stepping from there to
 // a shell route loads the session again, so a second user never sees the
@@ -115,10 +126,7 @@ async function logout(): Promise<void> {
 
   <RouterView />
 
-  <!-- Every page links the legal pages the app has. The imprint and the
-       privacy page of the app do not exist yet (issue #165), so the footer
-       lists the terms only. -->
-  <GovueFooter :legal="['terms']" />
+  <GovueFooter :legal="['privacy', 'terms']" :links="footerLinks" />
 
   <GovueToastHost />
 </template>
