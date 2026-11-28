@@ -23,8 +23,9 @@ They are review material for the owner and a lawyer. They are not legal advice.
 
 ## Facts taken from the repository or the issue
 
-- Provider data (name, address, phone, VAT ID): `docs/concepts/site.md` and the ostendorf.tech
-  imprint. The owner confirms they apply to solobill.de.
+- Provider data (name, address, phone, VAT ID): the values equal the published ostendorf.tech
+  imprint (`web/src/views/ImprintView.vue` in the ostendorf.tech repository).
+  `docs/concepts/site.md` holds none of them. The owner confirms they apply to solobill.de.
 - Imprint mail `info@solobill.de`: `docs/concepts/site.md`.
 - Waitlist rules (48 hours, immediate deletion on unsubscribe, 12 months after the launch mail,
   no IP address): `docs/concepts/site.md` and the govue `optin` package documentation.
