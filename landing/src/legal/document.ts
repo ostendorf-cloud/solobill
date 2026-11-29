@@ -1,4 +1,4 @@
-// The shape of a legal text of the app: the privacy notice and the data
+// The shape of a legal text of the service: the privacy notice and the data
 // processing agreement. The text itself is site content, written for this
 // service in both languages (privacy.*.ts, avv.*.ts). govue ships the page
 // shell only, see components/LegalDocument.vue.

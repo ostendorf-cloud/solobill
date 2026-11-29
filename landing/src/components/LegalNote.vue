@@ -3,13 +3,17 @@
 // the owner can make, a lawyer question, or a statement the code does not
 // prove. The label is the same in both languages on purpose, so a search for
 // "OWNER DECISION:" finds every open point in the German and English text.
-import { useI18n } from 'vue-i18n'
+import { useLanguage } from '@ostendorf-cloud/govue'
+import type { LocaleCode } from '@ostendorf-cloud/govue'
+import { computed } from 'vue'
 
 import type { LegalNote } from '../legal/document'
+import { texts } from '../texts'
 
 defineProps<{ note: LegalNote }>()
 
-const { t } = useI18n()
+const { locale } = useLanguage()
+const t = computed(() => texts[locale.value as LocaleCode].legalDocument)
 </script>
 
 <template>
@@ -18,9 +22,7 @@ const { t } = useI18n()
     data-testid="legal-note"
     class="rounded-md border border-border bg-warning-subtle px-3 py-2 text-warning-text"
   >
-    <strong>{{
-      t(note.kind === 'decision' ? 'legalDocs.noteDecision' : 'legalDocs.noteUnverified')
-    }}</strong>
+    <strong>{{ note.kind === 'decision' ? t.noteDecision : t.noteUnverified }}</strong>
     {{ note.text }}
   </p>
 </template>

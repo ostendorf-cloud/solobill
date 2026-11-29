@@ -19,3 +19,9 @@ export const FORMALITY: Formality = 'formal'
  * so it has no terms: govue then serves neither /terms nor /agb.
  */
 export const LEGAL: readonly LegalPage[] = ['imprint', 'privacy']
+
+/**
+ * The path of the data processing agreement (AVV). govue has no page type
+ * for it, so the site registers the route and links it in the footer itself.
+ */
+export const DPA_PATH = '/dpa'

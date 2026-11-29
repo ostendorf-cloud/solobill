@@ -2,7 +2,6 @@ import { ApiError, createGovueI18n } from '@ostendorf-cloud/govue'
 import { render, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Component } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
@@ -12,7 +11,6 @@ import App from './App.vue'
 import { followUrlLocale, withLocale } from './router/locale'
 import { clearSession, me } from './session'
 import type { StatusResponse } from './status'
-import PrivacyView from './views/PrivacyView.vue'
 
 vi.mock('./api', () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), del: vi.fn() },
@@ -49,7 +47,7 @@ function mockApi(role: string, statusAnswer: StatusResponse | Error) {
   })
 }
 
-async function renderApp(path: string, privacy: Component = stub) {
+async function renderApp(path: string) {
   const router: Router = createRouter({
     history: createMemoryHistory(),
     routes: withLocale(
@@ -57,8 +55,6 @@ async function renderApp(path: string, privacy: Component = stub) {
         { path: '/', name: 'home', component: stub },
         { path: '/login', name: 'login', component: stub },
         { path: '/account', name: 'account', component: stub },
-        { path: '/privacy', name: 'privacy', component: privacy },
-        { path: '/dpa', name: 'dpa', component: stub },
         {
           path: '/customers',
           name: 'customers',
@@ -252,45 +248,35 @@ describe('App', () => {
     expect(within(footer).getByRole('link', { name: label })).toHaveAttribute('href', href)
   })
 
-  it('keeps a visitor on the privacy notice when the session request fails', async () => {
-    vi.mocked(apiClient.get).mockRejectedValue(
-      new ApiError({ code: 'unauthenticated', message: 'not signed in', status: 401 }),
-    )
-    const { router } = await renderApp('/en/privacy', PrivacyView)
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Privacy notice' })).toBeVisible()
-    await vi.waitFor(() => expect(apiClient.get).toHaveBeenCalledWith('/me'))
-    expect(router.currentRoute.value.fullPath).toBe('/en/privacy')
-    expect(me.value).toBeNull()
-  })
-
   describe('footer', () => {
-    it('links the privacy notice and the agreement in English on an English route', async () => {
+    it('links the imprint, privacy and the agreement in English on an English route', async () => {
       mockApi('owner', status(true))
       await renderApp('/en/customers')
 
       const footer = await screen.findByRole('navigation', { name: 'Footer' })
-      expect(within(footer).getByRole('link', { name: 'Privacy' })).toHaveAttribute(
-        'href',
-        '/en/privacy',
-      )
-      expect(
-        within(footer).getByRole('link', { name: 'Data processing agreement' }),
-      ).toHaveAttribute('href', '/en/dpa')
+      const hrefs = within(footer)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')])
+      expect(hrefs).toEqual([
+        ['Imprint', '/en/imprint'],
+        ['Privacy', '/en/privacy'],
+        ['Data processing agreement', '/en/dpa'],
+      ])
     })
 
-    it('links both in German on a German route', async () => {
+    it('links all three in German on a German route', async () => {
       mockApi('owner', status(true))
       await renderApp('/de/customers')
 
       const footer = await screen.findByRole('navigation', { name: 'Fußbereich' })
-      expect(within(footer).getByRole('link', { name: 'Datenschutz' })).toHaveAttribute(
-        'href',
-        '/de/privacy',
-      )
-      expect(
-        within(footer).getByRole('link', { name: 'Auftragsverarbeitung (AVV)' }),
-      ).toHaveAttribute('href', '/de/dpa')
+      const hrefs = within(footer)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')])
+      expect(hrefs).toEqual([
+        ['Impressum', '/de/imprint'],
+        ['Datenschutz', '/de/privacy'],
+        ['Auftragsverarbeitung (AVV)', '/de/dpa'],
+      ])
     })
 
     it('shows the footer on the login route, where nobody is signed in', async () => {

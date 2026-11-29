@@ -8,6 +8,7 @@
   "logout": "Abmelden",
   "loggingOut": "Wird abgemeldet",
   "logoutError": "Abmelden ist fehlgeschlagen.",
+  "dpaLink": "Auftragsverarbeitung (AVV)",
   "fieldErrors": {
     "required": "Dieses Feld ist erforderlich.",
     "invalidLanguage": "Wähle Deutsch oder Englisch.",

@@ -1,27 +1,29 @@
 <script setup lang="ts">
 // LegalDocument renders one LegalText (src/legal) inside govue's legal page
 // shell: the draft and binding notices, the sections, the visible notes and
-// the date line. The text is the app's own, written in src/legal/*.ts. A
-// visitor needs no session to read it.
-import { GovueLegalPage } from '@ostendorf-cloud/govue'
+// the date line, then the footer. The text is the site's own, written in
+// src/legal/*.ts.
+import { GovueLegalPage, useLanguage } from '@ostendorf-cloud/govue'
+import type { LegalPage, LocaleCode } from '@ostendorf-cloud/govue'
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
-import LegalNote from './LegalNote.vue'
 import type { LegalSection, LegalText } from '../legal/document'
+import { texts } from '../texts'
+import LegalNote from './LegalNote.vue'
+import SiteFooter from './SiteFooter.vue'
 
 const props = defineProps<{
   text: LegalText
   /** The govue page the shell is built for. govue knows imprint, privacy and
    *  terms only, so the agreement borrows privacy and overrides the title. */
-  page: 'imprint' | 'privacy' | 'terms'
-  /** The page of another language, through the router. */
-  navigate: (path: string) => void
-  backHref?: string
+  page: LegalPage
+  /** Goes to the page of another language. Defaults to govue's full page load. */
+  navigate?: (path: string) => void
   testId: string
 }>()
 
-const { t } = useI18n()
+const { locale } = useLanguage()
+const t = computed(() => texts[locale.value as LocaleCode].legalDocument)
 
 // The intro has no heading, the sections have one.
 const groups = computed<Array<{ title: string | undefined; blocks: LegalSection['blocks'] }>>(
@@ -33,18 +35,11 @@ const groups = computed<Array<{ title: string | undefined; blocks: LegalSection[
 </script>
 
 <template>
-  <!-- The app shell (App.vue) renders the skip link. -->
-  <GovueLegalPage
-    :page="page"
-    :title="text.title"
-    :back-href="backHref"
-    :skip-link="false"
-    :navigate="navigate"
-  >
+  <GovueLegalPage :page="page" :title="text.title" :navigate="navigate">
     <div class="flex flex-col gap-6 text-text" :data-testid="testId">
       <div class="flex flex-col gap-1 text-text-muted">
-        <p data-testid="legal-draft-notice">{{ t('legalDocs.draftNotice') }}</p>
-        <p data-testid="legal-binding-notice">{{ t('legalDocs.bindingNotice') }}</p>
+        <p data-testid="legal-draft-notice">{{ t.draftNotice }}</p>
+        <p data-testid="legal-binding-notice">{{ t.bindingNotice }}</p>
       </div>
 
       <section v-for="(group, g) in groups" :key="g" class="flex flex-col gap-3">
@@ -117,4 +112,5 @@ const groups = computed<Array<{ title: string | undefined; blocks: LegalSection[
       <LegalNote v-for="note in text.stand.notes" :key="note.text" :note="note" />
     </div>
   </GovueLegalPage>
+  <SiteFooter />
 </template>

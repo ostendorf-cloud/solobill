@@ -1,14 +1,19 @@
 import { decision, unverified, type LegalText } from './document'
 
-// Privacy notice of the app (issue 165), English convenience translation of
-// privacy.de.ts. The German text is binding. Both files keep the same blocks
-// and notes in the same order, privacy.test.ts fails when they differ.
+// Privacy notice of the service (issue 165), English convenience translation
+// of privacy.de.ts. The German text is binding. Both files keep the same
+// blocks and notes in the same order, document.test.ts fails when they differ.
 export const privacyEn: LegalText = {
   title: 'Privacy notice',
   intro: [
     {
       type: 'p',
-      text: 'This notice covers the application at app.solobill.de. It describes what solobill itself processes about its users. For the data a user stores about their own customers in the Service, the user is the controller and solobill is their processor, see the data processing agreement. The website solobill.de has its own policy.',
+      text: 'This notice covers the website solobill.de and the application at app.solobill.de. It describes what solobill itself processes about its users and visitors. For the data a user stores about their own customers in the Service, the user is the controller and solobill is their processor, see the data processing agreement.',
+      notes: [
+        decision(
+          'What the website itself processes, such as server logs. Today the website has no form and no analytics. A later waitlist needs its own section. The owner confirms.',
+        ),
+      ],
     },
   ],
   sections: [

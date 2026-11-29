@@ -8,7 +8,12 @@ export const privacyDe: LegalText = {
   intro: [
     {
       type: 'p',
-      text: 'Diese Erklärung gilt für die Anwendung unter app.solobill.de. Sie beschreibt, was solobill über seine Nutzer selbst verarbeitet. Für die Daten, die ein Nutzer über seine eigenen Kunden im Dienst speichert, ist der Nutzer verantwortlich, und solobill ist sein Auftragsverarbeiter, siehe die Vereinbarung zur Auftragsverarbeitung. Für die Website solobill.de gilt eine eigene Erklärung.',
+      text: 'Diese Erklärung gilt für die Website solobill.de und die Anwendung unter app.solobill.de. Sie beschreibt, was solobill über seine Nutzer und Besucher selbst verarbeitet. Für die Daten, die ein Nutzer über seine eigenen Kunden im Dienst speichert, ist der Nutzer verantwortlich, und solobill ist sein Auftragsverarbeiter, siehe die Vereinbarung zur Auftragsverarbeitung.',
+      notes: [
+        decision(
+          'Was die Website selbst verarbeitet, etwa Server-Protokolle. Heute hat die Website kein Formular und keine Analyse. Eine spätere Warteliste braucht einen eigenen Abschnitt. Der Eigentümer bestätigt.',
+        ),
+      ],
     },
   ],
   sections: [
