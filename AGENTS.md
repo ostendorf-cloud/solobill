@@ -92,7 +92,7 @@ hardening issue (#82) rewrites it once. This section is the current state.
   `internal/frontendserver` builds govue's `frontend` server in app mode. It answers
   `index.html` for every route of the Vue router, the bundle under `/assets`, a JSON `404` under
   `/api` and `/auth/oidc`, with govue's security headers. `AppConfig.ThemeBoot` injects the colour
-  mode boot script, allowed by its hash in `script-src`.
+  mode boot script, allowed by its hash in `script-src`. Legal paths redirect to `SITE_URL`.
 - No Vue route lives under `/assets` or `/api`: the frontend server owns both, and
   `web/src/router/index.test.ts` fails on such a route.
 - `docker-compose.yaml` runs an `api` and a `frontend` service. `FRONTEND_DEV_API_PROXY`
@@ -119,9 +119,9 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   `pnpm-lock.yaml`, no code shared with `web/` except a copy of `src/theme/`.
   `landing/src/theme.test.ts` fails when the copy drifts.
 - `task landing:build` runs `vite build`, then `pnpm run prerender` (govue's `govue-prerender`
-  and `govue-check-legal`). The result in `landing/dist` holds `/en/` and `/de/`, imprint and
-  privacy per language, a 404 per language, `sitemap.xml` and the favicon trio.
-- The per-language 404 is written by `landing/src/entry-server.ts`: govue has no helper for it.
+  and `govue-check-legal`). The result in `landing/dist` holds `/en/` and `/de/`, imprint,
+  privacy and `/dpa` per language, a 404 per language (written by `landing/src/entry-server.ts`),
+  `sitemap.xml` and the favicon trio.
 - `cmd/site-frontend` serves it through `internal/siteserver`, govue's `frontend` package in
   prerendered mode. `/` answers 302 by `Accept-Language`. The German aliases `/impressum` and
   `/datenschutz` always go to the German page.
@@ -153,8 +153,8 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   claim (the word lists are in `wording.ts`). German govue texts use the formal register
   (`FORMALITY` in `landing/src/site.ts`). The waitlist section is a placeholder until its form
   issue.
-- The legal pages are placeholders until the owner supplies the texts. Forms and chart are later
-  issues.
+- The legal pages live here, not in the app: `landing/src/legal/` holds the privacy and AVV drafts
+  (`docs/legal/app/README.md`), the imprint is a placeholder. The app's footer links them.
 
 ## govue's two halves move together
 

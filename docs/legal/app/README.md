@@ -5,8 +5,8 @@ advice.
 
 ## Files
 
-The texts are typed modules under `web/src/legal`. The page renders them, so the draft and the
-page cannot drift.
+The texts are typed modules under `landing/src/legal`. The pages of the marketing site render
+them, so the draft and the page cannot drift.
 
 - `avv.de.ts`: the agreement under Art. 28 GDPR in formal German. It is binding. Annex 1 holds
   the data, annex 2 the measures, annex 3 the sub-processor list.
@@ -20,25 +20,33 @@ page cannot drift.
 
 ## Wiring
 
-- `web/src/views/PrivacyView.vue` and `AvvView.vue` render a text through
-  `components/LegalDocument.vue` in govue's `GovueLegalPage`.
-- The routes are `/de/privacy`, `/en/privacy`, `/de/dpa` and `/en/dpa`
-  (`web/src/router/routes/legalDocs.ts`). A visitor needs no session.
-- `App.vue` renders govue's footer on every route with the privacy link and the agreement link.
+The pages live on the marketing site, not in the app (owner decision of 2026-11-29).
+
+- `landing/src/components/PrivacyPage.vue` and `AvvPage.vue` render a text through
+  `LegalDocument.vue` in govue's `GovueLegalPage`. The imprint is still `LegalPlaceholder.vue`.
+- The routes are `/{de,en}/privacy`, `/{de,en}/imprint` and `/{de,en}/dpa`, prerendered, in
+  `landing/src/pages.ts`. A visitor needs no session.
+- `landing/src/components/SiteFooter.vue` and the app's `App.vue` render govue's footer on every
+  page with the imprint, privacy and agreement links.
+- The app host redirects its legal paths to the site with a `302` and an absolute `Location`:
+  `/imprint`, `/privacy`, `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and
+  `/{de,en}/{imprint,privacy,dpa}`. The origin is `SITE_URL` (`frontend.siteUrl` in the chart,
+  default `https://solobill.de`). Code: `internal/frontendserver/legal.go`.
 - Every open point shows on the page as a note labelled `OWNER DECISION:` or `NOT VERIFIED:`,
   in both languages. Search the text modules for `decision(` and `unverified(` to list them.
   The owner removes a note when the point is resolved.
-- govue has no page type for an agreement. `AvvView` borrows the privacy shell, overrides the
+- govue has no page type for an agreement. `AvvPage` borrows the privacy shell, overrides the
   title and maps the language switch to its own route.
   [govue issue 293](https://github.com/ostendorf-cloud/govue/issues/293), a page type for
   agreement documents, replaces this.
-- govue's `language.HandleLegal` redirects (`/datenschutz` and the language of `/privacy`) are not
-  part of the frontend server's app mode. An unprefixed `/privacy` and `/dpa` reach the page
-  through the router's redirect. `/datenschutz` and `/avv` are not served.
-  [govue issue 290](https://github.com/ostendorf-cloud/govue/issues/290) tracks the missing
-  legal aliases and server side redirects in app mode.
+- govue's `language.HandleLegal` serves the unprefixed legal paths, but its frontend server has
+  no hook to point them at another origin in app mode. `legal.go` wraps the server instead.
+  [govue issue 290](https://github.com/ostendorf-cloud/govue/issues/290) tracks the gap.
+- An unprefixed `/dpa` and `/avv` are not served on either host. Only `/{de,en}/dpa` exist.
+- The acceptance of the agreement by click through in the app is not built. It stores the time
+  and the document version and is its own issue.
 - The link at registration needs the registration work of issue 175. It is not wired.
-- The terms draft (issue 164) has its own wiring and names its own note component, see
+- The terms draft (issue 164) has its own wiring in the app and names its own note component, see
   `docs/legal/terms/README.md`. `TermsNote` can be folded into `LegalNote` later.
 
 ## Statement to code checklist
@@ -69,10 +77,11 @@ page cannot drift.
 | CSRF without cookie | privacy 4 | govue `csrf`, `internal/httpapi` | read in an earlier pass, not re-run |
 | Access log fields | privacy 3 | `internal/httpapi/httpapi.go` (`middleware.AccessLog`) | read, output not verified |
 | No analytics in the app | privacy 1 | search of `web/src`, `internal`, `cmd`, `charts` for umami, analytics, gtag, plausible | no hit |
+| No analytics on the pages | privacy 1 | `landing/src` loads no analytics script, the site's own analytics is still planned (`docs/concepts/site.md`) | read, owner to confirm before launch |
 | No audit log | AVV annex 2 | search of `db/migrations`, `internal` | read |
 | App sends no email | AVV annex 3, privacy 6 | `internal/config/config.go` has no SMTP setting | read |
 | Backups, TLS, encryption at rest, incident process | AVV | none | not verified |
-| A visitor reads both pages without a session | pages | `web/src/session.ts` (a failed `/me` sets a flag only), `PrivacyView.vue` and `AvvView.vue` call no API | read, not run against the real server |
+| A visitor reads both pages without a session | pages | prerendered files in `landing/dist`, `PrivacyPage.vue` and `AvvPage.vue` call no API | read, not run against the real server |
 
 ## Data flow to statement checklist
 
