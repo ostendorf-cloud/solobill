@@ -36,6 +36,9 @@ const (
 	// bundle files, so the burst stays well above one load.
 	DefaultRateLimitBurst = 300
 	DefaultRateLimitPer   = time.Minute
+	// DefaultSiteURL is the origin of the marketing site, where the legal
+	// pages live. The app redirects its legal paths there.
+	DefaultSiteURL = "https://solobill.de"
 )
 
 // EnvDevAPIProxy is the development switch: the URL of the API container
@@ -74,6 +77,11 @@ type Config struct {
 	// DevAPIProxy is FRONTEND_DEV_API_PROXY, empty in production. Only a
 	// development stack sets it, see EnvDevAPIProxy.
 	DevAPIProxy string
+
+	// SiteURL is SITE_URL, the origin of the marketing site without a path
+	// or a trailing slash. Only Load reads it: the app redirects its legal
+	// paths to this origin, the site image has no use for it.
+	SiteURL string
 }
 
 // Development reports whether the development switch is set. It is true
@@ -85,14 +93,18 @@ func (c Config) Development() bool {
 // Load reads every setting through getenv and validates the result. A nil
 // getenv reads the real process environment.
 func Load(getenv func(string) string) (Config, error) {
-	return LoadWithBuildDir(getenv, DefaultBuildDir)
+	return load(getenv, DefaultBuildDir, true)
 }
 
 // LoadWithBuildDir is Load for a frontend image whose build lives elsewhere
 // than the app's: the site image (cmd/site-frontend) passes
 // DefaultSiteBuildDir. Every variable keeps its name, only the default of
-// FRONTEND_BUILD_DIR differs.
+// FRONTEND_BUILD_DIR differs. It does not read SITE_URL.
 func LoadWithBuildDir(getenv func(string) string, defaultBuildDir string) (Config, error) {
+	return load(getenv, defaultBuildDir, false)
+}
+
+func load(getenv func(string) string, defaultBuildDir string, withSiteURL bool) (Config, error) {
 	if getenv == nil {
 		getenv = os.Getenv
 	}
@@ -123,6 +135,15 @@ func LoadWithBuildDir(getenv func(string) string, defaultBuildDir string) (Confi
 	prefixes, err := clientip.ParseCIDRs(getenv("TRUSTED_PROXIES"))
 	fail(wrap("TRUSTED_PROXIES", err))
 	cfg.TrustedProxies = prefixes
+
+	if withSiteURL {
+		if u := loader.URL("SITE_URL", DefaultSiteURL); u != nil {
+			if u.Path != "" {
+				fail(wrap("SITE_URL", errors.New("must be an origin without a path (the value is not shown)")))
+			}
+			cfg.SiteURL = u.String()
+		}
+	}
 
 	if cfg.AdminListenAddr == "" {
 		fail(wrap("ADMIN_LISTEN_ADDR", errors.New("must not be empty, the probes and the metrics live there")))

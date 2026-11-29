@@ -58,6 +58,8 @@ spec:
               value: {{ $fe.rateLimitBurst | quote }}
             - name: RATE_LIMIT_PER
               value: {{ $fe.rateLimitPer | quote }}
+            - name: SITE_URL
+              value: {{ $fe.siteUrl | quote }}
             {{- if .Values.config.trustedProxies }}
             - name: TRUSTED_PROXIES
               value: {{ join "," .Values.config.trustedProxies | quote }}

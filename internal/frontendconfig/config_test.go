@@ -101,6 +101,70 @@ func TestLoadReadsEveryVariable(t *testing.T) {
 	}
 }
 
+// TestLoadSiteURL pins SITE_URL: the default, a trailing slash dropped, and
+// every value that is not an origin refused without echoing it.
+func TestLoadSiteURL(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		env     map[string]string
+		want    string
+		wantErr bool
+	}{
+		{name: "default", env: nil, want: frontendconfig.DefaultSiteURL},
+		{name: "set", env: map[string]string{"SITE_URL": "https://example.test"}, want: "https://example.test"},
+		{name: "trailing slash", env: map[string]string{"SITE_URL": "https://example.test/"}, want: "https://example.test"},
+		{name: "plain http for development", env: map[string]string{"SITE_URL": "http://localhost:8082"}, want: "http://localhost:8082"},
+		{name: "path", env: map[string]string{"SITE_URL": "https://example.test/de"}, wantErr: true},
+		{name: "no scheme", env: map[string]string{"SITE_URL": "example.test"}, wantErr: true},
+		{name: "javascript scheme", env: map[string]string{"SITE_URL": "javascript:alert(1)"}, wantErr: true},
+		{name: "credentials", env: map[string]string{"SITE_URL": "https://user:pw@example.test"}, wantErr: true},
+		{name: "query", env: map[string]string{"SITE_URL": "https://example.test?a=b"}, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg, err := frontendconfig.Load(env(tt.env))
+			if tt.wantErr {
+				if err == nil {
+					t.Fatal("Load() error = nil, want one")
+				}
+				if !strings.Contains(err.Error(), "SITE_URL") {
+					t.Errorf("error %q does not name SITE_URL", err)
+				}
+				if v := tt.env["SITE_URL"]; strings.Contains(err.Error(), v) {
+					t.Errorf("error %q echoes the value", err)
+				}
+
+				return
+			}
+			if err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if cfg.SiteURL != tt.want {
+				t.Errorf("SiteURL = %q, want %q", cfg.SiteURL, tt.want)
+			}
+		})
+	}
+}
+
+// TestLoadWithBuildDirIgnoresSiteURL pins that the site image reads no
+// SITE_URL: a bad value there does not stop it.
+func TestLoadWithBuildDirIgnoresSiteURL(t *testing.T) {
+	t.Parallel()
+
+	cfg, err := frontendconfig.LoadWithBuildDir(env(map[string]string{"SITE_URL": "not a url"}), frontendconfig.DefaultSiteBuildDir)
+	if err != nil {
+		t.Fatalf("LoadWithBuildDir() error = %v", err)
+	}
+	if cfg.SiteURL != "" {
+		t.Errorf("SiteURL = %q, want empty", cfg.SiteURL)
+	}
+}
+
 // TestLoadCollectsEveryProblem pins that every invalid variable is named in
 // one error, not only the first.
 func TestLoadCollectsEveryProblem(t *testing.T) {

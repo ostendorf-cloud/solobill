@@ -264,7 +264,7 @@
     "frontend": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["replicaCount", "image", "service", "adminPort", "logLevel", "rateLimitBurst", "rateLimitPer"],
+      "required": ["replicaCount", "image", "service", "adminPort", "logLevel", "rateLimitBurst", "rateLimitPer", "siteUrl"],
       "description": "The frontend part: cmd/frontend serving the Vue build. Stateless, so more than one replica is fine. podSecurityContext, securityContext, imagePullSecrets and config.trustedProxies apply to it as well.",
       "properties": {
         "replicaCount": { "type": "integer", "minimum": 1 },
@@ -316,6 +316,11 @@
         },
         "rateLimitBurst": { "type": "integer", "minimum": 1, "maximum": 100000 },
         "rateLimitPer": { "type": "string", "minLength": 1 },
+        "siteUrl": {
+          "type": "string",
+          "pattern": "^https?://[^/?#@]+$",
+          "description": "SITE_URL: the origin of the marketing site, where the legal pages live. An absolute http or https URL without a path, query, fragment or credentials. The frontend redirects its legal paths there."
+        },
         "resources": { "type": "object" },
         "livenessProbe": {
           "type": "object",

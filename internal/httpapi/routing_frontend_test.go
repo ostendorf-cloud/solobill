@@ -49,6 +49,7 @@ func TestSessionAndCSRFThroughTheFrontend(t *testing.T) {
 		RateLimitPer:   time.Minute,
 		AllowPlainHTTP: true,
 		DevAPIProxy:    apiServer.URL,
+		SiteURL:        frontendconfig.DefaultSiteURL,
 	}, build, logging.New(io.Discard, slog.LevelError), frontendserver.Options{})
 	if err != nil {
 		t.Fatalf("frontendserver.New() error = %v", err)

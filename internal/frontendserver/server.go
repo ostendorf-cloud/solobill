@@ -2,13 +2,16 @@
 // cmd/frontend: govue's frontend package in app mode over the Vite build of
 // web/. index.html answers every route of the Vue router, the bundle is
 // served from assets/, /api/ and the reserved prefixes answer a JSON 404,
-// and every response carries govue's security headers. It holds no secret
+// and every response carries govue's security headers. The legal pages are
+// not in the app: /imprint, /privacy, /dpa and their /de and /en forms
+// redirect to the marketing site. It holds no secret
 // and serves no API: the Ingress routes /api to the API image, and only a
 // development stack forwards /api/ through this server
 // (FRONTEND_DEV_API_PROXY).
 package frontendserver
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -45,7 +48,7 @@ type Options struct {
 // keeps every read inside the directory, a symbolic link out of it
 // included, which os.DirFS does not. govue's frontend reads the whole build
 // once in New and keeps no handle, so the root is closed after it.
-func NewFromDir(cfg frontendconfig.Config, logger *slog.Logger, o Options) (*frontend.Server, error) {
+func NewFromDir(cfg frontendconfig.Config, logger *slog.Logger, o Options) (*Server, error) {
 	root, err := os.OpenRoot(cfg.BuildDir)
 	if err != nil {
 		return nil, fmt.Errorf("frontendserver: open FRONTEND_BUILD_DIR: %w", err)
@@ -58,8 +61,13 @@ func NewFromDir(cfg frontendconfig.Config, logger *slog.Logger, o Options) (*fro
 	return New(cfg, root.FS(), logger, o)
 }
 
-// New builds govue's frontend server in app mode from build and cfg.
-func New(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o Options) (*frontend.Server, error) {
+// New builds govue's frontend server in app mode from build and cfg, with
+// the redirects of the legal pages to cfg.SiteURL in front of it.
+func New(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o Options) (*Server, error) {
+	if cfg.SiteURL == "" {
+		return nil, errors.New("frontendserver: SiteURL is required, the legal pages live there")
+	}
+
 	resolver := clientip.NewResolver(cfg.TrustedProxies)
 
 	// govue's default policy: script-src 'self' and no inline script. The
@@ -102,5 +110,10 @@ func New(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o Options)
 		return nil, fmt.Errorf("frontendserver: %w", err)
 	}
 
-	return s, nil
+	handler, err := withLegalRedirects(s.Handler(), cfg.SiteURL, security, logger)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Server{Server: s, handler: handler, logger: logger}, nil
 }
