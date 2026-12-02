@@ -1,6 +1,7 @@
 package pdf
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -317,13 +318,22 @@ func fitCells(t *testing.T, bin string, src Source) []cellRect {
 		t.Fatal(err)
 	}
 	args := []string{
-		"query", "--root", dir, "--font-path", filepath.Join(dir, "fonts"),
-		"--ignore-system-fonts", "--ignore-embedded-fonts", filepath.Join(dir, "main.typ"), "<fit-cell>", "--field", "value",
+		"eval", "--root", dir, "--font-path", filepath.Join(dir, "fonts"),
+		"--ignore-system-fonts", "--ignore-embedded-fonts", "--in", filepath.Join(dir, "main.typ"),
+		"query(<fit-cell>).map(c => c.value)",
 	}
-	out, err := exec.CommandContext(context.Background(), bin, args...).Output()
-	if err != nil {
-		t.Fatalf("typst query: %v", err)
+	var stdout, stderr bytes.Buffer
+	cmd := exec.CommandContext(context.Background(), bin, args...)
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		t.Fatalf("typst eval: %v\n%s", err, stderr.String())
 	}
+	// A deprecated command or feature warns on stderr and still exits 0.
+	if stderr.Len() > 0 {
+		t.Fatalf("typst eval wrote to stderr:\n%s", stderr.String())
+	}
+	out := stdout.Bytes()
 	var raw []map[string]any
 	if err := json.Unmarshal(out, &raw); err != nil {
 		t.Fatal(err)
