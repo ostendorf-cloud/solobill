@@ -11,10 +11,14 @@ They are review material for the owner and a lawyer. They are not legal advice.
 ## Why markdown under docs/
 
 - The landing frontend and its server (`landing/`, `internal/siteserver`) exist on main. Its
-  legal pages are placeholders. The waitlist API and the Umami wiring do not exist on main yet.
-- Wiring the texts into pages, routes and the footer is application code and is out of scope.
-- The legal pages of the landing take these texts as the starting point, see
-  `website-conventions`.
+  imprint is still a placeholder. The waitlist API and the Umami wiring do not exist on main yet.
+- The privacy page of the site does not render `privacy.{de,en}.md`. It renders the notice from
+  `landing/src/legal/privacy.{de,en}.ts` at solobill.de/{de,en}/privacy. That notice covers the
+  website and the app, see `docs/legal/app/README.md`.
+- The privacy draft in this directory is superseded by that notice. The owner checks during
+  review whether website facts from it are missing in the rendered text.
+- The imprint page takes `imprint.{de,en}.md` as the starting point, see `website-conventions`.
+  Wiring it into the page is application code and is out of scope.
 
 ## Deviation from the issue
 

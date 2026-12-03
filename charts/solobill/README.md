@@ -712,7 +712,7 @@ None of these is a secret. The session codec key and the CSRF key stay in `exist
 | `frontend.logLevel` | `LOG_LEVEL` of the frontend. | `info` |
 | `frontend.rateLimitBurst` | `RATE_LIMIT_BURST`: requests per client address in a row. One load of the app is a few dozen requests. | `300` |
 | `frontend.rateLimitPer` | `RATE_LIMIT_PER`: the refill period of that bucket. | `1m` |
-| `frontend.siteUrl` | `SITE_URL`: the origin of the marketing site, no path. The frontend redirects `/imprint`, `/privacy` and `/{de,en}/{imprint,privacy}` there. | `https://solobill.de` |
+| `frontend.siteUrl` | `SITE_URL`: the origin of the marketing site, no path. The frontend redirects `/imprint`, `/privacy`, `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and `/{de,en}/{imprint,privacy}` there. | `https://solobill.de` |
 | `frontend.resources` | Frontend requests and limits. No CPU limit. | `cpu: 10m`, `memory: 32Mi`, limit `memory: 128Mi` |
 | `frontend.livenessProbe` | `/healthz` on the admin port. | see `values.yaml` |
 | `frontend.readinessProbe` | `/readyz` on the admin port. | see `values.yaml` |

@@ -8,6 +8,11 @@ advice.
 The texts are typed modules under `landing/src/legal`. The pages of the marketing site render
 them, so the draft and the page cannot drift.
 
+The privacy notice of `privacy.{de,en}.ts` is the one text the site renders. It is shown at
+solobill.de/{de,en}/privacy and covers the website and the app. The separate website draft of
+issue 160, `docs/legal/landing/privacy.{de,en}.md`, is superseded by it. The owner checks during
+review whether website facts from that draft are missing in the rendered text.
+
 - `avv.de.ts`: the agreement under Art. 28 GDPR in formal German. It is binding. Annex 1 holds
   the data, annex 2 the measures, annex 3 the sub-processor list.
 - `avv.en.ts`: English convenience translation.
