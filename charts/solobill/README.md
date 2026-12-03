@@ -203,8 +203,8 @@ The routing is fixed and the same on every host, for the `Ingress` and the `HTTP
 
 Set `ingress.enabled: true`. `ingress.hosts` names the hosts, each with the two paths above,
 and `ingress.tls` carries the certificate configuration directly on the `Ingress` object: this
-chart owns that configuration. `ingress.enabled: true` also requires `config.trustedProxies`;
-see "Values" below for why.
+chart owns that configuration. `ingress.enabled: true` also requires `config.trustedProxies`
+and `networkPolicy.ingress.public`, see "Trusted proxies and the public source" below.
 
 ### Gateway API HTTPRoute
 
@@ -220,6 +220,9 @@ per cluster by the cluster operator, same as any other CRD (see `kubernetes-conv
 `install-crds` convention), outside this chart. The `Gateway`'s own `allowedRoutes` decides
 whether it actually accepts this `HTTPRoute`; a `httpRoute.enabled: true` release that the
 `Gateway` does not allow installs without error but never actually receives traffic.
+
+`httpRoute.enabled: true` requires `config.trustedProxies` and `networkPolicy.ingress.public`
+too, see "Trusted proxies and the public source" below.
 
 Unlike `Ingress`, an `HTTPRoute` carries no `tls` field of its own. TLS terminates on the
 `Gateway`'s listener instead, which the cluster operator, not this chart, owns and configures;
@@ -238,6 +241,34 @@ hosting tenant shops with per-tenant certificates, and a values shape that rende
 `HTTPRoute` (or one rule) per tenant from a list instead of this chart's current single fixed
 one, stay future work; this values shape does not rule either out, but does not build toward
 them either.
+
+### Trusted proxies and the public source
+
+A route needs two values, and the render fails without either.
+
+- `config.trustedProxies` lists the pods of the ingress controller or of the Gateway data plane.
+  It does not list the whole pod range. Every address in a trusted range can send a forged
+  `X-Forwarded-For` and pick its own rate limit bucket. The schema refuses any range with the
+  prefix length 0, IPv4 and IPv6, in any position of a comma separated entry.
+- `networkPolicy.ingress.public` admits `service.port` and the frontend port only from those
+  same pods. Set `namespaceSelector` and `podSelector`, or an `ipBlock`. This chart does not
+  add egress rules for it.
+
+```yaml
+config:
+  trustedProxies:
+    - 10.42.1.0/24
+networkPolicy:
+  ingress:
+    public:
+      namespaceSelector:
+        kubernetes.io/metadata.name: ingress-nginx
+      podSelector:
+        app.kubernetes.io/name: ingress-nginx
+```
+
+- The error messages name the value and never print it.
+- `tests/trusted_proxies_test.yaml` pins all of the above.
 
 ## Secrets
 
@@ -355,10 +386,12 @@ the API's policy.
 
 ### Ingress rules
 
-- The public port, `service.port`. **Unscoped by default**, and that is the documented
-  behaviour rather than an omission: traffic arrives from an ingress controller or a Gateway in
-  a cluster-owned namespace this chart cannot name in advance, and a public port that admits
-  nothing is a broken install. Scope it with `networkPolicy.ingress.public` where you do know.
+- The public port, `service.port`. **Unscoped while no route is on**, and that is the
+  documented behaviour rather than an omission: a public port that admits nothing is a broken
+  install. **Scoped, and required, while `ingress.enabled` or `httpRoute.enabled` is true**:
+  the render fails with `networkPolicy.ingress.public` empty. Name the pods of the ingress
+  controller or of the Gateway data plane, see "Trusted proxies and the public source" below.
+  `networkPolicy.enabled: false` is the explicit opt out and skips this check with the policy.
 - The admin port, `adminPort`. **Admits nothing by default**: no rule for that port is rendered
   at all. This is the opposite of the public port above, deliberately, and it is not
   expressible as an empty rule, because an ingress rule carrying ports and no `from` means "any
@@ -589,6 +622,7 @@ whether it is safe behind your routing:
 - Trusted proxies: the general rate limit and the login limits key on the client address.
   Behind an `Ingress` or a `Gateway` the TCP peer is the proxy, the same address for every
   caller, so `config.trustedProxies` is required with either; the render fails without it.
+  See "Trusted proxies and the public source" below for what the value must list.
 - Login limits: every route that verifies a password, a TOTP code or a passkey costs an
   Argon2id derivation, and govue runs one at a time. `config.loginRateLimits` tunes the limits
   per client address, per login and client, and per login. Unset keeps `cmd/solobill`'s
@@ -633,7 +667,7 @@ None of these is a secret. The session codec key and the CSRF key stay in `exist
 | `service.type` | `Service` type. | `ClusterIP` |
 | `service.port` | `Service` and public container port. Keep in sync with `config.listenAddr`. | `8080` |
 | `adminPort` | Administrative container port (`/metrics`, `/healthz`, `/readyz`). Keep in sync with `config.adminListenAddr`. Exposed on the `Service` as its own named port; the `Ingress` still never routes to it. See "Metrics and probes live on their own port" above. | `8081` |
-| `ingress.enabled` | Create an `Ingress`. Requires `config.trustedProxies` to be set; see that row. Mutually exclusive with `httpRoute.enabled`; see "External routing" above. | `false` |
+| `ingress.enabled` | Create an `Ingress`. Requires `config.trustedProxies` and `networkPolicy.ingress.public`; see those rows. Mutually exclusive with `httpRoute.enabled`; see "External routing" above. | `false` |
 | `ingress.className` | `ingressClassName` to set. | `""` |
 | `ingress.annotations` | Annotations for the `Ingress`. | `{}` |
 | `ingress.hosts` | Hosts, each a `host` only. Every host gets the fixed `/api` and `/` paths; see "Routing" above. | see `values.yaml` |
@@ -645,7 +679,7 @@ None of these is a secret. The session codec key and the CSRF key stay in `exist
 | `httpRoute.parentRefs.namespace` | Namespace the `Gateway` lives in. Required when `httpRoute.enabled` is true; see "External routing" above for why this has no same-namespace fallback. | `""` |
 | `httpRoute.parentRefs.sectionName` | Specific listener on the `Gateway` to attach to, when it exposes more than one. | `""` |
 | `networkPolicy.enabled` | Create a `NetworkPolicy` over this chart's own pods. On by default. **Does nothing unless your CNI enforces `NetworkPolicy`**; see "NetworkPolicy" above. | `true` |
-| `networkPolicy.ingress.public.*` | Scopes who may reach `service.port`. Empty admits any source on that port. `namespaceSelector`/`podSelector` are ANDed in one peer; `ipBlock` (`cidr`, `except`) is a peer of its own, ORed with them. | `{}` |
+| `networkPolicy.ingress.public.*` | Scopes who may reach `service.port`. Empty admits any source on that port, and fails the render while `ingress.enabled` or `httpRoute.enabled` is true and `networkPolicy.enabled` is true. Set it to the ingress controller's or the Gateway data plane's pods. An `ipBlock` with the prefix length 0 is refused. `namespaceSelector`/`podSelector` are ANDed in one peer; `ipBlock` (`cidr`, `except`) is a peer of its own, ORed with them. | `{}` |
 | `networkPolicy.ingress.admin.*` | Scopes who may reach `adminPort`. Empty admits **nothing from this rule**: the rule is omitted, which is the only way to deny a port from within this policy. A wider policy already selecting these pods elsewhere in the namespace still can; see "NetworkPolicy" above for the additive-policy caveat and how to check for one. Set it to the pods that scrape `/metrics`. Kubelet probes need nothing here. | `{}` |
 | `networkPolicy.egress.enabled` | Include the `Egress` half of the policy. Its own flag: turning it off keeps the admin-port isolation while dropping every egress rule, for a cluster where one of them is wrong. | `true` |
 | `networkPolicy.egress.dns.*` | Destination scope for the DNS rule, on top of UDP/TCP 53. Defaults to kube-dns's conventional namespace and pod label. **Wrong labels mean the pod resolves no name at all**; see "NetworkPolicy" above for the per-key merge trap and how to replace a default key. | `kube-system` / `k8s-app: kube-dns` |
@@ -689,7 +723,7 @@ None of these is a secret. The session codec key and the CSRF key stay in `exist
 | `config.databaseUser` | `DATABASE_USER`. Required. Must be `NOSUPERUSER NOBYPASSRLS`; see "Prerequisites" above. | `""` |
 | `config.sessionAllowPlainHttp` | `SESSION_ALLOW_PLAIN_HTTP`. Keep `false` behind a TLS-terminating ingress; `true` is `docker-compose.yaml`'s own local-dev-only setting. The render fails when it is `true` with `ingress.enabled` or `httpRoute.enabled`. | `false` |
 | `config.allowedOrigins` | `ALLOWED_ORIGINS`, joined with a comma. Empty means no CORS middleware: the frontend and the API share one origin through the routing above. | `[]` |
-| `config.trustedProxies` | `TRUSTED_PROXIES`, joined with a comma. Empty trusts only the direct TCP peer. Required (and enforced with a template `fail`) when `ingress.enabled` or `httpRoute.enabled` is true: otherwise every client's `X-Forwarded-For` is ignored and the rate limiter keys every request to the proxy's own address, one shared bucket for every caller. Set it to the ingress controller's or the gateway data plane's pod or service CIDR. | `[]` |
+| `config.trustedProxies` | `TRUSTED_PROXIES`, joined with a comma. Empty trusts only the direct TCP peer. Required (and enforced with a template `fail`) when `ingress.enabled` or `httpRoute.enabled` is true: otherwise every client's `X-Forwarded-For` is ignored and the rate limiter keys every request to the proxy's own address, one shared bucket for every caller. List the pods of the ingress controller or of the Gateway data plane, never the whole pod range: every pod in a trusted range can forge `X-Forwarded-For`. A range with the prefix length 0, IPv4 or IPv6, in any position of an entry is refused by the schema. | `[]` |
 | `config.rateLimitBurst` | `RATE_LIMIT_BURST`, the general per client limit of every public route. | `10` |
 | `config.rateLimitPer` | `RATE_LIMIT_PER`. | `1m` |
 | `config.loginRateLimits.*` | `LOGIN_RATE_LIMIT_*`: `clientBurst`/`clientPer`, `loginBurst`/`loginPer`, `ceilingBurst`/`ceilingPer`. `0` and `""` keep the defaults; see "Login, sessions and passkeys" above. | `0` / `""` |

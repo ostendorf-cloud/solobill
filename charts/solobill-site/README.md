@@ -44,12 +44,24 @@ helm install solobill-site oci://ghcr.io/ostendorf-cloud/charts/solobill-site \
 - A default install renders no external route. Pick `ingress` or `httpRoute`, not both.
 - Both routes need `trustedProxies`. Behind a proxy every client would otherwise share one rate
   limit bucket keyed to the proxy's own address. The render fails when it is empty.
+- `trustedProxies` lists the pods of the ingress controller or of the Gateway data plane. It does
+  not list the whole pod range: every address in a trusted range can forge `X-Forwarded-For`.
+  The schema refuses any range with the prefix length 0, IPv4 and IPv6, in any list position.
+- Both routes also need `networkPolicy.ingress.public`, set to the same controller or Gateway
+  pods. The render fails when it is empty while the policy is enabled.
 
 Ingress example:
 
 ```yaml
 trustedProxies:
-  - 10.42.0.0/16
+  - 10.42.1.0/24
+networkPolicy:
+  ingress:
+    public:
+      namespaceSelector:
+        kubernetes.io/metadata.name: ingress-nginx
+      podSelector:
+        app.kubernetes.io/name: ingress-nginx
 ingress:
   enabled: true
   className: nginx
@@ -65,7 +77,12 @@ HTTPRoute example:
 
 ```yaml
 trustedProxies:
-  - 10.42.0.0/16
+  - 10.42.1.0/24
+networkPolicy:
+  ingress:
+    public:
+      namespaceSelector:
+        kubernetes.io/metadata.name: gateway-system
 httpRoute:
   enabled: true
   hostnames:
@@ -102,7 +119,7 @@ per environment.
 | `nameOverride`, `fullnameOverride` | `""` | Overrides of the generated names. |
 | `podSecurityContext` | uid and gid `65532`, `runAsNonRoot`, `RuntimeDefault` seccomp | Pod security context. `runAsNonRoot` must stay `true` and `seccompProfile.type` must stay `RuntimeDefault`. |
 | `securityContext` | read only root, no escalation, drop `ALL` | Container security context. The schema pins those three: `drop` must contain `ALL`. |
-| `trustedProxies` | `[]` | CIDRs whose `X-Forwarded-For` is trusted. Rendered as `TRUSTED_PROXIES`. Required with a route. |
+| `trustedProxies` | `[]` | CIDRs of the controller or Gateway pods whose `X-Forwarded-For` is trusted, never the whole pod range. A prefix length 0 is refused. Rendered as `TRUSTED_PROXIES`. Required with a route. |
 | `site.loginUrl` | `https://app.solobill.de/login` | Target of the "Anmelden" buttons. |
 | `site.registerUrl` | `https://app.solobill.de/register` | Target of the "Registrieren" button. |
 | `site.registrationEnabled` | `false` | Shows the register button. Off, because the app has no registration yet. |
@@ -124,7 +141,7 @@ per environment.
 | `frontend.livenessProbe`, `frontend.readinessProbe` | 2s delay, 10s period, 3 failures | Both probes use the admin port. |
 | `frontend.nodeSelector`, `frontend.tolerations`, `frontend.affinity` | empty | Scheduling hints. |
 | `networkPolicy.enabled` | `true` | Renders the `NetworkPolicy`. |
-| `networkPolicy.ingress.public` | empty | Who may reach the public port. Empty admits any source. |
+| `networkPolicy.ingress.public` | empty | Who may reach the public port. Empty admits any source, and fails the render with a route on. An `ipBlock` with prefix length 0 is refused. |
 | `networkPolicy.ingress.admin` | empty | Who may reach the admin port. Empty admits nobody. |
 | `networkPolicy.egress.enabled` | `true` | On, the policy denies all egress, DNS included. |
 | `ingress.enabled` | `false` | Renders an `Ingress`. |
@@ -139,8 +156,10 @@ per environment.
 ## Network policy
 
 - The policy selects only this chart's pods and denies everything it does not allow.
-- Public port: any source by default. Traffic arrives from an ingress controller or a `Gateway` in
-  a namespace this chart cannot name in advance. Scope it with `networkPolicy.ingress.public`.
+- Public port: any source while no route is on. With `ingress.enabled` or `httpRoute.enabled` the
+  render fails until `networkPolicy.ingress.public` names the ingress controller or `Gateway`
+  pods. `networkPolicy.enabled: false` is the explicit opt out and skips the check.
+- No egress rule changes: egress stays off by default and denies everything when enabled.
 - Admin port: no rule by default. Scope it to your scraper with `networkPolicy.ingress.admin`.
 - Kubelet probes come from the node and need no rule.
 - `namespaceSelector` and `podSelector` of one scope go into one peer and are ANDed. `ipBlock` is

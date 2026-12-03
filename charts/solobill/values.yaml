@@ -115,10 +115,12 @@ networkPolicy:
   # provides none.
   enabled: true
   ingress:
-    # Scopes who may reach service.port. Empty, the default, admits any
-    # source on that port: traffic arrives from an ingress controller or a
-    # Gateway in a cluster-owned namespace this chart cannot name in advance,
-    # and a public port that admits nothing is a broken install. Set
+    # Scopes who may reach service.port and frontend.service.port. Empty, the
+    # default, admits any source on those ports: traffic arrives from an
+    # ingress controller or a Gateway in a cluster-owned namespace this chart
+    # cannot name in advance, and a public port that admits nothing is a broken
+    # install. REQUIRED while ingress.enabled or httpRoute.enabled is true and
+    # networkPolicy.enabled is true: the render fails with it empty. Set
     # namespaceSelector/podSelector (ANDed, one peer) or ipBlock (its own
     # peer, ORed with them) to narrow it to your own ingress controller; see
     # templates/_helpers.tpl's solobill.networkPolicy.peers for the AND/OR
@@ -481,7 +483,11 @@ config:
   # only for a frontend served from a different origin than this API.
   allowedOrigins: []
   # CIDRs whose X-Forwarded-For entry is trusted as the real client
-  # address, for example the cluster's own ingress controller pod CIDR.
+  # address. List the ingress controller's or the Gateway data plane's pods
+  # (one range per list item), never the whole pod range: every pod in a
+  # trusted range can forge a client address. A range with the prefix length
+  # 0 is refused by values.schema.json. Required while ingress.enabled or
+  # httpRoute.enabled is true.
   # Read by both parts, the API and the frontend.
   # Empty, the default, trusts only the direct TCP peer (this Service),
   # which is correct with no ingress or proxy in front of the pod.

@@ -1,0 +1,432 @@
+suite: trusted proxies and the public ingress source
+templates:
+  - templates/deployment.yaml
+  - templates/networkpolicy.yaml
+  - templates/networkpolicy-frontend.yaml
+set:
+  existingSecret:
+    name: solobill-secrets
+  config:
+    databaseUrl: "postgres://postgres.example.svc:5432/solobill?sslmode=require"
+    databaseUser: solobill_app
+  migrationJob:
+    databaseUser: solobill_migrator
+tests:
+  # ---------------------------------------------------------------------
+  # 1. An empty config.trustedProxies fails the render while a route is on
+  # ---------------------------------------------------------------------
+  - it: fails the render with an Ingress and no trusted proxies, naming the value
+    template: templates/deployment.yaml
+    set:
+      ingress:
+        enabled: true
+      networkPolicy:
+        ingress:
+          public:
+            namespaceSelector:
+              kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - failedTemplate:
+          errorPattern: "ingress.enabled is true but config.trustedProxies is empty"
+
+  - it: fails the render with an HTTPRoute and no trusted proxies, naming the value
+    template: templates/deployment.yaml
+    set:
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        ingress:
+          public:
+            namespaceSelector:
+              kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: "httpRoute.enabled is true but config.trustedProxies is empty"
+
+  - it: refuses a trusted proxies entry that is an empty string, which the guard would count as set
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - ""
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: renders without trusted proxies while no route is on
+    template: templates/deployment.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+
+  # ---------------------------------------------------------------------
+  # 2. The schema refuses a range with the prefix length 0
+  # ---------------------------------------------------------------------
+  - it: refuses an IPv4 range with the prefix length 0
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - 0.0.0.0/0
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses an IPv6 range with the prefix length 0
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "::/0"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses a prefix length written with extra zeros
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "::/00"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses the range at the end of a comma separated item
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "10.0.0.0/8,::/0"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses the range at the start of a comma separated item
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "0.0.0.0/0,10.0.0.0/8"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses the range in the middle of a comma separated item
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "10.0.0.0/8,::/0,192.168.0.0/16"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses the range in a later list entry
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+          - 0.0.0.0/0
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/1
+
+  - it: refuses the range followed by whitespace
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "0.0.0.0/0 ,10.0.0.0/8"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  # The application trims these characters around an entry, so a prefix length 0
+  # followed by one of them still reaches it as prefix length 0.
+  - it: refuses the range followed by a vertical tab
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "10.0.0.0/8,0.0.0.0/0\v"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses the range followed by a next line character
+    template: templates/deployment.yaml
+    values:
+      - values/trusted-proxies-prefix-0-nel.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses the range followed by a no break space
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "0.0.0.0/0\_"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: refuses the range followed by a comma
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "0.0.0.0/0,"
+    asserts:
+      - failedTemplate:
+          errorPattern: /config/trustedProxies/0
+
+  - it: accepts IPv6 prefix lengths 100 and 128 and IPv4 prefix length 32
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - "2001:db8::/100,2001:db8::1/128,10.0.0.1/32"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: "2001:db8::/100,2001:db8::1/128,10.0.0.1/32"
+
+  - it: accepts a prefix length that only starts with the digit 1 or ends in 0
+    template: templates/deployment.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+          - 10.0.0.0/10
+          - 10.0.0.0/32
+          - "fd00::/8,2001:db8::/32"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: "10.0.0.0/8,10.0.0.0/10,10.0.0.0/32,fd00::/8,2001:db8::/32"
+
+  # ---------------------------------------------------------------------
+  # 3. The NetworkPolicy admits the public port only from the controller
+  # ---------------------------------------------------------------------
+  - it: fails the API policy with an Ingress and an empty public source, naming the value
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+      ingress:
+        enabled: true
+    asserts:
+      - failedTemplate:
+          errorPattern: "networkPolicy.ingress.public is empty while ingress.enabled or httpRoute.enabled is true"
+
+  - it: fails the API policy with an HTTPRoute and an empty public source, naming the value
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+    asserts:
+      - failedTemplate:
+          errorPattern: "networkPolicy.ingress.public is empty while ingress.enabled or httpRoute.enabled is true"
+
+  - it: counts a bare ipBlock as a source
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+      ingress:
+        enabled: true
+      networkPolicy:
+        ingress:
+          public:
+            ipBlock:
+              cidr: 10.42.1.0/24
+    asserts:
+      - equal:
+          path: spec.ingress[0].from
+          value:
+            - ipBlock:
+                cidr: 10.42.1.0/24
+
+  - it: refuses an ipBlock with the prefix length 0 as the public source
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy:
+        ingress:
+          public:
+            ipBlock:
+              cidr: 0.0.0.0/0
+    asserts:
+      - failedTemplate:
+          errorPattern: /networkPolicy/ingress/public/ipBlock/cidr
+
+  - it: refuses an ipBlock with the prefix length 0 followed by a no break space as the public source
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy:
+        ingress:
+          public:
+            ipBlock:
+              cidr: "0.0.0.0/0\_"
+    asserts:
+      - failedTemplate:
+          errorPattern: /networkPolicy/ingress/public/ipBlock/cidr
+
+  - it: refuses an ipBlock with the prefix length 0 as the admin source
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy:
+        ingress:
+          admin:
+            ipBlock:
+              cidr: 0.0.0.0/0
+    asserts:
+      - failedTemplate:
+          errorPattern: /networkPolicy/ingress/admin/ipBlock/cidr
+
+  - it: refuses an IPv6 ipBlock with the prefix length 0 as the admin source
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy:
+        ingress:
+          admin:
+            ipBlock:
+              cidr: "::/0"
+    asserts:
+      - failedTemplate:
+          errorPattern: /networkPolicy/ingress/admin/ipBlock/cidr
+
+  - it: accepts an admin ipBlock with a narrow prefix length
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy:
+        ingress:
+          admin:
+            ipBlock:
+              cidr: 10.42.1.0/24
+    asserts:
+      - equal:
+          path: spec.ingress[1].from
+          value:
+            - ipBlock:
+                cidr: 10.42.1.0/24
+
+  - it: admits the API port only from the ingress controller pods while an Ingress is on
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+      ingress:
+        enabled: true
+      networkPolicy:
+        ingress:
+          public:
+            namespaceSelector:
+              kubernetes.io/metadata.name: ingress-nginx
+            podSelector:
+              app.kubernetes.io/name: ingress-nginx
+    asserts:
+      - equal:
+          path: spec.ingress[0]
+          value:
+            ports:
+              - protocol: TCP
+                port: 8080
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: ingress-nginx
+                podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: ingress-nginx
+
+  - it: admits the frontend port only from the Gateway pods while an HTTPRoute is on
+    template: templates/networkpolicy-frontend.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+      httpRoute:
+        enabled: true
+        parentRefs:
+          name: shared-gateway
+          namespace: gateway-system
+      networkPolicy:
+        ingress:
+          public:
+            namespaceSelector:
+              kubernetes.io/metadata.name: gateway-system
+    asserts:
+      - equal:
+          path: spec.ingress[0]
+          value:
+            ports:
+              - protocol: TCP
+                port: 8080
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: gateway-system
+
+  - it: keeps the egress rules of the API policy as they are while a route is on
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+      ingress:
+        enabled: true
+      networkPolicy:
+        ingress:
+          public:
+            namespaceSelector:
+              kubernetes.io/metadata.name: ingress-nginx
+    asserts:
+      - equal:
+          path: spec.policyTypes
+          value:
+            - Ingress
+            - Egress
+      - lengthEqual:
+          path: spec.egress
+          count: 2
+
+  - it: needs no public source while no route is on
+    template: templates/networkpolicy.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isNull:
+          path: spec.ingress[0].from
+
+  - it: renders no policy and no guard with networkPolicy.enabled false and a route on
+    template: templates/networkpolicy.yaml
+    set:
+      config:
+        trustedProxies:
+          - 10.0.0.0/8
+      ingress:
+        enabled: true
+      networkPolicy:
+        enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

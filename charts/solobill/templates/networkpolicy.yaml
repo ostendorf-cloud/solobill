@@ -7,6 +7,10 @@
 {{- $oidcPeers := include "solobill.networkPolicy.peers" ($egress.oidc | default dict) -}}
 {{- $dnsPeers := include "solobill.networkPolicy.peers" ($egress.dns | default dict) -}}
 {{- $postgresPort := ($egress.postgres).port -}}
+{{- /*
+Required while a route is on, see the helper's own comment.
+*/ -}}
+{{- include "solobill.networkPolicy.requirePublicSource" . -}}
 {{- $oidcPort := ($egress.oidc).port -}}
 {{/*
 Two guards turning a runtime failure into a render failure. A default-deny

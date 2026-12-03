@@ -31,10 +31,12 @@ securityContext:
       - ALL
 
 # CIDRs of the TCP peers whose X-Forwarded-For entry the site trusts, for its
-# access log and its rate limit. Set it to the ingress controller's or the
-# Gateway data plane's pod or service CIDR. Empty is only valid while neither
-# ingress.enabled nor httpRoute.enabled is true: behind a proxy every client
-# would otherwise share one rate limit bucket, keyed to the proxy's address.
+# access log and its rate limit. List the ingress controller's or the Gateway
+# data plane's pods, never the whole pod range: every pod in a trusted range
+# can forge a client address. A range with the prefix length 0 is refused by
+# values.schema.json. Empty is only valid while neither ingress.enabled nor
+# httpRoute.enabled is true: behind a proxy every client would otherwise share
+# one rate limit bucket, keyed to the proxy's address.
 # Rendered as TRUSTED_PROXIES.
 trustedProxies: []
 
@@ -120,7 +122,9 @@ networkPolicy:
   ingress:
     # Scopes who may reach frontend.service.port. Empty, the default, admits
     # any source: traffic arrives from an ingress controller or a Gateway in a
-    # cluster owned namespace this chart cannot name in advance.
+    # cluster owned namespace this chart cannot name in advance. REQUIRED
+    # while ingress.enabled or httpRoute.enabled is true and
+    # networkPolicy.enabled is true: the render fails with it empty.
     # namespaceSelector and podSelector are ANDed in one peer, ipBlock is its
     # own peer, ORed with them.
     public:
