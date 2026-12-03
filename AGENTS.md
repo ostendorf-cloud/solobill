@@ -154,7 +154,8 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   (`FORMALITY` in `landing/src/site.ts`). The waitlist section is a placeholder until its form
   issue.
 - The legal pages live here, not in the app: `landing/src/legal/` holds the privacy and AVV drafts
-  (`docs/legal/app/README.md`), the imprint is a placeholder. The app's footer links the imprint, privacy and terms.
+  (`docs/legal/app/README.md`), the imprint is a placeholder. The app's footer links the imprint,
+  privacy and terms.
 
 ## govue's two halves move together
 
