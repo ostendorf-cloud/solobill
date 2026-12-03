@@ -382,9 +382,10 @@ func TestWaitlist_sendsOnlyTheConfirmationMailToAnUnconfirmedAddress(t *testing.
 		t.Fatalf("after unsubscribe and a new request: %d mails, want 3", got)
 	}
 
+	mail := NewConfirmationMail(time.Now)
 	subjects := map[string]bool{
-		ConfirmationMail(optin.ConfirmationData{Language: "en"}).Subject: true,
-		ConfirmationMail(optin.ConfirmationData{Language: "de"}).Subject: true,
+		mail(optin.ConfirmationData{Language: "en"}).Subject: true,
+		mail(optin.ConfirmationData{Language: "de"}).Subject: true,
 	}
 	for i, m := range h.sender.all() {
 		if len(m.To) != 1 {
@@ -925,7 +926,7 @@ func TestConfirmationMail(t *testing.T) {
 			t.Parallel()
 
 			d := data(tt.language)
-			c := ConfirmationMail(d)
+			c := NewConfirmationMail(time.Now)(d)
 
 			if !strings.Contains(c.Subject, tt.wantText) {
 				t.Errorf("subject %q lacks %q", c.Subject, tt.wantText)
@@ -937,6 +938,113 @@ func TestConfirmationMail(t *testing.T) {
 			}
 			if strings.Contains(c.Body, ada) || strings.Contains(c.Subject, ada) {
 				t.Error("the mail repeats the address")
+			}
+		})
+	}
+}
+
+// TestConfirmationMail_timeLeft checks that the mail names the time left until
+// the link expires, rounded down to whole hours, in both languages.
+func TestConfirmationMail_timeLeft(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, time.November, 28, 9, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name     string
+		language string
+		left     time.Duration
+		want     string
+		notWant  []string
+	}{
+		{"first request, english", "en", optin.DefaultPendingTTL, "within 48 hours", nil},
+		{"first request, german", "de", optin.DefaultPendingTTL, "innerhalb von 48 Stunden", nil},
+		{"repeated request with less time left, english", "en", 17*time.Hour + 59*time.Minute, "within 17 hours", []string{"48"}},
+		{"repeated request with less time left, german", "de", 17*time.Hour + 59*time.Minute, "innerhalb von 17 Stunden", []string{"48"}},
+		{"exactly two hours, english", "en", 2 * time.Hour, "within 2 hours", nil},
+		{"one hour and a bit, english", "en", time.Hour + 30*time.Minute, "within one hour", []string{"1 hours"}},
+		{"one hour and a bit, german", "de", time.Hour + 30*time.Minute, "innerhalb einer Stunde", []string{"1 Stunden"}},
+		{"under one hour, english", "en", 59*time.Minute + 59*time.Second, "in less than one hour", []string{"0 hours"}},
+		{"under one hour, german", "de", 59*time.Minute + 59*time.Second, "in weniger als einer Stunde", []string{"0 Stunden"}},
+		{"expiry reached, english", "en", 0, "in less than one hour", nil},
+		{"expiry passed, german", "de", -time.Hour, "in weniger als einer Stunde", []string{"-1"}},
+		{"unknown language falls back to german", "fr", 5 * time.Hour, "innerhalb von 5 Stunden", nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			d := optin.ConfirmationData{
+				Language:       tt.language,
+				ConfirmURL:     confirmPage + "?token=abc",
+				UnsubscribeURL: unsubPage + "?token=def",
+				Expires:        now.Add(tt.left),
+			}
+			body := NewConfirmationMail(func() time.Time { return now })(d).Body
+
+			if !strings.Contains(body, tt.want) {
+				t.Errorf("body lacks %q:\n%s", tt.want, body)
+			}
+			for _, s := range tt.notWant {
+				if strings.Contains(body, s) {
+					t.Errorf("body contains %q:\n%s", s, body)
+				}
+			}
+		})
+	}
+}
+
+// TestConfirmationMail_zeroExpiry checks that a zero Expires, which optin
+// itself uses for the data of a mail it never sends, builds a mail without
+// a negative or a huge number of hours.
+func TestConfirmationMail_zeroExpiry(t *testing.T) {
+	t.Parallel()
+
+	body := NewConfirmationMail(time.Now)(optin.ConfirmationData{Language: "en"}).Body
+	if !strings.Contains(body, "in less than one hour") {
+		t.Errorf("body lacks the under one hour phrase:\n%s", body)
+	}
+}
+
+// TestWaitlist_aRepeatedRequestStatesTheRemainingTime sends two mails for one
+// address through the real handler. The second link expires with the first
+// entry, so its mail must name the time left, not the full life.
+func TestWaitlist_aRepeatedRequestStatesTheRemainingTime(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		language string
+		first    string
+		second   string
+	}{
+		{"english", "en", "within 48 hours", "within 17 hours"},
+		{"german", "de", "innerhalb von 48 Stunden", "innerhalb von 17 Stunden"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			h := newHarness(t, time.Time{})
+
+			h.join(ada, tt.language)
+			// The harness spends a few seconds per request on the proof of
+			// work. Thirty and a half hours after the first request, 17
+			// whole hours are left.
+			h.clock.advance(30*time.Hour + 30*time.Minute)
+			h.join(ada, tt.language)
+
+			mails := h.sender.to(ada)
+			if len(mails) != 2 {
+				t.Fatalf("%d mails, want 2", len(mails))
+			}
+			if !strings.Contains(mails[0].Body, tt.first) {
+				t.Errorf("first mail lacks %q:\n%s", tt.first, mails[0].Body)
+			}
+			if !strings.Contains(mails[1].Body, tt.second) {
+				t.Errorf("second mail lacks %q:\n%s", tt.second, mails[1].Body)
 			}
 		})
 	}

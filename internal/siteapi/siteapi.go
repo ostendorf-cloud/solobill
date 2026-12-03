@@ -131,7 +131,7 @@ func New(d Deps) (*Service, error) {
 		ConfirmURL:     cfg.ConfirmURL,
 		UnsubscribeURL: cfg.UnsubscribeURL,
 		OneClickURL:    cfg.OneClickURL,
-		Confirmation:   ConfirmationMail,
+		Confirmation:   NewConfirmationMail(now),
 		ClientIP:       clientip.NewResolver(cfg.TrustedProxies),
 		TrustedOrigins: cfg.TrustedOrigins,
 		Logger:         d.Logger,
