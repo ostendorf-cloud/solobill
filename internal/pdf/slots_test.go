@@ -9,6 +9,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/ostendorf-cloud/solobill/internal/exectest"
 )
 
 // overlapTypst writes a fake typst that fails when another copy of it
@@ -31,9 +33,7 @@ func overlapTypst(t *testing.T) (string, string) {
 		"/bin/sleep 0.2\n" +
 		"/bin/rmdir '" + lock + "'\n" +
 		"printf '%%PDF-1.7\\n'\n"
-	if err := os.WriteFile(path, []byte(script), 0o700); err != nil { //nolint:gosec // an executable test fixture
-		t.Fatal(err)
-	}
+	exectest.WriteExecutable(t, path, script)
 
 	return path, ran
 }

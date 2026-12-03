@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/exectest"
 	"github.com/ostendorf-cloud/solobill/internal/httpapi"
 )
 
@@ -688,9 +689,7 @@ func pageText(t *testing.T, pdftotext string, pdf []byte, page int) string {
 func fakeTypst(t *testing.T, script string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "typst")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	exectest.WriteExecutable(t, path, "#!/bin/sh\n"+script+"\n")
 
 	return path
 }
