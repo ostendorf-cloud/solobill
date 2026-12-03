@@ -18,7 +18,7 @@
             "cidr": {
               "type": "string",
               "description": "A range with the prefix length 0 is refused: it admits every source.",
-              "not": { "pattern": "/0+$" }
+              "not": { "pattern": "/0+([^0-9]|$)" }
             },
             "except": { "type": "array", "items": { "type": "string" } }
           }
@@ -76,7 +76,7 @@
       "items": {
         "type": "string",
         "minLength": 1,
-        "not": { "pattern": "/0+($|[,\\s])" }
+        "not": { "pattern": "/0+([^0-9]|$)" }
       },
       "description": "CIDRs of the TCP peers whose X-Forwarded-For entry the site trusts: the ingress controller's or the Gateway data plane's pods, never the whole pod range. A range with the prefix length 0 is refused, IPv4 and IPv6, in any position of a comma separated item. Required, by a template fail guard, once ingress or httpRoute is enabled."
     },

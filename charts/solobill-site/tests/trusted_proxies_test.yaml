@@ -128,6 +128,55 @@ tests:
       - failedTemplate:
           errorPattern: /trustedProxies/0
 
+  # The application trims these characters around an entry, so a prefix length 0
+  # followed by one of them still reaches it as prefix length 0.
+  - it: refuses the range followed by a vertical tab
+    template: templates/deployment.yaml
+    set:
+      trustedProxies:
+        - "10.0.0.0/8,0.0.0.0/0\v"
+    asserts:
+      - failedTemplate:
+          errorPattern: /trustedProxies/0
+
+  - it: refuses the range followed by a next line character
+    template: templates/deployment.yaml
+    values:
+      - values/trusted-proxies-prefix-0-nel.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: /trustedProxies/0
+
+  - it: refuses the range followed by a no break space
+    template: templates/deployment.yaml
+    set:
+      trustedProxies:
+        - "0.0.0.0/0\_"
+    asserts:
+      - failedTemplate:
+          errorPattern: /trustedProxies/0
+
+  - it: refuses the range followed by a comma
+    template: templates/deployment.yaml
+    set:
+      trustedProxies:
+        - "0.0.0.0/0,"
+    asserts:
+      - failedTemplate:
+          errorPattern: /trustedProxies/0
+
+  - it: accepts IPv6 prefix lengths 100 and 128 and IPv4 prefix length 32
+    template: templates/deployment.yaml
+    set:
+      trustedProxies:
+        - "2001:db8::/100,2001:db8::1/128,10.0.0.1/32"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: TRUSTED_PROXIES
+            value: "2001:db8::/100,2001:db8::1/128,10.0.0.1/32"
+
   - it: accepts a prefix length that only starts with the digit 1 or ends in 0
     template: templates/deployment.yaml
     set:
@@ -201,6 +250,30 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: /networkPolicy/ingress/public/ipBlock/cidr
+
+  - it: refuses an ipBlock with the prefix length 0 followed by a no break space as the public source
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy:
+        ingress:
+          public:
+            ipBlock:
+              cidr: "0.0.0.0/0\_"
+    asserts:
+      - failedTemplate:
+          errorPattern: /networkPolicy/ingress/public/ipBlock/cidr
+
+  - it: refuses an ipBlock with the prefix length 0 as the admin source
+    template: templates/networkpolicy.yaml
+    set:
+      networkPolicy:
+        ingress:
+          admin:
+            ipBlock:
+              cidr: 0.0.0.0/0
+    asserts:
+      - failedTemplate:
+          errorPattern: /networkPolicy/ingress/admin/ipBlock/cidr
 
   - it: admits the site port only from the ingress controller pods while an Ingress is on
     template: templates/networkpolicy.yaml

@@ -222,12 +222,24 @@ if [ "$mode" = "lint" ]; then
     "config.trustedProxies names a range with the prefix length 0"
     "config.trustedProxies names an IPv6 range with the prefix length 0 after a comma"
     "networkPolicy.ingress.public.ipBlock.cidr has the prefix length 0"
+    "networkPolicy.ingress.admin.ipBlock.cidr has the prefix length 0"
+    "config.trustedProxies names the prefix length 0 followed by a vertical tab"
+    "config.trustedProxies names the prefix length 0 followed by U+0085"
+    "config.trustedProxies names the prefix length 0 followed by U+00A0"
   )
 
   # The DEL character (U+007F), set through printf: bash's $'\x7f' next to a quoted string
   # adds a stray U+0001 in front of it, which would make that case reject for the wrong
   # character.
   del=$(printf '\177')
+
+  # Characters the application trims around a trusted proxy entry: a vertical tab, U+0085
+  # and U+00A0. A prefix length 0 followed by one of them must still be refused. Set
+  # through printf for the same reason as the DEL character above. The site section
+  # below reuses these.
+  vt=$(printf '\013')
+  nel=$(printf '\302\205')
+  nbsp=$(printf '\302\240')
 
   guard_sets=(
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,${public_source},httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
@@ -275,6 +287,10 @@ if [ "$mode" = "lint" ]; then
     "${baseline},config.trustedProxies[0]=0.0.0.0/0"
     "${baseline},config.trustedProxies[0]=10.0.0.0/8\\,::/0"
     "${baseline},networkPolicy.ingress.public.ipBlock.cidr=0.0.0.0/0"
+    "${baseline},networkPolicy.ingress.admin.ipBlock.cidr=0.0.0.0/0"
+    "${baseline},config.trustedProxies[0]=0.0.0.0/0${vt}"
+    "${baseline},config.trustedProxies[0]=0.0.0.0/0${nel}"
+    "${baseline},config.trustedProxies[0]=0.0.0.0/0${nbsp}"
   )
 
   # The distinctive lead sentence of each guard's own fail message (see
@@ -331,6 +347,10 @@ if [ "$mode" = "lint" ]; then
     "at '/config/trustedProxies/0': 'not' failed"
     "at '/config/trustedProxies/0': 'not' failed"
     "at '/networkPolicy/ingress/public/ipBlock/cidr': 'not' failed"
+    "at '/networkPolicy/ingress/admin/ipBlock/cidr': 'not' failed"
+    "at '/config/trustedProxies/0': 'not' failed"
+    "at '/config/trustedProxies/0': 'not' failed"
+    "at '/config/trustedProxies/0': 'not' failed"
   )
 
   for i in "${!guard_names[@]}"; do
@@ -446,6 +466,10 @@ if [ "$mode" = "lint" ]; then
     "trustedProxies names a range with the prefix length 0"
     "trustedProxies names an IPv6 range with the prefix length 0 after a comma"
     "networkPolicy.ingress.public.ipBlock.cidr has the prefix length 0"
+    "networkPolicy.ingress.admin.ipBlock.cidr has the prefix length 0"
+    "trustedProxies names the prefix length 0 followed by a vertical tab"
+    "trustedProxies names the prefix length 0 followed by U+0085"
+    "trustedProxies names the prefix length 0 followed by U+00A0"
     "httpRoute.enabled true, httpRoute.parentRefs.name empty"
     "httpRoute.enabled true, httpRoute.parentRefs.namespace empty"
     "frontend.service.port equals frontend.adminPort"
@@ -468,6 +492,10 @@ if [ "$mode" = "lint" ]; then
     "trustedProxies[0]=0.0.0.0/0"
     "trustedProxies[0]=10.0.0.0/8\\,::/0"
     "networkPolicy.ingress.public.ipBlock.cidr=0.0.0.0/0"
+    "networkPolicy.ingress.admin.ipBlock.cidr=0.0.0.0/0"
+    "trustedProxies[0]=0.0.0.0/0${vt}"
+    "trustedProxies[0]=0.0.0.0/0${nel}"
+    "trustedProxies[0]=0.0.0.0/0${nbsp}"
     "${site_public_source},trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=,httpRoute.parentRefs.namespace=gateway-system"
     "${site_public_source},trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace="
     "frontend.adminPort=8080"
@@ -490,6 +518,10 @@ if [ "$mode" = "lint" ]; then
     "at '/trustedProxies/0': 'not' failed"
     "at '/trustedProxies/0': 'not' failed"
     "at '/networkPolicy/ingress/public/ipBlock/cidr': 'not' failed"
+    "at '/networkPolicy/ingress/admin/ipBlock/cidr': 'not' failed"
+    "at '/trustedProxies/0': 'not' failed"
+    "at '/trustedProxies/0': 'not' failed"
+    "at '/trustedProxies/0': 'not' failed"
     "httpRoute.parentRefs.name is required when httpRoute.enabled is true"
     "httpRoute.parentRefs.namespace is required when httpRoute.enabled is true"
     "frontend.service.port and frontend.adminPort are both"

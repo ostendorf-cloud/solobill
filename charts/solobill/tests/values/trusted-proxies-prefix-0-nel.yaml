@@ -1,0 +1,4 @@
+# A prefix length 0 followed by U+0085 (next line), which the application trims.
+config:
+  trustedProxies:
+    - "::/0\u0085,10.0.0.0/8"
