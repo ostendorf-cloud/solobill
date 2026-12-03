@@ -88,14 +88,14 @@ describe('PrivacyPage', () => {
     )
   })
 
-  it('links the imprint, the privacy page and the agreement in the footer', () => {
+  it('links the imprint, the privacy page, the terms and the agreement in the footer', () => {
     renderPage('en')
 
     const footer = screen.getByRole('contentinfo')
     const hrefs = within(footer)
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/en/imprint', '/en/privacy', '/en/agreement'])
+    expect(hrefs).toEqual(['/en/imprint', '/en/privacy', '/en/terms', '/en/agreement'])
   })
 
   it('switches the language to the privacy page of the other language', async () => {

@@ -35,6 +35,12 @@ func TestLegalRedirects(t *testing.T) {
 		{name: "german alias imprint", path: "/impressum", acceptLang: "en", want: site + "/de/imprint"},
 		{name: "german alias privacy", path: "/datenschutz", want: site + "/de/privacy"},
 		{name: "long german alias privacy", path: "/datenschutzerklaerung", want: site + "/de/privacy"},
+		{name: "german terms of the footer", path: "/de/terms", want: site + "/de/terms"},
+		{name: "english terms of the footer", path: "/en/terms", want: site + "/en/terms"},
+		{name: "unprefixed terms follow the header", path: "/terms", acceptLang: "en", want: site + "/en/terms"},
+		{name: "unprefixed terms default to german", path: "/terms", want: site + "/de/terms"},
+		{name: "german alias terms", path: "/agb", acceptLang: "en", want: site + "/de/terms"},
+		{name: "alias with trailing slash", path: "/agb/", want: site + "/de/terms"},
 	}
 
 	for _, tt := range tests {
@@ -85,7 +91,8 @@ func TestLegalRedirectsKeepTheRestOfTheApp(t *testing.T) {
 		{name: "login", method: http.MethodGet, path: "/login", wantStatus: http.StatusOK, wantApp: true},
 		{name: "prefixed app route", method: http.MethodGet, path: "/de/documents/42", wantStatus: http.StatusOK, wantApp: true},
 		{name: "prefix of a legal path", method: http.MethodGet, path: "/de/privacy-settings", wantStatus: http.StatusOK, wantApp: true},
-		{name: "terms are not in this app", method: http.MethodGet, path: "/de/terms", wantStatus: http.StatusOK, wantApp: true},
+		{name: "prefix of the terms path", method: http.MethodGet, path: "/de/terms-of-trade", wantStatus: http.StatusOK, wantApp: true},
+		{name: "post to the terms alias", method: http.MethodPost, path: "/agb", wantStatus: http.StatusMethodNotAllowed},
 		{name: "api stays a json 404", method: http.MethodGet, path: "/api/v1/me", wantStatus: http.StatusNotFound},
 		{name: "head redirects", method: http.MethodHead, path: "/en/privacy", wantStatus: http.StatusFound},
 		{name: "post to a legal path", method: http.MethodPost, path: "/en/privacy", wantStatus: http.StatusMethodNotAllowed},
@@ -126,6 +133,7 @@ func TestPathThatIsNotCleanIsRefused(t *testing.T) {
 		{name: "dot dot segment into a legal alias", path: "/de/privacy/../../impressum"},
 		{name: "empty segment in a legal path", path: "/de//privacy"},
 		{name: "dot segment in a legal path", path: "/de/./imprint"},
+		{name: "dot dot segment into the terms alias", path: "/de/terms/../../agb"},
 	}
 
 	for _, tt := range tests {

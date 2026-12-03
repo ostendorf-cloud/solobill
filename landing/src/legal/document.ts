@@ -15,6 +15,8 @@ export interface LegalNote {
 
 export interface LegalItem {
   text: string
+  /** A bulleted list under the item's text. */
+  bullets?: string[]
   notes?: LegalNote[]
 }
 
@@ -76,7 +78,11 @@ export function blockStrings(block: LegalBlock): string[] {
       return [block.note.text]
     case 'ul':
     case 'ol':
-      return block.items.flatMap((item) => [item.text, ...(item.notes ?? []).map((n) => n.text)])
+      return block.items.flatMap((item) => [
+        item.text,
+        ...(item.bullets ?? []),
+        ...(item.notes ?? []).map((n) => n.text),
+      ])
     case 'table':
       return [...block.head, ...block.rows.flat(), ...(block.notes ?? []).map((n) => n.text)]
   }

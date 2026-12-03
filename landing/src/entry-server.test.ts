@@ -28,17 +28,24 @@ describe('files', () => {
       'de/imprint/index.html',
       'de/index.html',
       'de/privacy/index.html',
+      'de/terms/index.html',
       'en/404.html',
       'en/agreement/index.html',
       'en/imprint/index.html',
       'en/index.html',
       'en/privacy/index.html',
+      'en/terms/index.html',
       'sitemap.xml',
     ])
   })
 
-  it('writes no terms page, the site sells nothing', () => {
-    expect([...output.keys()].filter((p) => p.includes('terms'))).toEqual([])
+  // govue's frontend server mounts /terms and /agb when the build has the terms
+  // in every language, and the app host redirects its own /terms there.
+  it('writes the terms page in both languages', () => {
+    expect([...output.keys()].filter((p) => p.includes('terms')).sort()).toEqual([
+      'de/terms/index.html',
+      'en/terms/index.html',
+    ])
   })
 
   it('lists each page of the sitemap without a trailing slash except the language root', () => {
@@ -52,6 +59,8 @@ describe('files', () => {
       'https://solobill.de/en/imprint',
       'https://solobill.de/de/privacy',
       'https://solobill.de/en/privacy',
+      'https://solobill.de/de/terms',
+      'https://solobill.de/en/terms',
       'https://solobill.de/de/agreement',
       'https://solobill.de/en/agreement',
     ])
@@ -69,22 +78,26 @@ describe('files', () => {
   })
 
   it.each([
-    ['de/index.html', '/de/imprint', '/de/privacy', '/de/agreement'],
-    ['en/index.html', '/en/imprint', '/en/privacy', '/en/agreement'],
-    ['de/imprint/index.html', '/de/imprint', '/de/privacy', '/de/agreement'],
-    ['de/privacy/index.html', '/de/imprint', '/de/privacy', '/de/agreement'],
-    ['en/agreement/index.html', '/en/imprint', '/en/privacy', '/en/agreement'],
-    ['en/404.html', '/en/imprint', '/en/privacy', '/en/agreement'],
-  ])('links the legal pages in the footer of %s', (path, imprint, privacy, agreement) => {
+    ['de/index.html', 'de'],
+    ['en/index.html', 'en'],
+    ['de/imprint/index.html', 'de'],
+    ['de/privacy/index.html', 'de'],
+    ['en/terms/index.html', 'en'],
+    ['en/agreement/index.html', 'en'],
+    ['de/404.html', 'de'],
+    ['en/404.html', 'en'],
+  ])('links the legal pages in the footer of %s', (path, code) => {
     const html = output.get(path) ?? ''
-    expect(html).toContain(`href="${imprint}"`)
-    expect(html).toContain(`href="${privacy}"`)
-    expect(html).toContain(`href="${agreement}"`)
+    for (const page of ['imprint', 'privacy', 'terms', 'agreement']) {
+      expect(html, `${path} links ${page}`).toContain(`href="/${code}/${page}"`)
+    }
   })
 
   it.each([
     ['de/privacy/index.html', 'Datenschutzerklärung'],
     ['en/privacy/index.html', 'Privacy notice'],
+    ['de/terms/index.html', 'Allgemeine Geschäftsbedingungen'],
+    ['en/terms/index.html', 'Terms and conditions'],
     ['de/agreement/index.html', 'Vereinbarung zur Auftragsverarbeitung (AVV)'],
     ['en/agreement/index.html', 'Data processing agreement'],
   ])('writes the text of the document into %s', (path, title) => {

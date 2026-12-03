@@ -4,6 +4,7 @@ import type { TermsText } from './terms'
 // Jede Anmerkung des Eigentümers ist ein Eintrag mit kind "decision" oder
 // "unverified". Die Liste steht in docs/legal/terms/README.md.
 export const termsDe: TermsText = {
+  title: 'Allgemeine Geschäftsbedingungen',
   sections: [
     {
       title: '1. Geltungsbereich und Vertragspartner',
@@ -16,7 +17,7 @@ export const termsDe: TermsText = {
           notes: [
             {
               kind: 'decision',
-              text: 'Der Eigentümer bestätigt, dass diese Angaben für den Dienst gelten. Sie stammen aus dem Impressum der Webseite solobill.de, dem Entwurf des Impressums der Landingpage (Pull Request 192, nicht gemergt).',
+              text: 'Der Eigentümer bestätigt, dass diese Angaben für den Dienst gelten. Sie stammen aus dem Impressum der Webseite solobill.de, dem Impressum der Landingpage (Pull Request 192).',
             },
           ],
         },

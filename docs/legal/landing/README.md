@@ -22,9 +22,9 @@ They are review material for the owner and a lawyer. They are not legal advice.
 
 ## Deviation from the issue
 
-- Issue 160 and `docs/concepts/site.md` list a dispute resolution section in the imprint.
+- Issue 160 listed a dispute resolution section in the imprint.
 - The website conventions forbid it: no arbitration statement, no online dispute platform link.
-- The draft omits it. Open question in `docs/concepts/site.md` already names the conflict.
+- The draft omits it. `docs/concepts/site.md` has no such section either.
 
 ## Facts taken from the repository or the issue
 

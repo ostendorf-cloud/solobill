@@ -13,14 +13,18 @@ import HomePage from './components/HomePage.vue'
 import LegalPlaceholder from './components/LegalPlaceholder.vue'
 import NotFoundPage from './components/NotFoundPage.vue'
 import PrivacyPage from './components/PrivacyPage.vue'
+import TermsPage from './components/TermsPage.vue'
 
 /**
- * One component per legal page. A site with terms adds them here. The
- * agreement is the data processing agreement (AVV).
+ * One component per legal page. The terms are the terms of use of the app, so
+ * the Go side sets Terms for the app host's redirects too, see
+ * internal/frontendserver. The agreement is the data processing agreement
+ * (AVV).
  */
 const legalPages: LegalPages<Component> = {
   imprint: { render: () => h(LegalPlaceholder, { page: 'imprint' }) },
   privacy: { render: () => h(PrivacyPage) },
+  terms: TermsPage,
   agreement: AvvPage,
 }
 

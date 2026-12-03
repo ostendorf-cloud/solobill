@@ -1,9 +1,10 @@
 import type { TermsText } from './terms'
 
 // Convenience translation of terms.de.ts. The German text is binding. The
-// structure matches the German text one to one: terms.test.ts fails when a
+// structure matches the German text one to one: document.test.ts fails when a
 // section, a paragraph or a note is missing in one language.
 export const termsEn: TermsText = {
+  title: 'Terms and conditions',
   sections: [
     {
       title: '1. Scope and contracting party',
@@ -16,7 +17,7 @@ export const termsEn: TermsText = {
           notes: [
             {
               kind: 'decision',
-              text: 'The owner confirms that these details apply to the Service. They come from the imprint of the website solobill.de, the landing imprint draft (pull request 192, not merged).',
+              text: 'The owner confirms that these details apply to the Service. They come from the imprint of the website solobill.de, the landing imprint (pull request 192).',
             },
           ],
         },

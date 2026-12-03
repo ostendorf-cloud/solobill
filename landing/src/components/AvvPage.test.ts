@@ -55,14 +55,14 @@ describe('AvvPage', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(12)
   })
 
-  it('links the imprint, the privacy page and the agreement in the footer', () => {
+  it('links the imprint, the privacy page, the terms and the agreement in the footer', () => {
     renderPage('de')
 
     const footer = screen.getByRole('contentinfo')
     const hrefs = within(footer)
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/de/imprint', '/de/privacy', '/de/agreement'])
+    expect(hrefs).toEqual(['/de/imprint', '/de/privacy', '/de/terms', '/de/agreement'])
   })
 
   it('switches the language to the agreement, not to the privacy notice', async () => {

@@ -11,7 +11,6 @@ import { documentRoutes } from './routes/documents'
 import { expenseRoutes } from './routes/expenses'
 import { homeRoutes } from './routes/home'
 import { importRoutes } from './routes/imports'
-import { legalRoutes } from './routes/legal'
 import { profileRoutes } from './routes/profile'
 import { reportRoutes } from './routes/reports'
 
@@ -31,7 +30,6 @@ export const routeModules: Record<string, RouteRecordRaw[]> = {
   assets: assetRoutes,
   reports: reportRoutes,
   imports: importRoutes,
-  legal: legalRoutes,
 }
 
 // The feature routes, written without a language prefix. withLocale puts

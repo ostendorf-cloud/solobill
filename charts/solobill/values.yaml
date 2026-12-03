@@ -379,8 +379,9 @@ frontend:
   rateLimitBurst: 300
   rateLimitPer: "1m"
   # SITE_URL: the origin of the marketing site, without a path. The legal
-  # pages (imprint, privacy, data processing agreement) live there, so the
-  # frontend answers its own legal paths with a redirect to this origin.
+  # pages (imprint, privacy, terms, data processing agreement) live there, so
+  # the frontend answers its own imprint, privacy and terms paths, and their
+  # German aliases, with a redirect to this origin.
   siteUrl: "https://solobill.de"
   resources:
     requests:

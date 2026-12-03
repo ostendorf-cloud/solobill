@@ -236,6 +236,8 @@ describe('App', () => {
     expect(apiClient.get).not.toHaveBeenCalled()
   })
 
+  // The links are paths of the app host. The frontend server answers each with
+  // a redirect to the marketing site, see internal/frontendserver's tests.
   it.each([
     ['/en/customers', 'Terms', '/en/terms'],
     ['/de/customers', 'AGB', '/de/terms'],

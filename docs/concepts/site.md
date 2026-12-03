@@ -24,7 +24,7 @@ The app itself is described in [solobill.md](solobill.md).
 
 - A signup flow. The app has none today, so the button never promises a signup.
 - Prices, a checkout or a promise of free use. The page only says prices follow before the start.
-- Terms of use (AGB) for the app. The site has no terms page.
+- Writing the terms of use (AGB) for the app. The draft is its own issue. The site only serves it.
 - Sending the launch notice or product news. This concept covers collecting and confirming.
 - A newsletter tool, HTML mail or mail tracking.
 - A cookie banner. The site sets no cookie.
@@ -74,6 +74,8 @@ The app itself is described in [solobill.md](solobill.md).
 - 2026-11-29: the legal pages live on the site: imprint, privacy and the AVV at `/agreement`.
 - 2026-11-29: the app host redirects its legal paths to the site.
 - 2026-11-29: every page of the site and of the app carries a footer with the legal links.
+- 2026-12-03: the terms of use move to the site too, at `/{de,en}/terms`. The app host redirects
+  `/terms`, `/agb` and `/{de,en}/terms` there. One set of legal documents covers site and app.
 - 2026-11-29: the AVV is accepted by click through in the app, with the time and the document
   version stored. Own issue, not part of the pull request that moves the pages.
 - 2026-11-25: the AGB of `ostendorf.tech` (sound engineering) do not apply to solobill.
@@ -158,12 +160,13 @@ The app itself is described in [solobill.md](solobill.md).
 
 ### Legal pages
 
-- Imprint, privacy and the AVV for `solobill.de`, in German and English, in `landing/`.
-- Imprint, privacy and the AVV are govue legal routes. The AVV is the `agreement` page at
+- Imprint, privacy, terms and the AVV for `solobill.de`, in German and English, in `landing/`.
+- Imprint, privacy, terms and the AVV are govue legal routes. The AVV is the `agreement` page at
   `/{de,en}/agreement`, rendered by `GovueAgreementPage`.
 - The privacy text covers the site and the app. The app host redirects `/imprint`, `/privacy`,
-  `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and `/{de,en}/{imprint,privacy}` to
-  the site, see `AppConfig.Legal` in `internal/frontendserver/server.go` and `SITE_URL`.
+  `/terms`, `/impressum`, `/datenschutz`, `/datenschutzerklaerung`, `/agb` and
+  `/{de,en}/{imprint,privacy,terms}` to the site, see `AppConfig.Legal` in
+  `internal/frontendserver/server.go` and `SITE_URL`.
 - The texts are in `landing/src/legal/`. The imprint is still a placeholder.
 - Model for structure and facts: `ImprintView.vue` and `PrivacyView.vue` of `ostendorf.tech`.
 - The texts are written fresh. No sentence of `ostendorf.tech` is copied.
@@ -171,7 +174,8 @@ The app itself is described in [solobill.md](solobill.md).
 - Imprint sections: contact, VAT ID, MStV paragraph 18 section 2.
 - Privacy: own hardware in Germany, server logs, Umami, rate limits, waitlist, mail sender.
 - Privacy: the waitlist facts above, consent as legal basis if confirmed (open question).
-- No terms page on the site. The app's AGB are a separate issue.
+- The terms page on the site renders the app's AGB draft. Writing and reviewing the AGB is a
+  separate issue.
 
 ## API host
 

@@ -120,11 +120,11 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   `landing/src/theme.test.ts` fails when the copy drifts.
 - `task landing:build` runs `vite build`, then `pnpm run prerender` (govue's `govue-prerender`
   and `govue-check-legal`). The result in `landing/dist` holds `/en/` and `/de/`, imprint,
-  privacy and `/agreement` per language, a 404 per language (written by `landing/src/entry-server.ts`),
+  privacy, terms and `/agreement` per language, a 404 per language (written by `landing/src/entry-server.ts`),
   `sitemap.xml` and the favicon trio.
 - `cmd/site-frontend` serves it through `internal/siteserver`, govue's `frontend` package in
-  prerendered mode. `/` answers 302 by `Accept-Language`. The German aliases `/impressum` and
-  `/datenschutz` always go to the German page.
+  prerendered mode. `/` answers 302 by `Accept-Language`. The German aliases `/impressum`,
+  `/datenschutz` and `/agb` always go to the German page.
 - The image is `solobill-site-frontend` (stage `site-frontend`). It reads the build from
   `/usr/share/solobill/site`, set by `frontendconfig.DefaultSiteBuildDir`, through the same
   environment variables as `cmd/frontend`.
@@ -153,9 +153,10 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   claim (the word lists are in `wording.ts`). German govue texts use the formal register
   (`FORMALITY` in `landing/src/site.ts`). The waitlist section is a placeholder until its form
   issue.
-- The legal pages live here, not in the app: `landing/src/legal/` holds the privacy and AVV drafts
-  (`docs/legal/app/README.md`), the imprint is a placeholder. The app's footer links the imprint,
-  privacy and terms.
+- The legal pages live here, not in the app: `landing/src/legal/` holds the privacy, terms and AVV
+  drafts (`docs/legal/app/README.md`, `docs/legal/terms/README.md`), the imprint is a placeholder.
+  The app's footer links the imprint, privacy and terms, and the app host redirects those paths
+  and their German aliases to `SITE_URL`, set by `AppConfig.Legal` in `internal/frontendserver`.
 
 ## govue's two halves move together
 
