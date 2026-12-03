@@ -4,6 +4,16 @@
 {{- $egress := $np.egress | default dict -}}
 {{- $publicPeers := include "solobill-site.networkPolicy.peers" (($np.ingress).public | default dict) -}}
 {{- $adminPeers := include "solobill-site.networkPolicy.peers" (($np.ingress).admin | default dict) -}}
+{{- /*
+With a route on, the public port is reachable by the ingress controller or the
+Gateway data plane and by nothing else. An empty public scope would admit every
+pod in the cluster on that port, and any of them could then send a forged
+X-Forwarded-For through a trusted proxy range. The message names the keys and
+prints no value.
+*/ -}}
+{{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not $publicPeers) -}}
+{{ fail "networkPolicy.ingress.public is empty while ingress.enabled or httpRoute.enabled is true: the public port would admit every pod in the cluster. Set networkPolicy.ingress.public.namespaceSelector and podSelector to the ingress controller's or the Gateway data plane's pods, or set networkPolicy.ingress.public.ipBlock." }}
+{{- end -}}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

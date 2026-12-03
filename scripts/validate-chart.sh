@@ -76,10 +76,14 @@ oidc_valid="${oidc_valid},config.oidc.defaultTenantSlug=acme"
 
 # The two external routing combinations, each valid on its own: ingress enabled with its own
 # required config.trustedProxies guard satisfied, httpRoute enabled with both of its own
-# required parentRefs fields set and config.trustedProxies set as well.
-ingress_valid="config.trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx"
+# required parentRefs fields set and config.trustedProxies set as well. Both also name the
+# ingress controller's pods in networkPolicy.ingress.public, which the NetworkPolicy requires
+# while a route is on.
+public_source="networkPolicy.ingress.public.namespaceSelector.kubernetes\\.io/metadata\\.name=ingress-nginx"
+public_source="${public_source},networkPolicy.ingress.public.podSelector.app\\.kubernetes\\.io/name=ingress-nginx"
+ingress_valid="${public_source},config.trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx"
 ingress_valid="${ingress_valid},ingress.hosts[0].host=solobill.example.org"
-httproute_valid="config.trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=solobill.example.org"
+httproute_valid="${public_source},config.trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=solobill.example.org"
 httproute_valid="${httproute_valid},httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
 
 # Passkeys on, with the relying party and its origin (issue #86).
@@ -213,6 +217,11 @@ if [ "$mode" = "lint" ]; then
     "frontend.service.port equals frontend.adminPort"
     "objectStore.endpoint port outside 1 to 65535"
     "objectStore.endpoint port too large for an integer"
+    "ingress.enabled true, networkPolicy.ingress.public empty"
+    "httpRoute.enabled true, networkPolicy.ingress.public empty"
+    "config.trustedProxies names a range with the prefix length 0"
+    "config.trustedProxies names an IPv6 range with the prefix length 0 after a comma"
+    "networkPolicy.ingress.public.ipBlock.cidr has the prefix length 0"
   )
 
   # The DEL character (U+007F), set through printf: bash's $'\x7f' next to a quoted string
@@ -221,15 +230,15 @@ if [ "$mode" = "lint" ]; then
   del=$(printf '\177')
 
   guard_sets=(
-    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
+    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,${public_source},httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
     "existingSecret.name=solobill-secrets,config.databaseUrl=,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=,migrationJob.databaseUser=solobill_migrator"
     "existingSecret.name=,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser="
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_app"
-    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,ingress.enabled=true,ingress.className=nginx"
-    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=,httpRoute.parentRefs.namespace=gateway-system"
-    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace="
+    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,${public_source},ingress.enabled=true,ingress.className=nginx"
+    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,${public_source},httpRoute.enabled=true,httpRoute.parentRefs.name=,httpRoute.parentRefs.namespace=gateway-system"
+    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,${public_source},httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace="
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:6432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.oidc.issuerUrl=http://keycloak.identity.svc.cluster.local:8080/realms/solobill"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc/solobill?sslmode=require&port=abc,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator"
@@ -239,9 +248,9 @@ if [ "$mode" = "lint" ]; then
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,networkPolicy.egress.postgres.port=null"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,networkPolicy.egress.oidc.port=null"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,service.port=8081"
-    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
+    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,${public_source},httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.passkey.rpId=solobill.example.org"
-    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx,config.sessionAllowPlainHttp=true"
+    "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.trustedProxies[0]=10.0.0.0/8,${public_source},ingress.enabled=true,ingress.className=nginx,config.sessionAllowPlainHttp=true"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:65536/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator"
     "existingSecret.name=solobill-secrets,config.databaseUrl=postgres://postgres.example.svc:5432/solobill?sslmode=require,config.databaseUser=solobill_app,migrationJob.databaseUser=solobill_migrator,config.oidc.issuerUrl=https://idp.example.com:0/realms/solobill"
     "${baseline},objectStore.endpoint=http://s3.example.svc:8333,objectStore.bucket="
@@ -261,6 +270,11 @@ if [ "$mode" = "lint" ]; then
     "${baseline},frontend.adminPort=8080"
     "${baseline},objectStore.endpoint=http://s3.example.svc:65536,objectStore.bucket=solobill"
     "${baseline},objectStore.endpoint=http://s3.example.svc:99999999999999999999,objectStore.bucket=solobill"
+    "${baseline},config.trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx"
+    "${baseline},config.trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
+    "${baseline},config.trustedProxies[0]=0.0.0.0/0"
+    "${baseline},config.trustedProxies[0]=10.0.0.0/8\\,::/0"
+    "${baseline},networkPolicy.ingress.public.ipBlock.cidr=0.0.0.0/0"
   )
 
   # The distinctive lead sentence of each guard's own fail message (see
@@ -312,6 +326,11 @@ if [ "$mode" = "lint" ]; then
     "frontend.service.port and frontend.adminPort are both"
     "objectStore.endpoint names a port outside 1 to 65535"
     "objectStore.endpoint names a port outside 1 to 65535"
+    "networkPolicy.ingress.public is empty while ingress.enabled or httpRoute.enabled is true"
+    "networkPolicy.ingress.public is empty while ingress.enabled or httpRoute.enabled is true"
+    "at '/config/trustedProxies/0': 'not' failed"
+    "at '/config/trustedProxies/0': 'not' failed"
+    "at '/networkPolicy/ingress/public/ipBlock/cidr': 'not' failed"
   )
 
   for i in "${!guard_names[@]}"; do
@@ -357,10 +376,13 @@ fi
 site_chart="charts/solobill-site"
 
 # The two external routes, each valid on its own: trustedProxies set, because both routes
-# require it, and for the HTTPRoute both parentRefs fields.
-site_ingress_valid="trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx"
+# require it, networkPolicy.ingress.public naming the ingress controller's pods, because the
+# NetworkPolicy requires it while a route is on, and for the HTTPRoute both parentRefs fields.
+site_public_source="networkPolicy.ingress.public.namespaceSelector.kubernetes\\.io/metadata\\.name=ingress-nginx"
+site_public_source="${site_public_source},networkPolicy.ingress.public.podSelector.app\\.kubernetes\\.io/name=ingress-nginx"
+site_ingress_valid="${site_public_source},trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx"
 site_ingress_valid="${site_ingress_valid},ingress.hosts[0].host=solobill.example.org"
-site_httproute_valid="trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=solobill.example.org"
+site_httproute_valid="${site_public_source},trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.hostnames[0]=solobill.example.org"
 site_httproute_valid="${site_httproute_valid},httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
 
 site_names=(
@@ -419,6 +441,11 @@ if [ "$mode" = "lint" ]; then
     "ingress.enabled and httpRoute.enabled both true"
     "ingress.enabled true, trustedProxies empty"
     "httpRoute.enabled true, trustedProxies empty"
+    "ingress.enabled true, networkPolicy.ingress.public empty"
+    "httpRoute.enabled true, networkPolicy.ingress.public empty"
+    "trustedProxies names a range with the prefix length 0"
+    "trustedProxies names an IPv6 range with the prefix length 0 after a comma"
+    "networkPolicy.ingress.public.ipBlock.cidr has the prefix length 0"
     "httpRoute.enabled true, httpRoute.parentRefs.name empty"
     "httpRoute.enabled true, httpRoute.parentRefs.namespace empty"
     "frontend.service.port equals frontend.adminPort"
@@ -434,10 +461,15 @@ if [ "$mode" = "lint" ]; then
 
   site_guard_sets=(
     "${site_ingress_valid},httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
-    "ingress.enabled=true,ingress.className=nginx"
-    "httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
-    "trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=,httpRoute.parentRefs.namespace=gateway-system"
-    "trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace="
+    "${site_public_source},ingress.enabled=true,ingress.className=nginx"
+    "${site_public_source},httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
+    "trustedProxies[0]=10.0.0.0/8,ingress.enabled=true,ingress.className=nginx"
+    "trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace=gateway-system"
+    "trustedProxies[0]=0.0.0.0/0"
+    "trustedProxies[0]=10.0.0.0/8\\,::/0"
+    "networkPolicy.ingress.public.ipBlock.cidr=0.0.0.0/0"
+    "${site_public_source},trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=,httpRoute.parentRefs.namespace=gateway-system"
+    "${site_public_source},trustedProxies[0]=10.0.0.0/8,httpRoute.enabled=true,httpRoute.parentRefs.name=shared-gateway,httpRoute.parentRefs.namespace="
     "frontend.adminPort=8080"
     "site.loginUrl=https://u:s3cr3tTOKEN@app.solobill.de/login"
     "site.registerUrl=https://app.solobill.de/register?ref=site"
@@ -453,6 +485,11 @@ if [ "$mode" = "lint" ]; then
     "ingress.enabled and httpRoute.enabled cannot both be true"
     "ingress.enabled or httpRoute.enabled is true but trustedProxies is empty"
     "ingress.enabled or httpRoute.enabled is true but trustedProxies is empty"
+    "networkPolicy.ingress.public is empty while ingress.enabled or httpRoute.enabled is true"
+    "networkPolicy.ingress.public is empty while ingress.enabled or httpRoute.enabled is true"
+    "at '/trustedProxies/0': 'not' failed"
+    "at '/trustedProxies/0': 'not' failed"
+    "at '/networkPolicy/ingress/public/ipBlock/cidr': 'not' failed"
     "httpRoute.parentRefs.name is required when httpRoute.enabled is true"
     "httpRoute.parentRefs.namespace is required when httpRoute.enabled is true"
     "frontend.service.port and frontend.adminPort are both"

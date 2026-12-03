@@ -155,7 +155,11 @@
                 "ipBlock": {
                   "type": "object",
                   "properties": {
-                    "cidr": { "type": "string" },
+                    "cidr": {
+                      "type": "string",
+                      "description": "A range with the prefix length 0 is refused: it admits every source.",
+                      "not": { "pattern": "/0+$" }
+                    },
                     "except": { "type": "array", "items": { "type": "string" } }
                   }
                 }
@@ -435,7 +439,12 @@
         },
         "trustedProxies": {
           "type": "array",
-          "items": { "type": "string" }
+          "description": "CIDRs of the TCP peers whose X-Forwarded-For entry is trusted: the ingress controller's or the Gateway data plane's pods, never the whole pod range. A range with the prefix length 0 is refused, IPv4 and IPv6, in any position of a comma separated item. Required, by a template fail guard, once ingress or httpRoute is enabled.",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "not": { "pattern": "/0+($|[,\\s])" }
+          }
         },
         "rateLimitBurst": { "type": "integer", "minimum": 1 },
         "rateLimitPer": { "type": "string", "minLength": 1 },

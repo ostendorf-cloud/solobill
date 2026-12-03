@@ -177,6 +177,23 @@ renders as no peer rather than failing on a nil map.
 {{- end -}}
 
 {{/*
+Fails the render while a route is on and networkPolicy.ingress.public names no
+source. The public ports are then reachable by the ingress controller or the
+Gateway data plane and by nothing else: an empty scope would admit every pod
+in the cluster, and any of them could send a forged X-Forwarded-For through a
+trusted proxy range. templates/networkpolicy.yaml includes it. The frontend's
+policy reads the same networkPolicy.ingress.public and renders in the same
+release, so one include covers both. The message names the keys and prints no
+value. Takes the root context.
+*/}}
+{{- define "solobill.networkPolicy.requirePublicSource" -}}
+{{- $public := ((.Values.networkPolicy.ingress).public | default dict) -}}
+{{- if and (or .Values.ingress.enabled .Values.httpRoute.enabled) (not (include "solobill.networkPolicy.peers" $public)) -}}
+{{ fail "networkPolicy.ingress.public is empty while ingress.enabled or httpRoute.enabled is true: the public ports of the API and the frontend would admit every pod in the cluster. Set networkPolicy.ingress.public.namespaceSelector and podSelector to the ingress controller's or the Gateway data plane's pods, or set networkPolicy.ingress.public.ipBlock." }}
+{{- end -}}
+{{- end -}}
+
+{{/*
 The TCP port a URL names: its own "port" query parameter when it carries one,
 otherwise its explicit host-embedded port, otherwise the default port of its
 scheme. Empty for a scheme this template does not know, which every caller
