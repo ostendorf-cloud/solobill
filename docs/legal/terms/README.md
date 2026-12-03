@@ -34,8 +34,8 @@ They are review material for the owner and a lawyer. They are not legal advice.
 - An unprefixed `/terms` reaches the page through the redirect of the SPA router, not through a
   server redirect. `/agb` does not exist in the app.
 - Nothing is rebuilt in this repository for it. The gap belongs in a govue issue.
-- The footer of the app lists the terms only. The imprint and the privacy page of the app do
-  not exist yet (issue 165).
+- The footer of the app links the imprint and the privacy notice, which live on the marketing
+  site, and the terms. The app host redirects the first two, see `docs/legal/app/README.md`.
 
 ## Deviations and lawyer questions
 

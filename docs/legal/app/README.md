@@ -28,7 +28,8 @@ The pages live on the marketing site, not in the app (owner decision of 2026-11-
 - The routes are `/{de,en}/privacy`, `/{de,en}/imprint` and `/{de,en}/agreement`, prerendered, in
   `landing/src/pages.ts`. A visitor needs no session.
 - `landing/src/components/SiteFooter.vue` renders govue's footer on every page of the site with
-  the imprint, privacy and agreement links. The app's `App.vue` links the imprint and privacy.
+  the imprint, privacy and agreement links. The app's `App.vue` links the imprint, privacy and
+  terms.
 - The app host redirects its legal paths to the site with a `302` and an absolute `Location`:
   `/imprint`, `/privacy`, `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and
   `/{de,en}/{imprint,privacy}`. The origin is `SITE_URL` (`frontend.siteUrl` in the chart,
