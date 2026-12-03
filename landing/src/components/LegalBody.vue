@@ -62,6 +62,9 @@ const groups = computed<Array<{ title: string | undefined; blocks: LegalSection[
         >
           <li v-for="(item, i) in block.items" :key="i" class="pl-1">
             <p>{{ item.text }}</p>
+            <ul v-if="item.bullets" class="mt-2 list-disc pl-6">
+              <li v-for="bullet in item.bullets" :key="bullet">{{ bullet }}</li>
+            </ul>
             <div v-if="item.notes" class="mt-2 flex flex-col gap-2">
               <LegalNote v-for="note in item.notes" :key="note.text" :note="note" />
             </div>

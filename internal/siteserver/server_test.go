@@ -25,6 +25,8 @@ var sitemapPaths = []string{
 	"/de/", "/en/",
 	"/de/imprint", "/en/imprint",
 	"/de/privacy", "/en/privacy",
+	"/de/terms", "/en/terms",
+	"/de/agreement", "/en/agreement",
 }
 
 // pageHTML is the shape of a prerendered page: no icon links, no theme-color
@@ -154,8 +156,14 @@ func TestRouting(t *testing.T) {
 		{name: "unknown German path", path: "/de/nope", wantStatus: http.StatusNotFound, wantInBody: "page /de/404"},
 		{name: "unknown English path", path: "/en/nope", wantStatus: http.StatusNotFound, wantInBody: "page /en/404"},
 		{name: "unknown path without language", path: "/nope", wantStatus: http.StatusNotFound, wantInBody: "page /de/404"},
-		{name: "no terms page", path: "/de/terms", wantStatus: http.StatusNotFound, wantInBody: "page /de/404"},
-		{name: "no agb alias", path: "/agb", wantStatus: http.StatusNotFound},
+		{name: "German terms", path: "/de/terms", wantStatus: http.StatusOK, wantInBody: "page /de/terms"},
+		{name: "English terms", path: "/en/terms", wantStatus: http.StatusOK, wantInBody: "page /en/terms"},
+		{name: "agb for German", path: "/agb", acceptLang: "de", wantStatus: http.StatusFound, wantLocation: "/de/terms"},
+		{name: "agb for English", path: "/agb", acceptLang: "en", wantStatus: http.StatusFound, wantLocation: "/de/terms"},
+		{name: "unprefixed terms for English", path: "/terms", acceptLang: "en", wantStatus: http.StatusFound, wantLocation: "/en/terms"},
+		{name: "unprefixed terms for German", path: "/terms", acceptLang: "de", wantStatus: http.StatusFound, wantLocation: "/de/terms"},
+		{name: "unprefixed terms without a header", path: "/terms", wantStatus: http.StatusFound, wantLocation: "/de/terms"},
+		{name: "slash form of the terms", path: "/en/terms/", wantStatus: http.StatusMovedPermanently, wantLocation: "/en/terms"},
 		{name: "unknown bundle file", path: "/assets/missing.js", wantStatus: http.StatusNotFound},
 	}
 
@@ -275,6 +283,8 @@ func TestNewRefusesAnIncompleteBuild(t *testing.T) {
 		{name: "no English 404 page", remove: "en/404.html"},
 		{name: "no German imprint", remove: "de/imprint/index.html"},
 		{name: "no English privacy page", remove: "en/privacy/index.html"},
+		// govue wants the terms in every language or in none.
+		{name: "terms in German only", remove: "en/terms/index.html"},
 		{name: "no sitemap", remove: "sitemap.xml"},
 		{name: "no favicon", remove: "favicon.svg"},
 		{name: "no touch icon", remove: "apple-touch-icon.png"},

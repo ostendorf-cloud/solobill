@@ -5,11 +5,15 @@ import { privacyDe } from './privacy.de'
 import { privacyEn } from './privacy.en'
 import { avvDe } from './avv.de'
 import { avvEn } from './avv.en'
+import { toLegalText } from './terms'
+import { termsDe } from './terms.de'
+import { termsEn } from './terms.en'
 
-// One entry per legal text of the app, German and English side by side.
+// One entry per legal text of the service, German and English side by side.
 const documents: Array<{ name: string; de: LegalText; en: LegalText }> = [
   { name: 'privacy notice', de: privacyDe, en: privacyEn },
   { name: 'data processing agreement', de: avvDe, en: avvEn },
+  { name: 'terms', de: toLegalText(termsDe), en: toLegalText(termsEn) },
 ]
 
 /** The structure of one block without its words: type, size and note kinds. */
@@ -21,7 +25,7 @@ function blockShape(block: LegalBlock): string {
     case 'ul':
     case 'ol':
       return `${block.type}:${block.items.length}:${block.items
-        .map((i) => (i.notes ?? []).map((n) => n.kind).join('+'))
+        .map((i) => `${(i.bullets ?? []).length}b${(i.notes ?? []).map((n) => n.kind).join('+')}`)
         .join('|')}`
     case 'table':
       return `table:${block.head.length}x${block.rows.length}:${kinds}`
@@ -121,6 +125,52 @@ describe('data processing agreement', () => {
       const notes = annex.blocks.flatMap(blockNotes)
       expect(notes.some((n) => n.kind === 'decision')).toBe(true)
     }
+  })
+})
+
+describe('terms', () => {
+  const converted = [toLegalText(termsDe), toLegalText(termsEn)]
+
+  it('numbers the sections 1 to 12 in order', () => {
+    for (const text of converted) {
+      expect(text.sections.map((s) => s.title.split('.')[0])).toEqual(
+        Array.from({ length: 12 }, (_, i) => String(i + 1)),
+      )
+    }
+  })
+
+  it('keeps the pricing section as a note until the owner decides the pricing model', () => {
+    for (const text of converted) {
+      const blocks = text.sections[4]?.blocks ?? []
+      expect(blocks.length).toBeGreaterThan(0)
+      expect(blocks.every((b) => b.type === 'note')).toBe(true)
+    }
+  })
+
+  it('keeps every paragraph, bullet and note of the source text', () => {
+    for (const source of [termsDe, termsEn]) {
+      const text = toLegalText(source)
+      const expected = [
+        source.title,
+        ...source.sections.flatMap((s) => [
+          s.title,
+          ...(s.notes ?? []).map((n) => n.text),
+          ...s.items.flatMap((i) => [
+            i.text,
+            ...(i.bullets ?? []),
+            ...(i.notes ?? []).map((n) => n.text),
+          ]),
+        ]),
+        source.stand.text,
+        ...source.stand.notes.map((n) => n.text),
+      ]
+      expect(textStrings(text)).toEqual(expected)
+    }
+  })
+
+  it('states the disclaimer that the service is no tax advice in both languages', () => {
+    expect(textStrings(toLegalText(termsDe)).join('\n')).toMatch(/keine Steuerberatung/)
+    expect(textStrings(toLegalText(termsEn)).join('\n')).toMatch(/not replace tax advice/)
   })
 })
 
