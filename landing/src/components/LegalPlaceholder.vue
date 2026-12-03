@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { GovueFooter, GovueLegalPage, useLanguage } from '@ostendorf-cloud/govue'
+import { GovueLegalPage, useLanguage } from '@ostendorf-cloud/govue'
 import type { LegalPage, LocaleCode } from '@ostendorf-cloud/govue'
 import { computed } from 'vue'
 
-import { LEGAL } from '../site'
 import { texts } from '../texts'
+import SiteFooter from './SiteFooter.vue'
 
 // A legal page of the site. The text is a placeholder that says so: the
 // operator writes the real text for this site's features and reviews it
@@ -22,5 +22,5 @@ const t = computed(() => texts[locale.value as LocaleCode].legalPlaceholder)
       <p class="text-base text-text">{{ t.text }}</p>
     </section>
   </GovueLegalPage>
-  <GovueFooter :legal="LEGAL" />
+  <SiteFooter />
 </template>

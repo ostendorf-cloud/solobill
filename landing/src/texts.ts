@@ -8,6 +8,12 @@ export interface Texts {
   brand: string
   nav: { home: string; login: string }
   legalPlaceholder: { heading: string; text: string }
+  legalDocument: {
+    draftNotice: string
+    bindingNotice: string
+    noteDecision: string
+    noteUnverified: string
+  }
   notFound: { title: string; lead: string; back: string }
 }
 
@@ -18,6 +24,13 @@ export const texts: Record<LocaleCode, Texts> = {
     legalPlaceholder: {
       heading: 'Platzhalter',
       text: 'Dies ist ein Platzhalter und kein rechtlicher Text. Der Betreiber ergänzt hier seinen eigenen Text.',
+    },
+    legalDocument: {
+      draftNotice:
+        'Entwurf. Kein Rechtsrat. Der Eigentümer und eine Rechtsanwältin oder ein Rechtsanwalt prüfen den Text vor jeder öffentlichen Registrierung.',
+      bindingNotice: 'Verbindlich ist die deutsche Fassung.',
+      noteDecision: 'OWNER DECISION:',
+      noteUnverified: 'NOT VERIFIED:',
     },
     notFound: {
       title: 'Seite nicht gefunden',
@@ -31,6 +44,14 @@ export const texts: Record<LocaleCode, Texts> = {
     legalPlaceholder: {
       heading: 'Placeholder',
       text: 'This is a placeholder and no legal text. The operator adds their own text here.',
+    },
+    legalDocument: {
+      draftNotice:
+        'Draft. Not legal advice. The owner and a lawyer review the text before any public registration.',
+      bindingNotice:
+        'The German version is binding. This English text is a convenience translation.',
+      noteDecision: 'OWNER DECISION:',
+      noteUnverified: 'NOT VERIFIED:',
     },
     notFound: {
       title: 'Page not found',

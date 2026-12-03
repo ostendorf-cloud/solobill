@@ -5,21 +5,60 @@ advice.
 
 ## Files
 
-- `avv.de.md`: the agreement under Art. 28 GDPR in formal German. It is binding. Annex 1 holds
+The texts are typed modules under `landing/src/legal`. The pages of the marketing site render
+them, so the draft and the page cannot drift.
+
+The privacy notice of `privacy.{de,en}.ts` is the one text the site renders. It is shown at
+solobill.de/{de,en}/privacy and covers the website and the app. The separate website draft of
+issue 160, `docs/legal/landing/privacy.{de,en}.md`, is superseded by it. The owner checks during
+review whether website facts from that draft are missing in the rendered text.
+
+- `avv.de.ts`: the agreement under Art. 28 GDPR in formal German. It is binding. Annex 1 holds
   the data, annex 2 the measures, annex 3 the sub-processor list.
-- `avv.en.md`: English convenience translation.
-- `privacy.de.md`: the privacy notice of the app in German. It is binding.
-- `privacy.en.md`: English translation.
+- `avv.en.ts`: English convenience translation.
+- `privacy.de.ts`: the privacy notice of the app in German. It is binding.
+- `privacy.en.ts`: English translation.
+- `document.ts`: the shape of a text and the two note kinds.
+- `document.test.ts`: fails when German and English differ in sections, blocks, table size or
+  note kinds, or when a text holds a dispute resolution clause, a dash, a typographic quote or
+  a leftover marker.
 
-## Why markdown under docs/
+## Wiring
 
-- The app (`web/`) has no legal route, no `GovueLegalPage` wiring, no footer link and no
-  registration step yet. The landing site has legal pages and a footer as placeholders, this
-  README does not cover them.
-- Wiring them is application code and out of scope. The terms draft (issue 164) added the
-  first legal route, `/terms`, and the footer in the app. The imprint and privacy routes join
-  them in the same way, see `docs/legal/terms/README.md`.
-- The AVV as a download linked at registration needs the registration work of issue 175.
+The pages live on the marketing site, not in the app (owner decision of 2026-11-29).
+
+- `landing/src/components/PrivacyPage.vue` renders a text through `LegalDocument.vue` in govue's
+  `GovueLegalPage`. `AvvPage.vue` renders the AVV in govue's `GovueAgreementPage`. Both put the
+  text in `LegalBody.vue`. The imprint is still `LegalPlaceholder.vue`.
+- The routes are `/{de,en}/privacy`, `/{de,en}/imprint` and `/{de,en}/agreement`, prerendered, in
+  `landing/src/pages.ts`. A visitor needs no session.
+- `landing/src/components/SiteFooter.vue` renders govue's footer on every page of the site with
+  the imprint, privacy and agreement links. The app's `App.vue` links the imprint, privacy and
+  terms.
+- The app host redirects its legal paths to the site with a `302` and an absolute `Location`:
+  `/imprint`, `/privacy`, `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and
+  `/{de,en}/{imprint,privacy}`. The origin is `SITE_URL` (`frontend.siteUrl` in the chart,
+  default `https://solobill.de`). Code: `AppConfig.Legal` in `internal/frontendserver/server.go`.
+  The redirects run inside govue's chain: security headers, access log and rate limit apply,
+  and a path that is not clean gets govue's plain `404`.
+- Every open point shows on the page as a note labelled `OWNER DECISION:` or `NOT VERIFIED:`,
+  in both languages. Search the text modules for `decision(` and `unverified(` to list them.
+  The owner removes a note when the point is resolved.
+- [govue issue 293](https://github.com/ostendorf-cloud/govue/issues/293) is closed. It gave
+  `GovueAgreementPage` and the `agreement` legal page (govue v0.13.0). The shell takes plain
+  clauses. The AVV has tables and notes under a clause, so `AvvPage` passes no sections and puts
+  the whole text in the shell's slot.
+- [govue issue 290](https://github.com/ostendorf-cloud/govue/issues/290) is closed. It gave
+  same-host aliases only. The redirect to another origin came with `AppConfig.Legal` and
+  `LegalConfig.Origin` (govue v0.13.0), which the app host uses.
+- govue has no Go side for the agreement. The app host does not redirect `/{de,en}/agreement`
+  to the site, so the app's footer does not link it. This is a missing govue piece.
+- An unprefixed `/agreement` and `/avv` are not served on either host.
+- The acceptance of the agreement by click through in the app is not built. It stores the time
+  and the document version and is its own issue.
+- The link at registration needs the registration work of issue 175. It is not wired.
+- The terms draft (issue 164) has its own wiring in the app and names its own note component, see
+  `docs/legal/terms/README.md`. `TermsNote` can be folded into `LegalNote` later.
 
 ## Statement to code checklist
 
@@ -45,13 +84,17 @@ advice.
 | Cookie `solobill_invite_oidc` | privacy 4 | `internal/auth/oidc.go` | read |
 | Cookie `__Host-solobill_invite` (`solobill_invite` without TLS), HttpOnly, Secure, SameSite Strict, one hour | privacy 4 | `internal/httpapi/auth_handlers.go` | read |
 | Session cookie holds an opaque random id, state in a server side store | AVV annex 2 | govue `session` sources | read in govue |
-| Cookies `__Host-session`, `__Host-login`, `__Host-govue-passkey` | privacy 4 | govue v0.12.0 sources, `internal/config/config.go` | read in govue, not in the running app |
+| Cookies `__Host-session`, `__Host-login`, `__Host-govue-passkey` | privacy 4 | govue v0.15.0 sources, `internal/config/config.go` | read in govue, not in the running app |
+| Cookie `solobill_invite_oidc`: HttpOnly, Secure, SameSite Lax, no `__Host-` prefix, no Max-Age, cleared at the callback, signed value valid 10 minutes | privacy 4 | `internal/auth/oidc.go`, govue `session.DefaultLoginLifetime` | read |
+| Session lasts 2 hours idle and 12 hours at most, solobill passes no value of its own | privacy 4 | `cmd/solobill/main.go`, govue `session.DefaultIdle` and `session.DefaultLifetime` | read in govue v0.15.0 |
 | CSRF without cookie | privacy 4 | govue `csrf`, `internal/httpapi` | read in an earlier pass, not re-run |
 | Access log fields | privacy 3 | `internal/httpapi/httpapi.go` (`middleware.AccessLog`) | read, output not verified |
 | No analytics in the app | privacy 1 | search of `web/src`, `internal`, `cmd`, `charts` for umami, analytics, gtag, plausible | no hit |
+| No analytics on the pages | privacy 1 | `landing/src` loads no analytics script, the site's own analytics is still planned (`docs/concepts/site.md`) | read, owner to confirm before launch |
 | No audit log | AVV annex 2 | search of `db/migrations`, `internal` | read |
 | App sends no email | AVV annex 3, privacy 6 | `internal/config/config.go` has no SMTP setting | read |
 | Backups, TLS, encryption at rest, incident process | AVV | none | not verified |
+| A visitor reads both pages without a session | pages | prerendered files in `landing/dist`, `PrivacyPage.vue` and `AvvPage.vue` call no API | read, not run against the real server |
 
 ## Data flow to statement checklist
 

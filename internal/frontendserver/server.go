@@ -2,13 +2,16 @@
 // cmd/frontend: govue's frontend package in app mode over the Vite build of
 // web/. index.html answers every route of the Vue router, the bundle is
 // served from assets/, /api/ and the reserved prefixes answer a JSON 404,
-// and every response carries govue's security headers. It holds no secret
-// and serves no API: the Ingress routes /api to the API image, and only a
-// development stack forwards /api/ through this server
+// and every response carries govue's security headers. The legal pages are
+// not in the app: /imprint, /privacy and their German aliases and /de and /en
+// forms redirect to the marketing site (AppConfig.Legal with its Origin). It
+// holds no secret and serves no API: the Ingress routes /api to the API
+// image, and only a development stack forwards /api/ through this server
 // (FRONTEND_DEV_API_PROXY).
 package frontendserver
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -17,6 +20,7 @@ import (
 
 	"github.com/ostendorf-cloud/govue/clientip"
 	"github.com/ostendorf-cloud/govue/frontend"
+	"github.com/ostendorf-cloud/govue/language"
 	"github.com/ostendorf-cloud/govue/middleware"
 	"github.com/ostendorf-cloud/govue/ratelimit"
 
@@ -58,8 +62,13 @@ func NewFromDir(cfg frontendconfig.Config, logger *slog.Logger, o Options) (*fro
 	return New(cfg, root.FS(), logger, o)
 }
 
-// New builds govue's frontend server in app mode from build and cfg.
+// New builds govue's frontend server in app mode from build and cfg. The
+// legal paths redirect to cfg.SiteURL through AppConfig.Legal.
 func New(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o Options) (*frontend.Server, error) {
+	if cfg.SiteURL == "" {
+		return nil, errors.New("frontendserver: SiteURL is required, the legal pages live there")
+	}
+
 	resolver := clientip.NewResolver(cfg.TrustedProxies)
 
 	// govue's default policy: script-src 'self' and no inline script. The
@@ -88,6 +97,10 @@ func New(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o Options)
 			// Applies the stored colour mode before the first paint, so a
 			// visitor who chose dark never sees a flash of the light page.
 			ThemeBoot: true,
+			// The pages live on the marketing site. Origin makes every
+			// Location absolute and redirects /de/imprint and the like
+			// there too, with the app's headers, access log and rate limit.
+			Legal: &language.LegalConfig{Origin: cfg.SiteURL},
 		},
 		Security:  &security,
 		ClientIP:  resolver,

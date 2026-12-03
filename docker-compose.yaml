@@ -305,6 +305,9 @@ services:
       LISTEN_ADDR: ":8080"
       LOG_LEVEL: info
       FRONTEND_DEV_API_PROXY: "http://api:8080"
+      # The legal pages live on the site below, so the app redirects its
+      # legal paths there. Start the site with `--profile site` to follow them.
+      SITE_URL: "http://localhost:8090"
       # Plain HTTP on localhost: no Strict-Transport-Security header.
       ALLOW_PLAIN_HTTP: "true"
     ports:

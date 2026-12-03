@@ -24,7 +24,7 @@ The app itself is described in [solobill.md](solobill.md).
 
 - A signup flow. The app has none today, so the button never promises a signup.
 - Prices, a checkout or a promise of free use. The page only says prices follow before the start.
-- Terms of use (AGB) and a data processing agreement (AVV) for the app. Separate issues.
+- Terms of use (AGB) for the app. The site has no terms page.
 - Sending the launch notice or product news. This concept covers collecting and confirming.
 - A newsletter tool, HTML mail or mail tracking.
 - A cookie banner. The site sets no cookie.
@@ -49,7 +49,6 @@ The app itself is described in [solobill.md](solobill.md).
 - 2026-11-25: API host wish: `api.solobill.de` if it works, else `/api` on each host.
 - 2026-11-25: operator of `solobill.de` is the provider of `ostendorf.tech`, same provider data.
 - 2026-11-25: imprint e-mail `info@solobill.de`. The other provider data as on `ostendorf.tech`.
-- 2026-11-25: the imprint has a dispute resolution section: neither obliged nor willing.
 - 2026-11-25: the imprint has the MStV paragraph 18 section 2 section, same person.
 - 2026-11-25: imprint and privacy text are written fresh for this domain. No sentence is copied.
 - 2026-11-25: the `ostendorf.tech` imprint, privacy policy and terms are the model for structure.
@@ -70,8 +69,13 @@ The app itself is described in [solobill.md](solobill.md).
 - 2026-11-25: the privacy text names the SMTP service of `ostendorf.tech` as the mail sender.
 - 2026-11-25: the site reuses the colour seed of the app in `web/src/theme/`.
 - 2026-11-25: the site uses the logo of the app. None exists yet. A wordmark logo is its own issue.
-- 2026-11-25: terms of use (AGB) and a data processing agreement (AVV) for the app are own issues.
+- 2026-11-25: terms of use (AGB) for the app are an own issue.
 - 2026-11-25: AGB and AVV exist before a public registration opens.
+- 2026-11-29: the legal pages live on the site: imprint, privacy and the AVV at `/agreement`.
+- 2026-11-29: the app host redirects its legal paths to the site.
+- 2026-11-29: every page of the site and of the app carries a footer with the legal links.
+- 2026-11-29: the AVV is accepted by click through in the app, with the time and the document
+  version stored. Own issue, not part of the pull request that moves the pages.
 - 2026-11-25: the AGB of `ostendorf.tech` (sound engineering) do not apply to solobill.
 - 2026-11-25: API host: option B, `/api` on each host. [ADR 0003](../adr/0003-api-host.md).
 - 2026-11-25: the owner would have liked `api.solobill.de` and follows B for its lower costs.
@@ -154,14 +158,20 @@ The app itself is described in [solobill.md](solobill.md).
 
 ### Legal pages
 
-- Imprint and privacy text for `solobill.de`, in German and English, through govue legal routes.
+- Imprint, privacy and the AVV for `solobill.de`, in German and English, in `landing/`.
+- Imprint, privacy and the AVV are govue legal routes. The AVV is the `agreement` page at
+  `/{de,en}/agreement`, rendered by `GovueAgreementPage`.
+- The privacy text covers the site and the app. The app host redirects `/imprint`, `/privacy`,
+  `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and `/{de,en}/{imprint,privacy}` to
+  the site, see `AppConfig.Legal` in `internal/frontendserver/server.go` and `SITE_URL`.
+- The texts are in `landing/src/legal/`. The imprint is still a placeholder.
 - Model for structure and facts: `ImprintView.vue` and `PrivacyView.vue` of `ostendorf.tech`.
 - The texts are written fresh. No sentence of `ostendorf.tech` is copied.
 - Imprint: provider data as on `ostendorf.tech`, e-mail `info@solobill.de`.
-- Imprint sections: contact, VAT ID, MStV paragraph 18 section 2, dispute resolution.
+- Imprint sections: contact, VAT ID, MStV paragraph 18 section 2.
 - Privacy: own hardware in Germany, server logs, Umami, rate limits, waitlist, mail sender.
 - Privacy: the waitlist facts above, consent as legal basis if confirmed (open question).
-- No terms page on the site. The app's AGB and AVV are separate issues.
+- No terms page on the site. The app's AGB are a separate issue.
 
 ## API host
 
@@ -290,9 +300,6 @@ The table keeps what option A would have changed. These changes are the reasons 
 - Issue #28 (audience, price) shapes the page copy. Owner: owner. Next: settle #28 before the copy.
 - Legal basis: consent under Art. 6(1)(a) GDPR, assumed and not confirmed.
   Owner: owner. Next: confirm in #154.
-- `website-conventions` says "no dispute resolution".
-  The owner rule of 2026-11-22 says there is one.
-  Owner: maintainer. Next: skill update proposed separately.
 - The govue issue number of `GovueWaitlistForm`. Owner: maintainer. Next: link it here.
 - The passkey RP id configured for the app today. Owner: owner. Next: read it from the deployment.
 - Issue numbers of the wordmark logo, AGB and AVV issues. Owner: maintainer. Next: link them here.

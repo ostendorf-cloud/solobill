@@ -1,16 +1,10 @@
 <script setup lang="ts">
-import {
-  GovueFooter,
-  GovuePage,
-  GovueSkipLink,
-  localizedPath,
-  useLanguage,
-} from '@ostendorf-cloud/govue'
+import { GovuePage, GovueSkipLink, localizedPath, useLanguage } from '@ostendorf-cloud/govue'
 import type { LocaleCode } from '@ostendorf-cloud/govue'
 import { computed } from 'vue'
 
-import { LEGAL } from '../site'
 import { texts } from '../texts'
+import SiteFooter from './SiteFooter.vue'
 import SiteHeader from './SiteHeader.vue'
 
 // The 404 page of one language. The frontend server answers every unknown
@@ -29,5 +23,5 @@ const t = computed(() => texts[locale.value as LocaleCode].notFound)
       </a>
     </p>
   </GovuePage>
-  <GovueFooter :legal="LEGAL" />
+  <SiteFooter />
 </template>

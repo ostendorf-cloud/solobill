@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import AvvPage from './components/AvvPage.vue'
 import HomePage from './components/HomePage.vue'
 import NotFoundPage from './components/NotFoundPage.vue'
 import { componentForPath } from './pages'
@@ -23,5 +24,11 @@ describe('componentForPath', () => {
   it('gives the legal pages their own component, not the start page', () => {
     expect(componentForPath('/de/imprint')).not.toBe(HomePage)
     expect(componentForPath('/en/privacy')).not.toBe(NotFoundPage)
+  })
+
+  it('serves the privacy notice and the agreement as documents, not as placeholders', () => {
+    expect(componentForPath('/de/agreement')).toBe(AvvPage)
+    expect(componentForPath('/en/agreement')).toBe(AvvPage)
+    expect(componentForPath('/de/privacy')).not.toBe(componentForPath('/de/imprint'))
   })
 })

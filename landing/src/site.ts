@@ -16,6 +16,7 @@ export const FORMALITY: Formality = 'formal'
 
 /**
  * The legal pages of the site, in footer order. The site sells nothing yet,
- * so it has no terms: govue then serves neither /terms nor /agb.
+ * so it has no terms: govue then serves neither /terms nor /agb. The
+ * agreement is the data processing agreement (AVV).
  */
-export const LEGAL: readonly LegalPage[] = ['imprint', 'privacy']
+export const LEGAL: readonly LegalPage[] = ['imprint', 'privacy', 'agreement']

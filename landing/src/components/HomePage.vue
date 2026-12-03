@@ -2,7 +2,6 @@
 import {
   GovueBadge,
   GovueCard,
-  GovueFooter,
   GovuePage,
   GovueSkipLink,
   useLanguage,
@@ -12,7 +11,7 @@ import { computed } from 'vue'
 
 import { messagesFor } from '../locales'
 import { siteConfig } from '../siteConfig'
-import { LEGAL } from '../site'
+import SiteFooter from './SiteFooter.vue'
 import SiteHeader from './SiteHeader.vue'
 import WaitlistSection from './WaitlistSection.vue'
 
@@ -86,5 +85,5 @@ const secondary = `${buttonBase} border border-border-strong bg-surface text-tex
 
     <WaitlistSection />
   </GovuePage>
-  <GovueFooter :legal="LEGAL" />
+  <SiteFooter />
 </template>

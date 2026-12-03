@@ -8,14 +8,20 @@ import {
 } from '@ostendorf-cloud/govue'
 import { h, type Component } from 'vue'
 
+import AvvPage from './components/AvvPage.vue'
 import HomePage from './components/HomePage.vue'
 import LegalPlaceholder from './components/LegalPlaceholder.vue'
 import NotFoundPage from './components/NotFoundPage.vue'
+import PrivacyPage from './components/PrivacyPage.vue'
 
-/** One component per legal page. A site with terms adds them here. */
+/**
+ * One component per legal page. A site with terms adds them here. The
+ * agreement is the data processing agreement (AVV).
+ */
 const legalPages: LegalPages<Component> = {
   imprint: { render: () => h(LegalPlaceholder, { page: 'imprint' }) },
-  privacy: { render: () => h(LegalPlaceholder, { page: 'privacy' }) },
+  privacy: { render: () => h(PrivacyPage) },
+  agreement: AvvPage,
 }
 
 /**

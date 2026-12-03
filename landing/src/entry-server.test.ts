@@ -24,10 +24,12 @@ describe('files', () => {
   it('writes every route in every language, the sitemap and a 404 page per language', () => {
     expect([...output.keys()].sort()).toEqual([
       'de/404.html',
+      'de/agreement/index.html',
       'de/imprint/index.html',
       'de/index.html',
       'de/privacy/index.html',
       'en/404.html',
+      'en/agreement/index.html',
       'en/imprint/index.html',
       'en/index.html',
       'en/privacy/index.html',
@@ -50,6 +52,8 @@ describe('files', () => {
       'https://solobill.de/en/imprint',
       'https://solobill.de/de/privacy',
       'https://solobill.de/en/privacy',
+      'https://solobill.de/de/agreement',
+      'https://solobill.de/en/agreement',
     ])
   })
 
@@ -65,14 +69,28 @@ describe('files', () => {
   })
 
   it.each([
-    ['de/index.html', '/de/imprint', '/de/privacy'],
-    ['en/index.html', '/en/imprint', '/en/privacy'],
-    ['de/imprint/index.html', '/de/imprint', '/de/privacy'],
-    ['en/404.html', '/en/imprint', '/en/privacy'],
-  ])('links the legal pages in the footer of %s', (path, imprint, privacy) => {
+    ['de/index.html', '/de/imprint', '/de/privacy', '/de/agreement'],
+    ['en/index.html', '/en/imprint', '/en/privacy', '/en/agreement'],
+    ['de/imprint/index.html', '/de/imprint', '/de/privacy', '/de/agreement'],
+    ['de/privacy/index.html', '/de/imprint', '/de/privacy', '/de/agreement'],
+    ['en/agreement/index.html', '/en/imprint', '/en/privacy', '/en/agreement'],
+    ['en/404.html', '/en/imprint', '/en/privacy', '/en/agreement'],
+  ])('links the legal pages in the footer of %s', (path, imprint, privacy, agreement) => {
     const html = output.get(path) ?? ''
     expect(html).toContain(`href="${imprint}"`)
     expect(html).toContain(`href="${privacy}"`)
+    expect(html).toContain(`href="${agreement}"`)
+  })
+
+  it.each([
+    ['de/privacy/index.html', 'Datenschutzerklärung'],
+    ['en/privacy/index.html', 'Privacy notice'],
+    ['de/agreement/index.html', 'Vereinbarung zur Auftragsverarbeitung (AVV)'],
+    ['en/agreement/index.html', 'Data processing agreement'],
+  ])('writes the text of the document into %s', (path, title) => {
+    const html = output.get(path) ?? ''
+    expect(html).toContain(`>${title}`)
+    expect(html).not.toContain('data-placeholder="legal"')
   })
 
   it('keeps the 404 page out of an index and gives it no canonical', () => {

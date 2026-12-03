@@ -247,4 +247,44 @@ describe('App', () => {
     const footer = await screen.findByRole('contentinfo')
     expect(within(footer).getByRole('link', { name: label })).toHaveAttribute('href', href)
   })
+
+  describe('footer', () => {
+    it('links the imprint, privacy and terms in English on an English route', async () => {
+      mockApi('owner', status(true))
+      await renderApp('/en/customers')
+
+      const footer = await screen.findByRole('navigation', { name: 'Footer' })
+      const hrefs = within(footer)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')])
+      expect(hrefs).toEqual([
+        ['Imprint', '/en/imprint'],
+        ['Privacy', '/en/privacy'],
+        ['Terms', '/en/terms'],
+      ])
+    })
+
+    it('links all three in German on a German route', async () => {
+      mockApi('owner', status(true))
+      await renderApp('/de/customers')
+
+      const footer = await screen.findByRole('navigation', { name: 'Fußbereich' })
+      const hrefs = within(footer)
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')])
+      expect(hrefs).toEqual([
+        ['Impressum', '/de/imprint'],
+        ['Datenschutz', '/de/privacy'],
+        ['AGB', '/de/terms'],
+      ])
+    })
+
+    it('shows the footer on the login route, where nobody is signed in', async () => {
+      mockApi('owner', status(false))
+      await renderApp('/en/login')
+
+      const footer = await screen.findByRole('navigation', { name: 'Footer' })
+      expect(within(footer).getAllByRole('link')).toHaveLength(3)
+    })
+  })
 })

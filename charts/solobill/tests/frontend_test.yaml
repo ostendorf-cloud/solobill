@@ -142,6 +142,35 @@ tests:
             name: TRUSTED_PROXIES
             value: "10.0.0.0/8,192.168.0.0/16"
 
+  - it: points SITE_URL at the marketing site by default
+    template: templates/deployment-frontend.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_URL
+            value: "https://solobill.de"
+
+  - it: takes SITE_URL from frontend.siteUrl
+    template: templates/deployment-frontend.yaml
+    set:
+      frontend:
+        siteUrl: "https://site.example.com"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SITE_URL
+            value: "https://site.example.com"
+
+  - it: refuses a siteUrl with a path
+    template: templates/deployment-frontend.yaml
+    set:
+      frontend:
+        siteUrl: "https://site.example.com/legal"
+    asserts:
+      - failedTemplate: {}
+
   - it: scales independently of the API, which stays at one replica
     template: templates/deployment-frontend.yaml
     set:

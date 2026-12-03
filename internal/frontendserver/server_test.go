@@ -46,6 +46,7 @@ func testConfig() frontendconfig.Config {
 		BuildDir:        frontendconfig.DefaultBuildDir,
 		RateLimitBurst:  1000,
 		RateLimitPer:    frontendconfig.DefaultRateLimitPer,
+		SiteURL:         "https://site.example.test",
 	}
 }
 

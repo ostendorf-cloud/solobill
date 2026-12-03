@@ -115,10 +115,14 @@ async function logout(): Promise<void> {
 
   <RouterView />
 
-  <!-- Every page links the legal pages the app has. The imprint and the
-       privacy page of the app do not exist yet (issue #165), so the footer
-       lists the terms only. -->
-  <GovueFooter :legal="['terms']" />
+  <!--
+    The imprint and the privacy notice live on the marketing site. govue builds
+    the links and the frontend server redirects them there. The terms are a
+    page of the app. The footer shows on every route, the bare ones included, so
+    a visitor reads them before signing in. The agreement is not linked: govue's
+    frontend server has no redirect for it yet.
+  -->
+  <GovueFooter :legal="['imprint', 'privacy', 'terms']" />
 
   <GovueToastHost />
 </template>
