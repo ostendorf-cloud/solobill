@@ -95,7 +95,7 @@ describe('PrivacyPage', () => {
     const hrefs = within(footer)
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/en/imprint', '/en/privacy', '/en/dpa'])
+    expect(hrefs).toEqual(['/en/imprint', '/en/privacy', '/en/agreement'])
   })
 
   it('switches the language to the privacy page of the other language', async () => {

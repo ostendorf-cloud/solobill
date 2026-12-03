@@ -62,7 +62,7 @@ describe('AvvPage', () => {
     const hrefs = within(footer)
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/de/imprint', '/de/privacy', '/de/dpa'])
+    expect(hrefs).toEqual(['/de/imprint', '/de/privacy', '/de/agreement'])
   })
 
   it('switches the language to the agreement, not to the privacy notice', async () => {
@@ -73,6 +73,6 @@ describe('AvvPage', () => {
     await fireEvent.update(screen.getByRole('combobox'), 'en')
 
     expect(assign).toHaveBeenCalledTimes(1)
-    expect(assign).toHaveBeenCalledWith('/en/dpa')
+    expect(assign).toHaveBeenCalledWith('/en/agreement')
   })
 })

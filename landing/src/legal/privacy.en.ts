@@ -164,7 +164,7 @@ export const privacyEn: LegalText = {
             [
               'solobill_invite_oidc',
               'holds an invitation in progress over OIDC',
-              'short, for that flow only',
+              'until the sign in returns, otherwise until you close the browser',
             ],
             [
               '__Host-govue-passkey',
@@ -185,7 +185,7 @@ export const privacyEn: LegalText = {
         {
           type: 'note',
           note: unverified(
-            'The names in the first, second and fourth row come from the govue documentation and are checked against the running Service. The details of the fifth row come from the code (internal/httpapi/auth_handlers.go), not from a running Service. Without TLS (development only) the cookie prefix is missing. The govue session lasts 2 hours without activity and at most 12 hours. solobill sets no values of its own, this is still to be checked.',
+            'The names in the first, second and fourth row come from the govue documentation and are checked against the running Service. The details of the fifth row come from the code (internal/httpapi/auth_handlers.go), not from a running Service. Without TLS (development only) the cookie prefix is missing. The details of the sixth row come from the code (internal/auth/oidc.go): HttpOnly, Secure, SameSite Lax, no __Host- prefix and no Max-Age, so the browser drops it when it closes. The sign in callback clears it as soon as it reaches the session step, whatever the outcome. Its signed value is valid for 10 minutes. The session lasts 2 hours without activity and at most 12 hours. These are govue defaults (session.DefaultIdle and session.DefaultLifetime in govue v0.15.0). solobill passes only the store and the plain HTTP flag to the session manager (cmd/solobill/main.go), so it sets no value of its own.',
           ),
         },
         {

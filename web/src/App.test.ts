@@ -249,7 +249,7 @@ describe('App', () => {
   })
 
   describe('footer', () => {
-    it('links the imprint, privacy and the agreement in English on an English route', async () => {
+    it('links the imprint, privacy and terms in English on an English route', async () => {
       mockApi('owner', status(true))
       await renderApp('/en/customers')
 
@@ -260,7 +260,7 @@ describe('App', () => {
       expect(hrefs).toEqual([
         ['Imprint', '/en/imprint'],
         ['Privacy', '/en/privacy'],
-        ['Data processing agreement', '/en/dpa'],
+        ['Terms', '/en/terms'],
       ])
     })
 
@@ -275,7 +275,7 @@ describe('App', () => {
       expect(hrefs).toEqual([
         ['Impressum', '/de/imprint'],
         ['Datenschutz', '/de/privacy'],
-        ['Auftragsverarbeitung (AVV)', '/de/dpa'],
+        ['AGB', '/de/terms'],
       ])
     })
 

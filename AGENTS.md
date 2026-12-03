@@ -120,7 +120,7 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   `landing/src/theme.test.ts` fails when the copy drifts.
 - `task landing:build` runs `vite build`, then `pnpm run prerender` (govue's `govue-prerender`
   and `govue-check-legal`). The result in `landing/dist` holds `/en/` and `/de/`, imprint,
-  privacy and `/dpa` per language, a 404 per language (written by `landing/src/entry-server.ts`),
+  privacy and `/agreement` per language, a 404 per language (written by `landing/src/entry-server.ts`),
   `sitemap.xml` and the favicon trio.
 - `cmd/site-frontend` serves it through `internal/siteserver`, govue's `frontend` package in
   prerendered mode. `/` answers 302 by `Accept-Language`. The German aliases `/impressum` and
@@ -154,7 +154,7 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   (`FORMALITY` in `landing/src/site.ts`). The waitlist section is a placeholder until its form
   issue.
 - The legal pages live here, not in the app: `landing/src/legal/` holds the privacy and AVV drafts
-  (`docs/legal/app/README.md`), the imprint is a placeholder. The app's footer links them.
+  (`docs/legal/app/README.md`), the imprint is a placeholder. The app's footer links the imprint and privacy.
 
 ## govue's two halves move together
 

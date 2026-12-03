@@ -8,7 +8,6 @@
   "logout": "Sign out",
   "loggingOut": "Signing out",
   "logoutError": "Signing out failed.",
-  "dpaLink": "Data processing agreement",
   "fieldErrors": {
     "required": "This field is required.",
     "invalidLanguage": "Choose German or English.",

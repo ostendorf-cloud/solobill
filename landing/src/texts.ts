@@ -14,8 +14,6 @@ export interface Texts {
     noteDecision: string
     noteUnverified: string
   }
-  /** The footer link to the data processing agreement, which govue has no page type for. */
-  dpaLink: string
   notFound: { title: string; lead: string; back: string }
 }
 
@@ -34,7 +32,6 @@ export const texts: Record<LocaleCode, Texts> = {
       noteDecision: 'OWNER DECISION:',
       noteUnverified: 'NOT VERIFIED:',
     },
-    dpaLink: 'Auftragsverarbeitung (AVV)',
     notFound: {
       title: 'Seite nicht gefunden',
       lead: 'Diese Adresse gibt es nicht.',
@@ -56,7 +53,6 @@ export const texts: Record<LocaleCode, Texts> = {
       noteDecision: 'OWNER DECISION:',
       noteUnverified: 'NOT VERIFIED:',
     },
-    dpaLink: 'Data processing agreement',
     notFound: {
       title: 'Page not found',
       lead: 'This address does not exist.',

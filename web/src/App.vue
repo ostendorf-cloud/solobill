@@ -34,15 +34,6 @@ const logoutError = ref('')
 const bare = computed(() => typeof route.name === 'string' && BARE_ROUTES.includes(route.name))
 const showBanner = computed(() => me.value !== null && gobdBannerVisible(status.value))
 
-// The footer links the imprint and the privacy notice (govue builds those
-// links) and the data processing agreement, which govue has no page type for.
-// The pages live on the marketing site: the links are plain paths and the
-// frontend server redirects them there. The footer shows on every route, the
-// bare ones included, so a visitor reads them before signing in.
-const footerLinks = computed(() => [
-  { href: `/${routeLocale(route)}/dpa`, label: t('common.dpaLink') },
-])
-
 // Entering a bare route ends the session in the shell, whoever ended it: the
 // shell's own button, a view's own sign out or a 401. Stepping from there to
 // a shell route loads the session again, so a second user never sees the
@@ -124,7 +115,14 @@ async function logout(): Promise<void> {
 
   <RouterView />
 
-  <GovueFooter :legal="['imprint', 'privacy', 'terms']" :links="footerLinks" />
+  <!--
+    The imprint and the privacy notice live on the marketing site. govue builds
+    the links and the frontend server redirects them there. The terms are a
+    page of the app. The footer shows on every route, the bare ones included, so
+    a visitor reads them before signing in. The agreement is not linked: govue's
+    frontend server has no redirect for it yet.
+  -->
+  <GovueFooter :legal="['imprint', 'privacy', 'terms']" />
 
   <GovueToastHost />
 </template>

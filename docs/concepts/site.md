@@ -71,7 +71,7 @@ The app itself is described in [solobill.md](solobill.md).
 - 2026-11-25: the site uses the logo of the app. None exists yet. A wordmark logo is its own issue.
 - 2026-11-25: terms of use (AGB) for the app are an own issue.
 - 2026-11-25: AGB and AVV exist before a public registration opens.
-- 2026-11-29: the legal pages live on the site: imprint, privacy and the AVV at `/dpa`.
+- 2026-11-29: the legal pages live on the site: imprint, privacy and the AVV at `/agreement`.
 - 2026-11-29: the app host redirects its legal paths to the site.
 - 2026-11-29: every page of the site and of the app carries a footer with the legal links.
 - 2026-11-29: the AVV is accepted by click through in the app, with the time and the document
@@ -159,11 +159,11 @@ The app itself is described in [solobill.md](solobill.md).
 ### Legal pages
 
 - Imprint, privacy and the AVV for `solobill.de`, in German and English, in `landing/`.
-- Imprint and privacy are govue legal routes. The AVV is the site's own route `/dpa`, since
-  govue has no page type for it.
+- Imprint, privacy and the AVV are govue legal routes. The AVV is the `agreement` page at
+  `/{de,en}/agreement`, rendered by `GovueAgreementPage`.
 - The privacy text covers the site and the app. The app host redirects `/imprint`, `/privacy`,
-  `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and `/{de,en}/{imprint,privacy,dpa}` to
-  the site, see `internal/frontendserver/legal.go` and `SITE_URL`.
+  `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and `/{de,en}/{imprint,privacy}` to
+  the site, see `AppConfig.Legal` in `internal/frontendserver/server.go` and `SITE_URL`.
 - The texts are in `landing/src/legal/`. The imprint is still a placeholder.
 - Model for structure and facts: `ImprintView.vue` and `PrivacyView.vue` of `ostendorf.tech`.
 - The texts are written fresh. No sentence of `ostendorf.tech` is copied.

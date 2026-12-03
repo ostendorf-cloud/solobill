@@ -27,8 +27,8 @@ describe('componentForPath', () => {
   })
 
   it('serves the privacy notice and the agreement as documents, not as placeholders', () => {
-    expect(componentForPath('/de/dpa')).toBe(AvvPage)
-    expect(componentForPath('/en/dpa')).toBe(AvvPage)
+    expect(componentForPath('/de/agreement')).toBe(AvvPage)
+    expect(componentForPath('/en/agreement')).toBe(AvvPage)
     expect(componentForPath('/de/privacy')).not.toBe(componentForPath('/de/imprint'))
   })
 })

@@ -172,7 +172,7 @@ export const privacyDe: LegalText = {
             [
               'solobill_invite_oidc',
               'speichert eine laufende Einladung über OIDC',
-              'kurz, nur für diesen Ablauf',
+              'bis die Anmeldung zurückkehrt, sonst bis Sie den Browser schließen',
             ],
             [
               '__Host-govue-passkey',
@@ -193,7 +193,7 @@ export const privacyDe: LegalText = {
         {
           type: 'note',
           note: unverified(
-            'Die Namen der ersten, zweiten und vierten Zeile stammen aus der govue-Dokumentation und sind im laufenden Dienst zu prüfen. Die Angaben zur fünften Zeile stammen aus dem Code (internal/httpapi/auth_handlers.go), nicht aus einem laufenden Dienst. Ohne TLS (nur Entwicklung) fehlt das Cookie-Präfix. Die Sitzungsdauer von govue ist 2 Stunden ohne Aktivität und höchstens 12 Stunden. solobill setzt eigene Werte nicht, das ist noch zu prüfen.',
+            'Die Namen der ersten, zweiten und vierten Zeile stammen aus der govue-Dokumentation und sind im laufenden Dienst zu prüfen. Die Angaben zur fünften Zeile stammen aus dem Code (internal/httpapi/auth_handlers.go), nicht aus einem laufenden Dienst. Ohne TLS (nur Entwicklung) fehlt das Cookie-Präfix. Die Angaben zur sechsten Zeile stammen aus dem Code (internal/auth/oidc.go): HttpOnly, Secure, SameSite Lax, kein Präfix __Host- und kein Max-Age, der Browser verwirft es also beim Schließen. Der Rückruf der Anmeldung löscht es, sobald er den Schritt der Sitzung erreicht, gleich mit welchem Ergebnis. Sein signierter Wert gilt 10 Minuten. Die Sitzung dauert 2 Stunden ohne Aktivität und höchstens 12 Stunden. Das sind Vorgaben von govue (session.DefaultIdle und session.DefaultLifetime in govue v0.15.0). solobill übergibt dem Sitzungsmanager nur den Speicher und die Angabe zu einfachem HTTP (cmd/solobill/main.go) und setzt daher keinen eigenen Wert.',
           ),
         },
         {

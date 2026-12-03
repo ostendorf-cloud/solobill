@@ -29,8 +29,6 @@ func TestLegalRedirects(t *testing.T) {
 		{name: "english imprint of the footer", path: "/en/imprint", want: site + "/en/imprint"},
 		{name: "german privacy of the footer", path: "/de/privacy", want: site + "/de/privacy"},
 		{name: "english privacy of the footer", path: "/en/privacy", want: site + "/en/privacy"},
-		{name: "german agreement of the footer", path: "/de/dpa", want: site + "/de/dpa"},
-		{name: "english agreement of the footer", path: "/en/dpa", want: site + "/en/dpa"},
 		{name: "trailing slash", path: "/en/privacy/", want: site + "/en/privacy"},
 		{name: "unprefixed imprint follows the header", path: "/imprint", acceptLang: "en", want: site + "/en/imprint"},
 		{name: "unprefixed privacy defaults to german", path: "/privacy", want: site + "/de/privacy"},
@@ -89,8 +87,8 @@ func TestLegalRedirectsKeepTheRestOfTheApp(t *testing.T) {
 		{name: "prefix of a legal path", method: http.MethodGet, path: "/de/privacy-settings", wantStatus: http.StatusOK, wantApp: true},
 		{name: "terms are not in this app", method: http.MethodGet, path: "/de/terms", wantStatus: http.StatusOK, wantApp: true},
 		{name: "api stays a json 404", method: http.MethodGet, path: "/api/v1/me", wantStatus: http.StatusNotFound},
-		{name: "head redirects", method: http.MethodHead, path: "/en/dpa", wantStatus: http.StatusFound},
-		{name: "post to a legal path", method: http.MethodPost, path: "/en/dpa", wantStatus: http.StatusMethodNotAllowed},
+		{name: "head redirects", method: http.MethodHead, path: "/en/privacy", wantStatus: http.StatusFound},
+		{name: "post to a legal path", method: http.MethodPost, path: "/en/privacy", wantStatus: http.StatusMethodNotAllowed},
 		{name: "post to an alias", method: http.MethodPost, path: "/impressum", wantStatus: http.StatusMethodNotAllowed},
 	}
 
@@ -104,6 +102,90 @@ func TestLegalRedirectsKeepTheRestOfTheApp(t *testing.T) {
 			}
 			if got := strings.Contains(rec.Body.String(), `<div id="app">`); got != tt.wantApp {
 				t.Errorf("body holds index.html = %v, want %v", got, tt.wantApp)
+			}
+		})
+	}
+}
+
+// TestPathThatIsNotCleanIsRefused pins that a path with a dot segment or an
+// empty segment gets govue's 404 with the security headers, also when it would
+// clean to a legal path. A standard mux in front of govue would answer it with
+// its own redirect to the cleaned path and no header.
+func TestPathThatIsNotCleanIsRefused(t *testing.T) {
+	t.Parallel()
+
+	h := newTestHandler(t, testConfig(), frontendserver.Options{})
+
+	tests := []struct {
+		name string
+		path string
+	}{
+		{name: "dot segment", path: "/a/./b"},
+		{name: "empty segment", path: "/foo//bar"},
+		{name: "only slashes", path: "//"},
+		{name: "dot dot segment into a legal alias", path: "/de/privacy/../../impressum"},
+		{name: "empty segment in a legal path", path: "/de//privacy"},
+		{name: "dot segment in a legal path", path: "/de/./imprint"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, h, http.MethodGet, tt.path)
+			if rec.Code != http.StatusNotFound {
+				t.Fatalf("GET %s status = %d, want %d", tt.path, rec.Code, http.StatusNotFound)
+			}
+			if got := rec.Header().Get("Location"); got != "" {
+				t.Errorf("Location = %q, want none", got)
+			}
+			if got := rec.Header().Get("Content-Security-Policy"); got == "" {
+				t.Error("Content-Security-Policy is empty, want the app's security headers on the 404")
+			}
+			if strings.Contains(rec.Body.String(), `<div id="app">`) {
+				t.Errorf("body holds the app's index.html")
+			}
+		})
+	}
+}
+
+// TestLegalRedirectsAreRateLimited pins that a legal redirect counts against
+// the rate limit of the client like every other route: with a burst of two
+// the third request of one address is refused, on a legal path and on an app
+// route alike.
+func TestLegalRedirectsAreRateLimited(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		path string
+		want int
+	}{
+		{name: "legal path", path: "/de/privacy", want: http.StatusFound},
+		{name: "german alias", path: "/impressum", want: http.StatusFound},
+		{name: "app route", path: "/login", want: http.StatusOK},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := testConfig()
+			cfg.RateLimitBurst = 2
+			h := newTestHandler(t, cfg, frontendserver.Options{})
+
+			for i := range 2 {
+				if rec := get(t, h, http.MethodGet, tt.path); rec.Code != tt.want {
+					t.Fatalf("GET %s request %d status = %d, want %d", tt.path, i+1, rec.Code, tt.want)
+				}
+			}
+
+			rec := get(t, h, http.MethodGet, tt.path)
+			if rec.Code != http.StatusTooManyRequests {
+				t.Fatalf("GET %s over the burst status = %d, want %d", tt.path, rec.Code, http.StatusTooManyRequests)
+			}
+			if got := rec.Header().Get("Location"); got != "" {
+				t.Errorf("Location = %q on a refused request, want none", got)
 			}
 		})
 	}
