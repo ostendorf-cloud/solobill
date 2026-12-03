@@ -5,7 +5,13 @@
 // session comes from GET /api/v1/me, the banner from GET /api/v1/status
 // (gobdBannerVisible, src/status.ts): a failed status request means unknown
 // and shows no banner.
-import { GovueButton, GovueHeader, GovueSkipLink, GovueToastHost } from '@ostendorf-cloud/govue'
+import {
+  GovueButton,
+  GovueFooter,
+  GovueHeader,
+  GovueSkipLink,
+  GovueToastHost,
+} from '@ostendorf-cloud/govue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -108,6 +114,11 @@ async function logout(): Promise<void> {
   </p>
 
   <RouterView />
+
+  <!-- Every page links the legal pages the app has. The imprint and the
+       privacy page of the app do not exist yet (issue #165), so the footer
+       lists the terms only. -->
+  <GovueFooter :legal="['terms']" />
 
   <GovueToastHost />
 </template>
