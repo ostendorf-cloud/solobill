@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/ostendorf-cloud/solobill/internal/exectest"
 )
 
 // failingTypst writes a fake typst that prints stderr and exits 1.
@@ -23,9 +25,7 @@ func failingTypst(t *testing.T, stderr string) string {
 	}
 	path := filepath.Join(dir, "typst")
 	script := "#!/bin/sh\n/bin/cat '" + msg + "' >&2\nexit 1\n"
-	if err := os.WriteFile(path, []byte(script), 0o700); err != nil { //nolint:gosec // an executable test fixture
-		t.Fatal(err)
-	}
+	exectest.WriteExecutable(t, path, script)
 
 	return path
 }

@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -13,22 +12,22 @@ import (
 	"testing"
 
 	"github.com/ostendorf-cloud/solobill/internal/config"
+	"github.com/ostendorf-cloud/solobill/internal/exectest"
 	"github.com/ostendorf-cloud/solobill/internal/httpapi"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
 )
 
 // fakeTypst writes a shell script that prints version as "typst
-// --version" would, and returns its path.
+// --version" would, and returns its path. The caller can run the path at
+// once: exectest keeps a parallel test's fork from holding the script open
+// for writing, which would fail the exec with "text file busy".
 func fakeTypst(t *testing.T, version string) string {
 	t.Helper()
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake binary is a shell script")
 	}
 	path := filepath.Join(t.TempDir(), "typst")
-	script := "#!/bin/sh\necho '" + version + "'\n"
-	if err := os.WriteFile(path, []byte(script), 0o700); err != nil { //nolint:gosec // an executable test fixture
-		t.Fatal(err)
-	}
+	exectest.WriteExecutable(t, path, "#!/bin/sh\necho '"+version+"'\n")
 
 	return path
 }
