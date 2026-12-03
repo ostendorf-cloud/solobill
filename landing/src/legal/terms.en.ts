@@ -17,7 +17,7 @@ export const termsEn: TermsText = {
           notes: [
             {
               kind: 'decision',
-              text: 'The owner confirms that these details apply to the Service. They come from the imprint of the website solobill.de, the landing imprint draft (pull request 192, not merged).',
+              text: 'The owner confirms that these details apply to the Service. They come from the imprint of the website solobill.de, the landing imprint (pull request 192).',
             },
           ],
         },
