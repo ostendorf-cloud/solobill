@@ -27,17 +27,19 @@ review whether website facts from that draft are missing in the rendered text.
 
 The pages live on the marketing site, not in the app (owner decision of 2026-11-29).
 
-- `landing/src/components/PrivacyPage.vue` renders a text through `LegalDocument.vue` in govue's
-  `GovueLegalPage`. `AvvPage.vue` renders the AVV in govue's `GovueAgreementPage`. Both put the
-  text in `LegalBody.vue`. The imprint is still `LegalPlaceholder.vue`.
-- The routes are `/{de,en}/privacy`, `/{de,en}/imprint` and `/{de,en}/agreement`, prerendered, in
-  `landing/src/pages.ts`. A visitor needs no session.
+- `landing/src/components/PrivacyPage.vue` and `TermsPage.vue` render a text through
+  `LegalDocument.vue` in govue's `GovueLegalPage`. `AvvPage.vue` renders the AVV in govue's
+  `GovueAgreementPage`. All put the text in `LegalBody.vue`. The imprint is still
+  `LegalPlaceholder.vue`.
+- The routes are `/{de,en}/privacy`, `/{de,en}/imprint`, `/{de,en}/terms` and
+  `/{de,en}/agreement`, prerendered, in `landing/src/pages.ts`. A visitor needs no session.
 - `landing/src/components/SiteFooter.vue` renders govue's footer on every page of the site with
-  the imprint, privacy and agreement links. The app's `App.vue` links the imprint, privacy and
-  terms.
+  the imprint, privacy, terms and agreement links. The app's `App.vue` links the imprint,
+  privacy and terms.
 - The app host redirects its legal paths to the site with a `302` and an absolute `Location`:
-  `/imprint`, `/privacy`, `/impressum`, `/datenschutz`, `/datenschutzerklaerung` and
-  `/{de,en}/{imprint,privacy}`. The origin is `SITE_URL` (`frontend.siteUrl` in the chart,
+  `/imprint`, `/privacy`, `/terms`, `/impressum`, `/datenschutz`, `/datenschutzerklaerung`,
+  `/agb` and `/{de,en}/{imprint,privacy,terms}`. `LegalConfig.Terms` switches the last
+  two terms paths on. The origin is `SITE_URL` (`frontend.siteUrl` in the chart,
   default `https://solobill.de`). Code: `AppConfig.Legal` in `internal/frontendserver/server.go`.
   The redirects run inside govue's chain: security headers, access log and rate limit apply,
   and a path that is not clean gets govue's plain `404`.
@@ -57,8 +59,8 @@ The pages live on the marketing site, not in the app (owner decision of 2026-11-
 - The acceptance of the agreement by click through in the app is not built. It stores the time
   and the document version and is its own issue.
 - The link at registration needs the registration work of issue 175. It is not wired.
-- The terms draft (issue 164) has its own wiring in the app and names its own note component, see
-  `docs/legal/terms/README.md`. `TermsNote` can be folded into `LegalNote` later.
+- The terms draft (issue 164) lives on the site too since issue 206, see
+  `docs/legal/terms/README.md`. The app keeps no terms view.
 
 ## Statement to code checklist
 

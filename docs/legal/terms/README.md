@@ -5,16 +5,22 @@ They are review material for the owner and a lawyer. They are not legal advice.
 
 ## Where the text lives
 
-- `web/src/legal/terms.de.ts`: formal German text. It is binding.
-- `web/src/legal/terms.en.ts`: English convenience translation, one to one in structure.
-- `web/src/legal/terms.ts`: the types of both texts.
-- `web/src/views/TermsView.vue`: the page, inside govue's `GovueLegalPage`.
-- `web/src/router/routes/legal.ts`: the route `/terms`, reached as `/de/terms` and `/en/terms`.
-- `web/src/App.vue`: the footer with the link to the terms on every page.
-- `web/src/i18n/locales/{de,en}/legal.json`: the draft notice, the binding notice and the labels
-  of the notes.
-- `web/src/legal/terms.test.ts` fails when a section, a paragraph or a note exists in one
+The terms moved from the app to the marketing site with issue 206. One set of legal documents
+covers the site and the app.
+
+- `landing/src/legal/terms.de.ts`: formal German text. It is binding.
+- `landing/src/legal/terms.en.ts`: English convenience translation, one to one in structure.
+- `landing/src/legal/terms.ts`: the types of both texts and `toLegalText`, which turns a terms
+  text into the shape every other legal text of the site has.
+- `landing/src/components/TermsPage.vue`: the page, rendered through `LegalDocument.vue` in
+  govue's `GovueLegalPage`, with the draft notice, the binding notice and the labels of the notes
+  of every other legal page.
+- `landing/src/pages.ts` and `landing/src/site.ts`: the `terms` legal page and its place in the
+  footer, after the privacy notice.
+- `landing/src/legal/document.test.ts` fails when a section, a paragraph or a note exists in one
   language only, and on a dispute resolution clause, a dash or a typographic quote.
+- `landing/src/components/TermsPage.test.ts` covers the rendered page.
+- The app has no terms view, no terms route and no terms strings any more.
 
 ## Visible notes in the page
 
@@ -23,19 +29,19 @@ They are review material for the owner and a lawyer. They are not legal advice.
 - `NOT VERIFIED:` marks a statement the code or the concepts do not prove.
 - The label is English in both languages, so one search finds every open point.
 - The notes and the draft notice leave the page once the owner has reviewed both languages.
-- Merging this change publishes the draft with all notes at `app.solobill.de/de/terms` and
-  `app.solobill.de/en/terms`.
+- Merging this change publishes the draft with all notes at `solobill.de/de/terms` and
+  `solobill.de/en/terms`.
 
-## What govue does not offer for the app
+## Routes and redirects
 
-- `language.HandleLegal` redirects `/terms` by language and serves the alias `/agb`.
-- The frontend server of the app (`internal/frontendserver`, app mode) does not use it. It
-  serves `index.html` for every path.
-- An unprefixed `/terms` reaches the page through the redirect of the SPA router, not through a
-  server redirect. `/agb` does not exist in the app.
-- Nothing is rebuilt in this repository for it. The gap belongs in a govue issue.
-- The footer of the app links the imprint and the privacy notice, which live on the marketing
-  site, and the terms. The app host redirects the first two, see `docs/legal/app/README.md`.
+- The site serves `/de/terms` and `/en/terms`. govue's prerendered mode serves the unprefixed
+  `/terms` and the alias `/agb` too, because the build has a terms page in every language. They
+  redirect by locale, `/agb` always to the German page.
+- The app host redirects `/terms`, `/agb` and `/{de,en}/terms` to the site with a `302` and an
+  absolute `Location`. Code: `LegalConfig{Terms: true}` in `internal/frontendserver/server.go`.
+  The origin is `SITE_URL`.
+- The footer of the app links the imprint, the privacy notice and the terms. All three live on
+  the marketing site and the app host redirects them, see `docs/legal/app/README.md`.
 
 ## Deviations and lawyer questions
 
