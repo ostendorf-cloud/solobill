@@ -33,6 +33,19 @@ describe('routes', () => {
     }
   })
 
+  // The imprint, the privacy notice and the terms live on the marketing site.
+  // The frontend server redirects their paths there before the router sees
+  // them (internal/frontendserver), so a route here would be dead code.
+  it('has no route for the legal pages, they live on the marketing site', () => {
+    const legal = ['imprint', 'impressum', 'privacy', 'datenschutz', 'datenschutzerklaerung']
+    const paths = Object.values(routeModules)
+      .flat()
+      .map((r) => r.path.replace(/^\//, ''))
+    for (const page of [...legal, 'terms', 'agb']) {
+      expect(paths, page).not.toContain(page)
+    }
+  })
+
   it('imports every route module file, and only those', () => {
     const files = Object.keys(import.meta.glob('./routes/*.ts'))
       .filter((p) => !p.endsWith('.test.ts'))
