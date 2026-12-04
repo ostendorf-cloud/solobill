@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/netip"
+	"net/textproto"
 	"strings"
 	"testing"
 	"time"
@@ -206,6 +207,45 @@ func TestTester_TestSMTP_wrongPassword(t *testing.T) {
 		if strings.Contains(err.Error(), s.Password) {
 			t.Fatal("the error text carries the password")
 		}
+	}
+}
+
+// TestTester_TestSMTP_noServerTextInTheErrorChain: net/smtp puts the server's
+// reply text into its errors. No link of the chain a caller can reach through
+// errors.Unwrap or errors.As may carry it.
+func TestTester_TestSMTP_noServerTextInTheErrorChain(t *testing.T) {
+	t.Parallel()
+
+	const marker = "reply-text-of-the-server"
+	cert, pool := newCert(t, true)
+
+	tests := []struct {
+		name string
+		b    smtpBehaviour
+	}{
+		{name: "greeting refused", b: smtpBehaviour{cert: cert, implicit: true, greeting: "554 5.7.1 " + marker}},
+		{name: "EHLO refused", b: smtpBehaviour{cert: cert, implicit: true, ehlo: "501 5.5.4 " + marker}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			srv := startFake(t, smtpHandler(tc.b))
+			tester := &Tester{Policy: netguard.Policy{AllowPrivate: true}, RootCAs: pool, Timeout: 5 * time.Second}
+
+			err := tester.TestSMTP(context.Background(), serverFor(srv, storage.MailTLSModeImplicit))
+			assertFailure(t, err, FailureProtocol)
+
+			for link := err; link != nil; link = errors.Unwrap(link) {
+				if strings.Contains(link.Error(), marker) {
+					t.Fatalf("a link of the error chain carries the server text: %T", link)
+				}
+			}
+			var pe *textproto.Error
+			if errors.As(err, &pe) {
+				t.Fatal("the error chain exposes the server's textproto error")
+			}
+		})
 	}
 }
 

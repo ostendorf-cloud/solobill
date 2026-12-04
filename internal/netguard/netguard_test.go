@@ -55,6 +55,21 @@ func TestPolicy_Check(t *testing.T) {
 		{name: "allowed still refuses unspecified", ip: "0.0.0.0", allowPrivate: true, wantBlocked: true},
 		{name: "allowed still refuses multicast", ip: "ff02::1", allowPrivate: true, wantBlocked: true},
 		{name: "allowed still refuses metadata behind NAT64", ip: "64:ff9b::a9fe:a9fe", allowPrivate: true, wantBlocked: true},
+		// Local use NAT64 (RFC 8215) splits the IPv4 address around octet 8.
+		{name: "local NAT64 carrying a private address", ip: "64:ff9b:1:a00:0:100::", wantBlocked: true},
+		{name: "local NAT64 carrying loopback", ip: "64:ff9b:1:7f00:0:100::", wantBlocked: true},
+		{name: "local NAT64 carrying a public address", ip: "64:ff9b:1:5db8:d8:2200::"},
+		{name: "allowed: local NAT64 carrying a private address", ip: "64:ff9b:1:a00:0:100::", allowPrivate: true},
+		{name: "allowed still refuses metadata behind local NAT64", ip: "64:ff9b:1:a9fe:a9:fe00::", allowPrivate: true, wantBlocked: true},
+		// The IPv4 compatible range is refused, with and without the exception.
+		{name: "IPv4 compatible carrying a public address", ip: "::5db8:d822", wantBlocked: true},
+		{name: "IPv4 compatible carrying loopback", ip: "::7f00:1", wantBlocked: true},
+		{name: "allowed still refuses IPv4 compatible", ip: "::5db8:d822", allowPrivate: true, wantBlocked: true},
+		{name: "allowed: IPv6 loopback", ip: "::1", allowPrivate: true},
+		// Teredo is refused, with and without the exception.
+		{name: "Teredo", ip: "2001:0:4136:e378:8000:63bf:3fff:fdd2", wantBlocked: true},
+		{name: "allowed still refuses Teredo", ip: "2001:0:4136:e378:8000:63bf:3fff:fdd2", allowPrivate: true, wantBlocked: true},
+		{name: "public IPv6 next to the Teredo range", ip: "2001:4860:4860::8888"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

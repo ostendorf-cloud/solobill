@@ -16,8 +16,9 @@
 //
 // An operator can allow private targets for one installation through
 // Policy.AllowPrivate, for a mail server that lives in the same network. The
-// cloud metadata addresses, the unspecified address, multicast and broadcast
-// stay refused under that exception too.
+// cloud metadata addresses, the unspecified address, multicast, broadcast, the
+// IPv4 compatible range and the Teredo range stay refused under that exception
+// too.
 package netguard
 
 import (
@@ -159,6 +160,10 @@ func (p Policy) reason(ip netip.Addr) string {
 		return "broadcast address"
 	case metadata[ip]:
 		return "metadata address"
+	case ip != loopback6 && ipv4Compatible.Contains(ip):
+		return "IPv4 compatible address"
+	case teredo.Contains(ip):
+		return "Teredo address"
 	}
 	if p.AllowPrivate {
 		return ""
@@ -204,8 +209,19 @@ var (
 		netip.MustParsePrefix("fec0::/10"),     // deprecated site local
 	}
 
-	nat64  = netip.MustParsePrefix("64:ff9b::/96")
-	sixTo4 = netip.MustParsePrefix("2002::/16")
+	nat64      = netip.MustParsePrefix("64:ff9b::/96")
+	nat64Local = netip.MustParsePrefix("64:ff9b:1::/48") // local use NAT64, RFC 8215
+	sixTo4     = netip.MustParsePrefix("2002::/16")
+
+	// ipv4Compatible is the deprecated IPv4 compatible range, ::a.b.c.d. A
+	// stack may route it to the embedded IPv4 address, so it is refused. ::1 is
+	// the loopback address and keeps its own rule.
+	ipv4Compatible = netip.MustParsePrefix("::/96")
+	loopback6      = netip.MustParseAddr("::1")
+
+	// teredo is the Teredo tunnel range. It carries an IPv4 address in an
+	// obfuscated form, so it is refused whole.
+	teredo = netip.MustParsePrefix("2001::/32")
 )
 
 // embeddedIPv4 returns the IPv4 address a NAT64 or 6to4 IPv6 address carries,
@@ -218,6 +234,10 @@ func embeddedIPv4(ip netip.Addr) (netip.Addr, bool) {
 	switch {
 	case nat64.Contains(ip):
 		return netip.AddrFrom4([4]byte{b[12], b[13], b[14], b[15]}), true
+	case nat64Local.Contains(ip):
+		// RFC 6052 section 2.2 for a /48 prefix: the IPv4 address is split
+		// around the reserved octet 8.
+		return netip.AddrFrom4([4]byte{b[6], b[7], b[9], b[10]}), true
 	case sixTo4.Contains(ip):
 		return netip.AddrFrom4([4]byte{b[2], b[3], b[4], b[5]}), true
 	}

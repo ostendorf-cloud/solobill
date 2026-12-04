@@ -106,9 +106,10 @@ mail servers, as a YAML list at column 0. The servers are tenant data and
 unknown to the chart, so the rule is about ports.
 
 The destination is mailbox.egress's own selectors. Left empty it defaults to
-every address except the private, loopback, link local and shared ranges, the
-same ranges the application refuses (internal/netguard), so a second layer
-holds if the application check ever fails. With
+every address except the private, loopback, link local, shared, "this
+network", protocol assignment, benchmarking, multicast and reserved IPv4
+ranges, the same ranges the application refuses (internal/netguard), so a
+second layer holds if the application check ever fails. With
 mailbox.allowPrivateTargets true the operator has allowed private servers and
 an empty destination admits any address on those ports. The default covers
 IPv4 only: an IPv6 destination needs its own ipBlock in mailbox.egress.
@@ -118,7 +119,7 @@ IPv4 only: an IPv6 destination needs its own ipBlock in mailbox.egress.
 {{- if $m.enabled -}}
 {{- $peers := include "solobill.networkPolicy.peers" ($m.egress | default dict) -}}
 {{- if and (not $peers) (not $m.allowPrivateTargets) -}}
-{{- $peers = toYaml (list (dict "ipBlock" (dict "cidr" "0.0.0.0/0" "except" (list "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "100.64.0.0/10" "127.0.0.0/8" "169.254.0.0/16" "0.0.0.0/8")))) -}}
+{{- $peers = toYaml (list (dict "ipBlock" (dict "cidr" "0.0.0.0/0" "except" (list "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "100.64.0.0/10" "127.0.0.0/8" "169.254.0.0/16" "0.0.0.0/8" "192.0.0.0/24" "198.18.0.0/15" "224.0.0.0/4" "240.0.0.0/4")))) -}}
 {{- end -}}
 # The tenants' IMAP and SMTP servers (mailbox.enabled).
 - ports:

@@ -231,6 +231,10 @@ type smtpBehaviour struct {
 	// auth is the AUTH line after TLS, for example "PLAIN LOGIN". Empty
 	// offers no AUTH at all.
 	auth string
+	// greeting replaces the greeting line, for example "554 reply text".
+	greeting string
+	// ehlo replaces the answer to EHLO with one line, for example "501 reply text".
+	ehlo string
 }
 
 func smtpHandler(b smtpBehaviour) func(*fakeServer, net.Conn) {
@@ -241,7 +245,11 @@ func smtpHandler(b smtpBehaviour) func(*fakeServer, net.Conn) {
 			secure = true
 		}
 		r := bufio.NewReader(c)
-		writeLine(c, "220 fake smtp ready")
+		greeting := "220 fake smtp ready"
+		if b.greeting != "" {
+			greeting = b.greeting
+		}
+		writeLine(c, "%s", greeting)
 		for {
 			line, err := r.ReadString('\n')
 			if err != nil {
@@ -251,6 +259,11 @@ func smtpHandler(b smtpBehaviour) func(*fakeServer, net.Conn) {
 			cmd, args, _ := strings.Cut(line, " ")
 			switch strings.ToUpper(cmd) {
 			case "EHLO":
+				if b.ehlo != "" {
+					writeLine(c, "%s", b.ehlo)
+
+					continue
+				}
 				writeLine(c, "250-fake")
 				if !secure && b.startTLS {
 					writeLine(c, "250-STARTTLS")

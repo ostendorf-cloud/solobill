@@ -54,7 +54,8 @@ type TestError struct {
 func (e *TestError) Error() string { return "mailbox connection test failed: " + string(e.Code) }
 
 // Unwrap exposes the cause for errors.Is, for example netguard.ErrBlocked or
-// context.DeadlineExceeded. The cause is not part of Error.
+// context.DeadlineExceeded. The cause is not part of Error, and it is never
+// an error that carries a server reply.
 func (e *TestError) Unwrap() error { return e.cause }
 
 func fail(code FailureCode, cause error) error {
@@ -155,18 +156,23 @@ func (ss *session) close() {
 
 // classify maps an error to a TestError. A refusal of the guard, a context
 // end and a timeout keep their own code and the others get fallback.
+//
+// The error it receives may come from the server: net/smtp and net/textproto
+// put the server's reply text into it. The TestError therefore keeps only a
+// sentinel as its cause, never err itself, so no server text is reachable
+// through errors.Unwrap, errors.As or Error.
 func classify(ctx context.Context, fallback FailureCode, err error) error {
 	var ne net.Error
 	switch {
 	case errors.Is(err, netguard.ErrBlocked):
-		return fail(FailureBlocked, err)
+		return fail(FailureBlocked, netguard.ErrBlocked)
 	case errors.Is(err, context.DeadlineExceeded), errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return fail(FailureTimeout, err)
+		return fail(FailureTimeout, context.DeadlineExceeded)
 	case errors.As(err, &ne) && ne.Timeout():
-		return fail(FailureTimeout, err)
+		return fail(FailureTimeout, context.DeadlineExceeded)
 	}
 
-	return fail(fallback, err)
+	return fail(fallback, nil)
 }
 
 // TestIMAP connects, secures the connection, logs in and, when folder is not
