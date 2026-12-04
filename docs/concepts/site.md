@@ -13,7 +13,8 @@ The app itself is described in [solobill.md](solobill.md).
 ## Goals
 
 - `solobill.de` serves prerendered pages in German (Sie) and English under `/de` and `/en`.
-- A visitor joins the waitlist with double opt-in. No address gets a second mail unconfirmed.
+- A visitor joins the waitlist with double opt-in. An unconfirmed address gets only the
+  confirmation mail, at most 3 per 48 hours, at least 10 minutes apart.
 - An unconfirmed entry is gone 48 hours after its request.
 - Every mail after the confirmation carries a working unsubscribe link.
 - The site deploys, scales and fails independently of the app and never reads app data.
@@ -119,13 +120,26 @@ The app itself is described in [solobill.md](solobill.md).
 - An address that was deleted can sign up again and starts as `unconfirmed`.
 - A request for a known address answers like one for a new address. No enumeration.
 - Only the confirmation mail ever goes to an unconfirmed address. A test proves it.
-- A per address limit caps confirmation mails, so the form cannot flood a third party.
+- A per mailbox counter caps confirmation mails: 3 per 48 hours, 10 minutes apart. The mailbox is
+  the address in lower case without a "+tag". The counter holds only a keyed hash of the mailbox.
+- Dots, as Gmail ignores them, and other provider aliases are not folded. Each variant has its own
+  budget and reaches the same inbox.
+- The real bound per inbox is the ceiling of the process: 50 confirmation mails per hour, about
+  1200 a day, for all addresses together. A per client limit of 5 requests per 10 minutes and the
+  proof of work come on top.
+- So the form can send a third party up to that many unwanted confirmation mails. It cannot send
+  anything else to them. A fold of the alias variants is a later govue change.
+- A reached ceiling answers every visitor "the form is busy", whatever the address.
 
 ### Token handling
 
-- Each confirm and unsubscribe token is random and single purpose. Only its hash is stored.
+- A confirm token is 256 random bits. Only its SHA-256 hash is stored. It is compared in constant
+  time.
 - The confirm token expires 48 hours after the request and is single use.
-- The unsubscribe token lives as long as the entry and goes into every mail.
+- The unsubscribe token is the entry key and its HMAC under `WAITLIST_SECRET`. Nothing of it is
+  stored.
+- The unsubscribe token goes into every mail and works until the secret changes.
+- `WAITLIST_SECRET` serves nothing else. The proof of work key must differ from it.
 - A mail link opens a site page. The page sends the token to the API with a `POST`.
 - A `GET` never changes state, so a mail scanner that follows links confirms nothing.
 - Logs, metrics and errors carry no address and no token.
@@ -143,7 +157,10 @@ The app itself is described in [solobill.md](solobill.md).
 
 - `site-api` builds a plain text mail with govue `mail` and sends it by SMTP.
 - The relay is the SMTP service of `ostendorf.tech`. Sender `noreply@solobill.de`.
-- govue `mail` sends once, no queue, no retry. A failed send answers the request with an error.
+- govue `mail` sends once, no queue, no retry. The mail goes after the answer, so the SMTP time
+  never shows in it.
+- A failed send is logged and never answered. The visitor sees the same success as for any request.
+- The budget of the mailbox is taken before the send, so a failed mail still counts against it.
 - govue `mail` does no DKIM signing. The SMTP service has to sign. Not verified.
 - A `List-Unsubscribe` header needs extra headers in govue `mail`. Not verified, see govue #267.
 
