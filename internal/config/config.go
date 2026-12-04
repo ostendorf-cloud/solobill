@@ -176,6 +176,10 @@ type Config struct {
 	// PDF is the renderer configuration, owned by issue #74 in
 	// config_pdf.go.
 	PDF PDFConfig
+
+	// Mailbox is the tenant mailbox configuration, owned by issue #46 in
+	// config_mailbox.go.
+	Mailbox MailboxConfig
 }
 
 // Load reads every setting through getenv, collecting every problem into
@@ -281,6 +285,7 @@ func Load(getenv func(string) string) (Config, error) {
 	loadAuth(l, &cfg.Auth, fail)
 	loadObjectStore(l, &cfg.ObjectStore, fail)
 	loadPDF(l, &cfg.PDF, fail)
+	loadMailbox(l, &cfg.Mailbox, fail)
 
 	if err := errors.Join(append(problems, l.Err())...); err != nil {
 		return Config{}, fmt.Errorf("config: load: %w", err)
