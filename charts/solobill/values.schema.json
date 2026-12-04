@@ -419,6 +419,40 @@
         }
       }
     },
+    "mailbox": {
+      "type": "object",
+      "description": "The tenants' own mailbox (issue #46): the key that encrypts the stored mail passwords and the operator's decision about private addresses. The mail servers are tenant data, not values. Rendered by templates/_mailbox.tpl.",
+      "additionalProperties": false,
+      "required": ["enabled", "existingSecret", "allowPrivateTargets", "egress"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "existingSecret": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "credentialKeyKey": { "type": "string" },
+            "previousCredentialKeyKey": { "type": "string" }
+          }
+        },
+        "allowPrivateTargets": { "type": "boolean" },
+        "egress": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ports"],
+          "properties": {
+            "ports": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "integer", "minimum": 1, "maximum": 65535 }
+            },
+            "namespaceSelector": { "type": "object" },
+            "podSelector": { "type": "object" },
+            "ipBlock": { "type": "object" }
+          }
+        }
+      }
+    },
     "config": {
       "type": "object",
       "required": ["listenAddr", "adminListenAddr", "databaseUrl", "databaseUser"],

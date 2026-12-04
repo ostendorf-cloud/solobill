@@ -196,5 +196,8 @@ spec:
     {{- with include "solobill.objectStore.egress" . }}
     {{- . | nindent 4 }}
     {{- end }}
+    {{- with include "solobill.mailbox.egress" . }}
+    {{- . | nindent 4 }}
+    {{- end }}
   {{- end }}
 {{- end -}}

@@ -194,6 +194,28 @@ type Invite struct {
 	TotpSecret pgtype.Text
 }
 
+type MailboxSetting struct {
+	TenantID           uuid.UUID
+	ImapHost           pgtype.Text
+	ImapPort           pgtype.Int4
+	ImapTlsMode        pgtype.Text
+	ImapUsername       pgtype.Text
+	ImapPasswordSealed []byte
+	SmtpHost           pgtype.Text
+	SmtpPort           pgtype.Int4
+	SmtpTlsMode        pgtype.Text
+	SmtpUsername       pgtype.Text
+	SmtpPasswordSealed []byte
+	SenderAddress      pgtype.Text
+	SenderName         pgtype.Text
+	Folder             string
+	ProcessedFolder    pgtype.Text
+	FailedFolder       pgtype.Text
+	ProcessedAction    string
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
 type OtherIncome struct {
 	ID               uuid.UUID
 	TenantID         uuid.UUID

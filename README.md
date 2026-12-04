@@ -26,6 +26,12 @@ for example `https://solobill.example.com/api/v1/auth/oidc/callback`. solobill r
 when that URL names another path or is not `https`. The old `/auth/oidc/...` paths answer a JSON
 `404`.
 
+A tenant's own mailbox (issue #46) is optional. `MAILBOX_CREDENTIAL_KEY_FILE` names a file with
+the key that encrypts the stored mail passwords, and without it the mailbox is off. Hosts of
+private networks are refused unless `MAILBOX_ALLOW_PRIVATE_TARGETS` is `true`. The settings and
+the connection test exist as a package so far, with no route. See `docs/adr/0004-tenant-mailbox.md`
+and the section "Tenant mailbox" in `charts/solobill/README.md`.
+
 ## Install
 
 ```sh

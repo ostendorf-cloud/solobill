@@ -1,0 +1,225 @@
+suite: Tenant mailbox
+templates:
+  - templates/deployment.yaml
+  - templates/networkpolicy.yaml
+set:
+  existingSecret:
+    name: solobill-secrets
+  config:
+    databaseUrl: "postgres://postgres.example.svc:5432/solobill?sslmode=require"
+    databaseUser: solobill_app
+  migrationJob:
+    databaseUser: solobill_migrator
+tests:
+  - it: renders nothing of the mailbox by default
+    template: templates/deployment.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAILBOX_ALLOW_PRIVATE_TARGETS
+            value: "false"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAILBOX_CREDENTIAL_KEY_FILE
+            value: /var/run/secrets/solobill-mailbox/credential-key
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: mailbox-credentials
+          any: true
+
+  - it: opens no mail port by default
+    template: templates/networkpolicy.yaml
+    asserts:
+      - notContains:
+          path: spec.egress
+          content:
+            ports:
+              - protocol: TCP
+                port: 993
+          any: true
+
+  - it: reads the key from a file, never from an env value
+    template: templates/deployment.yaml
+    set:
+      mailbox:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAILBOX_CREDENTIAL_KEY_FILE
+            value: /var/run/secrets/solobill-mailbox/credential-key
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAILBOX_ALLOW_PRIVATE_TARGETS
+            value: "false"
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAILBOX_CREDENTIAL_KEY
+          any: true
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: mailbox-credentials
+            mountPath: /var/run/secrets/solobill-mailbox
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: mailbox-credentials
+            secret:
+              secretName: solobill-secrets
+              defaultMode: 288
+              items:
+                - key: MAILBOX_CREDENTIAL_KEY
+                  path: credential-key
+
+  - it: takes the key from its own Secret
+    template: templates/deployment.yaml
+    set:
+      mailbox:
+        enabled: true
+        existingSecret:
+          name: mailbox-key
+          credentialKeyKey: key
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[1].secret.secretName
+          value: mailbox-key
+      - equal:
+          path: spec.template.spec.volumes[1].secret.items[0].key
+          value: key
+
+  - it: projects the previous key during a key change
+    template: templates/deployment.yaml
+    set:
+      mailbox:
+        enabled: true
+        existingSecret:
+          previousCredentialKeyKey: MAILBOX_CREDENTIAL_KEY_PREVIOUS
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAILBOX_CREDENTIAL_KEY_PREVIOUS_FILE
+            value: /var/run/secrets/solobill-mailbox/credential-key-previous
+      - equal:
+          path: spec.template.spec.volumes[1].secret.items[1].path
+          value: credential-key-previous
+
+  - it: passes the operator exception on
+    template: templates/deployment.yaml
+    set:
+      mailbox:
+        enabled: true
+        allowPrivateTargets: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: MAILBOX_ALLOW_PRIVATE_TARGETS
+            value: "true"
+
+  - it: fails without a key name while enabled
+    template: templates/deployment.yaml
+    set:
+      mailbox:
+        enabled: true
+        existingSecret:
+          credentialKeyKey: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            mailbox.existingSecret.credentialKeyKey is required while mailbox.enabled is true:
+            it names the key of the Secret that holds the credential key.
+
+  - it: fails with a previous key while disabled
+    template: templates/deployment.yaml
+    set:
+      mailbox:
+        existingSecret:
+          previousCredentialKeyKey: MAILBOX_CREDENTIAL_KEY_PREVIOUS
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            mailbox.existingSecret.previousCredentialKeyKey is set while mailbox.enabled is false:
+            a previous key without a current key is never read.
+
+  - it: allows the mail ports to public addresses only by default
+    template: templates/networkpolicy.yaml
+    set:
+      mailbox:
+        enabled: true
+    asserts:
+      - contains:
+          path: spec.egress
+          content:
+            ports:
+              - protocol: TCP
+                port: 993
+              - protocol: TCP
+                port: 143
+              - protocol: TCP
+                port: 465
+              - protocol: TCP
+                port: 587
+            to:
+              - ipBlock:
+                  cidr: 0.0.0.0/0
+                  except:
+                    - 10.0.0.0/8
+                    - 172.16.0.0/12
+                    - 192.168.0.0/16
+                    - 100.64.0.0/10
+                    - 127.0.0.0/8
+                    - 169.254.0.0/16
+                    - 0.0.0.0/8
+                    - 192.0.0.0/24
+                    - 198.18.0.0/15
+                    - 224.0.0.0/4
+                    - 240.0.0.0/4
+
+  - it: admits any address on the mail ports with the operator exception
+    template: templates/networkpolicy.yaml
+    set:
+      mailbox:
+        enabled: true
+        allowPrivateTargets: true
+    asserts:
+      - contains:
+          path: spec.egress
+          content:
+            ports:
+              - protocol: TCP
+                port: 993
+              - protocol: TCP
+                port: 143
+              - protocol: TCP
+                port: 465
+              - protocol: TCP
+                port: 587
+
+  - it: scopes the mail ports to the configured destination
+    template: templates/networkpolicy.yaml
+    set:
+      mailbox:
+        enabled: true
+        egress:
+          ports: [993]
+          ipBlock:
+            cidr: 192.0.2.10/32
+    asserts:
+      - contains:
+          path: spec.egress
+          content:
+            ports:
+              - protocol: TCP
+                port: 993
+            to:
+              - ipBlock:
+                  cidr: 192.0.2.10/32

@@ -610,6 +610,54 @@ number `service.port` names. Equal, that same rule now also covers `adminPort`, 
 from any source regardless of `networkPolicy.ingress.admin` and inverting, silently, the
 boundary this policy exists to build. The render fails naming both values instead.
 
+## Tenant mailbox
+
+A tenant can store the IMAP and SMTP servers of its own mailbox (issue #46). The servers and
+their passwords are tenant data in the database. The chart carries only the installation wide
+part, the `mailbox` values:
+
+| `values.yaml` key | Default | Meaning |
+| --- | --- | --- |
+| `mailbox.enabled` | `false` | Off: the process starts and the mailbox routes answer `503`. |
+| `mailbox.existingSecret.name` | `""` | The Secret with the key. Empty reads `existingSecret.name`. |
+| `mailbox.existingSecret.credentialKeyKey` | `MAILBOX_CREDENTIAL_KEY` | The key inside that Secret. Required while enabled. |
+| `mailbox.existingSecret.previousCredentialKeyKey` | `""` | Only during a key change, see below. |
+| `mailbox.allowPrivateTargets` | `false` | The operator exception for private mail servers, see below. |
+| `mailbox.egress` | any public address on 993, 143, 465, 587 | NetworkPolicy egress for the mail servers. |
+
+The application encrypts every stored mail password with AES-256-GCM before it reaches the
+database. The key is 32 random bytes, hex encoded, for example from `openssl rand -hex 32`, in
+a Secret you provide. The chart mounts it read only as a file under
+`/var/run/secrets/solobill-mailbox` and sets `MAILBOX_CREDENTIAL_KEY_FILE`. It never renders the
+key as an environment variable. Back the key up with the other secrets: without it every stored
+mail password is unreadable and the tenants enter them again.
+
+A tenant's server may not be on a loopback, private, link local or shared address, and the
+cloud metadata addresses are always refused. The check runs on the resolved address and again
+at connect time. `mailbox.allowPrivateTargets: true` lifts it for private ranges. Set it only
+when every tenant is trusted, for example one operator with a mail server in the same
+network: any tenant can otherwise make the pod connect to a service inside the cluster and
+learn whether a port is open. With the default, `mailbox.egress` renders a second layer, a
+NetworkPolicy rule that admits the mail ports to public IPv4 addresses only. Scope it with
+`mailbox.egress.ipBlock`, `namespaceSelector` or `podSelector`, and add an IPv6 `ipBlock` if
+your servers need one.
+
+### Changing the key
+
+The stored values carry the id of the key that wrote them. A value is read with the current
+key or, while it is set, the previous key.
+
+1. Create the new key. Put the old key under a second key of the Secret.
+2. Set `mailbox.existingSecret.credentialKeyKey` to the new key and
+   `mailbox.existingSecret.previousCredentialKeyKey` to the old one. Roll out.
+3. Passwords written from now on use the new key. Passwords written before stay readable
+   through the previous key.
+
+No command rewrites the stored passwords yet. A password is re-encrypted only when a tenant
+saves it again. Until a rewrite command exists, drop the previous key only when you accept that
+the tenants whose password was not saved again enter it again. Until then their stored password
+cannot be opened.
+
 ## Login, sessions and passkeys
 
 The login runs on govue's `account`, `session` and `passkey` packages. These settings decide

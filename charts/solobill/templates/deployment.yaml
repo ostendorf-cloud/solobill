@@ -253,6 +253,9 @@ spec:
             {{- with include "solobill.objectStore.env" . }}
             {{- . | nindent 12 }}
             {{- end }}
+            {{- with include "solobill.mailbox.env" . }}
+            {{- . | nindent 12 }}
+            {{- end }}
             {{- with .Values.pdf.typstBinary }}
             # The typst binary of the api image (issue #146). Empty, the
             # renderer is off and issuing answers 503.
@@ -264,6 +267,9 @@ spec:
             # directory per render under os.TempDir, /tmp.
             - name: tmp
               mountPath: /tmp
+            {{- with include "solobill.mailbox.volumeMounts" . }}
+            {{- . | nindent 12 }}
+            {{- end }}
           {{- if .Values.startupProbe.enabled }}
           startupProbe:
             httpGet:
@@ -293,6 +299,9 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: {{ .Values.pdf.tmpSizeLimit }}
+        {{- with include "solobill.mailbox.volumes" . }}
+        {{- . | nindent 8 }}
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
