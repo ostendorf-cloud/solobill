@@ -124,24 +124,40 @@ INSERT INTO mailbox_settings (
     smtp_host, smtp_port, smtp_tls_mode, smtp_username, smtp_password_sealed,
     sender_address, sender_name, folder, processed_folder, failed_folder, processed_action
 )
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+VALUES (
+    $1::uuid,
+    $2::text, $3::integer, $4::text,
+    $5::text,
+    CASE
+        WHEN $2::text IS NULL THEN NULL
+        ELSE COALESCE(
+            $6::bytea,
+            (SELECT s.imap_password_sealed FROM mailbox_settings AS s WHERE s.tenant_id = $1::uuid)
+        )
+    END,
+    $7::text, $8::integer, $9::text,
+    $10::text,
+    CASE
+        WHEN $7::text IS NULL THEN NULL
+        ELSE COALESCE(
+            $11::bytea,
+            (SELECT s.smtp_password_sealed FROM mailbox_settings AS s WHERE s.tenant_id = $1::uuid)
+        )
+    END,
+    $12::text, $13::text, $14::text,
+    $15::text, $16::text, $17::text
+)
 ON CONFLICT (tenant_id) DO UPDATE
 SET imap_host = EXCLUDED.imap_host,
     imap_port = EXCLUDED.imap_port,
     imap_tls_mode = EXCLUDED.imap_tls_mode,
     imap_username = EXCLUDED.imap_username,
-    imap_password_sealed = CASE
-        WHEN EXCLUDED.imap_host IS NULL THEN NULL
-        ELSE COALESCE(EXCLUDED.imap_password_sealed, mailbox_settings.imap_password_sealed)
-    END,
+    imap_password_sealed = EXCLUDED.imap_password_sealed,
     smtp_host = EXCLUDED.smtp_host,
     smtp_port = EXCLUDED.smtp_port,
     smtp_tls_mode = EXCLUDED.smtp_tls_mode,
     smtp_username = EXCLUDED.smtp_username,
-    smtp_password_sealed = CASE
-        WHEN EXCLUDED.smtp_host IS NULL THEN NULL
-        ELSE COALESCE(EXCLUDED.smtp_password_sealed, mailbox_settings.smtp_password_sealed)
-    END,
+    smtp_password_sealed = EXCLUDED.smtp_password_sealed,
     sender_address = EXCLUDED.sender_address,
     sender_name = EXCLUDED.sender_name,
     folder = EXCLUDED.folder,
@@ -175,6 +191,13 @@ type PutMailboxSettingsParams struct {
 // sealed password keeps the stored one, which is how a save that does not
 // change a password leaves it alone. A group set to NULL as a whole drops
 // its password with it, so the group CHECK still holds.
+//
+// The keep and drop rule is resolved in the VALUES list, not in the
+// DO UPDATE clause. Postgres checks the CHECK constraints on the proposed
+// row before it looks for a conflict, so a proposed row with a host and a
+// NULL password would fail even though the update would have kept the
+// stored password. A first save without a password still fails the group
+// CHECK, because no stored value exists to keep.
 func (q *Queries) PutMailboxSettings(ctx context.Context, arg PutMailboxSettingsParams) error {
 	_, err := q.db.Exec(ctx, putMailboxSettings,
 		arg.TenantID,
