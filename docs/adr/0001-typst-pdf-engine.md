@@ -32,7 +32,7 @@
   `NOTICE` ship under `/usr/local/share/doc/typst/`.
 - Image size added: not measured. The `build-image` log prints no size, and no image is published
   before the first release. The release archives are 17,462,992 bytes (amd64) and 16,216,812 bytes
-  (arm64), read from the GitHub release API of v0.15.1. The unpacked binary is larger.
+  (arm64), read from the GitHub release API of v0.15.1.
 - CI built and ran both architectures. The `build-image (api, ...)` jobs of the `checks` run
   47301876213 on `main` (2026-12-04) are green, `linux/amd64` on `ubuntu-latest` and `linux/arm64`
   on `ubuntu-24.04-arm`, each natively.
@@ -40,7 +40,7 @@
   `typst 0.15.1 (9dfd3a08)` in the typst stage and again in the `api` stage, after `USER 65532:65532`.
   The log does not print the user, the `Dockerfile` order shows it.
 - The two archive checksums equal the digests the GitHub release API lists for v0.15.1.
-- Nothing here was built or run on a developer machine.
+- No image was built or run on a developer machine.
 - The worst case payloads render to at most 2.0 MB in total and 44 KB a page with 0.15.1
   (`TestWorstCaseRender`, 53 KB a page with 0.14.2). The earlier figure of 18 KB a page did not
   match a re-measure with 0.14.2.
