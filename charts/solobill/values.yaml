@@ -726,3 +726,46 @@ objectStore:
         memory: 64Mi
       limits:
         memory: 128Mi
+
+# The tenants' own mailbox (issue #46): the key that encrypts the mail
+# passwords the tenants store, and the operator's decision about private
+# addresses. The mail servers themselves are tenant data in the database.
+#
+# Off by default: the process starts and the mailbox routes answer 503.
+# The key is 32 random bytes, hex encoded (for example from
+# "openssl rand -hex 32"), in a Secret this chart does not create. It is
+# mounted as a file and read through MAILBOX_CREDENTIAL_KEY_FILE, never
+# rendered as an environment variable.
+#
+# Losing the key makes every stored mail password unreadable: the tenants
+# re-enter them. Back the key up with the other secrets. To change it, see
+# README.md, "Tenant mailbox".
+mailbox:
+  enabled: false
+  # The Secret holding the key. name empty reads it from existingSecret.name.
+  existingSecret:
+    name: ""
+    credentialKeyKey: "MAILBOX_CREDENTIAL_KEY"
+    # Set only during a key change: the key the stored passwords were
+    # written with before the current one. Empty otherwise.
+    previousCredentialKeyKey: ""
+  # Let a tenant's mail server sit on a loopback, private, link local or
+  # shared address. The cloud metadata addresses stay refused either way.
+  # Decide before production: with true, any tenant can make the pod open a
+  # connection to a service inside the cluster or the network, and the
+  # connection test then tells a reachable port from a closed one. Leave it
+  # false unless every tenant is trusted, for example a single operator
+  # installation with a mail server in the same network.
+  allowPrivateTargets: false
+  # NetworkPolicy egress for the tenants' mail servers, rendered with
+  # networkPolicy.egress.enabled. The servers are unknown to the chart, so
+  # the rule is about ports. Empty selectors: any address except the private
+  # ranges (any address at all with allowPrivateTargets true). The default
+  # covers IPv4. Set ipBlock to scope it, for example to the one mail server
+  # of a single operator installation.
+  egress:
+    # IMAP and SMTP with TLS: 993, 143 (STARTTLS), 465, 587 (STARTTLS).
+    ports: [993, 143, 465, 587]
+    namespaceSelector: {}
+    podSelector: {}
+    ipBlock: {}
