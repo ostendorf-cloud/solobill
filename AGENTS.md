@@ -249,6 +249,21 @@ asserting isolation through a superuser connection would prove nothing.
 - The Layout section above is stale during the year end milestone on purpose. Only the
   hardening issue (#82) rewrites it, once.
 
+## License headers
+
+- Decision: every Go file and every file under `web/src` carries the header in
+  `.license-header.txt`, with `SPDX-License-Identifier: Elastic-2.0`. `landing/` is not covered.
+- Generated files carry none: sqlc's output (`Code generated ... DO NOT EDIT.`) and
+  `web/src/theme/solobill.css`.
+- Add a header with `addlicense -f .license-header.txt -c "Simon Ostendorf" -y 2026 <file>`,
+  never by hand.
+- `task lint:license` runs `addlicense -check`. It catches a missing header and nothing else: a
+  file naming another licence passes.
+- `task lint:license-spdx` catches a header naming another licence. It cannot catch a missing
+  copyright line or a wrong holder. It pins `LICENSE`'s title, so a licence change fails it
+  until the identifier is updated.
+- Both run in `task check` and in `checks.yaml`.
+
 ## Deviations
 
 - This repository uses the Elastic License 2.0 instead of the organisation's baseline

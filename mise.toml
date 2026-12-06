@@ -61,6 +61,10 @@ typst = "0.15.1"
 # rendered PDF shows. Pinned to the patch like typst, because pdftotext's layout output is
 # part of those golden files. Same pin as ostendorf.tech.
 poppler = "26.11.0"
+# Adds and checks the Elastic-2.0 header .license-header.txt holds, see task lint:license.
+# It checks that a header is present, not which licence it names: task lint:license-spdx
+# covers that.
+"aqua:google/addlicense" = "1.2.0"
 
 # helm-unittest (charts/solobill's own verification plugin) is a Helm plugin, not a
 # conventional CLI, but it still comes from mise, never from "helm plugin install <url>":
