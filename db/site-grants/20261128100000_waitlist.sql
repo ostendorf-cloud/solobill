@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- Table grants of the waitlist role of cmd/site-api, on the site's own
 -- database only. The role is created by the deployment, NOSUPERUSER
 -- NOBYPASSRLS, and gets nothing on the app database: the app's tables

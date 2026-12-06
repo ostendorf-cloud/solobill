@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- Table grants of the application role for the tables up to
 -- 20261113160002_create_document_numbers.sql.
 --

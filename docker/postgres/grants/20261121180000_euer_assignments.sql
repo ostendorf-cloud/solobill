@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- Table grants of the application role for
 -- 20261121180000_create_euer_assignments.sql (issue #80). See
 -- 20261113160002_base.sql for how these files are applied.
