@@ -60,6 +60,63 @@
   },
   "waitlist": {
     "heading": "Waitlist",
-    "text": "The waitlist is in preparation. You will be able to sign up here later to be notified at launch."
+    "text": "Sign up if you want to know when solobill launches. You confirm your address with a link in an email.",
+    "formTitle": "Join the waitlist",
+    "consent": {
+      "label": "I would like to be told by email when solobill launches and about product news. I can withdraw this consent at any time.",
+      "privacyLink": "Privacy policy"
+    },
+    "privacy": {
+      "heading": "Privacy on the waitlist",
+      "items": [
+        {
+          "title": "What is stored",
+          "text": "Your email address, the chosen language, the time of the request, the time of the confirmation and the version of the consent text. Your IP address is not stored. The page sets no cookies."
+        },
+        {
+          "title": "For how long",
+          "text": "An address you do not confirm is deleted 48 hours after the request. Until then you get confirmation emails only. A confirmed address is deleted 12 months after the launch email."
+        },
+        {
+          "title": "Legal basis",
+          "text": "Your consent under Art. 6(1)(a) GDPR. It covers the launch notice and product news. You can withdraw it at any time with effect for the future."
+        },
+        {
+          "title": "Unsubscribing",
+          "text": "Every email holds an unsubscribe link. It deletes your address at once and completely. No block list with your address is kept."
+        }
+      ]
+    },
+    "pages": {
+      "back": "Back to the start page",
+      "noscript": "This page needs JavaScript to check your link. Please turn on JavaScript and open the link again.",
+      "checkInbox": {
+        "title": "Please check your inbox",
+        "lead": "We sent you an email with a confirmation link, if this address is not signed up yet. You are on the waitlist only after you confirm.",
+        "hint": "The email comes from noreply@solobill.de. Check your spam folder as well. The link is valid for 48 hours."
+      },
+      "working": {
+        "title": "Checking your link",
+        "lead": "One moment, please."
+      },
+      "confirmed": {
+        "title": "Your address is confirmed",
+        "lead": "You are on the waitlist. We will write to you when solobill launches and tell you about product news now and then. Every email holds an unsubscribe link."
+      },
+      "unsubscribed": {
+        "title": "You are unsubscribed",
+        "lead": "Your address is deleted. You get no further email from the waitlist."
+      },
+      "expired": {
+        "title": "The link is no longer valid",
+        "lead": "The link has expired, was used already or is incomplete.",
+        "hint": "Sign up again on the start page to get a new confirmation email."
+      },
+      "failed": {
+        "title": "That did not work",
+        "lead": "Your link could not be checked just now. Please try again in a moment.",
+        "retry": "Try again"
+      }
+    }
   }
 }

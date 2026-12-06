@@ -151,8 +151,12 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   capability is phrased as planned. `landing/src/locales/locales.test.ts` fails on a key missing
   in one language and on a capability sentence without a planned word or with a present tense
   claim (the word lists are in `wording.ts`). German govue texts use the formal register
-  (`FORMALITY` in `landing/src/site.ts`). The waitlist section is a placeholder until its form
-  issue.
+  (`FORMALITY` in `landing/src/site.ts`).
+- The waitlist is govue's `GovueWaitlistForm` in `landing/src/components/WaitlistSection.vue`,
+  talking to the site API under `/api/v1/waitlist` without a cookie. The pages under
+  `/{de,en}/waitlist/{check-inbox,confirm,unsubscribe,expired}` are prerendered and noindex. The
+  deployment's `WAITLIST_CONFIRM_URL` and `WAITLIST_UNSUBSCRIBE_URL` must name the `confirm` and
+  `unsubscribe` pages, with a language prefix, since the mail link has one URL per deployment.
 - The legal pages live here, not in the app: `landing/src/legal/` holds the privacy, terms and AVV
   drafts (`docs/legal/app/README.md`, `docs/legal/terms/README.md`), the imprint is a placeholder.
   The app's footer links the imprint, privacy and terms, and the app host redirects those paths
