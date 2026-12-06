@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 /** The head texts of one page. */
 export interface PageMeta {
   title: string

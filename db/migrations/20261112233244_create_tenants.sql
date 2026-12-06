@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- migrate:up
 
 -- tenants is the root of multi-tenancy: every other tenant-scoped table

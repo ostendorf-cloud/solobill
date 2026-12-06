@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- migrate:up
 
 -- document_numbers is the gapless counter docs/concepts/solobill.md's

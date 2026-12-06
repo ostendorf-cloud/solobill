@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import type { Formality, LegalPage } from '@ostendorf-cloud/govue'
 
 /**

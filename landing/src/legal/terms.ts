@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import type { LegalBlock, LegalItem, LegalNote, LegalText } from './document'
 
 // The shape of the terms text (issue 164), moved here from the app with the

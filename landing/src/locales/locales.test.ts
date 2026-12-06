@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import type { LocaleCode } from '@ostendorf-cloud/govue'
 import { describe, expect, it } from 'vitest'
 

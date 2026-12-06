@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // AvvPage is the data processing agreement (AVV, Art. 28 GDPR, issue #165) in
 // govue's agreement page shell, at govue's own path /<code>/agreement. The

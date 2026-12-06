@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // TermsPage is the terms of use of the service (issue 164) in govue's legal
 // page shell. They cover the app, and the app host redirects /terms and /agb

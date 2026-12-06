@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 import { GovueCard, GovueWaitlistForm, localizedPath, useLanguage } from '@ostendorf-cloud/govue'
 import type { LocaleCode } from '@ostendorf-cloud/govue'

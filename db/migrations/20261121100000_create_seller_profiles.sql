@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- migrate:up
 
 -- seller_profiles holds the supplier data section 14 Abs. 4 Nr. 1 and 2

@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { decision, unverified, type LegalText } from './document'
 
 // Privacy notice of the service (issue 165), English convenience translation

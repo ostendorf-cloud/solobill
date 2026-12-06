@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 Simon Ostendorf
+# SPDX-License-Identifier: Elastic-2.0
+
 # Validates charts/solobill and charts/solobill-site (the second one in the section at the end
 # of this file): a must-succeed set for its default values and every documented
 # non-default combination, and a must-fail set proving every fail and required guard in its

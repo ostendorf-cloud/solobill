@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { decision, unverified, type LegalText } from './document'
 
 // Data processing agreement under Art. 28 GDPR (issue 165), English
