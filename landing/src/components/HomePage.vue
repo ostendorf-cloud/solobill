@@ -16,6 +16,7 @@ import { computed } from 'vue'
 
 import { messagesFor } from '../locales'
 import { siteConfig } from '../siteConfig'
+import PreviewSection from './PreviewSection.vue'
 import SiteFooter from './SiteFooter.vue'
 import SiteHeader from './SiteHeader.vue'
 import WaitlistSection from './WaitlistSection.vue'
@@ -76,6 +77,8 @@ const secondary = `${buttonBase} border border-border-strong bg-surface text-tex
         </li>
       </ul>
     </GovueCard>
+
+    <PreviewSection />
 
     <GovueCard id="status" as="section" :title="t.status.heading">
       <div class="flex flex-col gap-3 text-base text-text">

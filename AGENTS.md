@@ -158,6 +158,9 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   `/{de,en}/waitlist/{check-inbox,confirm,unsubscribe,expired}` are prerendered and noindex. The
   deployment's `WAITLIST_CONFIRM_URL` and `WAITLIST_UNSUBSCRIBE_URL` must name the `confirm` and
   `unsubscribe` pages, with a language prefix, since the mail link has one URL per deployment.
+- The start page previews are screenshots of the real app with invented data, rendered by
+  `task landing:previews` and committed in `landing/src/assets/previews/`. See
+  `docs/landing-previews.md`. A preview is always labelled `Vorschau` or `Preview`.
 - The legal pages live here, not in the app: `landing/src/legal/` holds the privacy, terms and AVV
   drafts (`docs/legal/app/README.md`, `docs/legal/terms/README.md`), the imprint is built from the operator.
   The app's footer links the imprint, privacy and terms, and the app host redirects those paths

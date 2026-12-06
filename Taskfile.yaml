@@ -330,6 +330,19 @@ tasks:
       - pnpm run build
       - pnpm run prerender
 
+  # Renders the interface previews of the start page from the real app in
+  # web/dist with invented data, see docs/landing-previews.md. Not part of
+  # check: it needs a browser, and the images are committed. The browser is
+  # fetched by the playwright CLI that mise pins, the same version as the
+  # playwright-core in landing/package.json.
+  landing:previews:
+    desc: Render the start page previews into landing/src/assets/previews
+    dir: landing
+    deps: [landing:deps, web:build]
+    cmds:
+      - playwright install --only-shell chromium
+      - pnpm run previews
+
   landing:fmt:
     desc: Format the landing/ package
     dir: landing

@@ -65,6 +65,10 @@ poppler = "26.11.0"
 # It checks that a header is present, not which licence it names: task lint:license-spdx
 # covers that. It supports Go, ts, vue, css, sql and sh, not the .typ templates.
 "aqua:google/addlicense" = "1.2.0"
+# The CLI that fetches the headless browser for `task landing:previews`. Pinned to the patch and
+# equal to playwright-core in landing/package.json: a browser build belongs to one Playwright
+# version, and a different one cannot find it. Bump both in one change.
+"npm:playwright" = "1.65.2"
 
 # helm-unittest (charts/solobill's own verification plugin) is a Helm plugin, not a
 # conventional CLI, but it still comes from mise, never from "helm plugin install <url>":

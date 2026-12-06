@@ -25,7 +25,7 @@ beforeEach(() => {
 describe.each(['de', 'en'] as const)('the start page in %s', (locale) => {
   const m = messages[locale]
 
-  it('has one h1 and the five sections in order', () => {
+  it('has one h1 and the six sections in order', () => {
     renderHome(locale)
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(m.hero.title)
@@ -33,6 +33,7 @@ describe.each(['de', 'en'] as const)('the start page in %s', (locale) => {
     expect(headings).toEqual([
       m.problem.heading,
       m.capabilities.heading,
+      m.previews.heading,
       m.status.heading,
       m.pricing.heading,
       m.waitlist.heading,

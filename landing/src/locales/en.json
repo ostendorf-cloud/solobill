@@ -49,6 +49,29 @@
       }
     ]
   },
+  "previews": {
+    "heading": "Previews",
+    "lead": "These images show the current state of development, with invented data. Appearance and scope may change.",
+    "badge": "Preview",
+    "items": [
+      {
+        "title": "Document list with invented documents",
+        "alt": "Preview of the document list in development, with invented invoices and offers"
+      },
+      {
+        "title": "An invoice in detail",
+        "alt": "Preview of an invoice in development, with invented lines and totals"
+      },
+      {
+        "title": "Customer list with invented customers",
+        "alt": "Preview of the customer list in development, with invented customers"
+      },
+      {
+        "title": "Income and expense statement (EÜR) of a year",
+        "alt": "Preview of the EÜR report in development, with invented figures"
+      }
+    ]
+  },
   "status": {
     "heading": "Status: in development",
     "text": "solobill is in development. The functions described here are planned, and their scope and order may change.",
