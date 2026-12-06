@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { decision, unverified, type LegalText } from './document'
 
 // Vereinbarung zur Auftragsverarbeitung nach Art. 28 DSGVO (Issue 165),

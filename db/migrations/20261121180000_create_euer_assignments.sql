@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- migrate:up
 
 -- euer_assignments holds the owner's decision which tax year an entry near

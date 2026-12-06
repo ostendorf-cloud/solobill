@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // One visible note of a legal draft, for the owner or a lawyer: a choice only
 // the owner can make, a lawyer question, or a statement the code does not

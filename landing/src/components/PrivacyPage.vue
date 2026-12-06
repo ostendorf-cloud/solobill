@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // PrivacyPage is the privacy notice of the service (issue #165) in govue's
 // legal page shell. It covers the landing site and the app, so it lives on the

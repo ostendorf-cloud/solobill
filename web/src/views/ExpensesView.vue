@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // ExpensesView lists the expenses of one year (GET /api/v1/expenses) with
 // filters for the state and the category and the totals the API computes.

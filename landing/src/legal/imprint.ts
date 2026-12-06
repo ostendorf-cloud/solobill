@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { decision, type LegalBlock, type LegalSection, type LegalText } from './document'
 import { addressLines, type Operator } from '../operator'
 

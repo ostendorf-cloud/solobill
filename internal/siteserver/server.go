@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package siteserver builds the server of the site image, cmd/site-frontend:
 // govue's frontend package in prerendered mode over the build of landing/.
 // The build holds one HTML file per page and language, a 404 page per

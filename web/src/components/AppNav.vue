@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // AppNav renders the main navigation from the routes' own `meta.nav`
 // (navigationEntries, see router/meta.ts). A feature adds its entry in its

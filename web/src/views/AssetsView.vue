@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // AssetsView lists the asset register (GET /api/v1/assets): acquisition date,
 // cost, method, current book value and state as the server returns them. The

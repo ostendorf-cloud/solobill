@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package euer computes the EÜR report of one tax year from the owner's
 // ledger entries: payments of invoice chains, booked expenses, booked
 // other income and the asset register. Every figure comes out labelled

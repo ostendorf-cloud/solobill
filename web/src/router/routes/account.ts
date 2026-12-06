@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import type { RouteRecordRaw } from 'vue-router'
 
 // The account settings of the signed in user: language and colour mode

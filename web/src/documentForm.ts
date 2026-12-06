@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // The editor's form model, its conversion to the API body and back, and the
 // translation of the server's field errors onto the form's fields. Typed
 // amounts go through money.ts and documents.ts into integer cents and

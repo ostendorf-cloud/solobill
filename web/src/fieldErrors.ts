@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // Turns what the API answers into texts in the visitor's language. The
 // server's reasons are English, so a view never shows them as they arrive.
 import { isApiError } from '@ostendorf-cloud/govue'

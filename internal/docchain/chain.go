@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package docchain holds the rules of an invoice chain under the replace
 // model (docs/concepts/solobill.md, "Corrections"): which document is
 // effective, which are superseded, the next correction sequence, and

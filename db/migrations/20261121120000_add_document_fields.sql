@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- migrate:up
 
 -- Issue #70: offers, the replace model of corrections, the stored display

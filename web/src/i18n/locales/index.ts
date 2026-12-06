@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // One file per feature and locale, merged here under the feature's own
 // namespace: locales/de/login.json becomes messages.de.login. A feature
 // issue edits only its own two files; this index is not edited again by

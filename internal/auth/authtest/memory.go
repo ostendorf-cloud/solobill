@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package authtest holds in memory implementations of
 // storage.LoginAccountRepository and storage.PasskeyRepository for the
 // unit tests of internal/auth and internal/httpapi. They sit on top of a

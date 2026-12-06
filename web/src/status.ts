@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 /** The shape of GET /api/v1/status (docs/api.md, "Status"), served by
  *  issue #75. The app shell of issue #72 fetches it and shows the GoBD
  *  banner; its tests stub the fetch with a StatusResponse fixture or a

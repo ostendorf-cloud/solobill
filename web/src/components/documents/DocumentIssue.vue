@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // DocumentIssue is the issue action of a draft: a button, a confirmation that
 // names the immutability, and the answer to every way the server can refuse

@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 package category
 
 // Keys owned by the expenses issue, #76: the car cost lines, Zeilen 68 to

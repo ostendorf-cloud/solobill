@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package httpapi builds the HTTP server solobill answers requests with:
 // health and metrics endpoints, the local login, logout, "who am I" and
 // invite routes, the OIDC routes when internal/auth's OIDC path is

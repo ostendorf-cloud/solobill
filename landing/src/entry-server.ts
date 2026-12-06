@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { createGovueI18n, localeCodes, type LocaleCode } from '@ostendorf-cloud/govue'
 import {
   HEAD_PLACEHOLDER,

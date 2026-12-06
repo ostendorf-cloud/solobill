@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // DocumentsView lists offers, invoices and corrections (GET
 // /api/v1/documents) with the filters of the API. An issued document shows

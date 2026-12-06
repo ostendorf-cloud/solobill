@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // Shared pieces of the expense views: the types of the API answers, the
 // receipt checks and upload, the VAT regime lookup and the translation of
 // the server's field reasons. No money is computed here beyond integer

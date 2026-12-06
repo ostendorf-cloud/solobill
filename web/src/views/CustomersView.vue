@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // CustomersView lists the customers (GET /api/v1/customers) and creates,
 // edits and soft deletes them through dialogs. A field error from the API

@@ -56,6 +56,68 @@ tasks:
       - shellcheck scripts/*.sh
       - shfmt --diff --indent 2 --case-indent scripts/*.sh
 
+  # The covered files: every Go file, every web/src and landing/src ts, vue and css
+  # file, every .sql under db/ and docker/, and every shell script under scripts/
+  # and docker/. Generated files are left out, since regenerating them drops a
+  # header: sqlc's output carries "Code generated ... DO NOT EDIT." and the brand
+  # themes are written by govue's theme generator. addlicense skips the first kind
+  # on its own, the second needs this exclusion. The sqlc query files are left out
+  # too: sqlc copies a leading comment into the generated code. So are the .typ
+  # templates: addlicense 1.2.0 does not know the extension, and internal/pdf pins
+  # each shipped template by hash, so a header would change a version. The same
+  # list is in find-commands of the license job in checks.yaml.
+  lint:license:
+    desc: Every covered source file carries the header in .license-header.txt
+    vars:
+      COVERED:
+        sh: |
+          git ls-files '*.go' 'web/src/*.ts' 'web/src/*.vue' 'web/src/*.css' \
+            'landing/src/*.ts' 'landing/src/*.vue' 'landing/src/*.css' \
+            'db/*.sql' 'docker/*.sql' 'scripts/*.sh' 'docker/*.sh' \
+            | grep -v -E '^(web|landing)/src/theme/solobill\.css$'
+    env:
+      COVERED: '{{.COVERED}}'
+    cmds:
+      - printf '%s\n' "$COVERED" | xargs addlicense -check -f .license-header.txt -c 'Simon Ostendorf' -y 2026
+
+  # addlicense -check only finds a missing header, it accepts a file that names
+  # another licence. This check compares the SPDX identifier of every covered
+  # file with the one this repository's LICENSE names. It cannot read the
+  # identifier off LICENSE, which carries the licence title only, so it pins
+  # both: LICENSE must still be titled "Elastic License 2.0", and every covered
+  # file must name Elastic-2.0 and no other identifier.
+  lint:license-spdx:
+    desc: Every covered source file names the licence of LICENSE
+    vars:
+      COVERED:
+        sh: |
+          git ls-files '*.go' 'web/src/*.ts' 'web/src/*.vue' 'web/src/*.css' \
+            'landing/src/*.ts' 'landing/src/*.vue' 'landing/src/*.css' \
+            'db/*.sql' 'docker/*.sql' 'scripts/*.sh' 'docker/*.sh' \
+            | grep -v -E '^(web|landing)/src/theme/solobill\.css$' \
+            | while IFS= read -r f; do
+                head -n 5 "$f" | grep -q -E '^// Code generated .* DO NOT EDIT\.$' || printf '%s\n' "$f"
+              done
+    env:
+      COVERED: '{{.COVERED}}'
+    cmds:
+      - |
+        id='SPDX-License-Identifier: Elastic-2.0'
+        head -n 1 LICENSE | grep -qx 'Elastic License 2.0' || {
+          echo 'LICENSE is not Elastic License 2.0 any more: update lint:license-spdx and AGENTS.md' >&2
+          exit 1
+        }
+        grep -qx "$id" .license-header.txt || { echo ".license-header.txt lacks: $id" >&2; exit 1; }
+        bad=$(
+          printf '%s\n' "$COVERED" | xargs grep -L "$id"
+          printf '%s\n' "$COVERED" | xargs grep -n 'SPDX-License-Identifier:' | grep -v "$id\$" || true
+        )
+        if [ -n "$bad" ]; then
+          echo 'files without Elastic-2.0 or naming another licence:' >&2
+          echo "$bad" >&2
+          exit 1
+        fi
+
   lint:helm:
     desc: Helm chart lint and schema validation
     cmds:
@@ -288,6 +350,8 @@ tasks:
       - task: lint:actions
       - task: lint:secrets
       - task: lint:shell
+      - task: lint:license
+      - task: lint:license-spdx
       - task: web:lint
       - task: web:format
       - task: web:types

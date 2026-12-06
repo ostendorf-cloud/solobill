@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package pdf renders a document's frozen payload into a PDF with Typst
 // (issue #74). It implements httpapi.DocumentRenderer and
 // docissue.PayloadChecker.

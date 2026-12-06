@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package category is the closed set of EÜR line keys solobill books
 // income, expenses and depreciation against.
 //

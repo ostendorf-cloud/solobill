@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package siteapiconfig loads and validates the configuration of the site's
 // API, cmd/site-api, from the environment, once, at startup. Every problem
 // is collected and returned together, and an error names a variable, never

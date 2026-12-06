@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 //go:build integration
 
 // This file needs a real, reachable Postgres and is excluded from a plain

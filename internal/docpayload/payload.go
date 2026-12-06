@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package docpayload defines the frozen payload of an issued document:
 // the complete, self contained snapshot stored in
 // documents.frozen_payload, hashed into documents.frozen_payload_sha256

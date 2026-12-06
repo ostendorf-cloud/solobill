@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- migrate:up
 
 -- vat_regime_periods is the history of the VAT regime of a tenant (issue

@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // NotFoundView answers a path that is no page: an unknown language prefix or
 // an unknown path below a known one.

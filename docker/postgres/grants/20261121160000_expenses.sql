@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- Table grants of the application role for
 -- 20261121160000_create_expenses.sql and
 -- 20261121160001_create_other_income.sql (issue #76). See

@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // ExpenseCaptureView is the receipt capture flow and the detail view of one
 // expense. Without an id it starts with the upload step (10 MiB, PDF, JPEG,

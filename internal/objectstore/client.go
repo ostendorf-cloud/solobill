@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package objectstore is the S3 adapter behind storage.ObjectStore, built
 // on github.com/minio/minio-go/v7 (the client library only, not the MinIO
 // server). It works against any S3 compatible store; the deployment

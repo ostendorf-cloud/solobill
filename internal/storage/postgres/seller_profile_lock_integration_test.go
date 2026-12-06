@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 //go:build integration
 
 // A profile save against a concurrent first issue, through the restricted,

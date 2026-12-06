@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 Simon Ostendorf
+# SPDX-License-Identifier: Elastic-2.0
+
 # End to end proof of issue 149 against the compose stack: builds and starts
 # docker-compose.yaml with the docker-compose.e2e.yaml overlay, waits for the
 # frontend on http://localhost:8080, then runs internal/e2e: login,

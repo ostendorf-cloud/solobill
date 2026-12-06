@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Command site-api serves the waitlist API of solobill.de: govue's optin
 // package behind /api/v1/waitlist on the public listener, and /healthz,
 // /readyz and /metrics on a second, administrative listener. It reads the

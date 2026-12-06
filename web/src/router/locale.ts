@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // The language lives in the URL: every app route sits under /de or /en. This
 // module wraps the feature route modules (./routes) in that prefix, so a
 // feature keeps writing plain paths such as '/documents'. govue owns the

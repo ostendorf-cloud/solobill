@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import type { TermsText } from './terms'
 
 // Entwurf der Nutzungsbedingungen. Verbindlich ist diese deutsche Fassung.

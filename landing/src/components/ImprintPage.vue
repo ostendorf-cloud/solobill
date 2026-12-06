@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // ImprintPage is the imprint of the service in govue's legal page shell. Every
 // fact of it is the operator the deployment supplies, see operator.ts and

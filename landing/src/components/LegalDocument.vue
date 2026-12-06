@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // LegalDocument renders one LegalText (src/legal) inside govue's legal page
 // shell, then the footer. The content is LegalBody. The agreement has its own

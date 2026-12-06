@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // EuerReportView shows the EÜR of one tax year (GET /api/v1/reports/euer/
 // {year}): Zeile, Kennzahl and amount per line, each line expandable to the

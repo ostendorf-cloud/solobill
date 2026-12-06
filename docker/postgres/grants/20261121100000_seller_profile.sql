@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- Table grants of the application role for
 -- 20261121100000_create_seller_profiles.sql and
 -- 20261121100001_create_vat_regime_periods.sql (issue #68). See

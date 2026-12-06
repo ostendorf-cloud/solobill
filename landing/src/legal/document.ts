@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // The shape of a legal text of the service: the privacy notice and the data
 // processing agreement. The text itself is site content, written for this
 // service in both languages (privacy.*.ts, avv.*.ts). govue ships the page

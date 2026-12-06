@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Command site-frontend serves the prerendered solobill marketing site: the
 // build of landing/ in FRONTEND_BUILD_DIR, through internal/siteserver
 // (govue's frontend package in prerendered mode), on its public listener, and

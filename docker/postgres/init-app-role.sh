@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright 2026 Simon Ostendorf
+# SPDX-License-Identifier: Elastic-2.0
+
 set -eu
 
 # Creates the restricted application role that cmd/solobill actually

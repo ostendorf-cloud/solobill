@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package afa computes the yearly depreciation (Absetzung für Abnutzung)
 // of one asset of the register, per docs/concepts/solobill.md,
 // "Depreciation scope": linear by month, GWG, Sammelposten and the

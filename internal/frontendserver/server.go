@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package frontendserver builds the server of the frontend image,
 // cmd/frontend: govue's frontend package in app mode over the Vite build of
 // web/. index.html answers every route of the Vue router, the bundle is

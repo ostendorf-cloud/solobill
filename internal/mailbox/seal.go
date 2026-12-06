@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package mailbox is the business logic behind a tenant's own mailbox
 // (issue #46): the settings and their sealed credentials, and the connection
 // test for the IMAP and the SMTP server. Nothing here is an HTTP handler.

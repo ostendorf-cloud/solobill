@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 //go:build integration
 
 // Same reasons as integration_test.go's own build tag comment: needs a

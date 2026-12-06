@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // UnverifiedNote says that the reading of the low value asset and pool
 // thresholds for a small business owner is not verified. Every asset view

@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package netguard keeps solobill's outgoing mailbox connections away from
 // the installation's own network. A tenant enters the host of its IMAP and
 // SMTP server, so the host is attacker controlled input: without a guard it

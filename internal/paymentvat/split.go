@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package paymentvat splits the gross payments of one invoice chain into
 // their net and VAT shares (docs/concepts/solobill.md, "Payments").
 //

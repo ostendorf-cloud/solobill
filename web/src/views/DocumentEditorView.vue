@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // DocumentEditorView edits a draft offer, invoice or correction. Lines come
 // from the catalogue or are typed ad hoc, lines and the document can carry a

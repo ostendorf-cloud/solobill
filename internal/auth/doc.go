@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package auth is the tenancy layer solobill puts on top of govue's login
 // packages: an OIDC login against Keycloak through govue's oidc package,
 // and a local account path (password plus TOTP, and passkeys) through

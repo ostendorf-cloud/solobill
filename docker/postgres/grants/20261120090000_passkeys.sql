@@ -1,3 +1,6 @@
+-- Copyright 2026 Simon Ostendorf
+-- SPDX-License-Identifier: Elastic-2.0
+
 -- Table grants of the application role for
 -- 20261120090000_create_passkey_credentials.sql (issue #86). See
 -- 20261113160002_base.sql for how these files are applied.

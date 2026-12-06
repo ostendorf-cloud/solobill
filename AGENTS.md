@@ -250,6 +250,21 @@ asserting isolation through a superuser connection would prove nothing.
 - The Layout section above is stale during the year end milestone on purpose. Only the
   hardening issue (#82) rewrites it, once.
 
+## License headers
+
+- Decision (2026-12-06): every hand written source file carries `.license-header.txt`
+  (`SPDX-License-Identifier: Elastic-2.0`): Go, ts, vue and css under `web/src` and
+  `landing/src`, every `.sql` under `db/` and `docker/`, `scripts/*.sh`, and `docker/*.sh`.
+- Not covered: generated files (sqlc output, both `theme/solobill.css`), json, the sqlc query
+  files (sqlc copies a leading comment into its output) and the `.typ` templates (`addlicense`
+  does not know them, and `internal/pdf` pins each shipped template by hash).
+- Add a header with `addlicense -f .license-header.txt -c "Simon Ostendorf" -y <year> <file>`,
+  never by hand. `<year>` is the year the file is created, not a fixed one.
+- `task lint:license` runs `addlicense -check`: a missing header, nothing else.
+- `task lint:license-spdx` catches a missing or foreign identifier, not a wrong
+  holder. It pins `LICENSE`'s title, so a licence change fails it until the identifier is updated.
+- Both run in `task check` and in `checks.yaml`, over the same file list.
+
 ## Deviations
 
 - This repository uses the Elastic License 2.0 instead of the organisation's baseline

@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // LegalBody renders one LegalText (src/legal) as the content of govue's legal
 // page shell: the draft and binding notices, the sections, the visible notes

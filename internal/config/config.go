@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package config loads solobill's configuration from the environment once,
 // at startup, and validates it fully before anything listens: see Load.
 //

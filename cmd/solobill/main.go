@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Command solobill wires the API service: configuration, the database
 // connection, session and OIDC construction, the HTTP handler, and
 // graceful shutdown. See internal/config, internal/httpapi and

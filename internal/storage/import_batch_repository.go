@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 package storage
 
 // ImportRepository is reserved for the historic import (issue #81, I13).

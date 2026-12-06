@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Command frontend serves the solobill Vue app: the Vite build in
 // FRONTEND_BUILD_DIR, through internal/frontendserver (govue's frontend
 // package in app mode), on its public listener, and /healthz, /readyz and
