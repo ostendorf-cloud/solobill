@@ -17,6 +17,11 @@ var (
 	// of conflict, even though no uniqueness constraint is the mechanism.
 	ErrConflict = errors.New("conflict")
 
+	// ErrLastOwner is returned by a MembershipRepository write that would
+	// leave a tenant without an active owner: downgrading, disabling or
+	// removing the last one.
+	ErrLastOwner = errors.New("tenant would have no active owner")
+
 	// ErrNoTenantScope is returned by an AccountRepository or
 	// InviteRepository method called on a context that TenantScope.WithTenant
 	// did not produce. There is deliberately no fallback to an unscoped
