@@ -1,4 +1,4 @@
-# 0004 solobill is built for SaaS but not operated as one
+# 0005 solobill is built for SaaS but not operated as one
 
 - Status: accepted
 - Decider: the owner, on 2026-12-06.
@@ -18,8 +18,9 @@
 
 - Every feature that only makes sense for a public, third party service sits behind an operator
   switch. The switch is off by default, in every layer.
-- Self registration: the app switch is `REGISTRATION_ENABLED`, the site switch is
-  `SITE_REGISTRATION_ENABLED`. Both default to off. The chart value `site.registrationEnabled` is off.
+- Self registration: the site switch is `SITE_REGISTRATION_ENABLED`, off by default, and the chart
+  value `site.registrationEnabled` is off. The app switch is planned as `REGISTRATION_ENABLED`, also
+  off by default. No code reads it yet, see `docs/concepts/self-registration.md`.
 - The landing page shows no register button unless the operator turned the site switch on.
 - The first version has no bank import, see `docs/concepts/solobill.md`.
 - A bank connection that reaches a bank through XS2A or an aggregator such as Enable Banking is

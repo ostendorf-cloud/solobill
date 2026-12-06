@@ -49,7 +49,7 @@ Issue #175. Written before any code.
 - 2026-11-25: `REGISTRATION_ENABLED` is off by default, in general. The owner turns it on.
 - 2026-11-25: the landing page register buttons follow the switch (landing issue #155).
   How they follow it is open question 14.
-- 2026-12-06: solobill is built for SaaS but not operated as one by its author, see ADR 0004.
+- 2026-12-06: solobill is built for SaaS but not operated as one by its author, see ADR 0005.
   The site switch defaults to off like the app switch.
 - 2026-11-25: build order is #149, then #174, then this issue. All three touch the router.
 
@@ -222,7 +222,7 @@ Each line: question, recommendation, who decides.
 13. Where does the purge run? Recommend an hourly in process task, since one replica runs and the
     delete is idempotent. Alternative: a CronJob like `files verify`. Owner: maintainer.
 14. The site has its own switch, `SITE_REGISTRATION_ENABLED`, a variable apart from the app's
-    `REGISTRATION_ENABLED`. Decided on 2026-12-06 (ADR 0004): the site default is `false`, so both
+    `REGISTRATION_ENABLED`. Decided on 2026-12-06 (ADR 0005): the site default is `false`, so both
     switches are off together and an owner sets both values to open registration. The risk stays
     drift between two values. The alternative, the site reading the app switch at runtime from
     `/api/v1/auth/methods`, would go against `site.md`, which says the site never reads app data.

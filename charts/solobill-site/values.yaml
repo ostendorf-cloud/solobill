@@ -52,7 +52,7 @@ site:
   registerUrl: "https://app.solobill.de/register"
   # Whether the register button shows at all. Off by default, as in the
   # binary: solobill is not operated as a hosted service by its author (ADR
-  # 0004), and the app has no registration yet, so a button would lead to a
+  # 0005), and the app has no registration yet, so a button would lead to a
   # missing route. Turn it on in the same release that opens the registration.
   # Rendered as SITE_REGISTRATION_ENABLED.
   registrationEnabled: false
