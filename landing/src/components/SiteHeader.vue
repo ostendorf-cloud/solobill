@@ -22,6 +22,11 @@ import { texts } from '../texts'
 const props = defineProps<{
   /** The route path of the page without a language prefix, such as /imprint. */
   path: string
+  /**
+   * Carry the query of the page into the language links. The pages of a mail
+   * link need it, because the token is in the query.
+   */
+  keepQuery?: boolean
 }>()
 
 const { locale } = useLanguage()
@@ -40,7 +45,10 @@ const items = computed<NavItem[]>(() => {
 })
 
 function linkFor(code: string): string {
-  return localizedPath(props.path, code as LocaleCode)
+  const link = localizedPath(props.path, code as LocaleCode)
+  // The prerender has no window and no query, so the markup holds the plain
+  // link and the client adds the query when it mounts.
+  return props.keepQuery && typeof window !== 'undefined' ? link + window.location.search : link
 }
 </script>
 

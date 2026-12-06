@@ -31,6 +31,7 @@ describe.each(['de', 'en'] as const)('the start page in %s', (locale) => {
       m.status.heading,
       m.pricing.heading,
       m.waitlist.heading,
+      m.waitlist.privacy.heading,
     ])
   })
 
@@ -75,22 +76,17 @@ describe.each(['de', 'en'] as const)('the start page in %s', (locale) => {
     expect(section.textContent).not.toMatch(/\d/)
   })
 
-  it('shows the waitlist as a placeholder without a form', () => {
-    renderHome(locale)
-
-    const section = screen.getByRole('region', { name: m.waitlist.heading })
-    expect(section).toHaveAttribute('data-placeholder', 'waitlist')
-    expect(section).toHaveTextContent(m.waitlist.text)
-    expect(section.querySelector('form, input, button')).toBeNull()
-  })
-
-  it('links only the app buttons, the header and the footer', () => {
+  it('links only the app buttons and the privacy policy in the main part', () => {
     renderHome(locale)
 
     const main = screen.getByRole('main')
     const hrefs = within(main)
       .getAllByRole('link')
       .map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['https://app.solobill.de/login', 'https://app.solobill.de/register'])
+    expect(hrefs).toEqual([
+      'https://app.solobill.de/login',
+      'https://app.solobill.de/register',
+      `/${locale}/privacy`,
+    ])
   })
 })

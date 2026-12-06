@@ -29,12 +29,20 @@ describe('files', () => {
       'de/index.html',
       'de/privacy/index.html',
       'de/terms/index.html',
+      'de/waitlist/check-inbox/index.html',
+      'de/waitlist/confirm/index.html',
+      'de/waitlist/expired/index.html',
+      'de/waitlist/unsubscribe/index.html',
       'en/404.html',
       'en/agreement/index.html',
       'en/imprint/index.html',
       'en/index.html',
       'en/privacy/index.html',
       'en/terms/index.html',
+      'en/waitlist/check-inbox/index.html',
+      'en/waitlist/confirm/index.html',
+      'en/waitlist/expired/index.html',
+      'en/waitlist/unsubscribe/index.html',
       'sitemap.xml',
     ])
   })
@@ -55,6 +63,14 @@ describe('files', () => {
     expect(locs).toEqual([
       'https://solobill.de/de/',
       'https://solobill.de/en/',
+      'https://solobill.de/de/waitlist/check-inbox',
+      'https://solobill.de/en/waitlist/check-inbox',
+      'https://solobill.de/de/waitlist/confirm',
+      'https://solobill.de/en/waitlist/confirm',
+      'https://solobill.de/de/waitlist/unsubscribe',
+      'https://solobill.de/en/waitlist/unsubscribe',
+      'https://solobill.de/de/waitlist/expired',
+      'https://solobill.de/en/waitlist/expired',
       'https://solobill.de/de/imprint',
       'https://solobill.de/en/imprint',
       'https://solobill.de/de/privacy',
@@ -161,7 +177,26 @@ describe('files', () => {
     expect(html).toContain(status)
     expect(html).toContain(pricing)
     expect(html).toContain(waitlist)
-    expect(html).toContain('data-placeholder="waitlist"')
+    expect(html).toContain('id="waitlist"')
+    expect(html).toContain('name="email"')
+  })
+
+  it('writes the result pages of the waitlist in both languages, out of search results', () => {
+    const waitlistPages = [...output.keys()].filter((p) => p.includes('/waitlist/'))
+    expect(waitlistPages).toHaveLength(8)
+    for (const path of waitlistPages) {
+      expect(output.get(path), path).toContain('<meta name="robots" content="noindex">')
+    }
+    expect(output.get('de/index.html')).not.toContain('name="robots"')
+  })
+
+  it.each([
+    ['de/waitlist/check-inbox/index.html', messages.de.waitlist.pages.checkInbox.title],
+    ['en/waitlist/expired/index.html', messages.en.waitlist.pages.expired.title],
+    ['de/waitlist/confirm/index.html', messages.de.waitlist.pages.working.title],
+    ['en/waitlist/unsubscribe/index.html', messages.en.waitlist.pages.working.title],
+  ])('prerenders %s with its first state', (path, title) => {
+    expect(output.get(path)).toContain(title)
   })
 
   it('addresses a German visitor with Sie in the prerendered footer and page', () => {

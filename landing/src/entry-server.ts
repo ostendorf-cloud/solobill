@@ -64,6 +64,17 @@ export async function files(template: string): Promise<PrerenderFile[]> {
       page.content = applyMeta(page.content, messagesFor(code).meta)
     }
   }
+  // The result pages of the waitlist are for the link of a mail, not for a
+  // search result. govue lists them in the sitemap, the robots tag keeps them
+  // out of an index.
+  for (const page of pages) {
+    if (/^[a-z]{2}\/waitlist\//.test(page.path)) {
+      page.content = page.content.replace(
+        '</head>',
+        '<meta name="robots" content="noindex">\n</head>',
+      )
+    }
+  }
   const notFound = await Promise.all(localeCodes.map((code) => notFoundFile(template, code)))
   return [...pages, ...notFound]
 }

@@ -25,6 +25,18 @@ describe('componentForPath', () => {
     })
   }
 
+  it.each(['check-inbox', 'confirm', 'unsubscribe', 'expired'])(
+    'serves the waitlist page %s in both languages, not the 404 page',
+    (name) => {
+      for (const code of ['de', 'en']) {
+        const component = componentForPath(`/${code}/waitlist/${name}`)
+        expect(component).not.toBe(NotFoundPage)
+        expect(component).not.toBe(HomePage)
+      }
+      expect(componentForPath(`/waitlist/${name}`)).toBe(NotFoundPage)
+    },
+  )
+
   it('gives the legal pages their own component, not the start page', () => {
     expect(componentForPath('/de/imprint')).not.toBe(HomePage)
     expect(componentForPath('/en/privacy')).not.toBe(NotFoundPage)

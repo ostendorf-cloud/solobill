@@ -121,3 +121,22 @@ describe('the German copy', () => {
     expect(messages.de.waitlist.text).toMatch(/\bSie\b/)
   })
 })
+
+describe('the waitlist copy', () => {
+  it.each(codes)('names the launch notice and product news in the consent in %s', (code) => {
+    const pattern = code === 'de' ? /Start.*Produktneuigkeiten/ : /launches.*product news/
+    expect(messages[code].waitlist.consent.label).toMatch(pattern)
+  })
+
+  it.each(codes)(
+    'says what is stored, for how long, on what basis and how to unsubscribe in %s',
+    (code) => {
+      const text = messages[code].waitlist.privacy.items.map((i) => i.text).join('\n')
+      expect(text).toMatch(code === 'de' ? /E-Mail-Adresse/ : /email address/)
+      expect(text).toMatch(/48/)
+      expect(text).toMatch(/12/)
+      expect(text).toMatch(/Art\. 6/)
+      expect(text).toMatch(code === 'de' ? /Link zum Abmelden/ : /unsubscribe link/)
+    },
+  )
+})

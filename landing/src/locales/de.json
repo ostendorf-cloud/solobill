@@ -60,6 +60,63 @@
   },
   "waitlist": {
     "heading": "Warteliste",
-    "text": "Die Warteliste ist in Vorbereitung. Hier werden Sie sich später eintragen können, um beim Start benachrichtigt zu werden."
+    "text": "Tragen Sie sich ein, wenn Sie wissen möchten, wann solobill startet. Sie bestätigen Ihre Adresse über einen Link in einer E-Mail.",
+    "formTitle": "Auf die Warteliste",
+    "consent": {
+      "label": "Ich möchte per E-Mail über den Start von solobill und über Produktneuigkeiten informiert werden. Diese Einwilligung kann ich jederzeit widerrufen.",
+      "privacyLink": "Datenschutzerklärung"
+    },
+    "privacy": {
+      "heading": "Datenschutz bei der Warteliste",
+      "items": [
+        {
+          "title": "Was gespeichert wird",
+          "text": "Ihre E-Mail-Adresse, die gewählte Sprache, der Zeitpunkt der Anfrage, der Zeitpunkt der Bestätigung und die Version des Einwilligungstextes. Ihre IP-Adresse wird nicht gespeichert. Die Seite setzt keine Cookies."
+        },
+        {
+          "title": "Wie lange",
+          "text": "Eine Adresse, die Sie nicht bestätigen, wird 48 Stunden nach der Anfrage gelöscht. Bis dahin erhalten Sie nur die eine Bestätigungs-E-Mail. Eine bestätigte Adresse wird 12 Monate nach der Start-E-Mail gelöscht."
+        },
+        {
+          "title": "Rechtsgrundlage",
+          "text": "Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO. Sie gilt für die Benachrichtigung zum Start und für Produktneuigkeiten. Sie können sie jederzeit mit Wirkung für die Zukunft widerrufen."
+        },
+        {
+          "title": "Abmelden",
+          "text": "Jede E-Mail enthält einen Link zum Abmelden. Er löscht Ihre Adresse sofort und vollständig. Es bleibt keine Sperrliste mit Ihrer Adresse zurück."
+        }
+      ]
+    },
+    "pages": {
+      "back": "Zur Startseite",
+      "noscript": "Diese Seite braucht JavaScript, um Ihren Link zu prüfen. Bitte schalten Sie JavaScript ein und öffnen Sie den Link erneut.",
+      "checkInbox": {
+        "title": "Bitte prüfen Sie Ihr Postfach",
+        "lead": "Wir haben Ihnen eine E-Mail mit einem Bestätigungslink geschickt, falls diese Adresse noch nicht eingetragen ist. Erst nach der Bestätigung stehen Sie auf der Warteliste.",
+        "hint": "Die E-Mail kommt von noreply@solobill.de. Prüfen Sie auch den Spam-Ordner. Der Link gilt 48 Stunden."
+      },
+      "working": {
+        "title": "Ihr Link wird geprüft",
+        "lead": "Einen Moment bitte."
+      },
+      "confirmed": {
+        "title": "Ihre Adresse ist bestätigt",
+        "lead": "Sie stehen auf der Warteliste. Wir schreiben Ihnen, sobald solobill startet, und informieren Sie gelegentlich über Neuigkeiten zum Produkt. Jede E-Mail enthält einen Link zum Abmelden."
+      },
+      "unsubscribed": {
+        "title": "Sie sind abgemeldet",
+        "lead": "Ihre Adresse ist gelöscht. Sie erhalten keine weitere E-Mail von der Warteliste."
+      },
+      "expired": {
+        "title": "Der Link ist nicht mehr gültig",
+        "lead": "Der Link ist abgelaufen, wurde schon verwendet oder ist unvollständig.",
+        "hint": "Tragen Sie sich auf der Startseite erneut ein, um eine neue Bestätigungs-E-Mail zu erhalten."
+      },
+      "failed": {
+        "title": "Das hat nicht geklappt",
+        "lead": "Ihr Link konnte gerade nicht geprüft werden. Bitte versuchen Sie es in einem Moment erneut.",
+        "retry": "Erneut versuchen"
+      }
+    }
   }
 }
