@@ -20,18 +20,32 @@
 -- memberships: the members of the active tenant, and the rows of the own
 -- account in every tenant (the tenant list after a login).
 --
--- WITH CHECK keeps the tenant only. A write, an insert or the new version of
--- an update, has to land in the active tenant, so the branch of the own
--- account is a read branch for everything but a DELETE, which has no new
--- row to check. A DELETE through it is how an account leaves a tenant, and
--- the last owner trigger still decides whether that is allowed.
+-- One policy per command, because the own account branch is a read branch
+-- for everything but a DELETE. SELECT and DELETE admit it: a DELETE through
+-- it is how an account leaves a tenant, and the last owner trigger still
+-- decides whether that is allowed. INSERT and UPDATE name the active tenant
+-- only, so a role or a status of a membership in another tenant cannot be
+-- changed from an account scope. A single FOR ALL policy would apply its
+-- USING clause to an UPDATE and let the own account branch through.
 DROP POLICY memberships_tenant_isolation ON memberships;
 
-CREATE POLICY memberships_visibility ON memberships
+CREATE POLICY memberships_select ON memberships FOR SELECT
     USING (
         tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         OR account_id = NULLIF(current_setting('app.account_id', true), '')::uuid
-    )
+    );
+
+CREATE POLICY memberships_delete ON memberships FOR DELETE
+    USING (
+        tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        OR account_id = NULLIF(current_setting('app.account_id', true), '')::uuid
+    );
+
+CREATE POLICY memberships_insert ON memberships FOR INSERT
+    WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
+
+CREATE POLICY memberships_update ON memberships FOR UPDATE
+    USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
     WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 
 -- account_identities: the identities of the own account, nothing else. It
@@ -84,7 +98,10 @@ CREATE POLICY account_identities_closed ON account_identities
     USING (false)
     WITH CHECK (false);
 
-DROP POLICY memberships_visibility ON memberships;
+DROP POLICY memberships_update ON memberships;
+DROP POLICY memberships_insert ON memberships;
+DROP POLICY memberships_delete ON memberships;
+DROP POLICY memberships_select ON memberships;
 
 CREATE POLICY memberships_tenant_isolation ON memberships
     USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)

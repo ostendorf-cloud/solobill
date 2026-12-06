@@ -25,7 +25,10 @@
 -- its id, so two tenants share a key only by a 64 bit hash collision,
 -- which costs a wait and nothing else.
 --
--- SECURITY DEFINER, with a fixed search_path: the check has to count the
+-- SECURITY DEFINER, with a fixed search_path that names pg_temp last and a
+-- schema qualified table, as the PostgreSQL guide "Writing SECURITY DEFINER
+-- Functions Safely" asks, so a caller cannot shadow memberships or an
+-- operator with an object of its own in a temporary schema. The check has to count the
 -- owners of the tenant whoever runs the write. An invoker would count
 -- through the policy of memberships, which shows a session scoped to an
 -- account only that account's own rows, and the rule would then either
@@ -40,7 +43,7 @@
 -- deleted account fires it too: the last owner's account cannot be
 -- deleted either, until the tenant has another owner.
 CREATE FUNCTION memberships_keep_last_owner() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
 BEGIN
     IF OLD.role <> 'owner' OR OLD.status <> 'active' THEN
         -- Not an active owner before, so nothing is lost.
@@ -62,7 +65,7 @@ BEGIN
 
     IF NOT EXISTS (
         SELECT 1
-        FROM memberships m
+        FROM public.memberships m
         WHERE m.tenant_id = OLD.tenant_id
           AND m.role = 'owner'
           AND m.status = 'active'
