@@ -51,6 +51,8 @@ github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 h1:C3w9PqII01/Oq
 github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822/go.mod h1:+n7T8mK8HuQTcFwEeznm/DIxMOiR9yIdICNftLE1DvQ=
 github.com/ostendorf-cloud/govue v0.17.0 h1:WADZCxnZjHAiMEPaC/yFKKnqSGyIibpFvqxt2s4zN/Y=
 github.com/ostendorf-cloud/govue v0.17.0/go.mod h1:f+Ib46yHe3iXQWFAiVHS+z9ZtOEvvAqXlZO/2FQnlvw=
+github.com/ostendorf-cloud/govue v0.18.0 h1:Yb1aCyQ3hftOXUgSdum+1UR6OqOA9r8nBe/6QS2bOh0=
+github.com/ostendorf-cloud/govue v0.18.0/go.mod h1:f+Ib46yHe3iXQWFAiVHS+z9ZtOEvvAqXlZO/2FQnlvw=
 github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
 github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
