@@ -1,6 +1,3 @@
-// Copyright 2026 Simon Ostendorf
-// SPDX-License-Identifier: Elastic-2.0
-
 // Template document-v2: one template for an invoice, a corrected
 // invoice and an offer, in German and in English. It is document-v1
 // plus the seller logo.

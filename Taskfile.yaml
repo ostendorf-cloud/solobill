@@ -62,10 +62,10 @@ tasks:
   # header: sqlc's output carries "Code generated ... DO NOT EDIT." and the brand
   # themes are written by govue's theme generator. addlicense skips the first kind
   # on its own, the second needs this exclusion. The sqlc query files are left out
-  # too: sqlc copies a leading comment into the generated code. The .typ templates
-  # are not here: addlicense 1.2.0 does not know the extension and passes them
-  # silently, lint:license-spdx checks them. The same list is in find-commands of
-  # the license job in checks.yaml.
+  # too: sqlc copies a leading comment into the generated code. So are the .typ
+  # templates: addlicense 1.2.0 does not know the extension, and internal/pdf pins
+  # each shipped template by hash, so a header would change a version. The same
+  # list is in find-commands of the license job in checks.yaml.
   lint:license:
     desc: Every covered source file carries the header in .license-header.txt
     vars:
@@ -93,7 +93,7 @@ tasks:
         sh: |
           git ls-files '*.go' 'web/src/*.ts' 'web/src/*.vue' 'web/src/*.css' \
             'landing/src/*.ts' 'landing/src/*.vue' 'landing/src/*.css' \
-            'db/*.sql' 'docker/*.sql' 'scripts/*.sh' 'docker/*.sh' '*.typ' \
+            'db/*.sql' 'docker/*.sql' 'scripts/*.sh' 'docker/*.sh' \
             | grep -v -E '^(web|landing)/src/theme/solobill\.css$' \
             | while IFS= read -r f; do
                 head -n 5 "$f" | grep -q -E '^// Code generated .* DO NOT EDIT\.$' || printf '%s\n' "$f"
