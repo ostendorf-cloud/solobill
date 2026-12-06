@@ -46,7 +46,7 @@ set -euo pipefail
 mode="${1:?usage: validate-chart.sh <lint|kubeconform>}"
 
 case "$mode" in
-  lint|kubeconform) ;;
+  lint | kubeconform) ;;
   *)
     echo "validate-chart: unknown mode '${mode}', expected 'lint' or 'kubeconform'" >&2
     exit 1
@@ -141,8 +141,8 @@ for i in "${!names[@]}"; do
       fi
       ;;
     kubeconform)
-      if ! helm template "${chart}" --set "${set_args}" \
-        | kubeconform -strict -summary \
+      if ! helm template "${chart}" --set "${set_args}" |
+        kubeconform -strict -summary \
           -schema-location default \
           -schema-location "${gateway_api_schema_location}"; then
         echo "validate-chart: kubeconform failed for combination: ${name}" >&2
@@ -437,8 +437,8 @@ for i in "${!site_names[@]}"; do
       fi
       ;;
     kubeconform)
-      if ! helm template "${site_chart}" --set "${set_args}" \
-        | kubeconform -strict -summary \
+      if ! helm template "${site_chart}" --set "${set_args}" |
+        kubeconform -strict -summary \
           -schema-location default \
           -schema-location "${gateway_api_schema_location}"; then
         echo "validate-chart: kubeconform failed for combination: ${name}" >&2
