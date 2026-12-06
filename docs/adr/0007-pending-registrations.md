@@ -1,4 +1,4 @@
-# 0005 A pending registration is a row of its own, not a pending account
+# 0007 A pending registration is a row of its own, not a pending account
 
 - Status: proposed
 - Decider: the owner, decision of 2026-12-03 on issue #175.
@@ -11,7 +11,7 @@
   address.
 - The mail goes to an address the app does not control. Nothing durable may exist for it before
   the link is used.
-- Under [ADR 0004](0004-global-accounts-with-memberships.md) the address is unique across all
+- Under [ADR 0006](0006-global-accounts-with-memberships.md) the address is unique across all
   accounts. A pending account row would claim it and show it as taken.
 - govue `account.Service.SignUp` creates the account at once and answers a conflict for a
   known login. That answer is an existence oracle.
@@ -53,4 +53,4 @@
 ## Related
 
 - Concept: [docs/concepts/registration.md](../concepts/registration.md).
-- [ADR 0004](0004-global-accounts-with-memberships.md): accounts are global.
+- [ADR 0006](0006-global-accounts-with-memberships.md): accounts are global.

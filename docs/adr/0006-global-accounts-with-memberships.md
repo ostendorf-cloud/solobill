@@ -1,4 +1,4 @@
-# 0004 Accounts are global identities with tenant memberships
+# 0006 Accounts are global identities with tenant memberships
 
 - Status: proposed
 - Decider: the owner, decision of 2026-12-03 on issue #175.
@@ -63,4 +63,4 @@
 ## Related
 
 - Concept: [docs/concepts/registration.md](../concepts/registration.md), section "Account model".
-- [ADR 0005](0005-pending-registrations.md): a pending registration is no account.
+- [ADR 0007](0007-pending-registrations.md): a pending registration is no account.

@@ -46,11 +46,11 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
 - 2026-11-25: the factors at registration are password plus TOTP, like the invite path.
 - 2026-11-25: `REGISTRATION_ENABLED` is off by default, not only until the terms exist.
 - 2026-11-25: build order is after issues #149 and #174, all three touch the router and `App.vue`.
-- 2026-12-03: a pending registration is a `registrations` row, no account. See ADR 0005.
+- 2026-12-03: a pending registration is a `registrations` row, no account. See ADR 0007.
 - 2026-12-03: the confirmation link is valid 24 hours. An hourly purge deletes the rest.
 - 2026-12-03: mails per address get no own numbers. They wait for the shared limit set of govue
   (govue#354).
-- 2026-12-03: an account is independent of a tenant, many to many. See ADR 0004.
+- 2026-12-03: an account is independent of a tenant, many to many. See ADR 0006.
 - 2026-12-03: after the login the account lands on its tenant list. With no tenant it is asked
   whether to create one. It can switch tenants like an account switcher.
 - 2026-12-03: the server proposes the tenant slug. Higher plans may choose it or connect an own
@@ -125,7 +125,7 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
 
 ### Pending registration, not a pending account
 
-Decided in [ADR 0005](../adr/0005-pending-registrations.md).
+Decided in [ADR 0007](../adr/0007-pending-registrations.md).
 
 - A new table `registrations` holds email, token hash, TOTP secret, terms versions,
   request time, expiry and used time.
@@ -145,7 +145,7 @@ Decided in [ADR 0005](../adr/0005-pending-registrations.md).
 
 ### Account model
 
-Decided in [ADR 0004](0004-global-accounts-with-memberships.md). The target, as intent:
+Decided in [ADR 0006](../adr/0006-global-accounts-with-memberships.md). The target, as intent:
 
 - Schema, `accounts`:
   - It is global: `id` stays, `email` is unique case insensitively, then the factors and `status`.
@@ -263,8 +263,8 @@ Verified by reading the module cache of govue v0.12.0, not by running it:
 ## Alternatives
 
 - Create the account at request time and delete it unverified: needs a half filled `accounts`
-  row and gives an existence oracle. See ADR 0005.
-- Keep `accounts` per tenant: a person in two tenants keeps two logins. See ADR 0004.
+  row and gives an existence oracle. See ADR 0007.
+- Keep `accounts` per tenant: a person in two tenants keeps two logins. See ADR 0006.
 - Reuse govue `optin`: its store and texts are waitlist specific and cannot hold a tenant name.
 - A new govue package for verified mail tokens: right if a second consumer appears, too early now.
 - Passkey only at registration: the owner chose password plus TOTP, passkeys follow in issue #174.
@@ -303,5 +303,5 @@ Every other question was decided on 2026-12-06, see "Decisions of the owner".
 
 ## Related
 
-- [ADR 0004](../adr/0004-global-accounts-with-memberships.md): accounts and memberships.
-- [ADR 0005](../adr/0005-pending-registrations.md): pending registrations.
+- [ADR 0006](../adr/0006-global-accounts-with-memberships.md): accounts and memberships.
+- [ADR 0007](../adr/0007-pending-registrations.md): pending registrations.
