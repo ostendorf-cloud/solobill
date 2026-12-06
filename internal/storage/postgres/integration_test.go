@@ -1359,6 +1359,8 @@ ORDER BY c.relname`)
 var tablesWithoutTenantID = map[string]string{
 	"tenants":           "a row here is a tenant, not something a tenant owns",
 	"schema_migrations": "dbmate's own bookkeeping, never read by the application",
+	"account_identities": "belongs to an account, not a tenant; its policy follows app.account_id " +
+		"(TestAccountIdentitiesRowLevelSecurity)",
 }
 
 // TestEveryTableIsTenantScopedOrAllowlisted closes the gap the test above
