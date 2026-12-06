@@ -1,7 +1,7 @@
 # 0006 Accounts are global identities with tenant memberships
 
 - Status: proposed
-- Decider: the owner, decision of 2026-12-03 on issue #175.
+- Decider: the owner, decisions of 2026-12-03 and 2026-12-06 on issue #175.
 - Date: 2026-12-03
 - Issues: #175
 
