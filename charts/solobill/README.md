@@ -330,8 +330,8 @@ caveat there.
 
 `livenessProbe` and `readinessProbe` still reach `adminPort` by naming the container port
 directly (`port: admin`), which a kubelet resolves against the pod's own IP, never through the
-`Service`; that choice is unrelated to whether the `Service` also exposes the port. No scrape
-config exists in this chart yet. A `PodMonitor` remains the better default once one is added: it
+`Service`; that choice is unrelated to whether the `Service` also exposes the port. Scraping
+is the optional `metrics.serviceMonitor` below. A `PodMonitor` would be the better default: it
 scrapes the pod IP and its named container port directly, the same way the probes already do,
 needs no `Service` port of its own, and keeps working for a pod that is not yet `Ready` (not
 yet behind the `Service`'s endpoints), which matters for catching a startup failure. A
@@ -715,6 +715,9 @@ None of these is a secret. The session codec key and the CSRF key stay in `exist
 | `service.type` | `Service` type. | `ClusterIP` |
 | `service.port` | `Service` and public container port. Keep in sync with `config.listenAddr`. | `8080` |
 | `adminPort` | Administrative container port (`/metrics`, `/healthz`, `/readyz`). Keep in sync with `config.adminListenAddr`. Exposed on the `Service` as its own named port; the `Ingress` still never routes to it. See "Metrics and probes live on their own port" above. | `8081` |
+| `metrics.serviceMonitor.enabled` | Render one `ServiceMonitor` per `Service`, API and frontend, each scraping the port `admin` at `/metrics`. Needs the Prometheus Operator CRD. This chart does not ship it. The `NetworkPolicy` does not admit the scraper yet: set `networkPolicy.ingress.admin` to the scraper's peers. | `false` |
+| `metrics.serviceMonitor.interval` | Scrape interval as a Prometheus duration, for example `30s`. Empty leaves the field out. | `""` |
+| `metrics.serviceMonitor.labels` | Extra labels on both `ServiceMonitor` objects, for example the one the Prometheus selects by. They win over a chart label of the same key. | `{}` |
 | `ingress.enabled` | Create an `Ingress`. Requires `config.trustedProxies` and `networkPolicy.ingress.public`; see those rows. Mutually exclusive with `httpRoute.enabled`; see "External routing" above. | `false` |
 | `ingress.className` | `ingressClassName` to set. | `""` |
 | `ingress.annotations` | Annotations for the `Ingress`. | `{}` |

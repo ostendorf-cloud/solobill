@@ -1,0 +1,24 @@
+{{- if .Values.metrics.serviceMonitor.enabled -}}
+{{- /*
+The same ServiceMonitor for the frontend Service, selected by the frontend's
+own selector labels so it never matches the API Service.
+*/ -}}
+{{- $sm := .Values.metrics.serviceMonitor -}}
+{{- $labels := mergeOverwrite (include "solobill.frontend.labels" . | fromYaml) ($sm.labels | default dict) -}}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "solobill.frontend.fullname" . }}
+  labels:
+    {{- toYaml $labels | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "solobill.frontend.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: admin
+      path: /metrics
+      {{- with $sm.interval }}
+      interval: {{ . | quote }}
+      {{- end }}
+{{- end -}}

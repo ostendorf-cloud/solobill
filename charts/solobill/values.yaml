@@ -93,6 +93,19 @@ service:
 # one; what closes that off for real is networkPolicy below.
 adminPort: 8081
 
+# Scraping of the admin port (/metrics) of both Services, API and frontend.
+metrics:
+  # A ServiceMonitor per Service, for the Prometheus Operator. Off by default,
+  # because its CRD must exist in the cluster while this is true.
+  serviceMonitor:
+    enabled: false
+    # How often Prometheus scrapes, for example 30s. Empty leaves the field
+    # out, so the scrape interval of the Prometheus applies.
+    interval: ""
+    # Extra labels on both ServiceMonitors, for example the label the
+    # Prometheus selects monitors by. They win over a chart label of the same key.
+    labels: {}
+
 # A NetworkPolicy over this chart's own pods: who may reach them, and what
 # they may reach.
 #

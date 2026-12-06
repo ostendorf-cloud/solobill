@@ -243,6 +243,31 @@
         }
       }
     },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Scraping of the admin port.",
+      "properties": {
+        "serviceMonitor": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "A ServiceMonitor per Service for the port admin and the path /metrics. Off by default.",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "interval": {
+              "type": "string",
+              "description": "The scrape interval as a Prometheus duration, for example 30s. Empty leaves the field out.",
+              "pattern": "^(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?$"
+            },
+            "labels": {
+              "type": "object",
+              "description": "Extra labels of both ServiceMonitors.",
+              "additionalProperties": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
     "resources": { "type": "object" },
     "pdf": {
       "type": "object",
