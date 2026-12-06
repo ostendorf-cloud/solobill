@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // The interface previews of the start page (issue #157). This file is the one
 // place that names them: scripts/previews.ts renders exactly these files, the
 // start page shows exactly these files, and previews.test.ts checks the files

@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
