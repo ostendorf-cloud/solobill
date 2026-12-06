@@ -233,7 +233,7 @@ func TestPublicHandlerServesNoAdminEndpointForEveryMethodAndSubpath(t *testing.T
 
 // TestAdminHandlerServesHealthAndMetrics is the other half of this issue's
 // acceptance criteria: the administrative handler, which cmd/solobill
-// serves on its own listener through govue's httpserver.AdminConfig,
+// serves on its own listener through govue's httpserver.MetricsConfig,
 // answers all three.
 func TestAdminHandlerServesHealthAndMetrics(t *testing.T) {
 	t.Parallel()

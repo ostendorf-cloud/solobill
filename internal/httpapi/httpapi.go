@@ -19,7 +19,7 @@
 //
 // NewHandler builds two handlers, not one: Public, which cmd/solobill runs
 // through govue's httpserver.Config on the listener its Ingress routes to,
-// and Admin, which it runs through httpserver.AdminConfig on a second
+// and Admin, which it runs through httpserver.MetricsConfig on a second
 // listener reached only inside the cluster. /healthz, /readyz and
 // /metrics live on Admin and nowhere on Public: anything that can reach
 // this application over its Ingress could otherwise scrape its metrics or
