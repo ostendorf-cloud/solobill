@@ -23,6 +23,12 @@ const lastOwnerConstraint = "memberships_last_owner"
 // membershipRepository satisfies storage.MembershipRepository. Every method
 // requires a context storage.TenantScope.WithTenant produced; see
 // txFromContext.
+//
+// accounts stays the source of truth for role and status until the login
+// step. The trigger accounts_sync_membership
+// (db/migrations/20261206100000_create_memberships.sql) copies every account
+// write into its membership, so Update and Delete here are overwritten or
+// undone by the next account write. Nothing calls them before the login step.
 type membershipRepository struct{}
 
 // Create implements storage.MembershipRepository.
@@ -114,6 +120,13 @@ func (r *membershipRepository) Delete(ctx context.Context, accountID uuid.UUID) 
 
 	affected, err := sqlcgen.New(tx).DeleteMembership(ctx, accountID)
 	if err != nil {
+		// A foreign key violation is a row of the tenant that still names
+		// the member (migration 20261206100003).
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == pgForeignKeyViolation {
+			return storage.ErrMembershipInUse
+		}
+
 		return mapMembershipWriteError(err)
 	}
 

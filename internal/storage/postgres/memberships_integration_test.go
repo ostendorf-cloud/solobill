@@ -399,6 +399,55 @@ func TestMembershipRepository(t *testing.T) {
 		}
 	})
 
+	t.Run("Delete of a member that an invite still names is refused", func(t *testing.T) {
+		member := env.account(t, tenantA, "inviter@repo-a.example", storage.AccountRoleMember, storage.AccountStatusActive)
+
+		if _, err := env.admin.Exec(ctx,
+			`INSERT INTO invites (tenant_id, email, role, token_hash, expires_at, created_by)
+VALUES ($1, 'invitee@repo-a.example', 'member', $2, now() + interval '1 day', $3)`,
+			tenantA.ID, "hash-"+uuid.NewString(), member.ID); err != nil {
+			t.Fatalf("insert invite: %v", err)
+		}
+
+		err := env.store.WithTenant(ctx, tenantA.ID, func(ctx context.Context) error {
+			return env.store.Memberships().Delete(ctx, member.ID)
+		})
+		if !errors.Is(err, storage.ErrMembershipInUse) {
+			t.Fatalf("Delete error = %v, want storage.ErrMembershipInUse", err)
+		}
+
+		// Disabling is how such a member leaves.
+		if err := env.updateMembership(tenantA, member.ID, storage.MembershipRoleMember, storage.MembershipStatusDisabled); err != nil {
+			t.Fatalf("disable the member instead: %v", err)
+		}
+	})
+
+	t.Run("an account write overwrites a membership write until the login step", func(t *testing.T) {
+		member := env.account(t, tenantA, "sync@repo-a.example", storage.AccountRoleMember, storage.AccountStatusActive)
+
+		if err := env.updateMembership(tenantA, member.ID, storage.MembershipRoleMember, storage.MembershipStatusDisabled); err != nil {
+			t.Fatalf("disable membership: %v", err)
+		}
+
+		// Any account update writes role and status again.
+		if err := env.store.WithTenant(ctx, tenantA.ID, func(ctx context.Context) error {
+			_, err := env.store.Accounts().Update(ctx, member)
+
+			return err
+		}); err != nil {
+			t.Fatalf("update account: %v", err)
+		}
+
+		got, err := env.membership(t, tenantA, member.ID)
+		if err != nil {
+			t.Fatalf("FindByAccountID: %v", err)
+		}
+
+		if got.Status != storage.MembershipStatusActive {
+			t.Fatalf("membership status = %s, want %s: accounts is the source of truth", got.Status, storage.MembershipStatusActive)
+		}
+	})
+
 	t.Run("a call without a tenant scope fails", func(t *testing.T) {
 		if _, err := env.store.Memberships().List(ctx); !errors.Is(err, storage.ErrNoTenantScope) {
 			t.Fatalf("List error = %v, want storage.ErrNoTenantScope", err)
@@ -644,6 +693,34 @@ func TestMembershipRowLevelSecurity(t *testing.T) {
 
 		_, err := tx.Exec(ctx, `INSERT INTO memberships (tenant_id, account_id, role) VALUES ($1, $2, 'member')`, tenantB.ID, memberA.ID)
 		wantSQLState(t, err, sqlstateInsufficientPrivs)
+	})
+
+	t.Run("account scope cannot update a membership of another tenant, even with both settings", func(t *testing.T) {
+		tx := env.scopedTx(t, &tenantA.ID, &ownerA.ID)
+
+		tag, err := tx.Exec(ctx,
+			`UPDATE memberships SET status = 'disabled' WHERE tenant_id = $1 AND account_id = $2`, tenantB.ID, ownerA.ID)
+		if err != nil {
+			t.Fatalf("UPDATE: %v", err)
+		}
+
+		// The UPDATE policy hides the row, so no row matches and no error is raised.
+		if tag.RowsAffected() != 0 {
+			t.Fatalf("UPDATE changed %d rows of another tenant, want 0", tag.RowsAffected())
+		}
+	})
+
+	t.Run("account scope can leave a tenant through a DELETE", func(t *testing.T) {
+		tx := env.scopedTx(t, nil, &ownerA.ID)
+
+		tag, err := tx.Exec(ctx, `DELETE FROM memberships WHERE tenant_id = $1 AND account_id = $2`, tenantB.ID, ownerA.ID)
+		if err != nil {
+			t.Fatalf("DELETE: %v", err)
+		}
+
+		if tag.RowsAffected() != 1 {
+			t.Fatalf("DELETE removed %d rows, want 1", tag.RowsAffected())
+		}
 	})
 
 	t.Run("account scope sees only its own account", func(t *testing.T) {

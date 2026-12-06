@@ -37,10 +37,19 @@ type MembershipRepository interface {
 	// membership.AccountID, and nothing else. ErrNotFound when the account
 	// is not a member of the active tenant, ErrLastOwner when the change
 	// would leave the tenant without an active owner.
+	//
+	// Until the login step, accounts stays the source of truth for role
+	// and status: login and the session still read accounts.role and
+	// accounts.status. A trigger copies every write of an account into its
+	// membership, so the next account write overwrites what Update set.
+	// Nothing may rely on Update before the login step moves that source.
 	Update(ctx context.Context, membership Membership) (Membership, error)
 
 	// Delete removes the membership of accountID from the active tenant.
 	// ErrNotFound when there is none, ErrLastOwner when it is the last
-	// active owner.
+	// active owner, ErrMembershipInUse when an invite, a file or an EÜR
+	// assignment of the tenant still names the member. A member that wrote
+	// such a row leaves by being disabled, not removed. The same source of
+	// truth note as on Update applies.
 	Delete(ctx context.Context, accountID uuid.UUID) error
 }
