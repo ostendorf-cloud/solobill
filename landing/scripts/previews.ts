@@ -48,7 +48,7 @@ function serve(): Promise<{ origin: string; close: () => void }> {
   const server = createServer((req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname))
     let file = join(webDist, path)
-    if (!file.startsWith(webDist + sep) ||!existsSync(file) || !statSync(file).isFile()) {
+    if (!file.startsWith(webDist + sep) || !existsSync(file) || !statSync(file).isFile()) {
       file = join(webDist, 'index.html')
     }
     res.setHeader('Content-Type', TYPES[extname(file)] ?? 'application/octet-stream')
