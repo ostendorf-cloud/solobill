@@ -143,6 +143,35 @@
       "description": "A NetworkPolicy over this chart's own pods. It has no effect at all on a cluster whose CNI does not implement NetworkPolicy: such a cluster stores the object without error or warning and enforces none of it. See README.md's 'NetworkPolicy' section.",
       "properties": {
         "enabled": { "type": "boolean" },
+        "scraper": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Who may scrape the admin port while metrics.serviceMonitor.enabled is true. An empty list fails the render then.",
+          "properties": {
+            "from": {
+              "type": "array",
+              "description": "NetworkPolicy peers. A peer needs a selector or an ipBlock.",
+              "items": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "properties": {
+                  "podSelector": { "type": "object" },
+                  "namespaceSelector": { "type": "object" },
+                  "ipBlock": {
+                    "type": "object",
+                    "required": ["cidr"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "cidr": { "type": "string", "minLength": 1 },
+                      "except": { "type": "array", "items": { "type": "string" } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "ingress": {
           "type": "object",
           "properties": {

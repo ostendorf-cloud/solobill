@@ -55,6 +55,13 @@ esac
 
 chart="charts/solobill"
 
+# charts/solobill depends on the library chart ostendorf-netpol, which helm lint and helm
+# template need under charts/solobill/charts. This pulls it from the OCI registry named in
+# Chart.yaml, so it needs network access to ghcr.io. A copy already in place is kept.
+if ! compgen -G "${chart}/charts/ostendorf-netpol-*.tgz" >/dev/null; then
+  helm dependency build "${chart}"
+fi
+
 # The values every combination needs, must-fail cases included: existingSecret.name,
 # config.databaseUrl and config.databaseUser have no usable default and each carries its own
 # fail guard, and migrationJob.databaseUser is required whenever the migration Job is enabled
@@ -107,6 +114,7 @@ names=(
   "networkPolicy fully scoped"
   "networkPolicy with the egress half off"
   "passkeys enabled behind an ingress"
+  "ServiceMonitor and scraper rule on"
 )
 
 # Each entry is one combination's --set arguments, matching the corresponding
@@ -120,6 +128,7 @@ sets=(
   "${baseline},${oidc_valid},${networkpolicy_scoped}"
   "${baseline},networkPolicy.egress.enabled=false"
   "${baseline},${ingress_valid},${passkey_valid}"
+  "${baseline},metrics.serviceMonitor.enabled=true,metrics.serviceMonitor.interval=30s,metrics.serviceMonitor.labels.release=prometheus"
 )
 
 # kubeconform's default schema location carries no Gateway API schemas. This second
@@ -226,6 +235,7 @@ if [ "$mode" = "lint" ]; then
     "config.trustedProxies names the prefix length 0 followed by a vertical tab"
     "config.trustedProxies names the prefix length 0 followed by U+0085"
     "config.trustedProxies names the prefix length 0 followed by U+00A0"
+    "metrics.serviceMonitor.enabled true, networkPolicy.scraper.from empty"
   )
 
   # The DEL character (U+007F), set through printf: bash's $'\x7f' next to a quoted string
@@ -291,6 +301,7 @@ if [ "$mode" = "lint" ]; then
     "${baseline},config.trustedProxies[0]=0.0.0.0/0${vt}"
     "${baseline},config.trustedProxies[0]=0.0.0.0/0${nel}"
     "${baseline},config.trustedProxies[0]=0.0.0.0/0${nbsp}"
+    "${baseline},metrics.serviceMonitor.enabled=true,networkPolicy.scraper.from=null"
   )
 
   # The distinctive lead sentence of each guard's own fail message (see
@@ -351,6 +362,7 @@ if [ "$mode" = "lint" ]; then
     "at '/config/trustedProxies/0': 'not' failed"
     "at '/config/trustedProxies/0': 'not' failed"
     "at '/config/trustedProxies/0': 'not' failed"
+    "networkPolicy.scraper.from must name the scraper"
   )
 
   for i in "${!guard_names[@]}"; do

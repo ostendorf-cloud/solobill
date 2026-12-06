@@ -58,6 +58,13 @@ solobill runs as two parts, each with its own `Deployment`, `Service`, `ServiceA
   listener that allows this release's namespace. See "External routing" below; this chart
   ships neither.
 
+## Dependency
+
+The chart depends on the library chart `ostendorf-netpol` 0.2.0 from `oci://ghcr.io/ostendorf-cloud/charts`.
+It uses only its `scraperRule` helper and renders no object of its own. Run `helm dependency build charts/solobill`
+before `helm lint`, `helm template`, `helm unittest` or `helm package` from a source checkout.
+The published chart already carries it.
+
 ## Installing
 
 ```sh
@@ -715,7 +722,8 @@ None of these is a secret. The session codec key and the CSRF key stay in `exist
 | `service.type` | `Service` type. | `ClusterIP` |
 | `service.port` | `Service` and public container port. Keep in sync with `config.listenAddr`. | `8080` |
 | `adminPort` | Administrative container port (`/metrics`, `/healthz`, `/readyz`). Keep in sync with `config.adminListenAddr`. Exposed on the `Service` as its own named port; the `Ingress` still never routes to it. See "Metrics and probes live on their own port" above. | `8081` |
-| `metrics.serviceMonitor.enabled` | Render one `ServiceMonitor` per `Service`, API and frontend, each scraping the port `admin` at `/metrics`. Needs the Prometheus Operator CRD. This chart does not ship it. The `NetworkPolicy` does not admit the scraper yet: set `networkPolicy.ingress.admin` to the scraper's peers. | `false` |
+| `metrics.serviceMonitor.enabled` | Render one `ServiceMonitor` per `Service`, API and frontend, each scraping the port `admin` at `/metrics`. Needs the Prometheus Operator CRD. This chart does not ship it. While it is on, both `NetworkPolicy` objects also admit the admin port from `networkPolicy.scraper.from`. | `false` |
+| `networkPolicy.scraper.from` | Raw `NetworkPolicy` peer list that may scrape the admin port of both Services. Read only while `metrics.serviceMonitor.enabled` is `true`, through the `scraperRule` helper of the library chart `ostendorf-netpol`. A list replaces the default as a whole. An empty list fails the render, because the rule would admit every source. The namespace `monitoring` is the library's design default and is not verified against a running collector. | every pod of the namespace `monitoring` |
 | `metrics.serviceMonitor.interval` | Scrape interval as a Prometheus duration, for example `30s`. Empty leaves the field out. | `""` |
 | `metrics.serviceMonitor.labels` | Extra labels on both `ServiceMonitor` objects, for example the one the Prometheus selects by. They win over a chart label of the same key. | `{}` |
 | `ingress.enabled` | Create an `Ingress`. Requires `config.trustedProxies` and `networkPolicy.ingress.public`; see those rows. Mutually exclusive with `httpRoute.enabled`; see "External routing" above. | `false` |
@@ -901,7 +909,7 @@ This chart is verified with:
 
 - `helm lint`, over the default values and every documented non-default combination:
   OIDC-enabled, ingress-enabled, httpRoute-enabled, `NetworkPolicy` fully scoped, and
-  `NetworkPolicy` with its egress half off
+  `NetworkPolicy` with its egress half off, and the `ServiceMonitor` with its scraper rule
 - `helm template`, over a must-fail set: one case per `fail` and `required` guard in the
   chart's templates, asserting both that the render fails and that it fails with that guard's
   own message. Two guards have no case there, each covered by `helm-unittest` instead: the

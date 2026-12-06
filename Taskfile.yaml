@@ -82,6 +82,8 @@ tasks:
     env:
       HELM_PLUGINS: .task/helm-plugins
     cmds:
+      # charts/solobill depends on ostendorf-netpol, pulled from ghcr.io. A copy already in place is kept.
+      - test -n "$(ls charts/solobill/charts/ostendorf-netpol-*.tgz 2>/dev/null)" || helm dependency build charts/solobill
       - helm unittest charts/solobill charts/solobill-site
 
   generate:sqlc:

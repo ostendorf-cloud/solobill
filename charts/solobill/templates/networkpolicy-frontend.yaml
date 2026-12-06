@@ -49,6 +49,11 @@ spec:
       from:
         {{- . | nindent 8 }}
     {{- end }}
+    {{- if .Values.metrics.serviceMonitor.enabled }}
+    # The scraper of the ServiceMonitor, the same rule and the same reasoning
+    # as the API's.
+    {{- list (include "ostendorf-netpol.scraperRule" (dict "from" (($np.scraper | default dict).from) "port" $fe.adminPort) | fromYaml) | toYaml | nindent 4 }}
+    {{- end }}
   {{- if $egress.enabled }}
   # No egress rule at all: the frontend serves its build from memory and
   # opens no connection, not even DNS. An Egress policyType with an empty
