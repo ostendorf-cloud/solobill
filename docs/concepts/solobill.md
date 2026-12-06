@@ -658,6 +658,7 @@ What remains unverified:
 | #80 EÜR report | `20261121180000` to `20261121180099` | `euer_assignments`, append-only; the mapping is embedded data |
 | #81 import | `20261121190000` to `20261121190099` | `import_batches`, batch references on imported rows |
 | #82 hardening | `20261121200000` to `20261121200099` | reserved for fixes |
+| #158 waitlist API | `20261128100000` to `20261128100099` | `waitlist_entries` in the own directory `db/site-migrations`, not `db/migrations` |
 
 ### Conflict zones
 

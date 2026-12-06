@@ -85,22 +85,22 @@ tasks:
       - helm unittest charts/solobill charts/solobill-site
 
   generate:sqlc:
-    desc: Regenerate the sqlc query code under internal/storage/postgres/sqlcgen
+    desc: Regenerate the sqlc query code under internal/storage/postgres/sqlcgen and internal/siteapi/pgstore/sqlcgen
     cmds:
       - sqlc generate
 
-  # sqlc reads its schema from db/migrations itself (see sqlc.yaml), parsed
-  # statically, so this needs no database and no network, exactly like
-  # every other task in the check aggregate.
+  # sqlc reads its schema from db/migrations and db/site-migrations itself
+  # (see sqlc.yaml), parsed statically, so this needs no database and no
+  # network, exactly like every other task in the check aggregate.
   generate:check:
     desc: Fail if the committed sqlc output does not match a fresh generate
     deps: [generate:sqlc]
     cmds:
       - |
-        if [ -n "$(git status --porcelain -- internal/storage/postgres/sqlcgen)" ]; then
+        if [ -n "$(git status --porcelain -- internal/storage/postgres/sqlcgen internal/siteapi/pgstore/sqlcgen)" ]; then
           echo "sqlc output is out of date; run 'task generate:sqlc' and commit the result:" >&2
-          git status --porcelain -- internal/storage/postgres/sqlcgen >&2
-          git diff -- internal/storage/postgres/sqlcgen >&2
+          git status --porcelain -- internal/storage/postgres/sqlcgen internal/siteapi/pgstore/sqlcgen >&2
+          git diff -- internal/storage/postgres/sqlcgen internal/siteapi/pgstore/sqlcgen >&2
           exit 1
         fi
 

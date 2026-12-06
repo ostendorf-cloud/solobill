@@ -29,3 +29,16 @@ sql:
           # every single field of every single query.
           - db_type: "uuid"
             go_type: "github.com/google/uuid.UUID"
+  # The waitlist of cmd/site-api lives in its own database with its own
+  # migrations, db/site-migrations, so it is its own sqlc entry: the app's
+  # schema never mixes with it. Same package options as above.
+  - engine: "postgresql"
+    queries: "internal/siteapi/pgstore/queries"
+    schema: "db/site-migrations"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "internal/siteapi/pgstore/sqlcgen"
+        sql_package: "pgx/v5"
+        emit_json_tags: false
+        emit_result_struct_pointers: false
