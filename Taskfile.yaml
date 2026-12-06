@@ -56,16 +56,23 @@ tasks:
       - shellcheck scripts/*.sh
       - shfmt --diff --indent 2 --case-indent scripts/*.sh
 
-  # The covered files: every Go file and every web/src source file. Generated
-  # files are left out, since regenerating them drops a header: sqlc's output
-  # carries "Code generated ... DO NOT EDIT." and the brand theme is written by
-  # govue's theme generator. addlicense skips the first kind on its own, the
-  # second needs this exclusion. landing/ is not covered.
+  # The covered files: every Go file, every web/src and landing/src ts, vue and css
+  # file, every migration in db/migrations and every shell script under scripts/
+  # and docker/. Generated files are left out, since regenerating them drops a
+  # header: sqlc's output carries "Code generated ... DO NOT EDIT." and the brand
+  # themes are written by govue's theme generator. addlicense skips the first kind
+  # on its own, the second needs this exclusion. The .typ templates are not
+  # covered: addlicense 1.2.0 does not know the extension and passes them silently.
+  # The same list is in find-commands of the license job in checks.yaml.
   lint:license:
     desc: Every covered source file carries the header in .license-header.txt
     vars:
       COVERED:
-        sh: git ls-files '*.go' 'web/src/*.ts' 'web/src/*.vue' 'web/src/*.css' | grep -v '^web/src/theme/solobill.css$'
+        sh: |
+          git ls-files '*.go' 'web/src/*.ts' 'web/src/*.vue' 'web/src/*.css' \
+            'landing/src/*.ts' 'landing/src/*.vue' 'landing/src/*.css' \
+            'db/migrations/*.sql' 'scripts/*.sh' 'docker/*.sh' \
+            | grep -v -E '^(web|landing)/src/theme/solobill\.css$'
     env:
       COVERED: '{{.COVERED}}'
     cmds:
@@ -83,8 +90,12 @@ tasks:
       COVERED:
         sh: |
           git ls-files '*.go' 'web/src/*.ts' 'web/src/*.vue' 'web/src/*.css' \
-            | grep -v '^web/src/theme/solobill.css$' \
-            | { xargs grep -L -E '^// Code generated .* DO NOT EDIT\.$' || true; }
+            'landing/src/*.ts' 'landing/src/*.vue' 'landing/src/*.css' \
+            'db/migrations/*.sql' 'scripts/*.sh' 'docker/*.sh' \
+            | grep -v -E '^(web|landing)/src/theme/solobill\.css$' \
+            | while IFS= read -r f; do
+                head -n 5 "$f" | grep -q -E '^// Code generated .* DO NOT EDIT\.$' || printf '%s\n' "$f"
+              done
     env:
       COVERED: '{{.COVERED}}'
     cmds:

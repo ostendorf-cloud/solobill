@@ -251,18 +251,17 @@ asserting isolation through a superuser connection would prove nothing.
 
 ## License headers
 
-- Decision: every Go file and every file under `web/src` carries the header in
-  `.license-header.txt`, with `SPDX-License-Identifier: Elastic-2.0`. `landing/` is not covered.
-- Generated files carry none: sqlc's output (`Code generated ... DO NOT EDIT.`) and
-  `web/src/theme/solobill.css`.
-- Add a header with `addlicense -f .license-header.txt -c "Simon Ostendorf" -y 2026 <file>`,
-  never by hand.
-- `task lint:license` runs `addlicense -check`. It catches a missing header and nothing else: a
-  file naming another licence passes.
-- `task lint:license-spdx` catches a header naming another licence. It cannot catch a missing
-  copyright line or a wrong holder. It pins `LICENSE`'s title, so a licence change fails it
-  until the identifier is updated.
-- Both run in `task check` and in `checks.yaml`.
+- Decision (2026-12-06): every hand written source file carries `.license-header.txt`
+  (`SPDX-License-Identifier: Elastic-2.0`): Go, ts, vue and css under `web/src` and
+  `landing/src`, `db/migrations/*.sql`, `scripts/*.sh` and `docker/*.sh`.
+- Not covered: generated files (sqlc output, both `theme/solobill.css`), json, and the `.typ`
+  templates, which `addlicense` does not support.
+- Add a header with `addlicense -f .license-header.txt -c "Simon Ostendorf" -y <year> <file>`,
+  never by hand. `<year>` is the year the file is created, not a fixed one.
+- `task lint:license` runs `addlicense -check`: a missing header, nothing else.
+- `task lint:license-spdx` catches a header naming another licence, not a wrong holder. It pins
+  `LICENSE`'s title, so a licence change fails it until the identifier is updated.
+- Both run in `task check` and in `checks.yaml`, over the same file list.
 
 ## Deviations
 

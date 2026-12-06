@@ -63,7 +63,7 @@ typst = "0.15.1"
 poppler = "26.11.0"
 # Adds and checks the Elastic-2.0 header .license-header.txt holds, see task lint:license.
 # It checks that a header is present, not which licence it names: task lint:license-spdx
-# covers that.
+# covers that. It supports Go, ts, vue, css, sql and sh, not the .typ templates.
 "aqua:google/addlicense" = "1.2.0"
 
 # helm-unittest (charts/solobill's own verification plugin) is a Helm plugin, not a

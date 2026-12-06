@@ -370,7 +370,9 @@ jobs:
       year: "2026"
       find-commands: >-
         git ls-files '*.go' 'web/src/*.ts' 'web/src/*.vue' 'web/src/*.css'
-        | grep -v '^web/src/theme/solobill.css$'
+        'landing/src/*.ts' 'landing/src/*.vue' 'landing/src/*.css'
+        'db/migrations/*.sql' 'scripts/*.sh' 'docker/*.sh'
+        | grep -v -E '^(web|landing)/src/theme/solobill\.css$'
 
   # The header names the licence of LICENSE, which addlicense does not check.
   license-spdx:
