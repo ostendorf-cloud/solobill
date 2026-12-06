@@ -13,7 +13,7 @@ export const termsDe: TermsText = {
           text: 'Diese Bedingungen gelten für die Nutzung der Webanwendung solobill unter app.solobill.de (der "Dienst").',
         },
         {
-          text: 'Anbieter und Vertragspartner ist Simon Ostendorf, Frankenstr. 8, 52070 Aachen, E-Mail info@solobill.de (der "Anbieter").',
+          text: 'Anbieter und Vertragspartner ist {operator}, E-Mail {email} (der "Anbieter").',
           notes: [
             {
               kind: 'decision',

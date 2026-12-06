@@ -37,9 +37,15 @@ and rolled back on their own.
 helm install solobill-site oci://ghcr.io/ostendorf-cloud/charts/solobill-site \
   --version <version> \
   --namespace solobill \
+  --set-string operator.name="<name>" \
+  --set-string operator.street="<street>" \
+  --set-string operator.postalCode="<postal code>" \
+  --set-string operator.city="<city>" \
+  --set-string operator.email="<email>" \
   --set site.registrationEnabled=true
 ```
 
+- The five `operator` values are required, see Operator facts below.
 - The namespace comes from the release, never from a template.
 - A default install renders no external route. Pick `ingress` or `httpRoute`, not both.
 - Both routes need `trustedProxies`. Behind a proxy every client would otherwise share one rate
@@ -111,6 +117,40 @@ per environment.
 - The failure message names the key and never prints the value. A URL may carry a password by
   mistake, and Helm's own schema errors would print it.
 
+## Operator facts
+
+The legal pages (imprint, privacy notice, terms and data processing agreement) name the operator.
+No operator fact lives in the repository or in this chart's defaults, so one image serves any
+operator. The binary reads them from environment variables, which these values render.
+
+- `operator.name` becomes `OPERATOR_NAME`, required.
+- `operator.street` becomes `OPERATOR_STREET`, required.
+- `operator.postalCode` becomes `OPERATOR_POSTAL_CODE`, required.
+- `operator.city` becomes `OPERATOR_CITY`, required.
+- `operator.email` becomes `OPERATOR_EMAIL`, required. One `@` with text on both sides and a dot
+  in the domain.
+- `operator.country`, `phone`, `representative`, `register`, `vatId`, `contentResponsible` and
+  `dataProtection` become `OPERATOR_COUNTRY`, `OPERATOR_PHONE`, `OPERATOR_REPRESENTATIVE`,
+  `OPERATOR_REGISTER`, `OPERATOR_VAT_ID`, `OPERATOR_CONTENT_RESPONSIBLE` and
+  `OPERATOR_DATA_PROTECTION`. All optional. An empty one renders no variable, and the pages leave
+  its line out.
+- The five required values have no default. The render fails, naming the key, while one is empty
+  or only white space.
+- The binary refuses to start on a placeholder such as `[City]` or `todo`, a value of more than 300
+  characters, or an email of the wrong shape. Its error names the variable and never the value.
+  The chart cannot see a placeholder, so this is the container's failure and not the install's.
+- The schema types every value as a string. Pass a postal code or a phone number that looks like a
+  number with `--set-string`, or quote it in a values file.
+
+```sh
+helm install solobill-site oci://ghcr.io/ostendorf-cloud/charts/solobill-site \
+  --set-string operator.name="<name>" \
+  --set-string operator.street="<street>" \
+  --set-string operator.postalCode="<postal code>" \
+  --set-string operator.city="<city>" \
+  --set-string operator.email="<email>"
+```
+
 ## Values
 
 | Value | Default | Meaning |
@@ -123,6 +163,8 @@ per environment.
 | `site.loginUrl` | `https://app.solobill.de/login` | Target of the "Anmelden" buttons. |
 | `site.registerUrl` | `https://app.solobill.de/register` | Target of the "Registrieren" button. |
 | `site.registrationEnabled` | `false` | Shows the register button. Off, because the app has no registration yet. |
+| `operator.name`, `operator.street`, `operator.postalCode`, `operator.city`, `operator.email` | `""` | The operator the legal pages name. Required: the render fails while one is empty. Rendered as `OPERATOR_NAME`, `OPERATOR_STREET`, `OPERATOR_POSTAL_CODE`, `OPERATOR_CITY` and `OPERATOR_EMAIL`. |
+| `operator.country`, `operator.phone`, `operator.representative`, `operator.register`, `operator.vatId`, `operator.contentResponsible`, `operator.dataProtection` | `""` | Optional operator facts. Empty leaves the line out. Rendered as `OPERATOR_COUNTRY` and its siblings. |
 | `frontend.replicaCount` | `1` | Replicas. |
 | `frontend.image.repository` | `ghcr.io/ostendorf-cloud/solobill-site-frontend` | Image repository. |
 | `frontend.image.tag` | `""` | Image tag. Empty means the chart's `appVersion`. |
@@ -171,6 +213,8 @@ per environment.
 - This is the first release of the chart. Nothing to migrate.
 - The `Deployment` selector uses `app.kubernetes.io/name: <name>-frontend`. It stays stable across
   upgrades because it never carries the version.
+- The `operator` block is new and its five required values have no default. An install or an
+  upgrade without them fails the render. Set them before upgrading.
 - The default `site.registrationEnabled` is `false`, unlike the binary's own default of `true`.
   Turn it on in the release that opens the registration.
 
@@ -188,7 +232,8 @@ helm uninstall solobill-site --namespace solobill
 
 - The waitlist API and its database wiring. They wait for the waitlist API to merge.
 - Umami analytics. `cmd/site-frontend` has no Umami wiring yet, so there is nothing to configure.
-- Legal pages are part of the image, not of this chart.
+- Legal page texts are part of the image, not of this chart. The operator facts they show are
+  this chart's `operator` values.
 
 ## Verification
 

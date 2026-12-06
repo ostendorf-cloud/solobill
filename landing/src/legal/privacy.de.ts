@@ -44,8 +44,8 @@ export const privacyDe: LegalText = {
     {
       title: '2. Verantwortlicher',
       blocks: [
-        { type: 'lines', lines: ['Simon Ostendorf', 'Frankenstr. 8', '52070 Aachen'] },
-        { type: 'p', text: 'E-Mail: info@solobill.de' },
+        { type: 'lines', lines: ['{address}'] },
+        { type: 'p', text: 'E-Mail: {email}' },
         {
           type: 'note',
           note: decision(
@@ -313,7 +313,7 @@ export const privacyDe: LegalText = {
         },
         {
           type: 'p',
-          text: 'Wenden Sie sich an info@solobill.de. Daten Ihrer Kunden im Dienst betreffen den Nutzer als Verantwortlichen. Wenn Sie als Kunde eines Nutzers Auskunft wünschen, wenden Sie sich an diesen Nutzer.',
+          text: 'Wenden Sie sich an {contact}. Daten Ihrer Kunden im Dienst betreffen den Nutzer als Verantwortlichen. Wenn Sie als Kunde eines Nutzers Auskunft wünschen, wenden Sie sich an diesen Nutzer.',
         },
         {
           type: 'p',

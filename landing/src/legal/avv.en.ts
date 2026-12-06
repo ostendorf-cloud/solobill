@@ -18,7 +18,7 @@ export const avvEn: LegalText = {
               text: 'Controller (the "Customer"): the user of the Service, as stated at registration.',
             },
             {
-              text: 'Processor (the "Processor"): Simon Ostendorf, Frankenstr. 8, 52070 Aachen, Germany, email info@solobill.de.',
+              text: 'Processor (the "Processor"): {operator}, email {email}.',
             },
           ],
         },
@@ -128,7 +128,7 @@ export const avvEn: LegalText = {
               text: 'The Customer is the controller under the GDPR. The Customer is responsible for the lawfulness of the processing and for safeguarding the rights of data subjects.',
             },
             {
-              text: 'The Customer gives instructions in text form. Instructions are this agreement and the use of the Service. An individual instruction beyond that goes by email to info@solobill.de.',
+              text: 'The Customer gives instructions in text form. Instructions are this agreement and the use of the Service. An individual instruction beyond that goes by email to {email}.',
             },
             {
               text: 'The Customer tells the Processor without delay if it finds errors or irregularities in the processing.',
@@ -166,7 +166,7 @@ export const avvEn: LegalText = {
               text: 'It keeps a record of processing activities for this processing (Art. 30(2) GDPR).',
               notes: [unverified('The record is not in the repository. The owner keeps it.')],
             },
-            { text: 'Its contact point for data protection questions is info@solobill.de.' },
+            { text: 'Its contact point for data protection questions is {contact}.' },
           ],
         },
       ],

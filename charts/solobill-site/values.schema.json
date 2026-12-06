@@ -2,8 +2,13 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "solobill-site",
   "type": "object",
-  "required": ["site", "frontend", "networkPolicy", "ingress", "httpRoute"],
+  "required": ["site", "operator", "frontend", "networkPolicy", "ingress", "httpRoute"],
   "definitions": {
+    "operatorField": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "One fact of the operator, at most 300 characters, the limit of govue's operator package."
+    },
     "peerScope": {
       "type": "object",
       "additionalProperties": false,
@@ -89,6 +94,26 @@
         "loginUrl": { "$ref": "#/definitions/linkUrl" },
         "registerUrl": { "$ref": "#/definitions/linkUrl" },
         "registrationEnabled": { "type": "boolean" }
+      }
+    },
+    "operator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "street", "postalCode", "city", "email"],
+      "description": "The operator the legal pages name, rendered as the OPERATOR_* variables. name, street, postalCode, city and email must not be empty, checked by a template fail guard that names the key and never a value. cmd/site-frontend also refuses a placeholder value.",
+      "properties": {
+        "name": { "$ref": "#/definitions/operatorField" },
+        "street": { "$ref": "#/definitions/operatorField" },
+        "postalCode": { "$ref": "#/definitions/operatorField" },
+        "city": { "$ref": "#/definitions/operatorField" },
+        "email": { "$ref": "#/definitions/operatorField" },
+        "country": { "$ref": "#/definitions/operatorField" },
+        "phone": { "$ref": "#/definitions/operatorField" },
+        "representative": { "$ref": "#/definitions/operatorField" },
+        "register": { "$ref": "#/definitions/operatorField" },
+        "vatId": { "$ref": "#/definitions/operatorField" },
+        "contentResponsible": { "$ref": "#/definitions/operatorField" },
+        "dataProtection": { "$ref": "#/definitions/operatorField" }
       }
     },
     "frontend": {

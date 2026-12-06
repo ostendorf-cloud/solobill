@@ -10,10 +10,15 @@ import { computed } from 'vue'
 import { toLegalText } from '../legal/terms'
 import { termsDe } from '../legal/terms.de'
 import { termsEn } from '../legal/terms.en'
+import { fillOperator, operator } from '../operator'
 import LegalDocument from './LegalDocument.vue'
 
 const { locale } = useLanguage()
-const text = computed(() => toLegalText(locale.value === 'de' ? termsDe : termsEn))
+const text = computed(() =>
+  locale.value === 'de'
+    ? fillOperator(toLegalText(termsDe), operator.value, 'de')
+    : fillOperator(toLegalText(termsEn), operator.value, 'en'),
+)
 </script>
 
 <template>

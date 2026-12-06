@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/ostendorf-cloud/govue/logging"
+	"github.com/ostendorf-cloud/govue/operator"
 
 	"github.com/ostendorf-cloud/solobill/internal/frontendconfig"
 	"github.com/ostendorf-cloud/solobill/internal/siteserver"
@@ -37,6 +38,7 @@ func pageHTML(path string) string {
   <head>
     <meta charset="UTF-8" />
     <title>solobill</title>
+    <meta name="solobill-operator" content="` + siteserver.OperatorPlaceholder + `" />
     <link rel="canonical" href="https://solobill.de` + path + `">
     <script type="module" crossorigin src="/assets/index-BXa3k2_9.js"></script>
   </head>
@@ -81,6 +83,38 @@ func testBuild() fstest.MapFS {
 	return build
 }
 
+// fixtureOperator is an invented operator on the reserved example domain, not
+// a real person. Every optional field is set, so a test sees each one.
+func fixtureOperator() operator.Operator {
+	return operator.Operator{
+		Name:               "Example Operator GmbH",
+		Street:             "Sample Street 1",
+		PostalCode:         "00000",
+		City:               "Sampletown",
+		Email:              "legal@example.com",
+		Country:            "Exampleland",
+		Phone:              "+00 000 0000",
+		Representative:     "Erika Example",
+		Register:           "Sample Court HRB 0",
+		VATID:              "XX000000000",
+		ContentResponsible: "Erika Example",
+		DataProtection:     "privacy@example.com",
+	}
+}
+
+// testOptions are the options of a valid site: the fixture operator.
+func testOptions() siteserver.Options {
+	return siteserver.Options{Operator: fixtureOperator()}
+}
+
+// withLinks are testOptions with the links set.
+func withLinks(l *siteserver.Links) siteserver.Options {
+	o := testOptions()
+	o.Links = l
+
+	return o
+}
+
 func testConfig() frontendconfig.Config {
 	return frontendconfig.Config{
 		ListenAddr:      frontendconfig.DefaultListenAddr,
@@ -98,7 +132,7 @@ func testLogger() *slog.Logger {
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
 
-	s, err := siteserver.New(testConfig(), testBuild(), testLogger(), siteserver.Options{})
+	s, err := siteserver.New(testConfig(), testBuild(), testLogger(), testOptions())
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -297,7 +331,7 @@ func TestNewRefusesAnIncompleteBuild(t *testing.T) {
 			build := testBuild()
 			delete(build, tt.remove)
 
-			if _, err := siteserver.New(testConfig(), build, testLogger(), siteserver.Options{}); err == nil {
+			if _, err := siteserver.New(testConfig(), build, testLogger(), testOptions()); err == nil {
 				t.Errorf("New() error = nil without %s, want one", tt.remove)
 			}
 		})
@@ -323,7 +357,7 @@ func TestNewFromDir(t *testing.T) {
 
 		cfg := testConfig()
 		cfg.BuildDir = dir
-		s, err := siteserver.NewFromDir(cfg, testLogger(), siteserver.Options{})
+		s, err := siteserver.NewFromDir(cfg, testLogger(), testOptions())
 		if err != nil {
 			t.Fatalf("NewFromDir() error = %v", err)
 		}
@@ -337,7 +371,7 @@ func TestNewFromDir(t *testing.T) {
 
 		cfg := testConfig()
 		cfg.BuildDir = filepath.Join(t.TempDir(), "absent")
-		if _, err := siteserver.NewFromDir(cfg, testLogger(), siteserver.Options{}); err == nil {
+		if _, err := siteserver.NewFromDir(cfg, testLogger(), testOptions()); err == nil {
 			t.Error("NewFromDir() error = nil for a missing directory, want one")
 		}
 	})

@@ -32,12 +32,14 @@ storage kind is not decided, see section 4.]`
 
 The controller for the processing on this website is:
 
-Simon Ostendorf
-Frankenstr. 8
-52070 Aachen, Germany
+[Name]
+[Street]
+[Postal code and city]
 
-Phone: +49 1573 0971784
-Email: `info@solobill.de`
+Phone: [Phone, if set]
+Email: [Email]
+
+The details come from the environment of the deployment (`OPERATOR_*`).
 
 ## 3. Hosting
 
@@ -208,7 +210,7 @@ consent text.
 We process your address on the basis of your consent under Art. 6(1)(a) GDPR. Consent to
 advertising emails also follows from Section 7(2) no. 3 of the German Act against Unfair
 Competition (UWG). You can withdraw it at any time with effect for the future, through the link
-in every email or by email to `info@solobill.de`. The lawfulness of the processing before the
+in every email or by email to [Email]. The lawfulness of the processing before the
 withdrawal stays unaffected.
 
 `[OPEN: The consent basis is assumed and not confirmed by the owner.]`
@@ -258,7 +260,7 @@ You have the following rights against us:
   situation (Art. 21 GDPR)
 - withdrawal of consent with effect for the future (Art. 7(3) GDPR)
 
-Contact `info@solobill.de` for this.
+Contact [Email] for this.
 
 You also have the right to lodge a complaint with a data protection supervisory authority.
 `[OPEN: The competent supervisory authority with its address. Proposal: the State Commissioner

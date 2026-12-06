@@ -3,6 +3,8 @@ templates:
   - templates/deployment.yaml
   - templates/ingress.yaml
   - templates/httproute.yaml
+values:
+  - values/operator.yaml
 tests:
   - it: renders neither an Ingress nor an HTTPRoute by default
     asserts:

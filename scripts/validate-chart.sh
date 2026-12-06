@@ -403,9 +403,16 @@ fi
 # charts/solobill-site: the marketing site's own chart. The same two modes, the same shape: a
 # must-succeed set mirroring charts/solobill-site/tests/*_test.yaml, and, in lint mode, a
 # must-fail set with one case per render-time guard and per schema rule on the page links.
-# The chart has no required value, so the baseline is empty.
+# The five operator facts are required and have no default, so every combination that is meant
+# to render starts from an invented operator.
 # ---------------------------------------------------------------------------------------------
 site_chart="charts/solobill-site"
+
+# An invented operator on the reserved example domain, the five required facts. A must-succeed
+# combination and a must-fail combination that tests another guard both carry it, so exactly one
+# requirement is violated at a time.
+site_operator="operator.name=Example Operator GmbH,operator.street=Sample Street 1,operator.postalCode=00000"
+site_operator="${site_operator},operator.city=Sampletown,operator.email=legal@example.com"
 
 # The two external routes, each valid on its own: trustedProxies set, because both routes
 # require it, networkPolicy.ingress.public naming the ingress controller's pods, because the
@@ -437,7 +444,7 @@ site_sets=(
 
 for i in "${!site_names[@]}"; do
   name="${site_names[$i]}"
-  set_args="${site_sets[$i]}"
+  set_args="${site_operator},${site_sets[$i]}"
 
   echo "==> validating combination (${mode}): ${name}"
 
@@ -489,6 +496,9 @@ if [ "$mode" = "lint" ]; then
     "site.registerUrl carries a query"
     "site.loginUrl has a javascript scheme"
     "site.registerUrl is relative"
+    "operator is not set at all"
+    "operator.email is empty"
+    "operator.city is blank"
     "securityContext.capabilities.drop is empty"
     "securityContext.capabilities.drop lacks ALL"
     "podSecurityContext.seccompProfile.type is Unconfined"
@@ -515,6 +525,9 @@ if [ "$mode" = "lint" ]; then
     "site.registerUrl=https://app.solobill.de/register?ref=site"
     "site.loginUrl=javascript:alert(1)"
     "site.registerUrl=/register"
+    "frontend.replicaCount=1"
+    "${site_operator},operator.email="
+    "${site_operator},operator.city=   "
     "securityContext.capabilities.drop={}"
     "securityContext.capabilities.drop[0]=NET_RAW"
     "podSecurityContext.seccompProfile.type=Unconfined"
@@ -541,6 +554,9 @@ if [ "$mode" = "lint" ]; then
     "site.registerUrl must be an absolute http or https URL"
     "site.loginUrl must be an absolute http or https URL"
     "site.registerUrl must be an absolute http or https URL"
+    "operator.city is required"
+    "operator.email is required"
+    "operator.city is required"
     "at '/securityContext/capabilities/drop': no items match contains schema"
     "at '/securityContext/capabilities/drop': no items match contains schema"
     "at '/podSecurityContext/seccompProfile/type': value must be 'RuntimeDefault'"
@@ -550,6 +566,12 @@ if [ "$mode" = "lint" ]; then
   for i in "${!site_guard_names[@]}"; do
     name="${site_guard_names[$i]}"
     set_args="${site_guard_sets[$i]}"
+    # Every case but the operator ones carries a valid operator. The operator cases name their
+    # own, so the one violated requirement is the one under test.
+    case "$name" in
+      operator*) ;;
+      *) set_args="${site_operator},${set_args}" ;;
+    esac
     message="${site_guard_messages[$i]}"
 
     echo "==> validating site guard (must fail): ${name}"

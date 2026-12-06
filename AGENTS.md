@@ -158,9 +158,34 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   deployment's `WAITLIST_CONFIRM_URL` and `WAITLIST_UNSUBSCRIBE_URL` must name the `confirm` and
   `unsubscribe` pages, with a language prefix, since the mail link has one URL per deployment.
 - The legal pages live here, not in the app: `landing/src/legal/` holds the privacy, terms and AVV
-  drafts (`docs/legal/app/README.md`, `docs/legal/terms/README.md`), the imprint is a placeholder.
+  drafts (`docs/legal/app/README.md`, `docs/legal/terms/README.md`), the imprint is built from the operator.
   The app's footer links the imprint, privacy and terms, and the app host redirects those paths
   and their German aliases to `SITE_URL`, set by `AppConfig.Legal` in `internal/frontendserver`.
+- The operator the legal pages name comes from the deployment, never from the repository. No
+  operator fact is written in source, tests, docs or the Markdown sources. Tests use a fixture
+  operator on `example.com`.
+  - `cmd/site-frontend` loads it through `siteserver.LoadOperator`, govue's `operator.Load`.
+    Required: `OPERATOR_NAME`, `OPERATOR_STREET`, `OPERATOR_POSTAL_CODE`, `OPERATOR_CITY` and
+    `OPERATOR_EMAIL`. Optional, an empty one leaves its line out: `OPERATOR_COUNTRY`,
+    `OPERATOR_PHONE`, `OPERATOR_REPRESENTATIVE`, `OPERATOR_REGISTER`, `OPERATOR_VAT_ID`,
+    `OPERATOR_CONTENT_RESPONSIBLE` and `OPERATOR_DATA_PROTECTION`. None is a secret, so none has
+    a `_FILE` twin.
+  - The server refuses to start when a required value is missing, a value is a placeholder
+    (`[City]`, `todo`) or an email has no `@`. The error names every variable at fault and
+    never a value.
+  - `landing/index.html` carries `<meta name="solobill-operator" content="__SOLOBILL_OPERATOR__">`.
+    `siteserver.New` writes the operator's JSON, escaped for the attribute, in place of the token
+    in the imprint, privacy, terms and agreement page of both languages, and refuses a build
+    whose page lacks the token. The JSON names are govue's: `name`, `street`, `postalCode`,
+    `city`, `email`, `country`, `phone`, `representative`, `register`, `vatId`,
+    `contentResponsible`, `dataProtection`.
+  - `landing/src/operator.ts` reads the meta tag in `main.ts` before the mount. The legal texts
+    carry the tokens `{operator}`, `{email}`, `{contact}` and `{address}`, and `fillOperator`
+    replaces them. Without an operator (the prerendered markup) the text points to the imprint.
+    The imprint is `landing/src/legal/imprint.ts`, an optional fact left unset leaves its line out.
+  - The chart's `operator` block renders them. The render fails naming the key while a required
+    one is empty. See `charts/solobill-site/README.md`.
+  - `docker-compose.yaml`'s `site` service sets invented example values.
 
 ## govue's two halves move together
 

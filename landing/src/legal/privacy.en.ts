@@ -42,8 +42,8 @@ export const privacyEn: LegalText = {
     {
       title: '2. Controller',
       blocks: [
-        { type: 'lines', lines: ['Simon Ostendorf', 'Frankenstr. 8', '52070 Aachen, Germany'] },
-        { type: 'p', text: 'Email: info@solobill.de' },
+        { type: 'lines', lines: ['{address}'] },
+        { type: 'p', text: 'Email: {email}' },
         {
           type: 'note',
           note: decision(
@@ -303,7 +303,7 @@ export const privacyEn: LegalText = {
         },
         {
           type: 'p',
-          text: 'Contact info@solobill.de. Data of your customers in the Service concerns the user as controller. If you are a customer of a user and want access, contact that user.',
+          text: 'Contact {contact}. Data of your customers in the Service concerns the user as controller. If you are a customer of a user and want access, contact that user.',
         },
         {
           type: 'p',

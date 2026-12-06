@@ -13,7 +13,7 @@ export const termsEn: TermsText = {
           text: 'These terms apply to the use of the web application solobill at app.solobill.de (the "Service").',
         },
         {
-          text: 'The provider and contracting party is Simon Ostendorf, Frankenstr. 8, 52070 Aachen, Germany, email info@solobill.de (the "Provider").',
+          text: 'The provider and contracting party is {operator}, email {email} (the "Provider").',
           notes: [
             {
               kind: 'decision',

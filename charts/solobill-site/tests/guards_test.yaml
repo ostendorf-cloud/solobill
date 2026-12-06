@@ -1,6 +1,8 @@
 suite: render time guards and schema
 templates:
   - templates/deployment.yaml
+values:
+  - values/operator.yaml
 tests:
   - it: fails the render when the public and the admin port are the same
     set:

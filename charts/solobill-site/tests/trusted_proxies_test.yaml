@@ -2,6 +2,8 @@ suite: trusted proxies and the public ingress source
 templates:
   - templates/deployment.yaml
   - templates/networkpolicy.yaml
+values:
+  - values/operator.yaml
 tests:
   # ---------------------------------------------------------------------
   # 1. An empty trustedProxies fails the render while a route is on

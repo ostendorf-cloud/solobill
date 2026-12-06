@@ -337,6 +337,14 @@ services:
       LOG_LEVEL: info
       # Plain HTTP on localhost: no Strict-Transport-Security header.
       ALLOW_PLAIN_HTTP: "true"
+      # The legal pages name an operator and the site refuses to start
+      # without one. These are invented example values for a local run, on
+      # the reserved example domain. Never put a real address here.
+      OPERATOR_NAME: Example Operator
+      OPERATOR_STREET: Sample Street 1
+      OPERATOR_POSTAL_CODE: "00000"
+      OPERATOR_CITY: Sampletown
+      OPERATOR_EMAIL: legal@example.com
     ports:
       # Loopback only, on 8090 because the frontend above holds 8080.
       - "127.0.0.1:8090:8080"

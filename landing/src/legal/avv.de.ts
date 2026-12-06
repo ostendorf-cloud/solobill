@@ -19,7 +19,7 @@ export const avvDe: LegalText = {
               text: 'Verantwortlicher ("Auftraggeber"): der Nutzer des Dienstes, wie bei der Registrierung angegeben.',
             },
             {
-              text: 'Auftragsverarbeiter ("Auftragnehmer"): Simon Ostendorf, Frankenstr. 8, 52070 Aachen, E-Mail info@solobill.de.',
+              text: 'Auftragsverarbeiter ("Auftragnehmer"): {operator}, E-Mail {email}.',
             },
           ],
         },
@@ -132,7 +132,7 @@ export const avvDe: LegalText = {
               text: 'Der Auftraggeber ist Verantwortlicher im Sinne der DSGVO. Er ist für die Rechtmäßigkeit der Verarbeitung und die Wahrung der Rechte der Betroffenen verantwortlich.',
             },
             {
-              text: 'Er erteilt Weisungen in Textform. Weisungen sind diese Vereinbarung und die Nutzung des Dienstes. Eine Einzelweisung außerhalb davon erfolgt per E-Mail an info@solobill.de.',
+              text: 'Er erteilt Weisungen in Textform. Weisungen sind diese Vereinbarung und die Nutzung des Dienstes. Eine Einzelweisung außerhalb davon erfolgt per E-Mail an {email}.',
             },
             {
               text: 'Der Auftraggeber informiert den Auftragnehmer unverzüglich, wenn er Fehler oder Unregelmäßigkeiten bei der Verarbeitung feststellt.',
@@ -174,7 +174,7 @@ export const avvDe: LegalText = {
                 unverified('Das Verzeichnis ist nicht im Repository. Der Eigentümer führt es.'),
               ],
             },
-            { text: 'Er benennt die Kontaktstelle für Datenschutzfragen: info@solobill.de.' },
+            { text: 'Er benennt die Kontaktstelle für Datenschutzfragen: {contact}.' },
           ],
         },
       ],

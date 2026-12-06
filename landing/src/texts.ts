@@ -7,7 +7,6 @@ import type { LocaleCode } from '@ostendorf-cloud/govue'
 export interface Texts {
   brand: string
   nav: { home: string; login: string }
-  legalPlaceholder: { heading: string; text: string }
   legalDocument: {
     draftNotice: string
     bindingNotice: string
@@ -21,10 +20,6 @@ export const texts: Record<LocaleCode, Texts> = {
   de: {
     brand: 'solobill',
     nav: { home: 'Start', login: 'Anmelden' },
-    legalPlaceholder: {
-      heading: 'Platzhalter',
-      text: 'Dies ist ein Platzhalter und kein rechtlicher Text. Der Betreiber ergänzt hier seinen eigenen Text.',
-    },
     legalDocument: {
       draftNotice:
         'Entwurf. Kein Rechtsrat. Der Eigentümer und eine Rechtsanwältin oder ein Rechtsanwalt prüfen den Text vor jeder öffentlichen Registrierung.',
@@ -41,10 +36,6 @@ export const texts: Record<LocaleCode, Texts> = {
   en: {
     brand: 'solobill',
     nav: { home: 'Home', login: 'Log in' },
-    legalPlaceholder: {
-      heading: 'Placeholder',
-      text: 'This is a placeholder and no legal text. The operator adds their own text here.',
-    },
     legalDocument: {
       draftNotice:
         'Draft. Not legal advice. The owner and a lawyer review the text before any public registration.',
