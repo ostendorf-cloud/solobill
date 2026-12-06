@@ -85,7 +85,7 @@ const hint = computed(() => {
   <SiteHeader :path="path" keep-query />
   <GovuePage :title="text.title" :lead="text.lead">
     <p v-if="hint" class="text-base text-text" data-testid="waitlist-hint">{{ hint }}</p>
-    <noscript>
+    <noscript v-if="kind === 'confirm' || kind === 'unsubscribe'">
       <p class="text-base text-text">{{ t.noscript }}</p>
     </noscript>
     <div v-if="state === 'failed'">
