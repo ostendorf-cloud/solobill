@@ -13,7 +13,7 @@ version: 0.1.0
 appVersion: 0.1.0
 dependencies:
   - name: ostendorf-netpol
-    version: 0.2.0
+    version: 0.4.0
     repository: oci://ghcr.io/ostendorf-cloud/charts
 home: https://github.com/ostendorf-cloud/solobill
 sources:
