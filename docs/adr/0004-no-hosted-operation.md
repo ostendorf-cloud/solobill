@@ -21,11 +21,13 @@
 - Self registration: the app switch is `REGISTRATION_ENABLED`, the site switch is
   `SITE_REGISTRATION_ENABLED`. Both default to off. The chart value `site.registrationEnabled` is off.
 - The landing page shows no register button unless the operator turned the site switch on.
-- No bank connection over XS2A is built into the default product. The first version has no bank
-  import, see `docs/concepts/solobill.md`.
-- A later bank connection that reaches a bank through XS2A or an aggregator needs an own switch,
-  off by default, and the operator's confirmation that the legal basis exists.
-  It is not part of the default image's behaviour.
+- The first version has no bank import, see `docs/concepts/solobill.md`.
+- A bank connection that reaches a bank through XS2A or an aggregator such as Enable Banking is
+  planned and gets its own issue and concept. N26 support is a hard requirement. The connection
+  sits behind its own switch, off by default in every layer, and starts only when the operator
+  confirms that the legal basis exists.
+- The aggregator client is a separate Go module, `github.com/ostendorf-cloud/enablebanking-go`. It
+  holds no state and no switch. The switch lives in solobill.
 - A statement file the user uploads is a separate question. This record does not decide it.
 
 ## Consequences
@@ -44,9 +46,11 @@
   see `docs/concepts/site.md`.
 - Build the bank connection and leave the licence to the user. Rejected: the code would offer a
   regulated service by default.
+- Never build a bank connection. Rejected on 2026-12-06: the owner wants it, as an opt in feature.
 
 ## Related
 
 - [self-registration concept](../concepts/self-registration.md): the switch and its open question 14.
-- [solobill concept](../concepts/solobill.md): bank import is a non goal of the first version.
+- [solobill concept](../concepts/solobill.md): bank import is a non goal of the first version. The
+  later bank connection follows this record.
 - [ADR 0002](0002-site-own-deployment.md): the site is its own deployment.
