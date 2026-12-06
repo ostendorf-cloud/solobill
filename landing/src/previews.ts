@@ -13,7 +13,6 @@ export const PREVIEW_VIEWS = [
   { id: 'document-detail', path: '/documents/6f1f3b0e-52d1-4c53-9a4d-0d4c7a1a0007' },
   { id: 'customers', path: '/customers' },
   { id: 'euer', path: '/reports/euer/2026' },
-  { id: 'home', path: '/' },
 ] as const
 
 export type PreviewViewId = (typeof PREVIEW_VIEWS)[number]['id']

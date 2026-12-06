@@ -31,7 +31,8 @@ A different operating system may render fonts differently, so regenerate on one 
 - The list and its order are `PREVIEW_VIEWS` in `landing/src/previews.ts`.
 - Only views that exist in `web/src/views` are listed. A new view needs its fixtures and its two
   texts in `landing/src/locales/{de,en}.json` under `previews.items`, in the same order.
-- Today: documents, one invoice, customers, the EÜR report and the home view.
+- Today: documents, one invoice, customers and the EÜR report. The home view is left out until it
+  shows more than a placeholder text.
 
 ## Fixture data
 
@@ -45,7 +46,7 @@ A different operating system may render fonts differently, so regenerate on one 
 - WebP, 1200 by 750 pixels, set as `width` and `height` on every image.
 - Budget: 80 KiB per image, `PREVIEW_MAX_BYTES`. The script fails above it, and
   `landing/src/previews.test.ts` checks the committed files.
-- Twenty images in total: five views, two languages, two colour modes.
+- Sixteen images in total: four views, two languages, two colour modes.
 
 ## Label
 

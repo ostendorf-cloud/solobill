@@ -85,7 +85,6 @@ const READY: Record<(typeof PREVIEW_VIEWS)[number]['id'], string> = {
   'document-detail': 'Konzeptpapier',
   customers: 'Nordlicht Medien GmbH',
   euer: '112',
-  home: 'erika.beispiel@example.test',
 }
 
 const missing = new Set<string>()
