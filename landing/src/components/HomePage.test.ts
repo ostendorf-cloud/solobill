@@ -38,7 +38,16 @@ describe('the login buttons', () => {
 })
 
 describe('the register button', () => {
-  it('leads to the default register URL with no configuration', () => {
+  it('is absent with no configuration, the default is registration off', () => {
+    renderHome()
+
+    expect(screen.queryByRole('link', { name: 'Registrieren' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Registrieren')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link', { name: 'Anmelden' })).toHaveLength(2)
+  })
+
+  it('leads to the default register URL when only the switch is on', () => {
+    Object.assign(siteConfig, { registrationEnabled: true })
     renderHome()
 
     expect(screen.getByRole('link', { name: 'Registrieren' })).toHaveAttribute(
@@ -48,7 +57,10 @@ describe('the register button', () => {
   })
 
   it('leads to the configured register URL', () => {
-    Object.assign(siteConfig, { registerUrl: 'https://staging.solobill.de/sign-up' })
+    Object.assign(siteConfig, {
+      registrationEnabled: true,
+      registerUrl: 'https://staging.solobill.de/sign-up',
+    })
     renderHome('en')
 
     expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute(
@@ -75,7 +87,7 @@ describe('the register button', () => {
   })
 
   it('is reserved but hidden and unreachable until the configuration is loaded', () => {
-    Object.assign(siteConfig, { loaded: false })
+    Object.assign(siteConfig, { registrationEnabled: true, loaded: false })
     renderHome()
 
     // Hidden from the accessibility tree, so getByRole finds it only when asked.
@@ -83,5 +95,12 @@ describe('the register button', () => {
     expect(link).toHaveClass('invisible')
     expect(link).toHaveAttribute('aria-hidden', 'true')
     expect(link).toHaveAttribute('tabindex', '-1')
+  })
+
+  it('is not in the markup before the configuration is loaded with the default switch', () => {
+    Object.assign(siteConfig, { loaded: false })
+    renderHome()
+
+    expect(screen.queryByText('Registrieren')).not.toBeInTheDocument()
   })
 })
