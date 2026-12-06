@@ -31,7 +31,7 @@ gitleaks = "8"
 # scripts/validate-chart.sh carries the chart's render guard proof, so the shell gets the same
 # treatment as every other language here: a linter and a formatter, both pinned. Same pins as
 # ostendorf.tech.
-shellcheck = "0.11"
+shellcheck = "0.12.0"
 shfmt = "3"
 # dbmate and sqlc coordinate only through files on disk (db/migrations, sqlc.yaml), never
 # through each other's version, so a minor pin is enough; neither is coupled to the other's
