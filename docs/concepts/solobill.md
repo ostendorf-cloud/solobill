@@ -659,6 +659,7 @@ What remains unverified:
 | #81 import | `20261121190000` to `20261121190099` | `import_batches`, batch references on imported rows |
 | #82 hardening | `20261121200000` to `20261121200099` | reserved for fixes |
 | #158 waitlist API | `20261128100000` to `20261128100099` | `waitlist_entries` in the own directory `db/site-migrations`, not `db/migrations` |
+| #252 global accounts | `20261206100000` to `20261206100099` | `memberships` with the sync trigger and the last owner trigger, `account_identities`, the terms record on `tenants`, the widened policies, the three composite foreign keys re-pointed to `memberships` |
 
 ### Conflict zones
 

@@ -1068,6 +1068,22 @@ func TestRowLevelSecurity(t *testing.T) {
 		ownerURL := setUpTestOwnerRole(ctx, t, adminPool, adminURL)
 		makeTemporaryOwner(ctx, t, adminPool, "accounts", testOwnerRole)
 
+		// The accounts policy also admits the members of the active
+		// tenant, so evaluating it reads memberships as the invoking
+		// role. testOwnerRole owns accounts only, so it needs the same
+		// SELECT grant on memberships that testAppRole gets from
+		// docker/postgres/grants. The grant does not widen what the
+		// policy lets the role see.
+		if _, err := adminPool.Exec(ctx, `GRANT SELECT ON memberships TO `+testOwnerRole); err != nil {
+			t.Fatalf("grant %s read access to memberships: %v", testOwnerRole, err)
+		}
+
+		t.Cleanup(func() {
+			if _, err := adminPool.Exec(context.Background(), `REVOKE SELECT ON memberships FROM `+testOwnerRole); err != nil {
+				t.Errorf("revoke %s read access to memberships: %v", testOwnerRole, err)
+			}
+		})
+
 		ownerPool, err := postgres.NewPool(ctx, ownerURL)
 		if err != nil {
 			t.Fatalf("open pool as %s: %v", testOwnerRole, err)
@@ -1359,6 +1375,8 @@ ORDER BY c.relname`)
 var tablesWithoutTenantID = map[string]string{
 	"tenants":           "a row here is a tenant, not something a tenant owns",
 	"schema_migrations": "dbmate's own bookkeeping, never read by the application",
+	"account_identities": "belongs to an account, not a tenant; its policy follows app.account_id " +
+		"(TestAccountIdentitiesRowLevelSecurity)",
 }
 
 // TestEveryTableIsTenantScopedOrAllowlisted closes the gap the test above

@@ -23,6 +23,13 @@ type Account struct {
 	UpdatedAt       pgtype.Timestamptz
 }
 
+type AccountIdentity struct {
+	Issuer    string
+	Subject   string
+	AccountID uuid.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
 type Asset struct {
 	ID                    uuid.UUID
 	TenantID              uuid.UUID
@@ -216,6 +223,15 @@ type MailboxSetting struct {
 	UpdatedAt          pgtype.Timestamptz
 }
 
+type Membership struct {
+	TenantID  uuid.UUID
+	AccountID uuid.UUID
+	Role      string
+	Status    string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
 type OtherIncome struct {
 	ID               uuid.UUID
 	TenantID         uuid.UUID
@@ -293,11 +309,14 @@ type SellerProfile struct {
 }
 
 type Tenant struct {
-	ID        uuid.UUID
-	Slug      string
-	Name      string
-	CreatedAt pgtype.Timestamptz
-	UpdatedAt pgtype.Timestamptz
+	ID              uuid.UUID
+	Slug            string
+	Name            string
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	TermsVersion    pgtype.Text
+	PrivacyVersion  pgtype.Text
+	TermsAcceptedAt pgtype.Timestamptz
 }
 
 type VatRegimePeriod struct {
