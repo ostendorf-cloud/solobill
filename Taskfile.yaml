@@ -50,6 +50,12 @@ tasks:
     cmds:
       - gitleaks git --no-banner --redact
 
+  lint:shell:
+    desc: Shell lint and format check over scripts/
+    cmds:
+      - shellcheck scripts/*.sh
+      - shfmt --diff --indent 2 --case-indent scripts/*.sh
+
   lint:helm:
     desc: Helm chart lint and schema validation
     cmds:
@@ -279,6 +285,7 @@ tasks:
       - task: lint:yaml
       - task: lint:actions
       - task: lint:secrets
+      - task: lint:shell
       - task: web:lint
       - task: web:format
       - task: web:types
