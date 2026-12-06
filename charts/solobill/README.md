@@ -317,7 +317,7 @@ field as secret-only instead; this is solobill's own contract, verified by readi
 
 ## Metrics and probes live on their own port
 
-`cmd/solobill` runs two listeners, through govue's `httpserver.RunAdmin`: the public one,
+`cmd/solobill` runs two listeners, through govue's `httpserver.RunMetrics`: the public one,
 `config.listenAddr`/`service.port`, and a second, administrative one,
 `config.adminListenAddr`/`adminPort`, serving `/metrics`, `/healthz` and `/readyz`. The
 `Service` exposes both, each as its own named port (`http` and `admin`); `templates/ingress.yaml`

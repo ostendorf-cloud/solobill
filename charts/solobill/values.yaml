@@ -73,7 +73,7 @@ service:
   port: 8080
 
 # The second, administrative container port cmd/solobill listens on
-# through govue's httpserver.RunAdmin: /metrics, /healthz and /readyz live
+# through govue's httpserver.RunMetrics: /metrics, /healthz and /readyz live
 # here, nowhere on service.port. Must match the port encoded in
 # config.adminListenAddr (default ":8081" for both); that match, too, is
 # comment-only, with no render-time guard behind it.
