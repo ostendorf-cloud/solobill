@@ -215,7 +215,7 @@ helm install solobill-site oci://ghcr.io/ostendorf-cloud/charts/solobill-site \
   upgrades because it never carries the version.
 - The `operator` block is new and its five required values have no default. An install or an
   upgrade without them fails the render. Set them before upgrading.
-- The default `site.registrationEnabled` is `false`, unlike the binary's own default of `true`.
+- The default `site.registrationEnabled` is `false`, the same as the binary's own default.
   Turn it on in the release that opens the registration.
 
 ## Uninstalling

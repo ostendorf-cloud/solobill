@@ -23,10 +23,19 @@ func TestLoadLinks(t *testing.T) {
 		wantErr string
 	}{
 		{
-			name: "nothing set is the app on app.solobill.de with registration on",
+			name: "nothing set is the app on app.solobill.de with registration off",
 			want: siteserver.Links{
 				LoginURL:            "https://app.solobill.de/login",
 				RegisterURL:         "https://app.solobill.de/register",
+				RegistrationEnabled: false,
+			},
+		},
+		{
+			name: "registration on only when asked for",
+			env:  map[string]string{siteserver.EnvRegistrationEnabled: "true"},
+			want: siteserver.Links{
+				LoginURL:            siteserver.DefaultLoginURL,
+				RegisterURL:         siteserver.DefaultRegisterURL,
 				RegistrationEnabled: true,
 			},
 		},
@@ -145,7 +154,7 @@ func TestConfigJSON(t *testing.T) {
 	want := map[string]any{
 		"loginUrl":            "https://app.solobill.de/login",
 		"registerUrl":         "https://app.solobill.de/register",
-		"registrationEnabled": true,
+		"registrationEnabled": false,
 	}
 	if len(got) != len(want) {
 		t.Errorf("body = %v, want exactly the keys of %v", got, want)

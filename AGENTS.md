@@ -137,7 +137,8 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   - `SITE_LOGIN_URL`, default `https://app.solobill.de/login`: the header button and the hero's
     "Anmelden".
   - `SITE_REGISTER_URL`, default `https://app.solobill.de/register`: the hero's "Registrieren".
-  - `SITE_REGISTRATION_ENABLED`, default `true`: `false` removes the register button.
+  - `SITE_REGISTRATION_ENABLED`, default `false`: `true` shows the register button. The author builds
+    solobill for SaaS but does not operate it, see ADR 0004.
   - A URL must be absolute http or https without credentials, query or fragment. The server
     refuses to start otherwise. The client checks only the scheme and the host and ignores a URL
     that fails that, so a `javascript:` link never reaches the page.

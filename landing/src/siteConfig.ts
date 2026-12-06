@@ -26,7 +26,7 @@ export const CONFIG_PATH = '/config.json'
 export const DEFAULT_CONFIG: Readonly<SiteConfig> = {
   loginUrl: 'https://app.solobill.de/login',
   registerUrl: 'https://app.solobill.de/register',
-  registrationEnabled: true,
+  registrationEnabled: false,
 }
 
 /**

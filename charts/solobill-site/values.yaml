@@ -50,11 +50,11 @@ site:
   # Where the "Registrieren" button leads, with the same rules. Rendered as
   # SITE_REGISTER_URL.
   registerUrl: "https://app.solobill.de/register"
-  # Whether the register button shows at all. Off by default, unlike the
-  # binary's own default: the app has no registration yet, so a button that
-  # leads to a missing route would be a broken link on the front page. Turn it
-  # on in the same release that opens the registration. Rendered as
-  # SITE_REGISTRATION_ENABLED.
+  # Whether the register button shows at all. Off by default, as in the
+  # binary: solobill is not operated as a hosted service by its author (ADR
+  # 0004), and the app has no registration yet, so a button would lead to a
+  # missing route. Turn it on in the same release that opens the registration.
+  # Rendered as SITE_REGISTRATION_ENABLED.
   registrationEnabled: false
 
 # The operator the legal pages name: the imprint, the privacy notice, the terms
