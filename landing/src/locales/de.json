@@ -49,6 +49,33 @@
       }
     ]
   },
+  "previews": {
+    "heading": "Vorschau",
+    "lead": "Diese Bilder zeigen den aktuellen Entwicklungsstand mit erfundenen Daten. Aussehen und Umfang können sich ändern.",
+    "badge": "Vorschau",
+    "items": [
+      {
+        "title": "Belegliste mit erfundenen Belegen",
+        "alt": "Vorschau der Belegliste in Entwicklung, mit erfundenen Rechnungen und Angeboten"
+      },
+      {
+        "title": "Eine Rechnung im Detail",
+        "alt": "Vorschau einer Rechnung in Entwicklung, mit erfundenen Positionen und Summen"
+      },
+      {
+        "title": "Kundenliste mit erfundenen Kunden",
+        "alt": "Vorschau der Kundenliste in Entwicklung, mit erfundenen Kunden"
+      },
+      {
+        "title": "Einnahmenüberschussrechnung (EÜR) eines Jahres",
+        "alt": "Vorschau des EÜR-Berichts in Entwicklung, mit erfundenen Zahlen"
+      },
+      {
+        "title": "Kontoübersicht nach der Anmeldung",
+        "alt": "Vorschau der Startansicht nach der Anmeldung in Entwicklung, mit einem erfundenen Konto"
+      }
+    ]
+  },
   "status": {
     "heading": "Status: in Entwicklung",
     "text": "solobill befindet sich in Entwicklung. Die beschriebenen Funktionen sind geplant, ihr Umfang und ihre Reihenfolge können sich ändern.",

@@ -13,3 +13,37 @@
 @import './theme/solobill.css';
 
 @source '../node_modules/@ostendorf-cloud/govue/src';
+
+/*
+ * The interface previews come in a light and a dark image. A mode pinned with
+ * the theme switch (data-mode on the root) wins, else the system decides.
+ */
+.preview-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode='light']) .preview-light {
+    display: none;
+  }
+
+  :root:not([data-mode='light']) .preview-dark {
+    display: block;
+  }
+}
+
+:root[data-mode='dark'] .preview-light {
+  display: none;
+}
+
+:root[data-mode='dark'] .preview-dark {
+  display: block;
+}
+
+:root[data-mode='light'] .preview-light {
+  display: block;
+}
+
+:root[data-mode='light'] .preview-dark {
+  display: none;
+}
