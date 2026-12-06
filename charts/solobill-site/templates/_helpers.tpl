@@ -151,6 +151,16 @@ carry a password by mistake, and it must not reach a log.
 {{ fail (printf "site.%s must be an absolute http or https URL without credentials, query or fragment" $key) }}
 {{- end -}}
 {{- end -}}
+{{- /*
+The operator facts of the legal pages. The five required ones must not be
+empty, the rule cmd/site-frontend enforces at startup, which also refuses a
+placeholder. The message names the key and never a value.
+*/ -}}
+{{- range $key, $variable := dict "name" "OPERATOR_NAME" "street" "OPERATOR_STREET" "postalCode" "OPERATOR_POSTAL_CODE" "city" "OPERATOR_CITY" "email" "OPERATOR_EMAIL" -}}
+{{- if empty (trim (toString (get $.Values.operator $key))) -}}
+{{ fail (printf "operator.%s is required: it renders as %s, which the legal pages need, and it has no default because no operator fact lives in the repository" $key $variable) }}
+{{- end -}}
+{{- end -}}
 {{- if eq (printf "%v" .Values.frontend.service.port) (printf "%v" .Values.frontend.adminPort) -}}
 {{ fail (printf "frontend.service.port and frontend.adminPort are both %v: the public ingress rule admits any source on that port by default, so the admin port would be reachable from anywhere regardless of networkPolicy.ingress.admin. Set them to different values." .Values.frontend.service.port) }}
 {{- end -}}

@@ -165,7 +165,7 @@ func TestConfigJSONCarriesTheConfiguredLinks(t *testing.T) {
 		RegisterURL:         "https://staging.solobill.de/sign-up",
 		RegistrationEnabled: false,
 	}
-	s, err := siteserver.New(testConfig(), testBuild(), testLogger(), siteserver.Options{Links: &links})
+	s, err := siteserver.New(testConfig(), testBuild(), testLogger(), withLinks(&links))
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -190,7 +190,7 @@ func TestConfigJSONHidesAFileOfTheBuild(t *testing.T) {
 
 	build := testBuild()
 	build[siteserver.ConfigFile] = build["sitemap.xml"]
-	s, err := siteserver.New(testConfig(), build, testLogger(), siteserver.Options{})
+	s, err := siteserver.New(testConfig(), build, testLogger(), testOptions())
 	if err != nil {
 		t.Fatalf("New() error = %v", err)
 	}
@@ -204,7 +204,7 @@ func TestConfigJSONHidesAFileOfTheBuild(t *testing.T) {
 func TestNewRefusesEmptyLinks(t *testing.T) {
 	t.Parallel()
 
-	_, err := siteserver.New(testConfig(), testBuild(), testLogger(), siteserver.Options{Links: &siteserver.Links{}})
+	_, err := siteserver.New(testConfig(), testBuild(), testLogger(), withLinks(&siteserver.Links{}))
 	if err == nil {
 		t.Error("New() error = nil for empty links, want one")
 	}

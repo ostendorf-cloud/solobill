@@ -1,6 +1,8 @@
 suite: site Deployment
 templates:
   - templates/deployment.yaml
+values:
+  - values/operator.yaml
 tests:
   - it: renders exactly one Deployment named after the release
     release:
@@ -143,6 +145,16 @@ tests:
               value: https://app.solobill.de/register
             - name: SITE_REGISTRATION_ENABLED
               value: "false"
+            - name: OPERATOR_CITY
+              value: Sampletown
+            - name: OPERATOR_EMAIL
+              value: legal@example.com
+            - name: OPERATOR_NAME
+              value: Example Operator GmbH
+            - name: OPERATOR_POSTAL_CODE
+              value: "00000"
+            - name: OPERATOR_STREET
+              value: Sample Street 1
 
   - it: joins trustedProxies with commas
     set:

@@ -18,6 +18,7 @@ import (
 	"github.com/ostendorf-cloud/govue/frontend"
 	"github.com/ostendorf-cloud/govue/language"
 	"github.com/ostendorf-cloud/govue/middleware"
+	"github.com/ostendorf-cloud/govue/operator"
 	"github.com/ostendorf-cloud/govue/ratelimit"
 
 	"github.com/ostendorf-cloud/solobill/internal/frontendconfig"
@@ -50,6 +51,11 @@ type Options struct {
 	// Links are served as /config.json for the landing's buttons. Nil is
 	// DefaultLinks, what a site with no variable set serves.
 	Links *Links
+	// Operator is the person or company the legal pages name. It is
+	// required: New refuses the zero value and any placeholder, see
+	// LoadOperator. The type prints as a fixed text, so a stray log call of
+	// Options shows no value.
+	Operator operator.Operator
 }
 
 // NewFromDir opens cfg.BuildDir and builds the server from it. os.OpenRoot
@@ -100,8 +106,13 @@ func New(cfg frontendconfig.Config, build fs.FS, logger *slog.Logger, o Options)
 		return nil, err
 	}
 
+	withOp, err := withOperator(build, o.Operator)
+	if err != nil {
+		return nil, err
+	}
+
 	s, err := frontend.New(frontend.Config{
-		Build: withFile(build, ConfigFile, config),
+		Build: withFile(withOp, ConfigFile, config),
 		// The one file the server makes itself. govue serves every public
 		// file with Cache-Control: public, max-age=86400. Only the landing's
 		// cache: no-cache makes the browser revalidate it by its ETag, so a

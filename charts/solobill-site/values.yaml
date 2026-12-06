@@ -57,6 +57,40 @@ site:
   # SITE_REGISTRATION_ENABLED.
   registrationEnabled: false
 
+# The operator the legal pages name: the imprint, the privacy notice, the terms
+# and the data processing agreement. No operator fact lives in the repository,
+# so one image serves any operator and no default here is a real address.
+# name, street, postalCode, city and email are required: the render fails
+# while one is empty, and cmd/site-frontend refuses to start on a missing or
+# placeholder value (bracketed text such as "[City]", or "todo"). Every value
+# is at most 300 characters. An empty optional value leaves its line out of
+# the pages. Each key renders as the OPERATOR_* variable named beside it.
+operator:
+  # OPERATOR_NAME, required.
+  name: ""
+  # OPERATOR_STREET, required.
+  street: ""
+  # OPERATOR_POSTAL_CODE, required.
+  postalCode: ""
+  # OPERATOR_CITY, required.
+  city: ""
+  # OPERATOR_EMAIL, required: one @ with text on both sides and a dot in the domain.
+  email: ""
+  # OPERATOR_COUNTRY.
+  country: ""
+  # OPERATOR_PHONE.
+  phone: ""
+  # OPERATOR_REPRESENTATIVE.
+  representative: ""
+  # OPERATOR_REGISTER, the commercial register entry.
+  register: ""
+  # OPERATOR_VAT_ID.
+  vatId: ""
+  # OPERATOR_CONTENT_RESPONSIBLE.
+  contentResponsible: ""
+  # OPERATOR_DATA_PROTECTION, the data protection contact.
+  dataProtection: ""
+
 frontend:
   # Stateless: more than one replica is fine.
   replicaCount: 1

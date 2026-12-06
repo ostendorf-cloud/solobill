@@ -75,6 +75,15 @@ spec:
               value: {{ .Values.site.registerUrl | quote }}
             - name: SITE_REGISTRATION_ENABLED
               value: {{ .Values.site.registrationEnabled | quote }}
+            # The operator the legal pages name. The five required ones always
+            # render, the guard in _helpers.tpl has checked them. An empty
+            # optional one is left out, so the pages leave its line out.
+            {{- range $key, $variable := dict "name" "OPERATOR_NAME" "street" "OPERATOR_STREET" "postalCode" "OPERATOR_POSTAL_CODE" "city" "OPERATOR_CITY" "email" "OPERATOR_EMAIL" "country" "OPERATOR_COUNTRY" "phone" "OPERATOR_PHONE" "representative" "OPERATOR_REPRESENTATIVE" "register" "OPERATOR_REGISTER" "vatId" "OPERATOR_VAT_ID" "contentResponsible" "OPERATOR_CONTENT_RESPONSIBLE" "dataProtection" "OPERATOR_DATA_PROTECTION" }}
+            {{- with get $.Values.operator $key }}
+            - name: {{ $variable }}
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
             {{- /*
             FRONTEND_BUILD_DIR is never set: the image's default is the build
             it carries. FRONTEND_DEV_API_PROXY and ALLOW_PLAIN_HTTP are never

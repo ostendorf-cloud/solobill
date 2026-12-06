@@ -4,7 +4,9 @@
 // /healthz, /readyz and /metrics on a second, administrative listener. It
 // also serves /config.json, the login and register links and the registration
 // switch of SITE_LOGIN_URL, SITE_REGISTER_URL and SITE_REGISTRATION_ENABLED,
-// which the landing reads at startup. It holds no secret and serves no API.
+// which the landing reads at startup, and writes the operator facts of the
+// OPERATOR_* variables into the legal pages. It refuses to start without
+// them. It holds no secret and serves no API.
 // This file only wires configuration, logger and shutdown.
 package main
 
@@ -40,7 +42,14 @@ func run() error {
 		return err
 	}
 
-	s, err := siteserver.NewFromDir(cfg, logger, siteserver.Options{Links: &links})
+	// The legal pages name the operator. A missing or placeholder value
+	// stops the start, a page without an operator is a legal defect.
+	op, err := siteserver.LoadOperator(os.Getenv)
+	if err != nil {
+		return err
+	}
+
+	s, err := siteserver.NewFromDir(cfg, logger, siteserver.Options{Links: &links, Operator: op})
 	if err != nil {
 		return err
 	}

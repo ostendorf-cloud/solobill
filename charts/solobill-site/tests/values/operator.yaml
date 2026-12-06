@@ -1,0 +1,9 @@
+# An invented operator on the reserved example domain, the five required facts
+# only. The suites that render the Deployment load it, since the chart has no
+# default operator.
+operator:
+  name: Example Operator GmbH
+  street: Sample Street 1
+  postalCode: "00000"
+  city: Sampletown
+  email: legal@example.com

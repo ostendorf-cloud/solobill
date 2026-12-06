@@ -1,0 +1,166 @@
+suite: operator facts
+templates:
+  - templates/deployment.yaml
+tests:
+  - it: fails the render with the default values, which hold no operator
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            operator.city is required: it renders as OPERATOR_CITY, which the legal pages need, and it
+            has no default because no operator fact lives in the repository
+
+  - it: renders the five required facts as environment variables
+    values:
+      - values/operator.yaml
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_NAME
+            value: Example Operator GmbH
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_STREET
+            value: Sample Street 1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_POSTAL_CODE
+            value: "00000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_CITY
+            value: Sampletown
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_EMAIL
+            value: legal@example.com
+
+  - it: leaves an empty optional fact out
+    values:
+      - values/operator.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_PHONE
+            value: ""
+      - lengthEqual:
+          path: spec.template.spec.containers[0].env
+          count: 13
+
+  - it: renders every optional fact that is set
+    values:
+      - values/operator.yaml
+    set:
+      operator:
+        country: Exampleland
+        phone: "+00 000 0000"
+        representative: Erika Example
+        register: Sample Court HRB 0
+        vatId: XX000000000
+        contentResponsible: Erika Example
+        dataProtection: privacy@example.com
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_COUNTRY
+            value: Exampleland
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_PHONE
+            value: "+00 000 0000"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_REPRESENTATIVE
+            value: Erika Example
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_REGISTER
+            value: Sample Court HRB 0
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_VAT_ID
+            value: XX000000000
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_CONTENT_RESPONSIBLE
+            value: Erika Example
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_DATA_PROTECTION
+            value: privacy@example.com
+
+  - it: quotes a value that YAML would read as another type
+    values:
+      - values/operator.yaml
+    set:
+      operator:
+        postalCode: "01234"
+        phone: "true"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_POSTAL_CODE
+            value: "01234"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OPERATOR_PHONE
+            value: "true"
+
+  - it: fails the render when a required fact is empty, naming the key and the variable
+    values:
+      - values/operator.yaml
+    set:
+      operator:
+        street: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: >-
+            operator.street is required: it renders as OPERATOR_STREET, which the legal pages need, and it
+            has no default because no operator fact lives in the repository
+
+  - it: fails the render when a required fact is only white space
+    values:
+      - values/operator.yaml
+    set:
+      operator:
+        email: "   "
+    asserts:
+      - failedTemplate:
+          errorPattern: operator.email is required
+
+  - it: rejects a value of more than 300 characters
+    values:
+      - values/operator.yaml
+    set:
+      operator:
+        name: >-
+          aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    asserts:
+      - failedTemplate:
+          errorPattern: /operator/name
+
+  - it: rejects a key the chart does not know
+    values:
+      - values/operator.yaml
+    set:
+      operator:
+        fax: "+00 000 0001"
+    asserts:
+      - failedTemplate:
+          errorPattern: /operator
