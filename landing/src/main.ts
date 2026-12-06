@@ -1,6 +1,7 @@
 import { createGovueI18n, localeFromPath } from '@ostendorf-cloud/govue'
 import { createApp } from 'vue'
 
+import { loadOperator } from './operator'
 import { componentForPath } from './pages'
 import { FORMALITY } from './site'
 import { loadSiteConfig } from './siteConfig'
@@ -23,6 +24,8 @@ async function start(): Promise<void> {
   // see siteConfig.ts. The prerendered page stays on screen meanwhile, so the
   // wait is a request to the same origin, and loadSiteConfig never rejects.
   await loadSiteConfig()
+  // The operator the legal pages name is in the page itself, see operator.ts.
+  loadOperator()
 
   const app = createApp(componentForPath(path))
   app.use(createGovueI18n({ formality: FORMALITY, ...(locale === undefined ? {} : { locale }) }))

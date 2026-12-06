@@ -17,8 +17,8 @@ They are review material for the owner and a lawyer. They are not legal advice.
   website and the app, see `docs/legal/app/README.md`.
 - The privacy draft in this directory is superseded by that notice. The owner checks during
   review whether website facts from it are missing in the rendered text.
-- The imprint page takes `imprint.{de,en}.md` as the starting point, see `website-conventions`.
-  Wiring it into the page is application code and is out of scope.
+- The imprint page renders `landing/src/legal/imprint.ts`, built from the operator the deployment
+  supplies. `imprint.{de,en}.md` shows its shape, see `website-conventions`.
 
 ## Deviation from the issue
 
@@ -28,10 +28,10 @@ They are review material for the owner and a lawyer. They are not legal advice.
 
 ## Facts taken from the repository or the issue
 
-- Provider data (name, address, phone, VAT ID): the values equal the published ostendorf.tech
-  imprint (`web/src/views/ImprintView.vue` in the ostendorf.tech repository).
-  `docs/concepts/site.md` holds none of them. The owner confirms they apply to solobill.de.
-- Imprint mail `info@solobill.de`: `docs/concepts/site.md`.
+- Provider data (name, address, phone, VAT ID, mail): none is written in this repository. The
+  deployment supplies it through `OPERATOR_*`, see `AGENTS.md`. The drafts show each place as
+  `[Name]` and the like. The sections of the imprint follow the ostendorf.tech imprint
+  (`web/src/views/ImprintView.vue` in the ostendorf.tech repository).
 - Waitlist rules (48 hours, immediate deletion on unsubscribe, 12 months after the launch mail,
   no IP address): `docs/concepts/site.md` and the govue `optin` package documentation.
 - Umami, proof of work, theme key `govue-theme`: govue v0.12.0 sources.

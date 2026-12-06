@@ -10,11 +10,16 @@ import { computed } from 'vue'
 
 import { avvDe } from '../legal/avv.de'
 import { avvEn } from '../legal/avv.en'
+import { fillOperator, operator } from '../operator'
 import LegalBody from './LegalBody.vue'
 import SiteFooter from './SiteFooter.vue'
 
 const { locale } = useLanguage()
-const text = computed(() => (locale.value === 'de' ? avvDe : avvEn))
+const text = computed(() =>
+  locale.value === 'de'
+    ? fillOperator(avvDe, operator.value, 'de')
+    : fillOperator(avvEn, operator.value, 'en'),
+)
 </script>
 
 <template>

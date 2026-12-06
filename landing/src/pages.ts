@@ -10,7 +10,7 @@ import { h, type Component } from 'vue'
 
 import AvvPage from './components/AvvPage.vue'
 import HomePage from './components/HomePage.vue'
-import LegalPlaceholder from './components/LegalPlaceholder.vue'
+import ImprintPage from './components/ImprintPage.vue'
 import NotFoundPage from './components/NotFoundPage.vue'
 import PrivacyPage from './components/PrivacyPage.vue'
 import TermsPage from './components/TermsPage.vue'
@@ -22,7 +22,7 @@ import TermsPage from './components/TermsPage.vue'
  * (AVV).
  */
 const legalPages: LegalPages<Component> = {
-  imprint: { render: () => h(LegalPlaceholder, { page: 'imprint' }) },
+  imprint: ImprintPage,
   privacy: { render: () => h(PrivacyPage) },
   terms: TermsPage,
   agreement: AvvPage,

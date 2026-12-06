@@ -32,12 +32,14 @@ Speicherart ist nicht entschieden, siehe Abschnitt 4.]`
 
 Verantwortlich für die Datenverarbeitung auf dieser Website ist:
 
-Simon Ostendorf
-Frankenstr. 8
-52070 Aachen
+[Name]
+[Straße]
+[PLZ Ort]
 
-Telefon: +49 1573 0971784
-E-Mail: `info@solobill.de`
+Telefon: [Telefon, falls gesetzt]
+E-Mail: [E-Mail]
+
+Die Angaben kommen aus der Umgebung des Deployments (`OPERATOR_*`).
 
 ## 3. Hosting
 
@@ -216,7 +218,7 @@ Anfragezeit, Bestätigungszeit und Version des Einwilligungstexts nach.
 Wir verarbeiten Ihre Adresse auf Grundlage Ihrer Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO.
 Die Einwilligung für Werbe-E-Mails folgt zusätzlich aus § 7 Abs. 2 Nr. 3 UWG. Sie können sie
 jederzeit mit Wirkung für die Zukunft widerrufen, über den Link in jeder E-Mail oder per
-E-Mail an `info@solobill.de`. Die Rechtmäßigkeit der bisherigen Verarbeitung bleibt unberührt.
+E-Mail an [E-Mail]. Die Rechtmäßigkeit der bisherigen Verarbeitung bleibt unberührt.
 
 `[OFFEN: Rechtsgrundlage Einwilligung ist angenommen und vom Eigentümer nicht bestätigt.]`
 
@@ -267,7 +269,7 @@ Sie haben gegenüber uns die folgenden Rechte:
   die sich aus Ihrer besonderen Situation ergeben (Art. 21 DSGVO)
 - Widerruf einer Einwilligung mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO)
 
-Wenden Sie sich dazu an `info@solobill.de`.
+Wenden Sie sich dazu an [E-Mail].
 
 Sie haben außerdem das Recht, sich bei einer Datenschutz-Aufsichtsbehörde zu beschweren.
 `[OFFEN: Zuständige Aufsichtsbehörde mit Anschrift. Vorschlag: die Landesbeauftragte für

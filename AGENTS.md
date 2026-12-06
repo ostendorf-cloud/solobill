@@ -154,7 +154,7 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
   (`FORMALITY` in `landing/src/site.ts`). The waitlist section is a placeholder until its form
   issue.
 - The legal pages live here, not in the app: `landing/src/legal/` holds the privacy, terms and AVV
-  drafts (`docs/legal/app/README.md`, `docs/legal/terms/README.md`), the imprint is a placeholder.
+  drafts (`docs/legal/app/README.md`, `docs/legal/terms/README.md`), the imprint is built from the operator.
   The app's footer links the imprint, privacy and terms, and the app host redirects those paths
   and their German aliases to `SITE_URL`, set by `AppConfig.Legal` in `internal/frontendserver`.
 - The operator the legal pages name comes from the deployment, never from the repository. No
@@ -175,6 +175,10 @@ a fresh checkout without Node, and no Go task depends on `web:build`.
     whose page lacks the token. The JSON names are govue's: `name`, `street`, `postalCode`,
     `city`, `email`, `country`, `phone`, `representative`, `register`, `vatId`,
     `contentResponsible`, `dataProtection`.
+  - `landing/src/operator.ts` reads the meta tag in `main.ts` before the mount. The legal texts
+    carry the tokens `{operator}`, `{email}`, `{contact}` and `{address}`, and `fillOperator`
+    replaces them. Without an operator (the prerendered markup) the text points to the imprint.
+    The imprint is `landing/src/legal/imprint.ts`, an optional fact left unset leaves its line out.
   - The chart's `operator` block renders them. The render fails naming the key while a required
     one is empty. See `charts/solobill-site/README.md`.
   - `docker-compose.yaml`'s `site` service sets invented example values.

@@ -49,7 +49,8 @@ The app itself is described in [solobill.md](solobill.md).
   `ostendorf.tech`.
 - 2026-11-25: API host wish: `api.solobill.de` if it works, else `/api` on each host.
 - 2026-11-25: operator of `solobill.de` is the provider of `ostendorf.tech`, same provider data.
-- 2026-11-25: imprint e-mail `info@solobill.de`. The other provider data as on `ostendorf.tech`.
+- 2026-11-25: the provider data of the imprint is not in the repository. The deployment supplies
+  it through `OPERATOR_*` (issue 225).
 - 2026-11-25: the imprint has the MStV paragraph 18 section 2 section, same person.
 - 2026-11-25: imprint and privacy text are written fresh for this domain. No sentence is copied.
 - 2026-11-25: the `ostendorf.tech` imprint, privacy policy and terms are the model for structure.
@@ -187,7 +188,7 @@ The app itself is described in [solobill.md](solobill.md).
 - The texts are in `landing/src/legal/`. The imprint is still a placeholder.
 - Model for structure and facts: `ImprintView.vue` and `PrivacyView.vue` of `ostendorf.tech`.
 - The texts are written fresh. No sentence of `ostendorf.tech` is copied.
-- Imprint: provider data as on `ostendorf.tech`, e-mail `info@solobill.de`.
+- Imprint: provider data from the deployment (`OPERATOR_*`), sections as on `ostendorf.tech`.
 - Imprint sections: contact, VAT ID, MStV paragraph 18 section 2.
 - Privacy: own hardware in Germany, server logs, Umami, rate limits, waitlist, mail sender.
 - Privacy: the waitlist facts above, consent as legal basis if confirmed (open question).

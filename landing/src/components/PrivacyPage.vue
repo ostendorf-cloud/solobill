@@ -9,10 +9,15 @@ import { computed } from 'vue'
 
 import { privacyDe } from '../legal/privacy.de'
 import { privacyEn } from '../legal/privacy.en'
+import { fillOperator, operator } from '../operator'
 import LegalDocument from './LegalDocument.vue'
 
 const { locale } = useLanguage()
-const text = computed(() => (locale.value === 'de' ? privacyDe : privacyEn))
+const text = computed(() =>
+  locale.value === 'de'
+    ? fillOperator(privacyDe, operator.value, 'de')
+    : fillOperator(privacyEn, operator.value, 'en'),
+)
 </script>
 
 <template>
