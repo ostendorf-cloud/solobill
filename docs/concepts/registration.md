@@ -31,7 +31,8 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
 - The legal texts. Issues #164 and #165 write them. The default of the switch stays off meanwhile.
 - A record of the data processing agreement. The owner's answer names none. Issue #165 may add it.
 - Passkeys at registration. They come later in the account settings, issue #174.
-- Deleting an account or a tenant, billing and plans.
+- Deleting an account or a tenant, exporting a tenant, billing and plans.
+- A password reset mail and a "send me my login" mail.
 - Choosing the slug and an own domain. Both are later plan features and are not built now.
 - The landing page buttons and their URL setting. The landing issues cover them.
 - A tenant onboarding wizard. The seller profile stays the first step after the first login.
@@ -83,9 +84,15 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
   role, and other sessions of the account keep their own tenant. The membership is read once per
   request, so a disabled membership ends access at once. Disabling an account calls `EndAll`
   for its subject.
-- 2026-12-06, question 9: the plan belongs to a tenant, not to an account. The cap on the tenants
-  an account creates is determined by the plan. This concept names no number. One sub question
-  stays open, see open question 3.
+- 2026-12-06, question 9: the plan belongs to a tenant, not to an account. Owner: "jeder tenant
+  braucht einen plan, auch wenn er gratis ist. Und da ist dann halt das limit drin. mehrere
+  tenants überschneiden sich nie. Ist ja zB eine firma mit einem kollegen und eine eigene firma
+  und so. da darf es nichts überschneidendes geben." So every tenant has a plan, also a free
+  one, and its limits live in that plan. Tenants never overlap. No limit or data is shared
+  across the tenants of an account, and no account level cap exists. This concept names no
+  number.
+- 2026-12-06, terms: the versions seen at registration stay on the `registrations` row. They
+  are recorded durably on the tenant at tenant creation.
 - 2026-12-06, question 10: the migration pre check fails and names the addresses when one address
   has accounts in two tenants. A person merges them by hand, since the data is small.
 
@@ -105,6 +112,11 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
    prompt to create a tenant. Otherwise it follows the rule of the tenant list.
 
 - Steps 5 and 6 reuse `InviteManager`'s password hashing and TOTP enrolment, not a second copy.
+- The manager checks the token before it hashes the password. `InviteManager.AcceptInvite`
+  hashes first, and the new manager must not copy that order.
+- The link starts with `PUBLIC_BASE_URL`, a scheme and a host with no path. No `Host`,
+  `X-Forwarded-Host` or `Forwarded` header builds it. A request header would let a stranger put
+  an own host into a mail that the real service sends to a victim.
 - Replay and expiry: a token is single use, 256 random bits, only its SHA-256 hash is stored.
 - A used, expired or unknown token gets one flat refusal, like `ErrInviteInvalid`.
 - An address that already has an account gets a short notice mail instead of a link. The mail
@@ -121,6 +133,13 @@ Decided in [ADR 0005](../adr/0005-pending-registrations.md).
 - The app role gets grants on this table only, and the grants file says why.
 - The expiry is 24 hours after the request. An hourly purge deletes rows past it.
 - A refused expired token does not wait for the purge.
+- One row per mailbox: the lower case address with a `+tag` removed, unique. `email` keeps the
+  address as typed.
+- A second request for a pending mailbox replaces the token hash and expiry and clears the TOTP
+  secret. The first token stops working. A refused request leaves the row alone.
+- A successful confirm deletes the row in its transaction, so the plain text secret leaves with it.
+- The row has no `used_at` and no send counter. The limiters keep their counters in process
+  memory, and a restart resets them. The expiry and the purge bound the rows regardless.
 - govue `account.Service.SignUp` creates the account at once and answers a conflict. That is an
   existence oracle. Its own doc names deferred creation as the fix. This approach is that fix.
 
@@ -202,8 +221,8 @@ Decided in [ADR 0004](0004-global-accounts-with-memberships.md). The target, as 
   (govue#354). This concept names no numbers. Registration is not built before it exists.
 - Limiters and the `pow` replay set are per process.
 - The API chart runs one replica today (`replicaCount: 1`), so this holds.
-- Creating a tenant from the tenant list needs no mail. Its cap comes from the plan, see
-  open question 3.
+- Creating a tenant from the tenant list needs no mail. Limits live in the plan of each tenant,
+  and no account level cap exists.
 
 ### Proof of work: govue has both halves
 
@@ -220,6 +239,8 @@ Verified by reading the module cache of govue v0.12.0, not by running it:
 
 - `REGISTRATION_ENABLED`, default `false`, lives in `internal/config/config_registration.go`.
 - Off: the routes above answer `403` with the code `registration_disabled`.
+- On: startup refuses when the terms versions, the mail settings or `PUBLIC_BASE_URL` are
+  missing. The switch cannot open a registration that cannot send a link or record versions.
 - `GET /api/v1/auth/methods` gains `registration: bool`. The web hides the link when it is false.
 - Chart values, `README.md` and `docs/api.md` document the switch and the mail settings.
 
@@ -253,7 +274,7 @@ Verified by reading the module cache of govue v0.12.0, not by running it:
 ## Open questions
 
 Each question carries a recommendation. The owner decides. No code before the answers.
-The other questions were decided on 2026-12-06, see "Decisions of the owner".
+Every other question was decided on 2026-12-06, see "Decisions of the owner".
 
 1. Who may register: only Kleinunternehmer or every sole trader?
    Not a registration question. It follows issue #28 and the VAT scope.
@@ -262,10 +283,6 @@ The other questions were decided on 2026-12-06, see "Decisions of the owner".
 2. Who sets SPF, DKIM and DMARC for `solobill.de`, and does the relay sign for it?
    Not verified. Recommendation: an issue in the infrastructure repository, DMARC at `p=none`
    first. Owner: owner. Next: name it there.
-3. What does the cap on tenants mean when the plan is per tenant?
-   The owner decided on 2026-12-06 that the plan belongs to a tenant and that the plan
-   determines the cap on tenants. A tenant has its own plan, so the plan of which tenant limits
-   an account creating a further one is not said. This concept invents no rule. Owner: owner.
 
 ## Build order
 
