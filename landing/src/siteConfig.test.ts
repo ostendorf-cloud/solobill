@@ -17,11 +17,11 @@ beforeEach(() => {
 })
 
 describe('DEFAULT_CONFIG', () => {
-  it('points at the app on app.solobill.de with registration open', () => {
+  it('points at the app on app.solobill.de with registration closed', () => {
     expect(DEFAULT_CONFIG).toEqual({
       loginUrl: 'https://app.solobill.de/login',
       registerUrl: 'https://app.solobill.de/register',
-      registrationEnabled: true,
+      registrationEnabled: false,
     })
   })
 })

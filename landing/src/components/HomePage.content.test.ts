@@ -76,7 +76,18 @@ describe.each(['de', 'en'] as const)('the start page in %s', (locale) => {
     expect(section.textContent).not.toMatch(/\d/)
   })
 
-  it('links only the app buttons and the privacy policy in the main part', () => {
+  it('links only the login button and the privacy policy with the default configuration', () => {
+    renderHome(locale)
+
+    const main = screen.getByRole('main')
+    const hrefs = within(main)
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(['https://app.solobill.de/login', `/${locale}/privacy`])
+  })
+
+  it('links the app buttons and the privacy policy when registration is enabled', () => {
+    Object.assign(siteConfig, { registrationEnabled: true })
     renderHome(locale)
 
     const main = screen.getByRole('main')
