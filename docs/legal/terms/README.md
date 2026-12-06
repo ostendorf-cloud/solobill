@@ -71,7 +71,7 @@ covers the site and the app.
 | Single instance, sessions in memory, restart signs out | 6.3 | `charts/solobill/README.md` | verified by file read |
 | Password, TOTP, passkey | 4.3 | `internal/auth`, migration `passkey_credentials` | verified by file read |
 | Public registration | 4.1 | none, accounts come from invites | not verified, no such route |
-| Record of terms version and time | 4.5 | `docs/concepts/self-registration.md` | not verified, planned |
+| Record of terms version and time | 4.5 | `docs/concepts/registration.md` | not verified, planned |
 | Backups | 7.5 | `docs/concepts/solobill.md` line 462, `charts/solobill/values.yaml` line 660 | a cluster database backup is stated there, no operating proof, the text makes no promise |
 | Account deletion, deletion of receipts | 10.3 | none, `storage.ObjectStore` has no delete | not verified, no such path |
 | Retention periods named | 7.3 | Section 147 AO, Section 14b UStG, `docs/concepts/solobill.md` | taken from the concept doc, not checked against the statute text |

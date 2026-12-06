@@ -100,7 +100,7 @@ export const termsEn: TermsText = {
           notes: [
             {
               kind: 'unverified',
-              text: 'Storing version and time is planned in the registration concept (docs/concepts/self-registration.md) but not implemented.',
+              text: 'Storing version and time is planned in the registration concept but not implemented.',
             },
           ],
         },

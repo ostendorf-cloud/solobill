@@ -100,7 +100,7 @@ export const termsDe: TermsText = {
           notes: [
             {
               kind: 'unverified',
-              text: 'Das Speichern von Version und Zeitpunkt ist im Konzept für die Registrierung vorgesehen (docs/concepts/self-registration.md), aber nicht umgesetzt.',
+              text: 'Das Speichern von Version und Zeitpunkt ist im Konzept für die Registrierung vorgesehen, aber nicht umgesetzt.',
             },
           ],
         },
