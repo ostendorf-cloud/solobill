@@ -1,0 +1,157 @@
+suite: scraper rule of the NetworkPolicies
+templates:
+  - templates/networkpolicy.yaml
+  - templates/networkpolicy-frontend.yaml
+set:
+  existingSecret:
+    name: solobill-secrets
+  config:
+    databaseUrl: "postgres://postgres.example.svc:5432/solobill?sslmode=require"
+    databaseUser: solobill_app
+  migrationJob:
+    databaseUser: solobill_migrator
+tests:
+  - it: admits nothing on the admin port by default
+    asserts:
+      - notContains:
+          path: spec.ingress
+          content:
+            ports:
+              - protocol: TCP
+                port: 8081
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+        template: templates/networkpolicy.yaml
+      - lengthEqual:
+          path: spec.ingress
+          count: 1
+        template: templates/networkpolicy-frontend.yaml
+
+  - it: admits the monitoring namespace on the API admin port while the ServiceMonitor is on
+    set:
+      metrics:
+        serviceMonitor:
+          enabled: true
+    template: templates/networkpolicy.yaml
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+            ports:
+              - port: 8081
+                protocol: TCP
+
+  - it: admits the monitoring namespace on the frontend admin port while the ServiceMonitor is on
+    set:
+      metrics:
+        serviceMonitor:
+          enabled: true
+    template: templates/networkpolicy-frontend.yaml
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+            ports:
+              - port: 8081
+                protocol: TCP
+
+  - it: follows a changed admin port on both policies
+    set:
+      adminPort: 9100
+      frontend:
+        adminPort: 9200
+      config:
+        adminListenAddr: ":9100"
+      metrics:
+        serviceMonitor:
+          enabled: true
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+            ports:
+              - port: 9100
+                protocol: TCP
+        template: templates/networkpolicy.yaml
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+            ports:
+              - port: 9200
+                protocol: TCP
+        template: templates/networkpolicy-frontend.yaml
+
+  - it: replaces the default peers when networkPolicy.scraper.from is overridden
+    set:
+      metrics:
+        serviceMonitor:
+          enabled: true
+      networkPolicy:
+        scraper:
+          from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: prometheus
+    asserts:
+      - contains:
+          path: spec.ingress
+          content:
+            from:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: prometheus
+            ports:
+              - port: 8081
+                protocol: TCP
+      - notContains:
+          path: spec.ingress
+          content:
+            from:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: monitoring
+            ports:
+              - port: 8081
+                protocol: TCP
+
+  # Helm stops at the first failing template and attributes the error to it, the API
+  # policy, so this one case stands for both policies: they share the value and the helper.
+  - it: fails on an empty peer list while the ServiceMonitor is on
+    set:
+      metrics:
+        serviceMonitor:
+          enabled: true
+      networkPolicy:
+        scraper:
+          from: []
+    template: templates/networkpolicy.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: "networkPolicy.scraper.from must name the scraper"
+
+  - it: accepts an empty peer list while the ServiceMonitor is off
+    set:
+      networkPolicy:
+        scraper:
+          from: []
+    asserts:
+      - hasDocuments:
+          count: 1

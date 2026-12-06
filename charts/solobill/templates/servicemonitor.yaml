@@ -1,0 +1,26 @@
+{{- if .Values.metrics.serviceMonitor.enabled -}}
+{{- /*
+A ServiceMonitor for the API Service's port "admin", path /metrics. The CRD
+belongs to the Prometheus Operator and must exist while the switch is on, this
+chart never ships it. The extra labels win over a chart label with the same
+key, so no key renders twice.
+*/ -}}
+{{- $sm := .Values.metrics.serviceMonitor -}}
+{{- $labels := mergeOverwrite (include "solobill.labels" . | fromYaml) ($sm.labels | default dict) -}}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "solobill.fullname" . }}
+  labels:
+    {{- toYaml $labels | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "solobill.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: admin
+      path: /metrics
+      {{- with $sm.interval }}
+      interval: {{ . | quote }}
+      {{- end }}
+{{- end -}}

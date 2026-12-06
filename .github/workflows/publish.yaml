@@ -186,6 +186,7 @@ jobs:
       # (docs/adr/0002-site-own-deployment.md). release-me stamps both Chart.yaml files.
       - name: Package the charts
         run: |
+          helm dependency build charts/solobill
           helm package charts/solobill
           helm package charts/solobill-site
 

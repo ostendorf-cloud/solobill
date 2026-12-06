@@ -131,6 +131,14 @@ spec:
       from:
         {{- . | nindent 8 }}
     {{- end }}
+    {{- if .Values.metrics.serviceMonitor.enabled }}
+    # The scraper of the ServiceMonitor, admitted on the admin port from
+    # networkPolicy.scraper.from. Rendered only while the ServiceMonitor is
+    # on, so a default install still admits nothing on that port. The library
+    # helper fails the render on an empty list: the rule would admit every
+    # source.
+    {{- list (include "ostendorf-netpol.scraperRule" (dict "from" (($np.scraper | default dict).from) "port" .Values.adminPort) | fromYaml) | toYaml | nindent 4 }}
+    {{- end }}
   {{- if $egress.enabled }}
   egress:
     # Of the rules below, DNS is scoped by destination as well as by port.

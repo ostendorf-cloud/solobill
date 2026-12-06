@@ -93,6 +93,19 @@ service:
 # one; what closes that off for real is networkPolicy below.
 adminPort: 8081
 
+# Scraping of the admin port (/metrics) of both Services, API and frontend.
+metrics:
+  # A ServiceMonitor per Service, for the Prometheus Operator. Off by default,
+  # because its CRD must exist in the cluster while this is true.
+  serviceMonitor:
+    enabled: false
+    # How often Prometheus scrapes, for example 30s. Empty leaves the field
+    # out, so the scrape interval of the Prometheus applies.
+    interval: ""
+    # Extra labels on both ServiceMonitors, for example the label the
+    # Prometheus selects monitors by. They win over a chart label of the same key.
+    labels: {}
+
 # A NetworkPolicy over this chart's own pods: who may reach them, and what
 # they may reach.
 #
@@ -114,6 +127,19 @@ networkPolicy:
   # NetworkPolicy, this renders an object that reads like protection and
   # provides none.
   enabled: true
+  # Who may scrape the admin port of both Services while
+  # metrics.serviceMonitor.enabled is true: a raw NetworkPolicy peer list, read
+  # by the ostendorf-netpol scraperRule helper. The default is every pod of the
+  # namespace monitoring. That namespace is the library's design default, not
+  # verified against a running collector: override the list where the
+  # collector lives elsewhere. A list replaces the default as a whole. An empty
+  # list fails the render while the ServiceMonitor is on, because the rule would
+  # admit every source. Unused while the ServiceMonitor is off.
+  scraper:
+    from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
   ingress:
     # Scopes who may reach service.port and frontend.service.port. Empty, the
     # default, admits any source on those ports: traffic arrives from an

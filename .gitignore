@@ -14,6 +14,9 @@
 coverage.out
 bin/
 
+# Helm dependencies pulled by helm dependency build
+/charts/*/charts/
+
 # Node, for the web/ and landing/ packages
 node_modules/
 .prerender-ssr/
