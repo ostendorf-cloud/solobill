@@ -253,14 +253,16 @@ asserting isolation through a superuser connection would prove nothing.
 
 - Decision (2026-12-06): every hand written source file carries `.license-header.txt`
   (`SPDX-License-Identifier: Elastic-2.0`): Go, ts, vue and css under `web/src` and
-  `landing/src`, `db/migrations/*.sql`, `scripts/*.sh` and `docker/*.sh`.
-- Not covered: generated files (sqlc output, both `theme/solobill.css`), json, and the `.typ`
-  templates, which `addlicense` does not support.
+  `landing/src`, every `.sql` under `db/` and `docker/`, `scripts/*.sh`, `docker/*.sh` and the
+  `.typ` templates.
+- Not covered: generated files (sqlc output, both `theme/solobill.css`), json, and the sqlc
+  query files, since sqlc copies a leading comment into its output.
 - Add a header with `addlicense -f .license-header.txt -c "Simon Ostendorf" -y <year> <file>`,
-  never by hand. `<year>` is the year the file is created, not a fixed one.
+  never by hand. `<year>` is the year the file is created, not a fixed one. `addlicense` does not
+  know `.typ`: copy the two `//` lines from another template.
 - `task lint:license` runs `addlicense -check`: a missing header, nothing else.
-- `task lint:license-spdx` catches a header naming another licence, not a wrong holder. It pins
-  `LICENSE`'s title, so a licence change fails it until the identifier is updated.
+- `task lint:license-spdx` catches a missing or foreign identifier, `.typ` included, not a wrong
+  holder. It pins `LICENSE`'s title, so a licence change fails it until the identifier is updated.
 - Both run in `task check` and in `checks.yaml`, over the same file list.
 
 ## Deviations
