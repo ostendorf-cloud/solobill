@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // The typed client of the documents and payments routes (docs/api.md,
 // "Documents" and "Payments") and the small pure helpers the document views
 // share. The browser never computes money here: totals come from the server

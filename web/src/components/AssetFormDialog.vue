@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // AssetFormDialog creates an asset from a booked expense with the asset flag
 // (POST /api/v1/assets) or edits one (PUT /api/v1/assets/{id}). The owner

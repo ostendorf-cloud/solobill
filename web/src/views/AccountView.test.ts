@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The colour mode lives in module state of govue's useTheme, and only its

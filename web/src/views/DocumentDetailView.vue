@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // DocumentDetailView shows one document read only: a draft with its actions
 // (edit, issue, discard), an issued invoice or correction with its chain

@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // PaymentsPanel shows the payments of one invoice chain (GET
 // /api/v1/documents/{id}/payments) with the open amount, and lets the owner

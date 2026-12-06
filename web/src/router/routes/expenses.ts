@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import type { RouteRecordRaw } from 'vue-router'
 
 // Expenses: the list per year and the receipt capture and detail view

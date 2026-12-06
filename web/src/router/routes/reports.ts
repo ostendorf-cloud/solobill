@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import type { RouteRecordRaw } from 'vue-router'
 
 // EÜR report view (issue #80). Every role reads the report; assigning an

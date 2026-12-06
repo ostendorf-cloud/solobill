@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package frontendconfig loads and validates the configuration of the
 // frontend image, cmd/frontend, from the environment, once, at startup.
 // Every problem is collected and returned together. The frontend holds no

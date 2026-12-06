@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package numbering parses, validates and renders the display number
 // templates of the seller profile, and checks every display number that
 // enters solobill (docs/concepts/solobill.md, "Number format"). Pure: no

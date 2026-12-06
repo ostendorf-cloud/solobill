@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import type { RouteRecordRaw } from 'vue-router'
 
 // HomeView lives at "/": govue's oidc.HandlerConfig.Success defaults to "/"

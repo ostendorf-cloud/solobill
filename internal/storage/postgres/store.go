@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package postgres is the only implementation of the repository
 // interfaces internal/storage defines. Nothing outside this package
 // imports pgx or the generated sqlc code directly.

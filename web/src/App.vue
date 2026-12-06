@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // App is the shell: skip link, and for a signed in route the header with
 // the navigation, the link to the account settings (language and colour

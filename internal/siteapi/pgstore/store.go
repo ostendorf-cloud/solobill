@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package pgstore keeps govue's optin records in the site's own Postgres
 // database: one table, waitlist_entries (db/site-migrations), read and
 // written through sqlc code (sqlcgen). It implements optin.Store.

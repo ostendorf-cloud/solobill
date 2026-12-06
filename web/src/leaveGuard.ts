@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // The editor asks before it is left with unsaved changes. A move the owner
 // confirmed, a lost session (401) or a discarded draft needs no question: the
 // editor's guard asks leaveBypassed(), and every such move goes through

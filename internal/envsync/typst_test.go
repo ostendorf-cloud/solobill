@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package envsync checks that the files which describe the build environment of solobill
 // stay in step with each other.
 package envsync

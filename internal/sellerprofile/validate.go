@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package sellerprofile holds the rules around the seller profile: the
 // completeness check issue time runs (Validate), and the checks and the
 // normalisation a save runs (Normalize, CheckFormat, CheckNumberFormats).

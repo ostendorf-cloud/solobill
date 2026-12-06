@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // SettingsView is the seller profile (GET and PUT /api/v1/profile, owner
 // only) and the VAT regime history (GET and POST /api/v1/vat-regimes). The

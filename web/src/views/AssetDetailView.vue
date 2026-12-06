@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // AssetDetailView shows one asset, its current book value and its
 // depreciation schedule per year (GET /api/v1/assets/{id} and /schedule).

@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // AcceptInviteView is the invite flow on govue's TOTP enrolment component.
 // It reads the tenant slug and token an invite link carries in its query

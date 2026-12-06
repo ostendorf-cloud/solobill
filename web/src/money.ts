@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 /** Input and display of an integer amount in cents. The browser never
  *  computes with money: it parses the typed digits into cents and writes
  *  cents back as text, both on the digit string, never through a float. */

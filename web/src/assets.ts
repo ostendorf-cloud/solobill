@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // Shared pieces of the asset views: the types of the API answers, the reason
 // an asset cannot be edited, the 409 codes and the translation of the server's
 // field reasons. The browser never computes a schedule, a book value or

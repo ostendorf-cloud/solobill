@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { ApiError, ErrorCode } from '@ostendorf-cloud/govue'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as ApiModule from './api'

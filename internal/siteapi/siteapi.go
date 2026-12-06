@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package siteapi builds the waitlist API of solobill.de: govue's optin
 // package behind four routes, the confirmation mail text, the jobs that
 // delete old rows and the administrative handler. cmd/site-api wires it.

@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 package afa
 
 // BookValue is the current book value of an asset, as docs/api.md,

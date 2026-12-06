@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 // The shell's view of the signed in session: who is signed in
 // (GET /api/v1/me) and the object store status (GET /api/v1/status), which
 // decides the GoBD banner. The state is shared so the shell, which loads it,

@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 //go:build e2e
 
 // Package e2e proves the login session and the CSRF contract through the

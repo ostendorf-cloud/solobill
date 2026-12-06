@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // AccountView is the personal settings of the signed in user: the language
 // and the colour mode. Both controls are govue's own, and both remember the

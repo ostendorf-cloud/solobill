@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package docissuetest is an in memory storage.DocumentRepository and
 // storage.DocumentNumberRepository for the tests of internal/docissue and
 // internal/httpapi. It mirrors what internal/storage/postgres and the

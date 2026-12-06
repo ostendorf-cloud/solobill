@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package depsync checks that a dependency released as more than one artifact under one
 // version stays pinned to that same version everywhere this repository names it.
 package depsync

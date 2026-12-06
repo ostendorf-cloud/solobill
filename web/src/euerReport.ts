@@ -1,3 +1,8 @@
+/**
+ * Copyright 2026 Simon Ostendorf
+ * SPDX-License-Identifier: Elastic-2.0
+ */
+
 /** The EÜR report JSON of GET /api/v1/reports/euer/{year} (docs/api.md,
  *  "EÜR report"), and the few pure helpers the report view needs. The
  *  browser computes no figure: every amount comes from the server. */

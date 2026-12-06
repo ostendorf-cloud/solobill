@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // LoginView is the local login through govue's own components: the tenant
 // comes first, because the login routes carry it in their path

@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 package sellerprofile
 
 // ValidCountryCode reports whether code is an officially assigned ISO

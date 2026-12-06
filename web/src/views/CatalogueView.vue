@@ -1,3 +1,8 @@
+<!--
+ Copyright 2026 Simon Ostendorf
+ SPDX-License-Identifier: Elastic-2.0
+-->
+
 <script setup lang="ts">
 // CatalogueView lists the catalogue items (GET /api/v1/catalogue-items) and
 // creates, edits and soft deletes them through dialogs. The price is typed

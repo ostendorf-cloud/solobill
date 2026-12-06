@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package logo checks a seller logo before it is stored and again before
 // it is printed: a PNG or a JPEG that decodes completely and stays within
 // a pixel budget. The upload limit bounds the file, not the image: a

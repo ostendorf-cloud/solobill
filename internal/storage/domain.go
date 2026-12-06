@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package storage defines the domain types and repository interfaces that
 // later business logic (internal/auth and beyond) calls to persist and
 // query tenants, local accounts and invites. internal/storage/postgres is

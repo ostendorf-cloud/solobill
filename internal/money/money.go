@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package money implements the rounding and VAT rules
 // docs/concepts/solobill.md's Rounding section specifies: line totals,
 // line discounts, a document-level discount allocated by largest

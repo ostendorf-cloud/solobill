@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 //go:build integration
 
 // Issue #70: issuing against a real PostgreSQL, through the restricted,

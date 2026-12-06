@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 // Package docissue issues a document: the legal core of issue #70 (I4).
 // It turns a draft, the seller profile and the customer into a
 // docpayload.FrozenPayloadV1, checks it, allocates the number and freezes

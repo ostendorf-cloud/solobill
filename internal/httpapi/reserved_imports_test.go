@@ -1,3 +1,6 @@
+// Copyright 2026 Simon Ostendorf
+// SPDX-License-Identifier: Elastic-2.0
+
 package httpapi_test
 
 // Issue #81 deletes this file when it implements routes_imports.go.
