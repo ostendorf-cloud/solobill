@@ -6,17 +6,18 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
 ## Problem
 
 - solobill has no self registration. An account comes from an invite, a local account or OIDC.
-- The app is meant to be open to everyone, each user with an own login and an own tenant.
+- The app is meant to be open to everyone, each user with an own login. A tenant comes later.
 - A public signup creates tenants and sends mail to addresses the app does not control.
 - Without limits, the form floods third parties with mail and probes which addresses exist.
 - An account belongs to exactly one tenant today. A person in two tenants needs two logins.
 
 ## Goals
 
-- A visitor registers with an email address and a tenant name, and proves the address by mail.
+- A visitor registers with an email address and proves it by mail.
 - The link opens a page where the visitor sets a password and enrols TOTP, like the invite path.
-- Confirming creates the account, the tenant and an owner membership in one transaction.
-- No account and no tenant exists before the address is proven.
+- Confirming creates the account only. It creates no tenant and no membership.
+- A signed in account creates a tenant from its tenant list, or joins one by an invite.
+- No account exists before the address is proven.
 - Confirming does not log in. The visitor logs in with the factors just set.
 - An account can belong to several tenants and a tenant can have several accounts.
 - After the login the account sees its tenant list and can switch tenants.
@@ -39,7 +40,8 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
 
 - 2026-11-25: the email address is verified by a mail link before the account is usable.
 - 2026-11-25: an unverified entry is deleted after a period that this concept names.
-- 2026-11-25: every user gets an own tenant at once and is its owner.
+- 2026-11-25: every user gets an own tenant at once and is its owner. Reversed on 2026-12-06,
+  see below: confirming creates the account only.
 - 2026-11-25: the factors at registration are password plus TOTP, like the invite path.
 - 2026-11-25: `REGISTRATION_ENABLED` is off by default, not only until the terms exist.
 - 2026-11-25: build order is after issues #149 and #174, all three touch the router and `App.vue`.
@@ -53,28 +55,54 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
 - 2026-12-03: the server proposes the tenant slug. Higher plans may choose it or connect an own
   domain. That is a later plan feature.
 - 2026-12-03: the terms record holds terms version, privacy notice version and time, on the
-  tenant, with no IP address.
+  tenant, with no IP address. A tenant is now created after registration, see 2026-12-06.
 - 2026-12-03: confirming does not log the visitor in.
 - 2026-12-03: proof of work on the request route.
 - 2026-12-03, OIDC concept for every app with users: local registration is always available.
   OIDC logins are added per account from all configured providers. Registering through SSO
   creates a new local user with an OIDC link. The account view lists the identities and can
   unlink them. A link is added only by a signed in user, never by email alone.
+- 2026-12-06, question 3: confirming the mail link creates the account only, no tenant. Owner:
+  "nur account weil man könnte sich ja auch den account anlegen um nur einem bestehenden tenant
+  zu joinen". The tenant list prompt covers every account with no membership.
+- 2026-12-06, question 4: the first account in a tenant it creates is `owner`. A tenant always
+  keeps at least one active owner, so the last owner can neither leave nor be downgraded.
+- 2026-12-06, question 5: an invite stays its own table and no membership exists before it is
+  accepted, so the tenant owner learns nothing about an address. An address with an account
+  accepts only while signed in as the account with the same address. The accept adds a
+  membership with the invite's role and sets no factor.
+- 2026-12-06, question 6: an OIDC identity links only from a signed in session, through a login
+  at the provider bound to the session, never by email. Registering through SSO follows
+  `REGISTRATION_ENABLED` and the terms step, needs `email_verified`, and creates an account with
+  no password. A known address is refused with a hint to log in and link there. The last sign in
+  method of an account cannot be unlinked.
+- 2026-12-06, question 7: one membership opens its tenant directly. Several show the list. None
+  shows the prompt to create a tenant. A menu in the header lists the memberships, switches, and
+  offers "create tenant".
+- 2026-12-06, question 8: `Rotate` gives the browser a new session id with the new tenant and
+  role, and other sessions of the account keep their own tenant. The membership is read once per
+  request, so a disabled membership ends access at once. Disabling an account calls `EndAll`
+  for its subject.
+- 2026-12-06, question 9: the plan belongs to a tenant, not to an account. The cap on the tenants
+  an account creates is determined by the plan. This concept names no number. One sub question
+  stays open, see open question 3.
+- 2026-12-06, question 10: the migration pre check fails and names the addresses when one address
+  has accounts in two tenants. A person merges them by hand, since the data is small.
 
 ## Approach
 
 ### Flow
 
 1. `GET /api/v1/register/challenge` returns a govue `pow` challenge.
-2. `POST /api/v1/register` takes email, tenant name, terms versions and the solved challenge.
+2. `POST /api/v1/register` takes email, terms versions and the solved challenge.
 3. The answer is `200 {"ok":true}` for every address. The mail goes out after the answer.
 4. The mail links to `/register/confirm?token=...`, a page of the web app. A `GET` changes nothing.
 5. The page calls `POST /api/v1/register/totp-secret` and shows the secret once.
 6. `POST /api/v1/register/confirm` takes token, password and a TOTP code.
-7. One transaction creates the account, the tenant, the owner membership and the terms record,
-   and consumes the registration.
+7. One transaction creates the account and consumes the registration. It creates no tenant.
 8. The answer does not start a session. The page sends the visitor to the login.
-9. The visitor logs in with email, password and code, and lands on the tenant list.
+9. The visitor logs in with email, password and code. With no membership the account sees the
+   prompt to create a tenant. Otherwise it follows the rule of the tenant list.
 
 - Steps 5 and 6 reuse `InviteManager`'s password hashing and TOTP enrolment, not a second copy.
 - Replay and expiry: a token is single use, 256 random bits, only its SHA-256 hash is stored.
@@ -87,7 +115,7 @@ Issue #175. The app is described in [solobill.md](solobill.md), the site in [sit
 
 Decided in [ADR 0005](../adr/0005-pending-registrations.md).
 
-- A new table `registrations` holds email, tenant name, token hash, TOTP secret, terms versions,
+- A new table `registrations` holds email, token hash, TOTP secret, terms versions,
   request time, expiry and used time.
 - It has no `tenant_id` and no row level security, because no tenant exists yet.
 - The app role gets grants on this table only, and the grants file says why.
@@ -105,6 +133,7 @@ Decided in [ADR 0004](0004-global-accounts-with-memberships.md). The target, as 
   - It loses `tenant_id`, `role` and `oidc_subject`.
 - Schema, `memberships`:
   - It holds `tenant_id`, `account_id`, `role` (`owner` or `member`) and `status`.
+  - A tenant keeps at least one active owner. One checked function enforces it, with a test.
   - Its key `(tenant_id, account_id)` replaces `accounts_tenant_id_id_unique` as the composite
     foreign key target.
 - Schema, `account_identities`:
@@ -141,7 +170,13 @@ Decided in [ADR 0004](0004-global-accounts-with-memberships.md). The target, as 
 - Invites:
   - An invite still fixes tenant, role and address. A new address creates the account and the
     membership in one step, with both factors, as today.
-  - An address that has an account is handled by open question 5.
+  - An address that has an account accepts only while signed in as that account. The accept adds
+    a membership with the invite's role and sets no factor.
+  - No membership exists before the accept, so the owner learns nothing about the address.
+- Tenant creation:
+  - A signed in account creates a tenant from its tenant list, with no mail step.
+  - One transaction creates the tenant, the `owner` membership and the terms record.
+  - The server derives the slug, see "Tenant slug".
 - Migration of existing data:
   - Expand: add `memberships`, `account_identities` and the tenant columns. Copy every account
     row into a membership, keeping `accounts.id`, so sessions and foreign keys keep their meaning.
@@ -167,7 +202,8 @@ Decided in [ADR 0004](0004-global-accounts-with-memberships.md). The target, as 
   (govue#354). This concept names no numbers. Registration is not built before it exists.
 - Limiters and the `pow` replay set are per process.
 - The API chart runs one replica today (`replicaCount: 1`), so this holds.
-- Creating a further tenant from the tenant list needs no mail. Open question 9 covers its limit.
+- Creating a tenant from the tenant list needs no mail. Its cap comes from the plan, see
+  open question 3.
 
 ### Proof of work: govue has both halves
 
@@ -189,18 +225,19 @@ Verified by reading the module cache of govue v0.12.0, not by running it:
 
 ### Tenant slug
 
-- The server derives the slug from the tenant name: lower case ASCII, hyphens, a random suffix
-  on a clash. The user does not choose it.
-- The confirmation page shows the slug once. It names the tenant in URLs, not in the login.
+- The server derives the slug from the tenant name given at tenant creation: lower case ASCII,
+  hyphens, a random suffix on a clash. The user does not choose it.
+- The tenant creation answer shows the slug once. It names the tenant in URLs, not in the login.
 - A later plan feature lets the user choose the slug or connect an own domain.
 
 ### Terms
 
 - The request carries the versions of the terms and the privacy notice the visitor saw.
 - The server refuses an unknown version.
-- The two versions and the time of acceptance are kept on the tenant, not in a log.
+- At registration the versions stay on the `registrations` row. The account has no tenant yet.
+- Creating a tenant shows the terms step and records the two versions and the time on the
+  tenant, not in a log.
 - No IP address is stored.
-- A tenant created from the tenant list records the same three values.
 
 ## Alternatives
 
@@ -216,6 +253,7 @@ Verified by reading the module cache of govue v0.12.0, not by running it:
 ## Open questions
 
 Each question carries a recommendation. The owner decides. No code before the answers.
+The other questions were decided on 2026-12-06, see "Decisions of the owner".
 
 1. Who may register: only Kleinunternehmer or every sole trader?
    Not a registration question. It follows issue #28 and the VAT scope.
@@ -224,44 +262,10 @@ Each question carries a recommendation. The owner decides. No code before the an
 2. Who sets SPF, DKIM and DMARC for `solobill.de`, and does the relay sign for it?
    Not verified. Recommendation: an issue in the infrastructure repository, DMARC at `p=none`
    first. Owner: owner. Next: name it there.
-3. Does confirming create the first tenant, or only the account?
-   The decision of 2026-11-25 says a tenant at once. The tenant list prompt for an account with
-   no tenant also fits an account only. Recommendation: confirm creates account, tenant and
-   owner membership. The prompt then covers an account whose last membership ended. Owner: owner.
-4. Which role has the first account in a tenant it creates?
-   Recommendation: `owner`. A tenant always keeps at least one active owner, so the last owner
-   can neither leave nor be downgraded. Owner: owner.
-5. How does an invite relate to a membership?
-   Recommendation: the invite stays its own table and no membership exists before it is
-   accepted, so the tenant owner learns nothing about an address. An address with an account
-   accepts only while signed in as that account, with the same address. The accept adds a
-   membership with the invite's role and sets no factor. Owner: owner.
-6. How do OIDC identities attach to the global account?
-   Recommendation:
-   - A signed in user adds an identity from the account view, through a login at the provider
-     bound to the session. An existing account is never matched by email.
-   - Registering through SSO is a registration. It follows `REGISTRATION_ENABLED` and the terms
-     step, needs `email_verified`, and creates an account with no password.
-   - An address that already has an account is refused with a hint to log in and link there.
-   - The last sign in method of an account cannot be unlinked.
-   Owner: owner.
-7. What do the tenant list and the switcher look like?
-   Recommendation: one membership opens its tenant directly. Several show the list. None shows
-   the prompt to create a tenant. A menu in the header lists the memberships, switches, and
-   offers "create tenant". Owner: owner.
-8. What happens to the sessions on a switch?
-   Recommendation:
-   - `Rotate` gives the browser a new session id with the new tenant and role. Other sessions of
-     the account keep their own tenant.
-   - The membership is read once per request, so a disabled membership ends access at once.
-   - Disabling an account calls `EndAll` for its subject.
-   Owner: maintainer.
-9. How many tenants may one account create?
-   A signed in account creates tenants with no mail step. Recommendation: a cap per account,
-   set by the plan, with no number in this concept. Owner: owner.
-10. What does the migration do when one address has accounts in two tenants?
-    Recommendation: the pre check fails and names the addresses. A person merges them by hand,
-    since the data is small. Owner: maintainer.
+3. What does the cap on tenants mean when the plan is per tenant?
+   The owner decided on 2026-12-06 that the plan belongs to a tenant and that the plan
+   determines the cap on tenants. A tenant has its own plan, so the plan of which tenant limits
+   an account creating a further one is not said. This concept invents no rule. Owner: owner.
 
 ## Build order
 
@@ -271,9 +275,11 @@ Each question carries a recommendation. The owner decides. No code before the an
 3. Account model, own issue: the expand migration, the data copy, the policies with their
    isolation test, then the contract migration.
 4. Auth code: stores and scope, login without a tenant slug, session with an optional tenant,
-   the switch route and the membership check, invites for a known account, OIDC by identity.
+   the switch route and the membership check, the create tenant route with the owner rule,
+   invites for a known account, OIDC by identity.
 5. Web: login without a slug, the tenant list, the create tenant prompt and the switcher.
 6. Registration: migration, store and token code with tests, routes, mail, limits and the purge.
+   Confirming creates the account only.
 7. Web: the register views in German and English, with the `pow` solver of govue.
 8. Docs, chart values and the switch in `auth/methods`. `solobill.md`, section "Login on govue",
    is updated by the issue that may edit it.

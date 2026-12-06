@@ -20,9 +20,9 @@
 
 ## Decision
 
-- A pending registration is a row in `registrations`, with no account, no tenant and no
-  membership, and the confirm transaction creates all three.
-- The row holds the address, tenant name, token hash, TOTP secret, terms versions and times.
+- A pending registration is a row in `registrations`, with no account, and the confirm
+  transaction creates the account. Confirming creates no tenant and no membership.
+- The row holds the address, token hash, TOTP secret, terms versions and times.
 - It has no `tenant_id` and no row level security. The grants of the app role name this table
   only, and the grants file says why.
 - The confirm transaction consumes the row, so a token works once, also under two concurrent
@@ -36,15 +36,15 @@
 - Negative: the TOTP secret is plain text on the row for up to 24 hours, as on `invites`.
 - Negative: the route stays an abuse target. It needs proof of work, per client limits and the
   shared mail limit of govue (govue#354).
-- Negative: the confirm transaction writes four tables. A failure must leave no empty tenant
-  and no usable token.
+- Negative: the confirm transaction writes the account and consumes the row. A failure must
+  leave no half made account and no usable token.
 - Positive: an address that has an account cannot be told from a new one by the request answer.
 - Positive: the purge touches one table and never an account.
 
 ## Alternatives
 
 - A pending account row with a status: it claims the address, shows it as taken, and a purge
-  has to delete a membership and a tenant with it.
+  has to delete the account with it.
 - govue `account.Service.SignUp` with deferred confirm: it answers a conflict for a known login.
 - govue `optin`: its store and texts are waitlist specific and cannot hold a tenant name.
 - A signed token that carries the data and keeps no row: it cannot be consumed once and it

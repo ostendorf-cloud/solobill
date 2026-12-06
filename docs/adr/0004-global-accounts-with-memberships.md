@@ -30,6 +30,11 @@
   name a member of another tenant.
 - `account_identities (issuer, subject, account_id)` replaces `accounts.oidc_subject`.
 - Passkeys belong to the account and work for every tenant of it.
+- The first account in a tenant it creates is `owner`. A tenant always keeps at least one active
+  owner.
+- An invite stays its own table and gives no membership before it is accepted. An address with
+  an account accepts only while signed in as that account, and the accept sets no factor.
+- An OIDC identity links only from a signed in session, never by email.
 
 ## Consequences
 
