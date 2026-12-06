@@ -60,7 +60,7 @@ const defaultInviteTTL = 7 * 24 * time.Hour
 type Config struct {
 	ListenAddr string
 	// AdminListenAddr is the second, administrative listener
-	// cmd/solobill runs through govue's httpserver.RunAdmin: /metrics,
+	// cmd/solobill runs through govue's httpserver.RunMetrics: /metrics,
 	// /healthz and /readyz are served there and nowhere on ListenAddr,
 	// so the Ingress ListenAddr is routed through never reaches them.
 	// See internal/httpapi's package doc for the two handlers this
