@@ -81,14 +81,14 @@ func run() error {
 		svc.RunJobs(ctx)
 	}()
 
-	// RunAdmin fails the readiness probe before the drain delay, then stops
+	// RunMetrics fails the readiness probe before the drain delay, then stops
 	// both listeners together.
-	serveErr := httpserver.RunAdmin(ctx, httpserver.Config{
+	serveErr := httpserver.RunMetrics(ctx, httpserver.Config{
 		Addr:           cfg.ListenAddr,
 		Handler:        svc.Public,
 		Logger:         logger,
 		BeforeShutdown: registry.Drain,
-	}, httpserver.AdminConfig{
+	}, httpserver.MetricsConfig{
 		Addr:    cfg.AdminListenAddr,
 		Handler: svc.Admin,
 	})
