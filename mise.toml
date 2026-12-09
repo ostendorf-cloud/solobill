@@ -21,7 +21,7 @@ pnpm = "12.28.0"
 # 1.27.0; verified locally by running golangci-lint against both go versions. ostendorf.tech's
 # own mise.toml pins go to "1.27.3" alongside this same golangci-lint version, which the same
 # check would fail there; 1.27.0 is the version that is actually proven to work.
-golangci-lint = "2.15.0"
+golangci-lint = "2.16.0"
 actionlint = "1"
 # 0.24 is the latest minor on the mise registry (one newer release is held back by mise's
 # own minimum release age).
