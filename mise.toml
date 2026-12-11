@@ -68,7 +68,7 @@ poppler = "26.11.0"
 # The CLI that fetches the headless browser for `task landing:previews`. Pinned to the patch and
 # equal to playwright-core in landing/package.json: a browser build belongs to one Playwright
 # version, and a different one cannot find it. Bump both in one change.
-"npm:playwright" = "1.65.2"
+"npm:playwright" = "1.66.0"
 
 # helm-unittest (charts/solobill's own verification plugin) is a Helm plugin, not a
 # conventional CLI, but it still comes from mise, never from "helm plugin install <url>":
