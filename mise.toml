@@ -12,7 +12,7 @@ node = "26"
 # version again. A floating major silently drifts the three apart. Renovate moves all three
 # in one pull request (group "pnpm"), and internal/envsync and internal/depsync fail when
 # they differ. 12.23.0 is what "12" resolved to locally, and the pin ostendorf.tech carries.
-pnpm = "12.28.0"
+pnpm = "12.29.0"
 # Pinned to the patch, not "2", and to the exact patch golangci-lint 2.15.0 was built with:
 # its release workflow builds its binaries with go1.27.0, and that binary can only read
 # export data up to format version 4. go1.27.3, the newest patch in the 1.27 line, writes
