@@ -8,7 +8,7 @@ require (
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/ostendorf-cloud/govue v0.18.0
 	golang.org/x/image v0.48.0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 )
 
 require (
