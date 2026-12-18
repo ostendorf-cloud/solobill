@@ -27,7 +27,7 @@
 # "docker buildx imagetools inspect node:26.13.1-bookworm-slim" if this
 # patch version ever moves. That command reports the index digest below,
 # the same one a plain "docker pull" resolves against on either platform.
-FROM node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node-pnpm
+FROM node:26.15.1-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e AS node-pnpm
 
 # corepack no longer ships with Node. nodejs/node PR 57617 dropped it,
 # starting with Node.js 25. This image's Node 26 reflects that change.
