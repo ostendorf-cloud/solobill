@@ -38,7 +38,7 @@ FROM node:26.15.1-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927
 # renovate.json, in the same pull request as the mise.toml pin (group
 # "pnpm"); internal/envsync fails when the two differ.
 # renovate: datasource=npm depName=pnpm
-ARG PNPM_VERSION=12.29.0
+ARG PNPM_VERSION=12.30.1
 RUN npm install -g corepack && corepack enable && corepack prepare "pnpm@${PNPM_VERSION}" --activate
 
 # Node stage of the app: builds the Vue app into web/dist.
