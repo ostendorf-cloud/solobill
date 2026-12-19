@@ -53,7 +53,7 @@ services:
   # separate environment variable, generated separately in .env, for
   # exactly that reason.
   postgres:
-    image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: postgres:19@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
     restart: unless-stopped
     environment:
       POSTGRES_USER: solobill_super
@@ -139,7 +139,7 @@ services:
   # two lists can no longer drift apart. This file is not edited by a
   # feature issue.
   grant-app-role:
-    image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: postgres:19@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
     depends_on:
       migrate:
         condition: service_completed_successfully
