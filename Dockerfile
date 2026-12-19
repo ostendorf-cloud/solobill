@@ -76,7 +76,7 @@ RUN pnpm run build && pnpm run prerender
 # Hub's API. Re-resolve with
 # "docker buildx imagetools inspect golang:1.27.4-bookworm" if this patch
 # version ever moves; that command reports the index digest below.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS go-deps
+FROM golang:1.27.5-bookworm@sha256:c86144cee9ad7147914f483dad1b52a6442f6330eb5f092b9647d1719822990c AS go-deps
 
 WORKDIR /src
 
@@ -138,7 +138,7 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/site-frontend ./cm
 #
 # The 0.15.1 checksums below are the asset digests of GitHub's release
 # API for tag v0.15.1.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS typst
+FROM golang:1.27.5-bookworm@sha256:c86144cee9ad7147914f483dad1b52a6442f6330eb5f092b9647d1719822990c AS typst
 
 # renovate: datasource=github-releases depName=typst/typst
 ARG TYPST_VERSION=0.15.1
