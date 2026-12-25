@@ -87,6 +87,10 @@ type fixture struct {
 	database string
 	// checked runs once, after the next check of a payload for printability.
 	checked func()
+	// check, when set, runs before every check and its error is the answer of the check.
+	check func() error
+	// conns is the size of the pool of the API.
+	conns int
 }
 
 // renderer is the real one, with a moment between the check of an invoice and its issue.
@@ -96,6 +100,11 @@ type renderer struct {
 }
 
 func (r renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV1) (map[string]string, error) {
+	if r.f.check != nil {
+		if err := r.f.check(); err != nil {
+			return nil, err
+		}
+	}
 	details, err := r.Renderer.CheckPayload(ctx, p)
 	if hook := r.f.checked; hook != nil {
 		r.f.checked = nil
@@ -114,7 +123,7 @@ func newFixture(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner}
+	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner, conns: int(pool.Config().MaxConns)}
 	stub, err := oidcstub.New(oidcstub.Options{
 		ClientID: "solobill", ClientSecret: "stub-secret", RedirectURLs: []string{apiURL + auth.CallbackPath},
 	})

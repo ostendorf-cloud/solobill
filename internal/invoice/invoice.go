@@ -41,6 +41,7 @@ const (
 	maxText        = 1000
 	maxReference   = 200
 	placeholderSeq = 999_999_999
+	issueAttempts  = 3
 	stateDraft     = "draft"
 	StateIssued    = "issued"
 	VATStandard    = 1900
@@ -597,7 +598,7 @@ func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV1) er
 }
 
 func unavailable(err error) error {
-	if errors.Is(err, pdf.ErrUnavailable) {
+	if errors.Is(err, pdf.ErrUnavailable) || errors.Is(err, pdf.ErrBusy) {
 		return problem.New(http.StatusServiceUnavailable, problem.Unavailable, "PDFs cannot be made right now")
 	}
 	return err
@@ -611,9 +612,72 @@ func number(format string, year int, seq int64) (string, error) {
 	return t.Render(year, seq)
 }
 
-// Issue gives a draft its number and freezes it. Everything happens in one transaction, so a
-// failure uses no number.
+// candidate is a draft as it was read for an issue, with a placeholder number.
+type candidate struct {
+	business sqlcgen.Business
+	payload  docpayload.FrozenPayloadV1
+}
+
+// errOutdated rolls back an issue whose content is no longer the one that was checked.
+var errOutdated = errors.New("the content changed after its check")
+
+// Issue gives a draft its number and freezes it. The number is taken in the transaction that
+// freezes, so a failure uses no number. The full check renders the invoice, which can take long, so
+// it runs before that transaction and no connection is held meanwhile. When the content changed in
+// between, the transaction rolls back and the check runs again.
 func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, revision int64, allowed tenant.Check) (View, error) {
+	for range issueAttempts {
+		checked, err := s.candidate(ctx, businessID, id, revision, allowed)
+		if err != nil {
+			return View{}, err
+		}
+		if err := s.complete(ctx, checked.payload); err != nil {
+			return View{}, err
+		}
+		view, err := s.freeze(ctx, businessID, actor, id, revision, checked, allowed)
+		if errors.Is(err, errOutdated) {
+			continue
+		}
+		if err == nil && s.Counter != nil {
+			s.Counter.InvoiceIssued(ctx)
+		}
+		return view, err
+	}
+	return View{}, problem.New(http.StatusConflict, problem.Conflict, "What the invoice shows keeps changing, issue it again")
+}
+
+// candidate reads what the check before an issue needs, with the longest number the format can
+// give.
+func (s *Service) candidate(ctx context.Context, businessID, id uuid.UUID, revision int64, allowed tenant.Check) (candidate, error) {
+	var c candidate
+	err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
+		if err := allowed(ctx, q); err != nil {
+			return err
+		}
+		doc, err := lockDraft(ctx, q, businessID, id, revision)
+		if err != nil {
+			return err
+		}
+		if c.business, err = q.GetBusiness(ctx, businessID); err != nil {
+			return fmt.Errorf("read the business: %w", err)
+		}
+		day := Today(s.Now())
+		if err := s.matches(ctx, q, businessID, doc.VatRegime, day); err != nil {
+			return err
+		}
+		if c.payload, err = snapshot(ctx, q, c.business, doc, day); err != nil {
+			return err
+		}
+		c.payload.NumberValue, c.payload.NumberYear = placeholderSeq, day.Year()
+		c.payload.Number, err = number(c.business.InvoiceNumberFormat, day.Year(), placeholderSeq)
+		return err
+	})
+	return c, err
+}
+
+// freeze issues the draft in one transaction, or returns errOutdated when it is no longer what was
+// checked.
+func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, revision int64, checked candidate, allowed tenant.Check) (View, error) {
 	var view View
 	err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
 		if err := allowed(ctx, q); err != nil {
@@ -623,42 +687,22 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 		if err != nil {
 			return err
 		}
-		// First with the longest number this format can give, before other issues have to wait.
-		business, err := q.GetBusiness(ctx, businessID)
-		if err != nil {
-			return fmt.Errorf("read the business: %w", err)
-		}
-		day := Today(s.Now())
-		if err := s.matches(ctx, q, businessID, doc.VatRegime, day); err != nil {
-			return err
-		}
-		p, err := snapshot(ctx, q, business, doc, day)
-		if err != nil {
-			return err
-		}
-		p.NumberValue, p.NumberYear = placeholderSeq, day.Year()
-		if p.Number, err = number(business.InvoiceNumberFormat, day.Year(), placeholderSeq); err != nil {
-			return err
-		}
-		if err := s.complete(ctx, p); err != nil {
-			return err
-		}
-
 		// The lock orders the issues of a business. The date is read after it, so a higher number
 		// never has an earlier date.
 		if _, err := q.LockBusiness(ctx, businessID); err != nil {
 			return fmt.Errorf("lock the business: %w", err)
 		}
-		checked, seen := business, p
-		if business, err = q.GetBusiness(ctx, businessID); err != nil {
+		business, err := q.GetBusiness(ctx, businessID)
+		if err != nil {
 			return fmt.Errorf("read the business: %w", err)
 		}
 		now := s.Now()
-		day = Today(now)
+		day := Today(now)
 		if err := s.matches(ctx, q, businessID, doc.VatRegime, day); err != nil {
 			return err
 		}
-		if p, err = snapshot(ctx, q, business, doc, day); err != nil {
+		p, err := snapshot(ctx, q, business, doc, day)
+		if err != nil {
 			return err
 		}
 		year := int32(day.Year()) //nolint:gosec // A year.
@@ -671,11 +715,10 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 			return err
 		}
 		// The customer is not locked, so anything but the number and the date may have changed.
-		if !checked.UpdatedAt.Equal(business.UpdatedAt) || !sameContent(seen, p) {
-			if err := s.complete(ctx, p); err != nil {
-				return err
-			}
-		} else if details := docpayload.Validate(p); len(details) > 0 {
+		if !checked.business.UpdatedAt.Equal(business.UpdatedAt) || !sameContent(checked.payload, p) {
+			return errOutdated
+		}
+		if details := docpayload.Validate(p); len(details) > 0 {
 			return failed(details)
 		}
 		taken, err := q.DisplayNumberTaken(ctx, sqlcgen.DisplayNumberTakenParams{BusinessID: businessID, DisplayNumber: p.Number})
@@ -707,9 +750,6 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 		view, err = read(ctx, q, businessID, id)
 		return err
 	})
-	if err == nil && s.Counter != nil {
-		s.Counter.InvoiceIssued(ctx)
-	}
 	return view, err
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/pdf"
 )
 
 func (f *fixture) year() string { return f.today()[:4] }
@@ -152,6 +153,90 @@ func TestACustomerChangedDuringTheIssueIsCheckedAgain(t *testing.T) {
 		t.Errorf("errors = %v", e)
 	}
 	call[gen.Customer](s.person, http.MethodPut, s.base+"/customers/"+s.customer, buyer, http.StatusOK)
+	if number := s.issue(draft).Number; number != "RE-"+f.year()+"0001" {
+		t.Errorf("the first number = %s", number)
+	}
+}
+
+func TestAnIssueHoldsNoConnectionWhileItRenders(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	drafts := make([]gen.Invoice, f.conns+1)
+	for i := range drafts {
+		drafts[i] = s.draft(0)
+	}
+	entered, release := make(chan struct{}, len(drafts)), make(chan struct{})
+	f.check = func() error {
+		entered <- struct{}{}
+		<-release
+		return nil
+	}
+	var wg sync.WaitGroup
+	// Runs also when the test fails, before the pool closes.
+	free := sync.OnceFunc(func() { close(release); wg.Wait() })
+	defer free()
+	for _, d := range drafts {
+		wg.Go(func() {
+			w := s.do(http.MethodPost, s.base+"/invoices/"+d.Id.String()+"/issue", object{"revision": d.Revision})
+			if w.Code != http.StatusOK {
+				t.Errorf("issue = %d %s", w.Code, w.Body)
+			}
+		})
+	}
+	deadline := time.After(time.Minute)
+	for i := range drafts {
+		select {
+		case <-entered:
+		case <-deadline:
+			t.Fatalf("%d of %d issues reached the renderer with %d connections", i, len(drafts), f.conns)
+		}
+	}
+
+	answered := make(chan int, 1)
+	go func() { answered <- s.do(http.MethodGet, "/v1/me", nil).Code }()
+	select {
+	case code := <-answered:
+		if code != http.StatusOK {
+			t.Errorf("/v1/me = %d", code)
+		}
+	case <-deadline:
+		t.Fatal("/v1/me does not answer while invoices render")
+	}
+	free()
+}
+
+func TestABusyRendererUsesNoNumber(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	draft := s.draft(0)
+	f.check = func() error { return pdf.ErrBusy }
+	refused(s.person, http.MethodPost, s.base+"/invoices/"+draft.Id.String()+"/issue", object{"revision": draft.Revision},
+		http.StatusServiceUnavailable, gen.Unavailable)
+	f.check = nil
+	if number := s.issue(draft).Number; number != "RE-"+f.year()+"0001" {
+		t.Errorf("the first number = %s", number)
+	}
+}
+
+func TestAnIssueGivesUpOnContentThatKeepsChanging(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	draft := s.draft(0)
+	changes := 0
+	var change func()
+	change = func() {
+		changes++
+		changed := object{"name": fmt.Sprintf("Firma %d", changes), "street": "Hafen 2", "postal_code": "20095", "city": "Hamburg"}
+		call[gen.Customer](s.person, http.MethodPut, s.base+"/customers/"+s.customer, changed, http.StatusOK)
+		f.checked = change
+	}
+	f.checked = change
+	refused(s.person, http.MethodPost, s.base+"/invoices/"+draft.Id.String()+"/issue", object{"revision": draft.Revision},
+		http.StatusConflict, gen.Conflict)
+	f.checked = nil
+	if changes != 3 {
+		t.Errorf("checks = %d, want 3", changes)
+	}
 	if number := s.issue(draft).Number; number != "RE-"+f.year()+"0001" {
 		t.Errorf("the first number = %s", number)
 	}

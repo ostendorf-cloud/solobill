@@ -4210,6 +4210,20 @@ func (response IssueInvoice409ApplicationProblemPlusJSONResponse) VisitIssueInvo
 	return err
 }
 
+type IssueInvoice503ApplicationProblemPlusJSONResponse Problem
+
+func (response IssueInvoice503ApplicationProblemPlusJSONResponse) VisitIssueInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetInvoicePdfRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	InvoiceId  InvoiceId  `json:"invoice_id"`

@@ -224,3 +224,14 @@ func TestBounds(t *testing.T) {
 		t.Errorf("no free slot: %v", err)
 	}
 }
+
+func TestARenderDoesNotWaitForASlotForever(t *testing.T) {
+	r := renderer(t)
+	r.opts.MaxWait = time.Millisecond
+	for range cap(r.slots) {
+		r.slots <- struct{}{}
+	}
+	if _, err := r.RenderPayload(t.Context(), sample(), false); !errors.Is(err, ErrBusy) {
+		t.Errorf("error = %v, want ErrBusy", err)
+	}
+}

@@ -52,6 +52,9 @@ const (
 	// with the document; two keep a small pod responsive while a third
 	// request waits.
 	DefaultMaxConcurrent = 2
+	// DefaultMaxWait is how long a render waits for a free slot. With DefaultTimeout it stays
+	// below the write timeout of the server, so a caller who waited still gets an answer.
+	DefaultMaxWait = 10 * time.Second
 )
 
 // maxStderrBytes bounds what is kept of Typst's diagnostics.
@@ -73,6 +76,8 @@ var (
 	ErrUnknownTemplate = errors.New("pdf: unknown template version")
 	// ErrUnavailable is a renderer that cannot run: no Typst binary.
 	ErrUnavailable = errors.New("pdf: renderer unavailable")
+	// ErrBusy is a render that found no free slot within Options.MaxWait.
+	ErrBusy = errors.New("pdf: renderer busy")
 	// ErrOutputTooLarge is a PDF larger than Options.MaxOutputBytes.
 	ErrOutputTooLarge = errors.New("pdf: output too large")
 	// ErrCompile is a Typst run that failed. The wrapped message carries
@@ -104,9 +109,10 @@ type Options struct {
 	// os.TempDir.
 	TempDir string
 	// MaxConcurrent bounds the Typst processes running at once, the two
-	// payload checks of an issue included. A render waits for a free
-	// slot as long as its context allows.
+	// payload checks of an issue included.
 	MaxConcurrent int
+	// MaxWait bounds how long a render waits for a free slot.
+	MaxWait time.Duration
 }
 
 // Renderer renders payloads through typst compile. Build it with New.
@@ -130,18 +136,25 @@ func New(opts Options) *Renderer {
 	if opts.MaxConcurrent <= 0 {
 		opts.MaxConcurrent = DefaultMaxConcurrent
 	}
+	if opts.MaxWait <= 0 {
+		opts.MaxWait = DefaultMaxWait
+	}
 
 	return &Renderer{opts: opts, slots: make(chan struct{}, opts.MaxConcurrent)}
 }
 
-// acquire waits for a free render slot or for ctx to end. The returned
+// acquire waits for a free render slot, for ctx to end or for Options.MaxWait. The returned
 // function frees the slot.
 func (r *Renderer) acquire(ctx context.Context) (func(), error) {
+	wait := time.NewTimer(r.opts.MaxWait)
+	defer wait.Stop()
 	select {
 	case r.slots <- struct{}{}:
 		return func() { <-r.slots }, nil
 	case <-ctx.Done():
 		return nil, fmt.Errorf("pdf: wait for a render slot: %w", ctx.Err())
+	case <-wait.C:
+		return nil, ErrBusy
 	}
 }
 
