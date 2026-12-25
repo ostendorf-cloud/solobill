@@ -40,7 +40,12 @@
     "ruff.toml"
   ],
   "scripts-test": [
-    "**/*.py"
+    "**/*.py",
+    ".github/workflows/release.yaml",
+    "build/**",
+    "charts/**",
+    "compose.yaml",
+    "docs/05.operations/1.database-roles.md"
   ],
   "spelling": [
     "**/*.md",
