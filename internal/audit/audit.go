@@ -7,6 +7,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"reflect"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -19,8 +22,28 @@ type Event struct {
 	// Action is "entity.verb", for example "invoice.issued".
 	Action, Entity string
 	EntityID       uuid.UUID
-	// Changes are the changed fields with their new values.
+	// Changes are the changed fields with their new values. Where the values can be personal, the
+	// events of a customer and of a draft, "fields" holds only the names of the changed fields:
+	// the log of a business holds no address and no free text.
 	Changes map[string]any
+}
+
+// Changed returns the entries of after that differ from before.
+func Changed(before, after map[string]any) map[string]any {
+	out := map[string]any{}
+	for name, value := range after {
+		if !reflect.DeepEqual(before[name], value) {
+			out[name] = value
+		}
+	}
+	return out
+}
+
+// Names returns the names of the fields that differ between before and after, in order.
+func Names(before, after map[string]any) []string {
+	names := slices.AppendSeq([]string{}, maps.Keys(Changed(before, after)))
+	slices.Sort(names)
+	return names
 }
 
 // Record adds the event. q runs in a transaction of the business.

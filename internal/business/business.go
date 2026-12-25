@@ -137,6 +137,17 @@ func fields(b sqlcgen.Business) Fields {
 	}
 }
 
+// audited are the fields by their names in the record of changes.
+func (f Fields) audited() map[string]any {
+	return map[string]any{
+		"legal_name": f.LegalName, "street": f.Street, "line2": f.Line2, "postal_code": f.PostalCode, "city": f.City,
+		"country_code": f.CountryCode, "tax_number": f.TaxNumber, "vat_id": f.VATID,
+		"kleinunternehmer_id": f.KleinunternehmerID, "bank_name": f.BankName, "iban": f.IBAN, "bic": f.BIC,
+		"email": f.Email, "phone": f.Phone, "website": f.Website, "footer_text": f.FooterText,
+		"default_language": f.DefaultLanguage, "invoice_number_format": f.InvoiceNumberFormat,
+	}
+}
+
 // Service works on businesses.
 type Service struct {
 	Pool *pgxpool.Pool
@@ -256,7 +267,7 @@ func (s *Service) Create(ctx context.Context, user uuid.UUID, f Fields, period *
 		}
 		err = audit.Record(ctx, q, audit.Event{
 			Business: id, Actor: user, Action: "business.created", Entity: "business", EntityID: id,
-			Changes: map[string]any{"legal_name": f.LegalName},
+			Changes: audit.Changed(Fields{}.audited(), f.audited()),
 		})
 		if err != nil {
 			return err
@@ -300,7 +311,7 @@ func (s *Service) Update(ctx context.Context, business, user uuid.UUID, f Fields
 		}
 		err = audit.Record(ctx, q, audit.Event{
 			Business: business, Actor: user, Action: "business.updated", Entity: "business", EntityID: business,
-			Changes: map[string]any{"legal_name": f.LegalName, "invoice_number_format": f.InvoiceNumberFormat},
+			Changes: audit.Changed(fields(before).audited(), f.audited()),
 		})
 		if err != nil {
 			return err

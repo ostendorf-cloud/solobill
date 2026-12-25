@@ -222,9 +222,13 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 			return err
 		}
 		var before sqlcgen.LockDocumentRow
+		var beforeLines []Line
 		if id != uuid.Nil {
 			var err error
 			if before, err = lockDraft(ctx, q, business, id, revision); err != nil {
+				return err
+			}
+			if beforeLines, err = lines(ctx, q, business, id); err != nil {
 				return err
 			}
 		}
@@ -280,9 +284,17 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 				return fmt.Errorf("store a line: %w", err)
 			}
 		}
+		changes := map[string]any{"customer_id": d.CustomerID, "lines": len(d.Lines), "vat_regime": regime}
+		if action == "invoice.updated" {
+			old := Draft{
+				CustomerID: before.CustomerID, Language: before.Language, ServiceDateFrom: before.ServiceDateFrom,
+				ServiceDateTo: before.ServiceDateTo, DueDate: before.DueDate, PaymentTerms: before.PaymentTerms,
+				Notes: before.Notes, CustomerReference: before.CustomerReference, Lines: beforeLines,
+			}
+			changes["fields"] = audit.Names(old.audited(before.VatRegime), d.audited(regime))
+		}
 		err = audit.Record(ctx, q, audit.Event{
-			Business: business, Actor: actor, Action: action, Entity: "invoice", EntityID: id,
-			Changes: map[string]any{"customer_id": d.CustomerID, "lines": len(d.Lines), "vat_regime": regime},
+			Business: business, Actor: actor, Action: action, Entity: "invoice", EntityID: id, Changes: changes,
 		})
 		if err != nil {
 			return err
@@ -291,6 +303,17 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 		return err
 	})
 	return view, err
+}
+
+// audited are the fields of a draft by their names in the record of changes.
+func (d Draft) audited(regime string) map[string]any {
+	return map[string]any{
+		"customer_id": d.CustomerID, "language": d.Language, "service_date_from": date(d.ServiceDateFrom),
+		"service_date_to": date(d.ServiceDateTo), "due_date": date(d.DueDate), "payment_terms": d.PaymentTerms,
+		"notes": d.Notes, "customer_reference": d.CustomerReference, "vat_regime": regime,
+		// Formatted, so that no line and an empty list count as the same.
+		"lines": fmt.Sprintf("%#v", d.Lines),
+	}
 }
 
 // lockDraft locks a document and requires that it is a draft of the revision.

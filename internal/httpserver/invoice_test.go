@@ -4,6 +4,7 @@ package httpserver_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"slices"
@@ -206,4 +207,37 @@ func TestVATRegime(t *testing.T) {
 	call[gen.VatRegimePeriod](p, http.MethodPost, periods, object{"valid_from": f.today(), "regime": "kleinunternehmer"}, http.StatusCreated)
 	refused(p, http.MethodPost, s.base+"/invoices/"+draft.Id.String()+"/issue", object{"revision": draft.Revision},
 		http.StatusConflict, gen.VatRegimeMismatch)
+}
+
+func TestTheRecordSaysWhatChanged(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	business := seller("kleinunternehmer")
+	delete(business, "vat_regime_period")
+	business["iban"] = "DE02120300000000202051"
+	call[gen.Business](s.person, http.MethodPut, s.base, business, http.StatusOK)
+	moved := object{"name": "Beispiel GmbH", "street": "Kai 3", "postal_code": "20095", "city": "Hamburg"}
+	call[gen.Customer](s.person, http.MethodPut, s.base+"/customers/"+s.customer, moved, http.StatusOK)
+	draft := s.draft(0)
+	input := s.input(0)
+	input["revision"], input["notes"] = draft.Revision, "Danke"
+	call[gen.Invoice](s.person, http.MethodPut, s.base+"/invoices/"+draft.Id.String(), input, http.StatusOK)
+
+	for action, want := range map[string]string{
+		"business.updated": `{"iban": "DE02120300000000202051"}`,
+		"customer.updated": `{"fields": ["street"]}`,
+		"invoice.updated": `{"lines": 1, "fields": ["notes"], "vat_regime": "kleinunternehmer", "customer_id": "` +
+			s.customer + `"}`,
+	} {
+		var got, expected map[string]any
+		if err := json.Unmarshal(f.changes(s.id, action), &got); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal([]byte(want), &expected); err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff(expected, got); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", action, diff)
+		}
+	}
 }

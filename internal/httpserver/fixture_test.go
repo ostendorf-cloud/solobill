@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
 	"github.com/ostendorf-cloud/solobill/internal/db"
@@ -81,6 +83,8 @@ type fixture struct {
 	clock   *clock
 	logs    *lockedBuffer
 	signIns int
+	// database is the DSN of the owner of the schema, who sees every business.
+	database string
 	// checked runs once, after the next check of a payload for printability.
 	checked func()
 }
@@ -110,7 +114,7 @@ func newFixture(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}}
+	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner}
 	stub, err := oidcstub.New(oidcstub.Options{
 		ClientID: "solobill", ClientSecret: "stub-secret", RedirectURLs: []string{apiURL + auth.CallbackPath},
 	})
@@ -131,6 +135,22 @@ func newFixture(t *testing.T) *fixture {
 		Now: f.clock.Now, AppURL: appURL, AllowedHosts: []string{"api.example.com"}, TrustedProxyHeader: "X-Client",
 	})
 	return f
+}
+
+// changes reads what the one event of an action in a business recorded.
+func (f *fixture) changes(business, action string) []byte {
+	f.t.Helper()
+	conn, err := pgx.Connect(f.t.Context(), f.database)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	defer func() { _ = conn.Close(f.t.Context()) }()
+	var out []byte
+	err = conn.QueryRow(f.t.Context(), "SELECT changes FROM audit_events WHERE business_id = $1 AND action = $2", business, action).Scan(&out)
+	if err != nil {
+		f.t.Fatalf("%s: %v", action, err)
+	}
+	return out
 }
 
 // request is one call of the API, from the web app unless origin says otherwise.

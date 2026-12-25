@@ -71,6 +71,14 @@ func view(r sqlcgen.GetCustomerRow) View {
 	}}
 }
 
+// audited are the fields by their names in the record of changes.
+func (f Fields) audited() map[string]any {
+	return map[string]any{
+		"name": f.Name, "name_line2": f.NameLine2, "street": f.Street, "postal_code": f.PostalCode, "city": f.City,
+		"country_code": f.CountryCode, "email": f.Email, "vat_id": f.VATID, "language": f.Language,
+	}
+}
+
 // Service works on customers.
 type Service struct {
 	Pool *pgxpool.Pool
@@ -143,8 +151,10 @@ func (s *Service) save(ctx context.Context, businessID, user, id uuid.UUID, f Fi
 	}
 	var out View
 	err := s.tx(ctx, businessID, business.Allow(businessID, user, business.Member), func(q *sqlcgen.Queries) error {
+		var before View
 		if id != uuid.Nil {
-			if _, err := get(ctx, q, businessID, id); err != nil {
+			var err error
+			if before, err = get(ctx, q, businessID, id); err != nil {
 				return err
 			}
 		}
@@ -172,8 +182,11 @@ func (s *Service) save(ctx context.Context, businessID, user, id uuid.UUID, f Fi
 		if err != nil {
 			return fmt.Errorf("store the customer: %w", err)
 		}
-		// The record names no field of the customer: the log of a business holds no address.
-		if err := audit.Record(ctx, q, audit.Event{Business: businessID, Actor: user, Action: action, Entity: "customer", EntityID: target}); err != nil {
+		err = audit.Record(ctx, q, audit.Event{
+			Business: businessID, Actor: user, Action: action, Entity: "customer", EntityID: target,
+			Changes: map[string]any{"fields": audit.Names(before.Fields.audited(), f.audited())},
+		})
+		if err != nil {
 			return err
 		}
 		out, err = get(ctx, q, businessID, target)
