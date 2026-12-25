@@ -1,0 +1,126 @@
+{
+  "app": {
+    "name": "solobill"
+  },
+  "meta": {
+    "title": "solobill, Rechnungen für Einzelunternehmer in Deutschland",
+    "description": "solobill schreibt Rechnungen für Einzelunternehmer in Deutschland auf deinem eigenen Server: lückenlose Nummern, ein PDF, das gleich bleibt, Kleinunternehmer und Regelbesteuerung."
+  },
+  "a11y": {
+    "skip": "Zum Inhalt springen"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "home": "solobill, Startseite",
+    "docs": "Dokumentation",
+    "repository": "Quellcode auf GitHub"
+  },
+  "preferences": {
+    "theme": "Farbschema",
+    "languageCurrent": "Sprache: {name}"
+  },
+  "theme": {
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System"
+  },
+  "hero": {
+    "eyebrow": "Rechnungen selbst betreiben",
+    "title": "Rechnungen für Einzelunternehmer in Deutschland, auf deinem eigenen Server",
+    "lead": "Du pflegst deine Kunden, schreibst einen Entwurf und stellst ihn aus: Die Rechnung bekommt eine lückenlose Nummer und ein PDF, das gleich bleibt.",
+    "start": "Dokumentation lesen",
+    "source": "Quellcode ansehen",
+    "screenshot": "Die Rechnungsliste von solobill mit Beispieldaten: Entwürfe und ausgestellte Rechnungen mit Nummern, Kunden und Beträgen."
+  },
+  "run": {
+    "label": "Wege, solobill zu betreiben",
+    "compose": "Compose",
+    "helm": "Helm",
+    "composeNote": "Diese Einrichtung ist für deinen eigenen Rechner: Ihre Anmeldung ist eine Test-Anmeldung. Du brauchst mise und Podman oder Docker mit Compose. Mit Docker ergänzt du beim letzten Befehl COMPOSE=\"docker compose\".",
+    "helmNote": "Schreibe values.yaml, lege die Secrets an und wähle ein Release.",
+    "helmLink": "Die Installationsseite zeigt, wie."
+  },
+  "features": {
+    "eyebrow": "Was es kann",
+    "title": "Eine Rechnung bleibt, wie du sie verschickt hast",
+    "intro": "solobill schreibt Rechnungen und überlässt die Buchhaltung anderen Werkzeugen.",
+    "numbers": {
+      "title": "Lückenlose Nummern",
+      "text": "Beim Ausstellen wird die nächste Nummer des Jahres in derselben Transaktion vergeben. Schlägt das Ausstellen fehl, ist keine Nummer verbraucht."
+    },
+    "frozen": {
+      "title": "Ausgestellt heißt unveränderlich",
+      "text": "Eine ausgestellte Rechnung und ihr PDF ändern sich nie, auch wenn sich später deine Anschrift oder der Kunde ändert."
+    },
+    "vat": {
+      "title": "Beide Umsatzsteuer-Regelungen",
+      "text": "Kleinunternehmer nach § 19 UStG drucken keine Umsatzsteuer, sondern den passenden Hinweis. Bei Regelbesteuerung haben die Positionen 19 % oder 7 %."
+    },
+    "languages": {
+      "title": "Deutsch und Englisch",
+      "text": "Du wählst die Sprache jeder Rechnung."
+    },
+    "businesses": {
+      "title": "Mehrere Unternehmen",
+      "text": "Jedes Unternehmen ist getrennt. Personen kommen per Einladung dazu: als Inhaber, Mitglied oder nur lesend."
+    },
+    "cents": {
+      "title": "Beträge in Cent",
+      "text": "Der Server rechnet jeden Betrag in Cent, der Browser kann also keine eigene Summe schicken."
+    }
+  },
+  "how": {
+    "eyebrow": "So funktioniert es",
+    "title": "Vom neuen Unternehmen zum PDF",
+    "intro": "Das Unternehmen richtest du einmal ein.",
+    "business": {
+      "title": "Unternehmen einrichten",
+      "text": "Trage Name, Anschrift, Steuernummer oder USt-IdNr und den Tag ein, ab dem deine Umsatzsteuer-Regelung gilt."
+    },
+    "draft": {
+      "title": "Entwurf schreiben",
+      "text": "Wähle einen Kunden, ergänze Positionen und Leistungsdatum. Eine Vorschau zeigt das PDF mit Wasserzeichen."
+    },
+    "issue": {
+      "title": "Ausstellen und herunterladen",
+      "text": "Die Rechnung bekommt ihre Nummer und das heutige Datum. Du lädst das PDF herunter und schickst es selbst an deinen Kunden."
+    }
+  },
+  "limits": {
+    "eyebrow": "Grenzen",
+    "title": "Was es nicht kann",
+    "hosted": "Es gibt keinen gehosteten Dienst. Wer solobill nutzt, betreibt es.",
+    "bookkeeping": "Es führt keine Buchhaltung.",
+    "corrections": "Es kennt noch keine Korrekturen. Eine ausgestellte Rechnung lässt sich nicht ändern.",
+    "currency": "Es kennt keine Währung außer dem Euro.",
+    "mail": "Es verschickt keine Mails.",
+    "advice": "solobill gibt keine Steuerberatung. Keine Behörde zertifiziert Software dieser Art, und niemand hat solobill geprüft.",
+    "adviceLink": "Lies, was eine Steuerberatung prüfen muss."
+  },
+  "hosting": {
+    "eyebrow": "Selbst betreiben",
+    "title": "Du betreibst es selbst",
+    "intro": "Starte es mit Compose auf deinem Rechner oder mit Helm auf Kubernetes. Die Rechnungen bleiben in deiner PostgreSQL-Datenbank.",
+    "security": "Angemeldet wird über deinen eigenen OpenID-Connect-Anbieter, und nur mit Eintrag in deiner Liste oder mit Einladung. Row-Level Security in der Datenbank trennt die Unternehmen.",
+    "license": "Der Quellcode ist verfügbar: solobill steht unter der Elastic License 2.0"
+  },
+  "cta": {
+    "title": "Starte es auf deinem Rechner",
+    "text": "Die erste Anleitung startet solobill mit Compose und meldet dich an."
+  },
+  "footer": {
+    "text": "Quellcode und Lizenz liegen im Repository.",
+    "label": "Links",
+    "docs": "Dokumentation",
+    "github": "GitHub",
+    "licenseLink": "Lizenz",
+    "imprint": "Impressum",
+    "privacy": "Datenschutzerklärung",
+    "newTab": "(öffnet in neuem Tab)"
+  },
+  "error": {
+    "title": "Diese Seite gibt es nicht",
+    "text": "Unter dieser Adresse gibt es keine Seite. Geh zur Startseite und mach dort weiter.",
+    "home": "Zur Startseite"
+  }
+}

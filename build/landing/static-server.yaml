@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Elastic-2.0
+mode: site
+
+variables:
+  docs_url: {type: url}
+  repository_url: {type: url}
+  imprint_url: {type: url}
+  privacy_url: {type: url}
+
+csp:
+  # The pages of the build hold a few style attributes.
+  style_attributes: true
+
+cache:
+  immutable: [_nuxt/]
+  revalidate: [_nuxt/builds/]
