@@ -2,8 +2,9 @@
 mode: site
 
 variables:
-  docs_url: {type: url}
-  repository_url: {type: url}
+  # The header and the buttons of the page need both addresses, so the server does not start without.
+  docs_url: {type: url, required: true}
+  repository_url: {type: url, required: true}
   imprint_url: {type: url}
   privacy_url: {type: url}
 
