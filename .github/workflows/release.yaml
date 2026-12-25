@@ -2,9 +2,9 @@
 #
 # release-me opens and updates the release pull request. The merge of that pull request is the
 # approval: this workflow then tags the commit and creates the release as a draft. It builds, signs
-# and publishes the images of the API and the web app with their SBOM and provenance, and the
-# chart. Only when all of them are there does it make the release public. Nobody runs a release by
-# hand.
+# and publishes the images of the API, the web app, the documentation and the landing page with
+# their SBOM and provenance, and the chart. Only when all of them are there does it make the
+# release public. Nobody runs a release by hand.
 #
 # Each image is built per platform, at the same time, on a runner of that platform: amd64 on
 # ubuntu-latest and arm64 on ubuntu-24.04-arm, without QEMU. A merge job per image then creates
@@ -21,9 +21,9 @@
 # and issues. Set them on the organization, or on this repository to override the organization.
 # Without the variable the job release is skipped, not failed. The publish jobs use GITHUB_TOKEN.
 #
-# After the first release the packages solobill-api, solobill-app and charts/solobill must be made
-# public in the settings of GitHub, so that the images and the chart can be pulled without a pull
-# secret.
+# After the first release the packages solobill-api, solobill-app, solobill-docs, solobill-landing
+# and charts/solobill must be made public in the settings of GitHub, so that the images and the
+# chart can be pulled without a pull secret.
 name: release
 
 on:
@@ -160,7 +160,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [api, app]
+        name: [api, app, docs, landing]
         arch: [amd64, arm64]
         include:
           - { arch: amd64, platform: linux/amd64, runner: ubuntu-latest }
@@ -193,7 +193,7 @@ jobs:
       - name: Take the build recipe from the commit of the run
         run: |
           git fetch --depth=1 origin "$GITHUB_SHA"
-          git checkout "$GITHUB_SHA" -- build/api build/app
+          git checkout "$GITHUB_SHA" -- build/api build/app build/docs build/landing
       - run: task release:image-platform NAME=${{ matrix.name }} PLATFORM=${{ matrix.platform }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -217,7 +217,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        name: [api, app]
+        name: [api, app, docs, landing]
     permissions:
       contents: read
       packages: write
