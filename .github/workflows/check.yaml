@@ -4,7 +4,8 @@
 # runs locally. The first job lists the checks that the changed files can affect, and a check job
 # is skipped when it is not in the list. The release pull request, from the branch release-me/main
 # of this repository, runs every check. A push to the default branch runs every check, and so does
-# every run in which the first job does not succeed.
+# every run in which the first job does not succeed. The exception is dependency-review: it has no
+# task and runs on every pull request.
 #
 # Variables and secrets: none. The jobs use only the token of the run.
 name: check
@@ -412,3 +413,16 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: task check:web-typecheck
+
+  # The one job without a task: see the skill code-scanning.
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          license-check: false

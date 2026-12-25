@@ -66,7 +66,9 @@ class CheckJobs(unittest.TestCase):
         jobs = workflow.read_text(encoding="utf-8").partition("\njobs:\n")[2]
         ids = set(re.findall(r"^  ([A-Za-z0-9_-]+):[ \t]*$", jobs, re.MULTILINE))
         self.assertIn("affected", ids)
-        self.assertEqual(ids - {"affected"} - set(affected_checks.load_map(ROOT)), set())
+        # dependency-review has no task and runs on every pull request.
+        unmapped = ids - set(affected_checks.load_map(ROOT))
+        self.assertEqual(unmapped, {"affected", "dependency-review"})
 
 
 class Main(unittest.TestCase):
