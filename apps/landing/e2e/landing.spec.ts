@@ -105,9 +105,10 @@ test('takes its links from the settings', async ({ page }) => {
     'href',
     'https://docs.example.com/de-DE/getting-started/run-solobill/',
   )
-  await expect(
-    page.getByRole('link', { name: 'Lies, was eine Steuerberatung prüfen muss.' }),
-  ).toHaveAttribute('href', 'https://docs.example.com/de-DE/concepts/what-a-tax-advisor-must-check/')
+  await expect(page.getByRole('link', { name: 'Was eine Steuerberatung prüfen muss' })).toHaveAttribute(
+    'href',
+    'https://docs.example.com/de-DE/concepts/what-a-tax-advisor-must-check/',
+  )
   await expect(page.getByRole('banner').getByRole('link', { name: 'Quellcode auf GitHub' })).toHaveAttribute(
     'href',
     'https://git.example.com/solobill',
