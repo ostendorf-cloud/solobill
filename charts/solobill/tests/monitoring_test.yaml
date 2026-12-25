@@ -35,3 +35,10 @@ tests:
       - equal: { path: "spec.groups[0].rules[0].annotations.runbook_url", value: "https://runbooks.example.com/solobill#solobillapiunavailable" }
       - equal: { path: "spec.groups[0].rules[1].annotations.runbook_url", value: "https://runbooks.example.com/solobill#solobillrequestsfailing" }
       - notMatchRegexRaw: { pattern: "RELEASE_NAMESPACE|API_DEPLOYMENT|API_METRICS_SERVICE|RUNBOOK_URL" }
+
+  - it: links the runbooks to the documentation site by default
+    set:
+      prometheusRuleEnabled: true
+    template: templates/prometheusrule.yaml
+    asserts:
+      - equal: { path: "spec.groups[0].rules[0].annotations.runbook_url", value: "https://docs.solobill.de/operations/alerts/#solobillapiunavailable" }
