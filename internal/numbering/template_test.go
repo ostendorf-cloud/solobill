@@ -239,3 +239,61 @@ func TestFileName(t *testing.T) {
 		})
 	}
 }
+
+func TestDefaultQuote(t *testing.T) {
+	t.Parallel()
+
+	for format, want := range map[string]string{
+		numbering.Default: "AN-{year}{seq:4}",
+		"A-{year}{seq}":   "Q-{year}{seq:4}",
+		"AN-{year}{seq}":  "Q-{year}{seq:4}",
+		"a-{year}{seq}":   "AN-{year}{seq:4}",
+	} {
+		got := numbering.DefaultQuote(format)
+		if got != want {
+			t.Errorf("DefaultQuote(%q) = %q, want %q", format, got, want)
+		}
+		if numbering.PrefixesOverlap(mustParse(t, format), mustParse(t, got)) {
+			t.Errorf("%q and %q overlap", format, got)
+		}
+	}
+}
+
+func TestPrefixesOverlap(t *testing.T) {
+	t.Parallel()
+
+	if !numbering.PrefixesOverlap(mustParse(t, "R{year}{seq}"), mustParse(t, "RE-{year}{seq}")) {
+		t.Error("R and RE- overlap")
+	}
+	if numbering.PrefixesOverlap(mustParse(t, "RE-{year}{seq}"), mustParse(t, "AN-{year}{seq}")) {
+		t.Error("RE- and AN- do not overlap")
+	}
+}
+
+func TestValidCorrection(t *testing.T) {
+	t.Parallel()
+
+	longest := strings.Repeat("R", numbering.MaxRendered)
+	for name, tt := range map[string]struct {
+		number, original string
+		seq              int
+		ok               bool
+	}{
+		"first":            {"RE-20260009-1", "RE-20260009", 1, true},
+		"40 characters":    {longest + "-999", longest, 999, true},
+		"other sequence":   {"RE-20260009-2", "RE-20260009", 1, false},
+		"no suffix":        {"RE-20260009", "RE-20260009", 1, false},
+		"other original":   {"RE-20260008-1", "RE-20260009", 1, false},
+		"sequence 0":       {"RE-20260009-0", "RE-20260009", 0, false},
+		"sequence 1000":    {"RE-20260009-1000", "RE-20260009", 1000, false},
+		"original is long": {longest + "R-1", longest + "R", 1, false},
+	} {
+		err := numbering.ValidCorrection(tt.number, tt.original, tt.seq)
+		if (err == nil) != tt.ok {
+			t.Errorf("%s: ValidCorrection = %v, want ok %t", name, err, tt.ok)
+		}
+		if err != nil && !errors.Is(err, numbering.ErrNumber) {
+			t.Errorf("%s: error = %v, want ErrNumber", name, err)
+		}
+	}
+}
