@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package httpserver_test
+
+import (
+	"net/http"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+)
+
+type operation struct {
+	method, path string
+	// need is the lowest role that may call it, empty when no business is involved.
+	need string
+	body any
+}
+
+// operations are all of the contract. {b} is the business, {x} any other ID.
+var operations = map[string]operation{
+	"GetMe":                 {"GET", "/v1/me", "", nil},
+	"ListBusinesses":        {"GET", "/v1/businesses", "", nil},
+	"CreateBusiness":        {"POST", "/v1/businesses", "", object{"legal_name": "New"}},
+	"GetBusiness":           {"GET", "/v1/businesses/{b}", "read_only", nil},
+	"UpdateBusiness":        {"PUT", "/v1/businesses/{b}", "owner", object{"legal_name": "New name"}},
+	"ListMembers":           {"GET", "/v1/businesses/{b}/members", "read_only", nil},
+	"UpdateMember":          {"PUT", "/v1/businesses/{b}/members/{x}", "owner", object{"role": "member"}},
+	"RemoveMember":          {"DELETE", "/v1/businesses/{b}/members/{x}", "owner", nil},
+	"ListInvitations":       {"GET", "/v1/businesses/{b}/invitations", "read_only", nil},
+	"CreateInvitation":      {"POST", "/v1/businesses/{b}/invitations", "owner", object{"email": "new@example.com", "role": "member"}},
+	"RevokeInvitation":      {"POST", "/v1/businesses/{b}/invitations/{x}/revoke", "owner", nil},
+	"ListVatRegimePeriods":  {"GET", "/v1/businesses/{b}/vat-regime-periods", "read_only", nil},
+	"CreateVatRegimePeriod": {"POST", "/v1/businesses/{b}/vat-regime-periods", "owner", object{"valid_from": "2030-01-01", "regime": "standard"}},
+	"ListNumberSeries":      {"GET", "/v1/businesses/{b}/number-series", "read_only", nil},
+	"SetNumberSeries":       {"PUT", "/v1/businesses/{b}/number-series/2030", "owner", object{"last_number": 9}},
+	"ListCustomers":         {"GET", "/v1/businesses/{b}/customers", "read_only", nil},
+	"CreateCustomer":        {"POST", "/v1/businesses/{b}/customers", "member", object{"name": "New"}},
+	"GetCustomer":           {"GET", "/v1/businesses/{b}/customers/{x}", "read_only", nil},
+	"UpdateCustomer":        {"PUT", "/v1/businesses/{b}/customers/{x}", "member", object{"name": "New"}},
+	"ArchiveCustomer":       {"POST", "/v1/businesses/{b}/customers/{x}/archive", "member", nil},
+	"UnarchiveCustomer":     {"POST", "/v1/businesses/{b}/customers/{x}/unarchive", "member", nil},
+	"ListInvoices":          {"GET", "/v1/businesses/{b}/invoices", "read_only", nil},
+	"CreateInvoice":         {"POST", "/v1/businesses/{b}/invoices", "member", object{"customer_id": uuid.Nil, "lines": []object{}}},
+	"GetInvoice":            {"GET", "/v1/businesses/{b}/invoices/{x}", "read_only", nil},
+	"UpdateInvoice":         {"PUT", "/v1/businesses/{b}/invoices/{x}", "member", object{"customer_id": uuid.Nil, "lines": []object{}, "revision": 1}},
+	"DeleteInvoice":         {"DELETE", "/v1/businesses/{b}/invoices/{x}", "member", nil},
+	"IssueInvoice":          {"POST", "/v1/businesses/{b}/invoices/{x}/issue", "member", object{"revision": 1}},
+	"GetInvoicePdf":         {"GET", "/v1/businesses/{b}/invoices/{x}/pdf", "read_only", nil},
+}
+
+func TestEveryOperationIsListed(t *testing.T) {
+	contract := reflect.TypeFor[gen.StrictServerInterface]()
+	if contract.NumMethod() != len(operations) {
+		t.Errorf("the contract has %d operations, the test knows %d", contract.NumMethod(), len(operations))
+	}
+	for method := range contract.Methods() {
+		if _, ok := operations[method.Name]; !ok {
+			t.Errorf("%s is not tested", method.Name)
+		}
+	}
+}
+
+func path(o operation, business string) string {
+	return strings.NewReplacer("{b}", business, "{x}", uuid.Must(uuid.NewV7()).String()).Replace(o.path)
+}
+
+func TestEveryRouteNeedsASessionAndTheOrigin(t *testing.T) {
+	f := newFixture(t)
+	owner := f.person(ada).shop()
+	all := map[string]operation{"SignOut": {"POST", "/v1/auth/logout", "", nil}}
+	for name, o := range operations {
+		all[name] = o
+	}
+	for name, o := range all {
+		p := path(o, owner.id)
+		if w := f.do(request{method: o.method, path: p, body: o.body, origin: appURL}); w.Code != http.StatusUnauthorized {
+			t.Errorf("%s without a session = %d", name, w.Code)
+		}
+		w := f.do(request{method: o.method, path: p, body: o.body, origin: "https://evil.example.com", cookies: []*http.Cookie{owner.cookie}})
+		if w.Code != http.StatusForbidden {
+			t.Errorf("%s from another origin = %d", name, w.Code)
+		}
+		if o.method != http.MethodGet {
+			w := f.do(request{method: o.method, path: p, body: o.body, cookies: []*http.Cookie{owner.cookie}})
+			if w.Code != http.StatusForbidden {
+				t.Errorf("%s without an origin = %d", name, w.Code)
+			}
+		}
+	}
+}
+
+// join invites a person and signs them in.
+func (s shop) join(email, role string) person {
+	s.f.t.Helper()
+	call[gen.Invitation](s.person, http.MethodPost, s.base+"/invitations", object{"email": email, "role": role}, http.StatusCreated)
+	return s.f.person(email)
+}
+
+func TestRoles(t *testing.T) {
+	f := newFixture(t)
+	owner := f.person(ada).shop()
+	rank := map[string]int{"read_only": 1, "member": 2, "owner": 3}
+	people := map[string]person{
+		"owner":     owner.person,
+		"member":    owner.join("member@example.com", "member"),
+		"read_only": owner.join("reader@example.com", "read_only"),
+		"":          f.person(bob), // belongs to no business
+	}
+	for name, o := range operations {
+		if o.need == "" {
+			continue
+		}
+		for role, p := range people {
+			w := p.do(o.method, path(o, owner.id), o.body)
+			switch {
+			case role == "" && w.Code != http.StatusNotFound:
+				t.Errorf("%s as a stranger = %d %s, want 404", name, w.Code, w.Body)
+			case role != "" && rank[role] < rank[o.need] && w.Code != http.StatusForbidden:
+				t.Errorf("%s as %s = %d %s, want 403", name, role, w.Code, w.Body)
+			case role != "" && rank[role] >= rank[o.need] && (w.Code == http.StatusForbidden || w.Code == http.StatusUnauthorized || w.Code >= 500):
+				t.Errorf("%s as %s = %d %s, want it allowed", name, role, w.Code, w.Body)
+			}
+		}
+	}
+	// Only an allowed address creates a business.
+	refused(people["member"], http.MethodPost, "/v1/businesses", object{"legal_name": "x"}, http.StatusForbidden, gen.Forbidden)
+}
+
+func TestARecordOfAnotherBusinessDoesNotExist(t *testing.T) {
+	f := newFixture(t)
+	mine := f.person(ada).shop()
+	theirs := f.person(bob).shop()
+	invoice := theirs.draft(0)
+	for _, p := range []string{"/customers/" + theirs.customer, "/invoices/" + invoice.Id.String(), "/invoices/" + invoice.Id.String() + "/pdf"} {
+		refused(mine.person, http.MethodGet, mine.base+p, nil, http.StatusNotFound, gen.NotFound)
+	}
+	refused(mine.person, http.MethodPost, mine.base+"/invoices", object{"customer_id": theirs.customer, "lines": []object{}},
+		http.StatusBadRequest, gen.InvalidRequest)
+}
+
+func TestSignInAndMembers(t *testing.T) {
+	f := newFixture(t)
+	for name, claims := range map[string]map[string]any{
+		"an address nobody let in": {"email": "stranger@example.com"},
+		"an unverified address":    {"email": ada, "email_verified": false},
+	} {
+		cookie, target := f.signIn("x@example.com", claims)
+		if cookie != nil || target != appURL+"/de-DE/sign-in?error=not_allowed" {
+			t.Errorf("%s: cookie %v, %s", name, cookie, target)
+		}
+	}
+	if cookie, target := f.signIn(ada, map[string]any{"sub": ""}); cookie != nil || !strings.Contains(target, "error=") {
+		t.Errorf("an identity without subject signed in: %s", target)
+	}
+
+	owner := f.person(ada).shop()
+	guest := owner.join("guest@example.com", "member")
+	me := call[gen.Me](guest, http.MethodGet, "/v1/me", nil, http.StatusOK)
+	if me.CanCreateBusinesses {
+		t.Error("a guest may create a business")
+	}
+	adaID := call[gen.Me](owner.person, http.MethodGet, "/v1/me", nil, http.StatusOK).Id.String()
+	refused(owner.person, http.MethodPut, owner.base+"/members/"+adaID, object{"role": "member"}, http.StatusConflict, gen.LastOwner)
+	refused(owner.person, http.MethodDelete, owner.base+"/members/"+adaID, nil, http.StatusConflict, gen.LastOwner)
+	refused(owner.person, http.MethodPost, owner.base+"/invitations", object{"email": "Guest@example.com", "role": "owner"},
+		http.StatusConflict, gen.AlreadyMember)
+
+	// Without a business and off the list the session ends at once.
+	call[struct{}](owner.person, http.MethodDelete, owner.base+"/members/"+me.Id.String(), nil, http.StatusNoContent)
+	refused(guest, http.MethodGet, "/v1/me", nil, http.StatusUnauthorized, gen.Unauthenticated)
+
+	call[struct{}](owner.person, http.MethodPost, "/v1/auth/logout", nil, http.StatusNoContent)
+	refused(owner.person, http.MethodGet, "/v1/me", nil, http.StatusUnauthorized, gen.Unauthenticated)
+}
+
+func TestSignInIsRateLimited(t *testing.T) {
+	f := newFixture(t)
+	last := 0
+	for range 21 {
+		last = f.do(request{method: http.MethodGet, path: "/v1/auth/login"}).Code
+	}
+	if last != http.StatusTooManyRequests {
+		t.Errorf("the 21st sign-in of one address = %d", last)
+	}
+}

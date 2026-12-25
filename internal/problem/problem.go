@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+// Package problem is the error a rule of the service returns to a caller: a status, a stable code
+// and fixed text. The HTTP server writes it as an RFC 9457 answer. It never holds data of a
+// request.
+package problem
+
+import "net/http"
+
+// The codes of api/openapi.yaml.
+const (
+	InvalidRequest     = "invalid_request"
+	Unauthenticated    = "unauthenticated"
+	Forbidden          = "forbidden"
+	NotFound           = "not_found"
+	MethodNotAllowed   = "method_not_allowed"
+	Conflict           = "conflict"
+	TooLarge           = "too_large"
+	RateLimited        = "rate_limited"
+	Unavailable        = "unavailable"
+	Internal           = "internal"
+	VatRegimeMissing   = "vat_regime_missing"
+	VatRegimeMismatch  = "vat_regime_mismatch"
+	DraftChanged       = "draft_changed"
+	NotDraft           = "not_draft"
+	ValidationFailed   = "validation_failed"
+	LastOwner          = "last_owner"
+	AlreadyMember      = "already_member"
+	AlreadyInvited     = "already_invited"
+	NumberSeriesLocked = "number_series_locked"
+	NumberSeriesLower  = "number_series_lower"
+	NumberFormatLocked = "number_format_locked"
+	NumberTaken        = "number_taken"
+	Archived           = "archived"
+)
+
+// The codes of a field.
+const (
+	FieldRequired     = "required"
+	FieldInvalid      = "invalid"
+	FieldNotPrintable = "not_printable"
+)
+
+// Field is one field that is missing or wrong.
+type Field struct {
+	Field, Code, Detail string
+}
+
+// Error is an answer to a caller.
+type Error struct {
+	Status        int
+	Code          string
+	Title, Detail string
+	Fields        []Field
+}
+
+func (e *Error) Error() string { return e.Code + ": " + e.Title }
+
+// New builds an Error.
+func New(status int, code, title string) *Error {
+	return &Error{Status: status, Code: code, Title: title}
+}
+
+// Invalid is a request with one wrong field.
+func Invalid(field, detail string) *Error {
+	return &Error{
+		Status: http.StatusBadRequest, Code: InvalidRequest, Title: "The request is not valid", Detail: field + ": " + detail,
+		Fields: []Field{{Field: field, Code: FieldInvalid, Detail: detail}},
+	}
+}
+
+// NotFoundError is the answer for what does not exist or belongs to a business of others.
+func NotFoundError() *Error { return New(http.StatusNotFound, NotFound, "Not found") }
