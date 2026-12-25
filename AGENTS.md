@@ -22,6 +22,7 @@ A feature changes what it needs of:
 - Migrations and queries in `internal/db`, and the generated `sqlcgen`.
 - The server in `cmd/solobill` and `internal/`.
 - The web app in `apps/app`, in both languages.
+- The Helm chart in `charts/solobill`: a new setting is a value, its schema, its test and the `ci/` values.
 - The documentation in `docs/` and `docs/de/`, with the same pages.
 - Tests.
 

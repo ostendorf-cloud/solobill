@@ -12,7 +12,7 @@ task setup
 
 `task dev` starts PostgreSQL and a sign-in stub through Compose and runs the API on `http://localhost:8080` with reload. Start the web app beside it with `task dev:web`. `task up` builds the images and runs the whole application on `http://localhost:3000`. With Docker, add `COMPOSE="docker compose"`.
 
-The Go tests use PostgreSQL through Compose, or a private server when there is no container engine. The checks `image-build` and `image-run` need a container engine.
+The Go tests use PostgreSQL through Compose, or a private server when there is no container engine. The checks `image-build` and `image-run` need a container engine, and `chart-install` needs one that may run a privileged container.
 
 ## Checks
 

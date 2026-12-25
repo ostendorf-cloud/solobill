@@ -38,6 +38,8 @@ task up   # with Docker: task up COMPOSE="docker compose"
 
 Open `http://localhost:3000` and sign in.
 
+On Kubernetes, [install solobill with Helm](docs/01.getting-started/2.install-with-helm.md) from the published chart and images.
+
 ## 📚 Documentation
 
 The [documentation](docs/index.md) covers setup, settings and operation, also [in German](docs/de/index.md).
