@@ -16,44 +16,44 @@ type labels struct {
 	CancellationSentence string
 	QuoteNumber          string
 	ValidUntil           string
-	Watermark          string
-	Number             string
-	Date               string
-	ServiceDate        string
-	ServicePeriod      string
-	PeriodTo           string
-	CustomerNumber     string
-	CustomerReference  string
-	CustomerVATID      string
-	DueDate            string
-	Position           string
-	Description        string
-	Quantity           string
-	Unit               string
-	UnitPrice          string
-	VATRate            string
-	Amount             string
-	Discount           string
-	NetTotal           string
-	DocumentDiscount   string
-	NetAfterDiscount   string
-	VATOn              string
-	VAT                string
-	GrandTotal         string
-	PaymentTerms       string
-	Notes              string
-	Page               string
-	PageOf             string
-	Phone              string
-	Email              string
-	Web                string
-	TaxNumber          string
-	VATID              string
-	KleinunternehmerID string
-	Bank               string
-	IBAN               string
-	BIC                string
-	Countries          map[string]string
+	Watermark            string
+	Number               string
+	Date                 string
+	ServiceDate          string
+	ServicePeriod        string
+	PeriodTo             string
+	CustomerNumber       string
+	CustomerReference    string
+	CustomerVATID        string
+	DueDate              string
+	Position             string
+	Description          string
+	Quantity             string
+	Unit                 string
+	UnitPrice            string
+	VATRate              string
+	Amount               string
+	Discount             string
+	NetTotal             string
+	DocumentDiscount     string
+	NetAfterDiscount     string
+	VATOn                string
+	VAT                  string
+	GrandTotal           string
+	PaymentTerms         string
+	Notes                string
+	Page                 string
+	PageOf               string
+	Phone                string
+	Email                string
+	Web                  string
+	TaxNumber            string
+	VATID                string
+	KleinunternehmerID   string
+	Bank                 string
+	IBAN                 string
+	BIC                  string
+	Countries            map[string]string
 	// Units are the printed names of the units of a line.
 	Units map[string]string
 }
@@ -77,44 +77,44 @@ var labelsByLanguage = map[string]labels{
 		CancellationSentence: "Die Rechnung %s vom %s wird vollständig storniert.",
 		QuoteNumber:          "Angebotsnummer",
 		ValidUntil:           "Gültig bis",
-		Watermark:          "Entwurf",
-		Number:             "Rechnungsnummer",
-		Date:               "Datum",
-		ServiceDate:        "Leistungsdatum",
-		ServicePeriod:      "Leistungszeitraum",
-		PeriodTo:           "bis",
-		CustomerNumber:     "Kundennummer",
-		CustomerReference:  "Ihre Referenz",
-		CustomerVATID:      "Ihre USt-IdNr.",
-		DueDate:            "Zahlbar bis",
-		Position:           "Pos.",
-		Description:        "Beschreibung",
-		Quantity:           "Menge",
-		Unit:               "Einheit",
-		UnitPrice:          "Einzelpreis",
-		VATRate:            "USt.",
-		Amount:             "Betrag",
-		Discount:           "Rabatt",
-		NetTotal:           "Summe netto",
-		DocumentDiscount:   "Rabatt",
-		NetAfterDiscount:   "Summe netto nach Rabatt",
-		VATOn:              "auf",
-		VAT:                "Umsatzsteuer",
-		GrandTotal:         "Gesamtbetrag",
-		PaymentTerms:       "Zahlungsbedingungen",
-		Notes:              "Hinweise",
-		Page:               "Seite",
-		PageOf:             "von",
-		Phone:              "Tel.",
-		Email:              "E-Mail",
-		Web:                "Web",
-		TaxNumber:          "Steuernummer",
-		VATID:              "USt-IdNr.",
-		KleinunternehmerID: "Kleinunternehmer-ID",
-		Bank:               "Bank",
-		IBAN:               "IBAN",
-		BIC:                "BIC",
-		Units:              map[string]string{"piece": "Stück", "hour": "Std.", "day": "Tage", "month": "Monate", "kilometer": "km", "flat_rate": "pauschal"},
+		Watermark:            "Entwurf",
+		Number:               "Rechnungsnummer",
+		Date:                 "Datum",
+		ServiceDate:          "Leistungsdatum",
+		ServicePeriod:        "Leistungszeitraum",
+		PeriodTo:             "bis",
+		CustomerNumber:       "Kundennummer",
+		CustomerReference:    "Ihre Referenz",
+		CustomerVATID:        "Ihre USt-IdNr.",
+		DueDate:              "Zahlbar bis",
+		Position:             "Pos.",
+		Description:          "Beschreibung",
+		Quantity:             "Menge",
+		Unit:                 "Einheit",
+		UnitPrice:            "Einzelpreis",
+		VATRate:              "USt.",
+		Amount:               "Betrag",
+		Discount:             "Rabatt",
+		NetTotal:             "Summe netto",
+		DocumentDiscount:     "Rabatt",
+		NetAfterDiscount:     "Summe netto nach Rabatt",
+		VATOn:                "auf",
+		VAT:                  "Umsatzsteuer",
+		GrandTotal:           "Gesamtbetrag",
+		PaymentTerms:         "Zahlungsbedingungen",
+		Notes:                "Hinweise",
+		Page:                 "Seite",
+		PageOf:               "von",
+		Phone:                "Tel.",
+		Email:                "E-Mail",
+		Web:                  "Web",
+		TaxNumber:            "Steuernummer",
+		VATID:                "USt-IdNr.",
+		KleinunternehmerID:   "Kleinunternehmer-ID",
+		Bank:                 "Bank",
+		IBAN:                 "IBAN",
+		BIC:                  "BIC",
+		Units:                map[string]string{"piece": "Stück", "hour": "Std.", "day": "Tage", "month": "Monate", "kilometer": "km", "flat_rate": "pauschal"},
 		Countries: map[string]string{
 			"AT": "Österreich", "BE": "Belgien", "CH": "Schweiz", "CZ": "Tschechien",
 			"DE": "Deutschland", "DK": "Dänemark", "ES": "Spanien", "FI": "Finnland",
@@ -132,44 +132,44 @@ var labelsByLanguage = map[string]labels{
 		CancellationSentence: "Invoice %s of %s is canceled in full.",
 		QuoteNumber:          "Quote number",
 		ValidUntil:           "Valid until",
-		Watermark:          "Draft",
-		Number:             "Invoice number",
-		Date:               "Date",
-		ServiceDate:        "Date of supply",
-		ServicePeriod:      "Service period",
-		PeriodTo:           "to",
-		CustomerNumber:     "Customer number",
-		CustomerReference:  "Your reference",
-		CustomerVATID:      "Your VAT ID",
-		DueDate:            "Due date",
-		Position:           "No.",
-		Description:        "Description",
-		Quantity:           "Qty",
-		Unit:               "Unit",
-		UnitPrice:          "Unit price",
-		VATRate:            "VAT",
-		Amount:             "Amount",
-		Discount:           "Discount",
-		NetTotal:           "Net total",
-		DocumentDiscount:   "Discount",
-		NetAfterDiscount:   "Net total after discount",
-		VATOn:              "on",
-		VAT:                "VAT",
-		GrandTotal:         "Total",
-		PaymentTerms:       "Payment terms",
-		Notes:              "Notes",
-		Page:               "Page",
-		PageOf:             "of",
-		Phone:              "Phone",
-		Email:              "Email",
-		Web:                "Web",
-		TaxNumber:          "Tax number",
-		VATID:              "VAT ID",
-		KleinunternehmerID: "Small business ID",
-		Bank:               "Bank",
-		IBAN:               "IBAN",
-		BIC:                "BIC",
-		Units:              map[string]string{"piece": "pcs", "hour": "hrs", "day": "days", "month": "months", "kilometer": "km", "flat_rate": "flat"},
+		Watermark:            "Draft",
+		Number:               "Invoice number",
+		Date:                 "Date",
+		ServiceDate:          "Date of supply",
+		ServicePeriod:        "Service period",
+		PeriodTo:             "to",
+		CustomerNumber:       "Customer number",
+		CustomerReference:    "Your reference",
+		CustomerVATID:        "Your VAT ID",
+		DueDate:              "Due date",
+		Position:             "No.",
+		Description:          "Description",
+		Quantity:             "Qty",
+		Unit:                 "Unit",
+		UnitPrice:            "Unit price",
+		VATRate:              "VAT",
+		Amount:               "Amount",
+		Discount:             "Discount",
+		NetTotal:             "Net total",
+		DocumentDiscount:     "Discount",
+		NetAfterDiscount:     "Net total after discount",
+		VATOn:                "on",
+		VAT:                  "VAT",
+		GrandTotal:           "Total",
+		PaymentTerms:         "Payment terms",
+		Notes:                "Notes",
+		Page:                 "Page",
+		PageOf:               "of",
+		Phone:                "Phone",
+		Email:                "Email",
+		Web:                  "Web",
+		TaxNumber:            "Tax number",
+		VATID:                "VAT ID",
+		KleinunternehmerID:   "Small business ID",
+		Bank:                 "Bank",
+		IBAN:                 "IBAN",
+		BIC:                  "BIC",
+		Units:                map[string]string{"piece": "pcs", "hour": "hrs", "day": "days", "month": "months", "kilometer": "km", "flat_rate": "flat"},
 		Countries: map[string]string{
 			"AT": "Austria", "BE": "Belgium", "CH": "Switzerland", "CZ": "Czechia",
 			"DE": "Germany", "DK": "Denmark", "ES": "Spain", "FI": "Finland",

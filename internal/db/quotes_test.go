@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package db_test
+
+import (
+	"log/slog"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/ostendorf-cloud/solobill/internal/db"
+	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
+)
+
+// firstSchema is the version of the migration before quotes, corrections and discounts.
+const firstSchema = 20261225152830
+
+const (
+	docIssued = "14000000-0000-7000-8000-00000000000a"
+	docDraft  = "15000000-0000-7000-8000-00000000000a"
+	customerA = "13000000-0000-7000-8000-00000000000a"
+	quoteA    = "21000000-0000-7000-8000-00000000000a"
+	fixA      = "22000000-0000-7000-8000-00000000000a"
+)
+
+// kept is every row of the tables the migration changes, without the columns it adds.
+func kept(t *testing.T, conn *pgx.Conn) []string {
+	t.Helper()
+	const added = `- ARRAY['quote_number_format', 'valid_until', 'source_quote_id', 'corrects_id', 'correction_base_id',
+		'correction_seq', 'cancellation', 'discount_percent_permyriad', 'discount_amount_cents']`
+	var out []string
+	for _, table := range []string{"businesses", "documents", "document_lines", "document_numbers"} {
+		out = append(out, column(t, conn, "SELECT (to_jsonb(r) "+added+")::text FROM "+table+" r ORDER BY id")...)
+	}
+	return out
+}
+
+func TestQuotesMigrationKeepsTheRows(t *testing.T) {
+	t.Parallel()
+	database := dbtest.NewMigrated(t)
+	logger := slog.New(slog.DiscardHandler)
+	if err := db.MigrateDown(t.Context(), database.Owner, firstSchema); err != nil {
+		t.Fatal(err)
+	}
+	conn := connect(t, database.Owner)
+	exec(t, conn, seedUsers+seedBusiness(bizA)+seedBusiness(bizB))
+	exec(t, conn, "UPDATE businesses SET invoice_number_format = 'AR-{year}{seq}' WHERE id = '"+bizB+"'")
+	before := kept(t, conn)
+
+	up := func() error { return db.Migrate(t.Context(), database.Owner, logger) }
+	down := func() error { return db.MigrateDown(t.Context(), database.Owner, firstSchema) }
+	for _, run := range []func() error{up, down, up} {
+		if err := run(); err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff(before, kept(t, conn)); diff != "" {
+			t.Errorf("rows (-before +after):\n%s", diff)
+		}
+	}
+	got := column(t, conn, "SELECT quote_number_format FROM businesses ORDER BY id")
+	if diff := cmp.Diff([]string{"AN-{year}{seq:4}", "Q-{year}{seq:4}"}, got); diff != "" {
+		t.Errorf("quote formats (-want +got):\n%s", diff)
+	}
+}
+
+// insert builds a draft of a type with further columns.
+func insert(id, documentType, columns, values string) string {
+	if columns != "" {
+		columns, values = ", "+columns, ", "+values
+	}
+	return `INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, payment_terms, notes,
+		customer_reference, revision` + columns + `) VALUES ('` + id + `', '` + bizA + `', '` + documentType + `', 'draft', '` +
+		customerA + `', 'kleinunternehmer', 'de-DE', '', '', '', 1` + values + `)`
+}
+
+func correctionColumns() (string, string) {
+	return "corrects_id, correction_base_id", "'" + docIssued + "', '" + docIssued + "'"
+}
+
+func issueSQL(id, number, seq string) string {
+	return `UPDATE documents SET state = 'issued', number = 1, number_year = 2026, display_number = '` + number + `',
+		frozen_payload = 'p', frozen_payload_sha256 = sha256('p'), issue_date = '2026-01-03', issued_at = now(),
+		issued_by = '` + userID + `', correction_seq = ` + seq + ` WHERE id = '` + id + `'`
+}
+
+func TestDocumentChecks(t *testing.T) {
+	t.Parallel()
+	conn := connect(t, seeded(t).Owner)
+	exec(t, conn, "SELECT set_config('app.business_id', '"+bizA+"', false)")
+	columns, values := correctionColumns()
+	const next = "23000000-0000-7000-8000-000000000001"
+
+	for name, statement := range map[string]string{
+		"an unknown type":                  insert(next, "credit", "", ""),
+		"a quote with a due date":          insert(next, "offer", "due_date", "'2026-01-01'"),
+		"an invoice with a validity":       insert(next, "invoice", "valid_until", "'2026-01-01'"),
+		"a quote made from a quote":        insert(next, "offer", "source_quote_id", "'"+docIssued+"'"),
+		"a correction of nothing":          insert(next, "correction", "", ""),
+		"a correction without a base":      insert(next, "correction", "corrects_id", "'"+docIssued+"'"),
+		"a numbered draft of a correction": insert(next, "correction", columns+", correction_seq", values+", 1"),
+		"a canceling invoice":              insert(next, "invoice", "cancellation", "true"),
+		"two discounts":                    insert(next, "invoice", "discount_percent_permyriad, discount_amount_cents", "1, 1"),
+		"a discount of nothing":            insert(next, "invoice", "discount_amount_cents", "0"),
+		"more than all":                    insert(next, "invoice", "discount_percent_permyriad", "10001"),
+		"a source that is not there":       insert(next, "invoice", "source_quote_id", "'"+quoteA+"'"),
+		"two discounts of a line": "UPDATE document_lines SET discount_percent_permyriad = 1, discount_amount_cents = 1 " +
+			"WHERE document_id = '" + docDraft + "'",
+		"a counter of corrections": "INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ('" + next +
+			"', '" + bizA + "', 'correction', 2026, 1)",
+		"an empty quote format": "UPDATE businesses SET quote_number_format = ''",
+	} {
+		if _, err := conn.Exec(t.Context(), statement); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}
+
+func TestQuotesAndCorrectionsNeverChangeAndStopTheWayDown(t *testing.T) {
+	t.Parallel()
+	database := seeded(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, "SELECT set_config('app.business_id', '"+bizA+"', false)")
+	columns, values := correctionColumns()
+	exec(t, conn, insert(quoteA, "offer", "valid_until", "'2026-02-01'"))
+	exec(t, conn, issueSQL(quoteA, "AN-20260001", "NULL"))
+	exec(t, conn, insert(fixA, "correction", columns, values))
+	exec(t, conn, issueSQL(fixA, "RE-20260001-1", "1"))
+
+	for _, id := range []string{quoteA, fixA} {
+		for _, statement := range []string{"UPDATE documents SET notes = 'x' WHERE id = '", "DELETE FROM documents WHERE id = '"} {
+			if _, err := conn.Exec(t.Context(), statement+id+"'"); err == nil {
+				t.Errorf("no error: %s%s", statement, id)
+			}
+		}
+	}
+	// A second correction with the same sequence does not get in.
+	const other = "23000000-0000-7000-8000-000000000001"
+	exec(t, conn, insert(other, "correction", columns, values))
+	if _, err := conn.Exec(t.Context(), issueSQL(other, "RE-20260001-9", "1")); err == nil {
+		t.Error("two corrections with one sequence")
+	}
+
+	err := db.MigrateDown(t.Context(), database.Owner, firstSchema)
+	if err == nil || !strings.Contains(err.Error(), "cannot go back") {
+		t.Errorf("down with a quote = %v", err)
+	}
+	if got := column(t, conn, "SELECT count(*)::text FROM documents WHERE type <> 'invoice'"); got[0] != "3" {
+		t.Errorf("documents kept = %v", got)
+	}
+}

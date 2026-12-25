@@ -1,51 +1,68 @@
 -- SPDX-License-Identifier: Elastic-2.0
 
 -- name: ListDocuments :many
-SELECT d.id, d.state, d.display_number, d.customer_id, c.name AS customer_name, d.issue_date, d.vat_regime,
-    d.frozen_payload, d.created_at
+-- An issued document is superseded when a correction of the same original with a higher sequence
+-- is issued.
+SELECT d.id, d.type, d.state, d.cancellation, d.display_number, d.customer_id, c.name AS customer_name,
+    d.issue_date, d.valid_until, d.vat_regime, d.discount_percent_permyriad, d.discount_amount_cents,
+    d.frozen_payload, d.created_at,
+    (d.state = 'issued' AND EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
+        AND s.corrects_id = COALESCE(d.corrects_id, d.id) AND s.state = 'issued'
+        AND s.correction_seq > COALESCE(d.correction_seq, 0)))::boolean AS superseded
 FROM documents d JOIN customers c ON c.business_id = d.business_id AND c.id = d.customer_id
-WHERE d.business_id = $1 AND d.type = 'invoice' AND d.id < sqlc.arg(before)::uuid
+WHERE d.business_id = $1 AND d.type = ANY(sqlc.arg(types)::text[]) AND d.id < sqlc.arg(before)::uuid
 ORDER BY d.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListLinesOfDocuments :many
-SELECT document_id, position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad
+SELECT document_id, position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad,
+    discount_percent_permyriad, discount_amount_cents
 FROM document_lines
 WHERE business_id = $1 AND document_id = ANY(sqlc.arg(document_ids)::uuid[])
 ORDER BY document_id, position
 LIMIT 40000;
 
 -- name: GetDocument :one
-SELECT id, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
-    notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date
-FROM documents WHERE business_id = $1 AND id = $2 AND type = 'invoice';
+SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
+    notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
+    number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
+    discount_percent_permyriad, discount_amount_cents
+FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY(sqlc.arg(types)::text[]);
 
 -- name: LockDocument :one
-SELECT id, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
-    notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date
-FROM documents WHERE business_id = $1 AND id = $2 AND type = 'invoice'
+SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
+    notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
+    number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
+    discount_percent_permyriad, discount_amount_cents
+FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY(sqlc.arg(types)::text[])
 FOR UPDATE;
 
 -- name: ListLines :many
-SELECT position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad
+SELECT position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad,
+    discount_percent_permyriad, discount_amount_cents
 FROM document_lines WHERE business_id = $1 AND document_id = $2
 ORDER BY position
 LIMIT 200;
 
 -- name: InsertDocument :exec
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
-    service_date_to, due_date, payment_terms, notes, customer_reference, revision)
-VALUES ($1, $2, 'invoice', 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1);
+    service_date_to, due_date, payment_terms, notes, customer_reference, revision, valid_until, source_quote_id,
+    corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents)
+VALUES ($1, $2, sqlc.arg(type), 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, sqlc.arg(valid_until),
+    sqlc.arg(source_quote_id), sqlc.arg(corrects_id), sqlc.arg(correction_base_id), sqlc.arg(cancellation),
+    sqlc.arg(discount_percent_permyriad), sqlc.arg(discount_amount_cents));
 
 -- name: UpdateDraft :exec
 UPDATE documents SET customer_id = $3, vat_regime = $4, language = $5, service_date_from = $6, service_date_to = $7,
-    due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, revision = revision + 1, updated_at = now()
+    due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, valid_until = sqlc.arg(valid_until),
+    discount_percent_permyriad = sqlc.arg(discount_percent_permyriad),
+    discount_amount_cents = sqlc.arg(discount_amount_cents), revision = revision + 1, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft';
 
 -- name: InsertLine :exec
 INSERT INTO document_lines (id, business_id, document_id, position, description, quantity_thousandths, unit,
-    unit_price_cents, vat_rate_permyriad)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
+    unit_price_cents, vat_rate_permyriad, discount_percent_permyriad, discount_amount_cents)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);
 
 -- name: DeleteLines :exec
 DELETE FROM document_lines WHERE business_id = $1 AND document_id = $2;
@@ -55,21 +72,22 @@ DELETE FROM documents WHERE business_id = $1 AND id = $2 AND state = 'draft';
 
 -- name: IssueDocument :exec
 UPDATE documents SET state = 'issued', number = $3, number_year = $4, display_number = $5, frozen_payload = $6,
-    frozen_payload_sha256 = $7, issue_date = $8, issued_at = $9, issued_by = $10, updated_at = now()
+    frozen_payload_sha256 = $7, issue_date = $8, issued_at = $9, issued_by = $10,
+    correction_seq = sqlc.arg(correction_seq), updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft';
 
 -- name: DisplayNumberTaken :one
 SELECT EXISTS (SELECT 1 FROM documents WHERE business_id = $1 AND display_number = sqlc.arg(display_number)::text);
 
 -- name: HasIssuedDocument :one
-SELECT EXISTS (SELECT 1 FROM documents WHERE business_id = $1 AND type = 'invoice' AND state = 'issued');
+SELECT EXISTS (SELECT 1 FROM documents WHERE business_id = $1 AND type = sqlc.arg(type) AND state = 'issued');
 
 -- name: CountIssuedInYear :one
 SELECT count(*) FROM documents
 WHERE business_id = $1 AND type = 'invoice' AND state = 'issued' AND number_year = sqlc.arg(year)::integer;
 
 -- name: NextNumber :one
-INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1, $2, 'invoice', $3, 1)
+INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1, $2, sqlc.arg(type), $3, 1)
 ON CONFLICT (business_id, type, year) DO UPDATE SET last_number = document_numbers.last_number + 1, updated_at = now()
 RETURNING last_number;
 
@@ -98,3 +116,16 @@ SELECT content, sha256 FROM document_pdfs WHERE business_id = $1 AND document_id
 INSERT INTO document_pdfs (id, business_id, document_id, content, sha256, template_version, typst_version)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (business_id, document_id) DO NOTHING;
+
+-- name: NewestInChain :one
+-- The issued document of a chain that counts: the original or its newest correction.
+SELECT id, cancellation, correction_seq, display_number, issue_date FROM documents
+WHERE business_id = $1 AND state = 'issued' AND (id = sqlc.arg(original_id)::uuid OR corrects_id = sqlc.arg(original_id)::uuid)
+ORDER BY correction_seq DESC NULLS LAST
+LIMIT 1;
+
+-- name: ListInvoicesOfQuote :many
+SELECT id, display_number, issue_date FROM documents
+WHERE business_id = $1 AND source_quote_id = sqlc.arg(quote_id)::uuid
+ORDER BY id DESC
+LIMIT 50;

@@ -32,6 +32,9 @@ const (
 	NumberFormatLocked = "number_format_locked"
 	NumberTaken        = "number_taken"
 	Archived           = "archived"
+	NotIssued          = "not_issued"
+	InvoiceCanceled    = "invoice_canceled"
+	CorrectionBase     = "correction_base_changed"
 )
 
 // The codes of a field.

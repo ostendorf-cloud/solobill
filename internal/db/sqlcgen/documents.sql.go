@@ -90,40 +90,55 @@ func (q *Queries) GetCounter(ctx context.Context, arg GetCounterParams) (int64, 
 }
 
 const getDocument = `-- name: GetDocument :one
-SELECT id, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
-    notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date
-FROM documents WHERE business_id = $1 AND id = $2 AND type = 'invoice'
+SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
+    notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
+    number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
+    discount_percent_permyriad, discount_amount_cents
+FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 `
 
 type GetDocumentParams struct {
 	BusinessID uuid.UUID
 	ID         uuid.UUID
+	Types      []string
 }
 
 type GetDocumentRow struct {
-	ID                  uuid.UUID
-	State               string
-	CustomerID          uuid.UUID
-	VatRegime           string
-	Language            string
-	ServiceDateFrom     *time.Time
-	ServiceDateTo       *time.Time
-	DueDate             *time.Time
-	PaymentTerms        string
-	Notes               string
-	CustomerReference   string
-	Revision            int64
-	DisplayNumber       *string
-	FrozenPayload       []byte
-	FrozenPayloadSha256 []byte
-	IssueDate           *time.Time
+	ID                       uuid.UUID
+	Type                     string
+	State                    string
+	CustomerID               uuid.UUID
+	VatRegime                string
+	Language                 string
+	ServiceDateFrom          *time.Time
+	ServiceDateTo            *time.Time
+	DueDate                  *time.Time
+	PaymentTerms             string
+	Notes                    string
+	CustomerReference        string
+	Revision                 int64
+	DisplayNumber            *string
+	FrozenPayload            []byte
+	FrozenPayloadSha256      []byte
+	IssueDate                *time.Time
+	Number                   *int64
+	NumberYear               *int32
+	ValidUntil               *time.Time
+	SourceQuoteID            *uuid.UUID
+	CorrectsID               *uuid.UUID
+	CorrectionBaseID         *uuid.UUID
+	CorrectionSeq            *int32
+	Cancellation             bool
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDocumentRow, error) {
-	row := q.db.QueryRow(ctx, getDocument, arg.BusinessID, arg.ID)
+	row := q.db.QueryRow(ctx, getDocument, arg.BusinessID, arg.ID, arg.Types)
 	var i GetDocumentRow
 	err := row.Scan(
 		&i.ID,
+		&i.Type,
 		&i.State,
 		&i.CustomerID,
 		&i.VatRegime,
@@ -139,6 +154,16 @@ func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDo
 		&i.FrozenPayload,
 		&i.FrozenPayloadSha256,
 		&i.IssueDate,
+		&i.Number,
+		&i.NumberYear,
+		&i.ValidUntil,
+		&i.SourceQuoteID,
+		&i.CorrectsID,
+		&i.CorrectionBaseID,
+		&i.CorrectionSeq,
+		&i.Cancellation,
+		&i.DiscountPercentPermyriad,
+		&i.DiscountAmountCents,
 	)
 	return i, err
 }
@@ -165,11 +190,16 @@ func (q *Queries) GetPDF(ctx context.Context, arg GetPDFParams) (GetPDFRow, erro
 }
 
 const hasIssuedDocument = `-- name: HasIssuedDocument :one
-SELECT EXISTS (SELECT 1 FROM documents WHERE business_id = $1 AND type = 'invoice' AND state = 'issued')
+SELECT EXISTS (SELECT 1 FROM documents WHERE business_id = $1 AND type = $2 AND state = 'issued')
 `
 
-func (q *Queries) HasIssuedDocument(ctx context.Context, businessID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, hasIssuedDocument, businessID)
+type HasIssuedDocumentParams struct {
+	BusinessID uuid.UUID
+	Type       string
+}
+
+func (q *Queries) HasIssuedDocument(ctx context.Context, arg HasIssuedDocumentParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasIssuedDocument, arg.BusinessID, arg.Type)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -177,22 +207,33 @@ func (q *Queries) HasIssuedDocument(ctx context.Context, businessID uuid.UUID) (
 
 const insertDocument = `-- name: InsertDocument :exec
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
-    service_date_to, due_date, payment_terms, notes, customer_reference, revision)
-VALUES ($1, $2, 'invoice', 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1)
+    service_date_to, due_date, payment_terms, notes, customer_reference, revision, valid_until, source_quote_id,
+    corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents)
+VALUES ($1, $2, $12, 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $13,
+    $14, $15, $16, $17,
+    $18, $19)
 `
 
 type InsertDocumentParams struct {
-	ID                uuid.UUID
-	BusinessID        uuid.UUID
-	CustomerID        uuid.UUID
-	VatRegime         string
-	Language          string
-	ServiceDateFrom   *time.Time
-	ServiceDateTo     *time.Time
-	DueDate           *time.Time
-	PaymentTerms      string
-	Notes             string
-	CustomerReference string
+	ID                       uuid.UUID
+	BusinessID               uuid.UUID
+	CustomerID               uuid.UUID
+	VatRegime                string
+	Language                 string
+	ServiceDateFrom          *time.Time
+	ServiceDateTo            *time.Time
+	DueDate                  *time.Time
+	PaymentTerms             string
+	Notes                    string
+	CustomerReference        string
+	Type                     string
+	ValidUntil               *time.Time
+	SourceQuoteID            *uuid.UUID
+	CorrectsID               *uuid.UUID
+	CorrectionBaseID         *uuid.UUID
+	Cancellation             bool
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 func (q *Queries) InsertDocument(ctx context.Context, arg InsertDocumentParams) error {
@@ -208,26 +249,36 @@ func (q *Queries) InsertDocument(ctx context.Context, arg InsertDocumentParams) 
 		arg.PaymentTerms,
 		arg.Notes,
 		arg.CustomerReference,
+		arg.Type,
+		arg.ValidUntil,
+		arg.SourceQuoteID,
+		arg.CorrectsID,
+		arg.CorrectionBaseID,
+		arg.Cancellation,
+		arg.DiscountPercentPermyriad,
+		arg.DiscountAmountCents,
 	)
 	return err
 }
 
 const insertLine = `-- name: InsertLine :exec
 INSERT INTO document_lines (id, business_id, document_id, position, description, quantity_thousandths, unit,
-    unit_price_cents, vat_rate_permyriad)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    unit_price_cents, vat_rate_permyriad, discount_percent_permyriad, discount_amount_cents)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 `
 
 type InsertLineParams struct {
-	ID                  uuid.UUID
-	BusinessID          uuid.UUID
-	DocumentID          uuid.UUID
-	Position            int32
-	Description         string
-	QuantityThousandths int64
-	Unit                string
-	UnitPriceCents      int64
-	VatRatePermyriad    int32
+	ID                       uuid.UUID
+	BusinessID               uuid.UUID
+	DocumentID               uuid.UUID
+	Position                 int32
+	Description              string
+	QuantityThousandths      int64
+	Unit                     string
+	UnitPriceCents           int64
+	VatRatePermyriad         int32
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 func (q *Queries) InsertLine(ctx context.Context, arg InsertLineParams) error {
@@ -241,6 +292,8 @@ func (q *Queries) InsertLine(ctx context.Context, arg InsertLineParams) error {
 		arg.Unit,
 		arg.UnitPriceCents,
 		arg.VatRatePermyriad,
+		arg.DiscountPercentPermyriad,
+		arg.DiscountAmountCents,
 	)
 	return err
 }
@@ -279,7 +332,8 @@ func (q *Queries) InsertPDF(ctx context.Context, arg InsertPDFParams) (int64, er
 
 const issueDocument = `-- name: IssueDocument :exec
 UPDATE documents SET state = 'issued', number = $3, number_year = $4, display_number = $5, frozen_payload = $6,
-    frozen_payload_sha256 = $7, issue_date = $8, issued_at = $9, issued_by = $10, updated_at = now()
+    frozen_payload_sha256 = $7, issue_date = $8, issued_at = $9, issued_by = $10,
+    correction_seq = $11, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft'
 `
 
@@ -294,6 +348,7 @@ type IssueDocumentParams struct {
 	IssueDate           *time.Time
 	IssuedAt            *time.Time
 	IssuedBy            *uuid.UUID
+	CorrectionSeq       *int32
 }
 
 func (q *Queries) IssueDocument(ctx context.Context, arg IssueDocumentParams) error {
@@ -308,6 +363,7 @@ func (q *Queries) IssueDocument(ctx context.Context, arg IssueDocumentParams) er
 		arg.IssueDate,
 		arg.IssuedAt,
 		arg.IssuedBy,
+		arg.CorrectionSeq,
 	)
 	return err
 }
@@ -356,35 +412,53 @@ func (q *Queries) ListCounters(ctx context.Context, arg ListCountersParams) ([]L
 
 const listDocuments = `-- name: ListDocuments :many
 
-SELECT d.id, d.state, d.display_number, d.customer_id, c.name AS customer_name, d.issue_date, d.vat_regime,
-    d.frozen_payload, d.created_at
+SELECT d.id, d.type, d.state, d.cancellation, d.display_number, d.customer_id, c.name AS customer_name,
+    d.issue_date, d.valid_until, d.vat_regime, d.discount_percent_permyriad, d.discount_amount_cents,
+    d.frozen_payload, d.created_at,
+    (d.state = 'issued' AND EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
+        AND s.corrects_id = COALESCE(d.corrects_id, d.id) AND s.state = 'issued'
+        AND s.correction_seq > COALESCE(d.correction_seq, 0)))::boolean AS superseded
 FROM documents d JOIN customers c ON c.business_id = d.business_id AND c.id = d.customer_id
-WHERE d.business_id = $1 AND d.type = 'invoice' AND d.id < $2::uuid
+WHERE d.business_id = $1 AND d.type = ANY($2::text[]) AND d.id < $3::uuid
 ORDER BY d.id DESC
-LIMIT $3
+LIMIT $4
 `
 
 type ListDocumentsParams struct {
 	BusinessID uuid.UUID
+	Types      []string
 	Before     uuid.UUID
 	MaxRows    int32
 }
 
 type ListDocumentsRow struct {
-	ID            uuid.UUID
-	State         string
-	DisplayNumber *string
-	CustomerID    uuid.UUID
-	CustomerName  string
-	IssueDate     *time.Time
-	VatRegime     string
-	FrozenPayload []byte
-	CreatedAt     time.Time
+	ID                       uuid.UUID
+	Type                     string
+	State                    string
+	Cancellation             bool
+	DisplayNumber            *string
+	CustomerID               uuid.UUID
+	CustomerName             string
+	IssueDate                *time.Time
+	ValidUntil               *time.Time
+	VatRegime                string
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
+	FrozenPayload            []byte
+	CreatedAt                time.Time
+	Superseded               bool
 }
 
 // SPDX-License-Identifier: Elastic-2.0
+// An issued document is superseded when a correction of the same original with a higher sequence
+// is issued.
 func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([]ListDocumentsRow, error) {
-	rows, err := q.db.Query(ctx, listDocuments, arg.BusinessID, arg.Before, arg.MaxRows)
+	rows, err := q.db.Query(ctx, listDocuments,
+		arg.BusinessID,
+		arg.Types,
+		arg.Before,
+		arg.MaxRows,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -394,14 +468,20 @@ func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([
 		var i ListDocumentsRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Type,
 			&i.State,
+			&i.Cancellation,
 			&i.DisplayNumber,
 			&i.CustomerID,
 			&i.CustomerName,
 			&i.IssueDate,
+			&i.ValidUntil,
 			&i.VatRegime,
+			&i.DiscountPercentPermyriad,
+			&i.DiscountAmountCents,
 			&i.FrozenPayload,
 			&i.CreatedAt,
+			&i.Superseded,
 		); err != nil {
 			return nil, err
 		}
@@ -413,8 +493,47 @@ func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([
 	return items, nil
 }
 
+const listInvoicesOfQuote = `-- name: ListInvoicesOfQuote :many
+SELECT id, display_number, issue_date FROM documents
+WHERE business_id = $1 AND source_quote_id = $2::uuid
+ORDER BY id DESC
+LIMIT 50
+`
+
+type ListInvoicesOfQuoteParams struct {
+	BusinessID uuid.UUID
+	QuoteID    uuid.UUID
+}
+
+type ListInvoicesOfQuoteRow struct {
+	ID            uuid.UUID
+	DisplayNumber *string
+	IssueDate     *time.Time
+}
+
+func (q *Queries) ListInvoicesOfQuote(ctx context.Context, arg ListInvoicesOfQuoteParams) ([]ListInvoicesOfQuoteRow, error) {
+	rows, err := q.db.Query(ctx, listInvoicesOfQuote, arg.BusinessID, arg.QuoteID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListInvoicesOfQuoteRow{}
+	for rows.Next() {
+		var i ListInvoicesOfQuoteRow
+		if err := rows.Scan(&i.ID, &i.DisplayNumber, &i.IssueDate); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLines = `-- name: ListLines :many
-SELECT position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad
+SELECT position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad,
+    discount_percent_permyriad, discount_amount_cents
 FROM document_lines WHERE business_id = $1 AND document_id = $2
 ORDER BY position
 LIMIT 200
@@ -426,12 +545,14 @@ type ListLinesParams struct {
 }
 
 type ListLinesRow struct {
-	Position            int32
-	Description         string
-	QuantityThousandths int64
-	Unit                string
-	UnitPriceCents      int64
-	VatRatePermyriad    int32
+	Position                 int32
+	Description              string
+	QuantityThousandths      int64
+	Unit                     string
+	UnitPriceCents           int64
+	VatRatePermyriad         int32
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 func (q *Queries) ListLines(ctx context.Context, arg ListLinesParams) ([]ListLinesRow, error) {
@@ -450,6 +571,8 @@ func (q *Queries) ListLines(ctx context.Context, arg ListLinesParams) ([]ListLin
 			&i.Unit,
 			&i.UnitPriceCents,
 			&i.VatRatePermyriad,
+			&i.DiscountPercentPermyriad,
+			&i.DiscountAmountCents,
 		); err != nil {
 			return nil, err
 		}
@@ -462,7 +585,8 @@ func (q *Queries) ListLines(ctx context.Context, arg ListLinesParams) ([]ListLin
 }
 
 const listLinesOfDocuments = `-- name: ListLinesOfDocuments :many
-SELECT document_id, position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad
+SELECT document_id, position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad,
+    discount_percent_permyriad, discount_amount_cents
 FROM document_lines
 WHERE business_id = $1 AND document_id = ANY($2::uuid[])
 ORDER BY document_id, position
@@ -475,13 +599,15 @@ type ListLinesOfDocumentsParams struct {
 }
 
 type ListLinesOfDocumentsRow struct {
-	DocumentID          uuid.UUID
-	Position            int32
-	Description         string
-	QuantityThousandths int64
-	Unit                string
-	UnitPriceCents      int64
-	VatRatePermyriad    int32
+	DocumentID               uuid.UUID
+	Position                 int32
+	Description              string
+	QuantityThousandths      int64
+	Unit                     string
+	UnitPriceCents           int64
+	VatRatePermyriad         int32
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 func (q *Queries) ListLinesOfDocuments(ctx context.Context, arg ListLinesOfDocumentsParams) ([]ListLinesOfDocumentsRow, error) {
@@ -501,6 +627,8 @@ func (q *Queries) ListLinesOfDocuments(ctx context.Context, arg ListLinesOfDocum
 			&i.Unit,
 			&i.UnitPriceCents,
 			&i.VatRatePermyriad,
+			&i.DiscountPercentPermyriad,
+			&i.DiscountAmountCents,
 		); err != nil {
 			return nil, err
 		}
@@ -513,41 +641,56 @@ func (q *Queries) ListLinesOfDocuments(ctx context.Context, arg ListLinesOfDocum
 }
 
 const lockDocument = `-- name: LockDocument :one
-SELECT id, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
-    notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date
-FROM documents WHERE business_id = $1 AND id = $2 AND type = 'invoice'
+SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
+    notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
+    number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
+    discount_percent_permyriad, discount_amount_cents
+FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 FOR UPDATE
 `
 
 type LockDocumentParams struct {
 	BusinessID uuid.UUID
 	ID         uuid.UUID
+	Types      []string
 }
 
 type LockDocumentRow struct {
-	ID                  uuid.UUID
-	State               string
-	CustomerID          uuid.UUID
-	VatRegime           string
-	Language            string
-	ServiceDateFrom     *time.Time
-	ServiceDateTo       *time.Time
-	DueDate             *time.Time
-	PaymentTerms        string
-	Notes               string
-	CustomerReference   string
-	Revision            int64
-	DisplayNumber       *string
-	FrozenPayload       []byte
-	FrozenPayloadSha256 []byte
-	IssueDate           *time.Time
+	ID                       uuid.UUID
+	Type                     string
+	State                    string
+	CustomerID               uuid.UUID
+	VatRegime                string
+	Language                 string
+	ServiceDateFrom          *time.Time
+	ServiceDateTo            *time.Time
+	DueDate                  *time.Time
+	PaymentTerms             string
+	Notes                    string
+	CustomerReference        string
+	Revision                 int64
+	DisplayNumber            *string
+	FrozenPayload            []byte
+	FrozenPayloadSha256      []byte
+	IssueDate                *time.Time
+	Number                   *int64
+	NumberYear               *int32
+	ValidUntil               *time.Time
+	SourceQuoteID            *uuid.UUID
+	CorrectsID               *uuid.UUID
+	CorrectionBaseID         *uuid.UUID
+	CorrectionSeq            *int32
+	Cancellation             bool
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 func (q *Queries) LockDocument(ctx context.Context, arg LockDocumentParams) (LockDocumentRow, error) {
-	row := q.db.QueryRow(ctx, lockDocument, arg.BusinessID, arg.ID)
+	row := q.db.QueryRow(ctx, lockDocument, arg.BusinessID, arg.ID, arg.Types)
 	var i LockDocumentRow
 	err := row.Scan(
 		&i.ID,
+		&i.Type,
 		&i.State,
 		&i.CustomerID,
 		&i.VatRegime,
@@ -563,12 +706,56 @@ func (q *Queries) LockDocument(ctx context.Context, arg LockDocumentParams) (Loc
 		&i.FrozenPayload,
 		&i.FrozenPayloadSha256,
 		&i.IssueDate,
+		&i.Number,
+		&i.NumberYear,
+		&i.ValidUntil,
+		&i.SourceQuoteID,
+		&i.CorrectsID,
+		&i.CorrectionBaseID,
+		&i.CorrectionSeq,
+		&i.Cancellation,
+		&i.DiscountPercentPermyriad,
+		&i.DiscountAmountCents,
+	)
+	return i, err
+}
+
+const newestInChain = `-- name: NewestInChain :one
+SELECT id, cancellation, correction_seq, display_number, issue_date FROM documents
+WHERE business_id = $1 AND state = 'issued' AND (id = $2::uuid OR corrects_id = $2::uuid)
+ORDER BY correction_seq DESC NULLS LAST
+LIMIT 1
+`
+
+type NewestInChainParams struct {
+	BusinessID uuid.UUID
+	OriginalID uuid.UUID
+}
+
+type NewestInChainRow struct {
+	ID            uuid.UUID
+	Cancellation  bool
+	CorrectionSeq *int32
+	DisplayNumber *string
+	IssueDate     *time.Time
+}
+
+// The issued document of a chain that counts: the original or its newest correction.
+func (q *Queries) NewestInChain(ctx context.Context, arg NewestInChainParams) (NewestInChainRow, error) {
+	row := q.db.QueryRow(ctx, newestInChain, arg.BusinessID, arg.OriginalID)
+	var i NewestInChainRow
+	err := row.Scan(
+		&i.ID,
+		&i.Cancellation,
+		&i.CorrectionSeq,
+		&i.DisplayNumber,
+		&i.IssueDate,
 	)
 	return i, err
 }
 
 const nextNumber = `-- name: NextNumber :one
-INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1, $2, 'invoice', $3, 1)
+INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1, $2, $4, $3, 1)
 ON CONFLICT (business_id, type, year) DO UPDATE SET last_number = document_numbers.last_number + 1, updated_at = now()
 RETURNING last_number
 `
@@ -577,10 +764,16 @@ type NextNumberParams struct {
 	ID         uuid.UUID
 	BusinessID uuid.UUID
 	Year       int32
+	Type       string
 }
 
 func (q *Queries) NextNumber(ctx context.Context, arg NextNumberParams) (int64, error) {
-	row := q.db.QueryRow(ctx, nextNumber, arg.ID, arg.BusinessID, arg.Year)
+	row := q.db.QueryRow(ctx, nextNumber,
+		arg.ID,
+		arg.BusinessID,
+		arg.Year,
+		arg.Type,
+	)
 	var last_number int64
 	err := row.Scan(&last_number)
 	return last_number, err
@@ -614,22 +807,27 @@ func (q *Queries) RaiseCounter(ctx context.Context, arg RaiseCounterParams) (int
 
 const updateDraft = `-- name: UpdateDraft :exec
 UPDATE documents SET customer_id = $3, vat_regime = $4, language = $5, service_date_from = $6, service_date_to = $7,
-    due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, revision = revision + 1, updated_at = now()
+    due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, valid_until = $12,
+    discount_percent_permyriad = $13,
+    discount_amount_cents = $14, revision = revision + 1, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft'
 `
 
 type UpdateDraftParams struct {
-	BusinessID        uuid.UUID
-	ID                uuid.UUID
-	CustomerID        uuid.UUID
-	VatRegime         string
-	Language          string
-	ServiceDateFrom   *time.Time
-	ServiceDateTo     *time.Time
-	DueDate           *time.Time
-	PaymentTerms      string
-	Notes             string
-	CustomerReference string
+	BusinessID               uuid.UUID
+	ID                       uuid.UUID
+	CustomerID               uuid.UUID
+	VatRegime                string
+	Language                 string
+	ServiceDateFrom          *time.Time
+	ServiceDateTo            *time.Time
+	DueDate                  *time.Time
+	PaymentTerms             string
+	Notes                    string
+	CustomerReference        string
+	ValidUntil               *time.Time
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) error {
@@ -645,6 +843,9 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) error 
 		arg.PaymentTerms,
 		arg.Notes,
 		arg.CustomerReference,
+		arg.ValidUntil,
+		arg.DiscountPercentPermyriad,
+		arg.DiscountAmountCents,
 	)
 	return err
 }

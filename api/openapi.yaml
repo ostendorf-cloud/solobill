@@ -15,7 +15,8 @@ tags:
   - { name: vat, description: VAT periods. }
   - { name: numbers, description: Invoice numbers. }
   - { name: customers, description: Customers. }
-  - { name: invoices, description: Invoices. }
+  - { name: invoices, description: "Invoices, their corrections and cancellations." }
+  - { name: quotes, description: Quotes. }
 paths:
   /v1/auth/login:
     get:
@@ -520,6 +521,42 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/invoices/{invoice_id}/correct:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/invoice_id" }
+    post:
+      operationId: correctInvoice
+      tags: [invoices]
+      summary: Start a correction
+      description: Owners and members. It adds a draft with everything of the newest issued document of the invoice. Issued, it replaces that one.
+      responses:
+        "201":
+          description: The draft.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Invoice" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/invoices/{invoice_id}/cancel:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/invoice_id" }
+    post:
+      operationId: cancelInvoice
+      tags: [invoices]
+      summary: Start a cancellation
+      description: Owners and members. It adds a draft of a correction without lines. Issued, it cancels the invoice in full, and nothing can follow it.
+      responses:
+        "201":
+          description: The draft.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Invoice" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/invoices/{invoice_id}/pdf:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -538,6 +575,144 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/quotes:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: listQuotes
+      tags: [quotes]
+      summary: List the quotes
+      description: Drafts and issued ones, newest first.
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/QuoteList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createQuote
+      tags: [quotes]
+      summary: Create a draft
+      description: Owners and members. The draft takes the VAT regime of today.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/QuoteInput" } } }
+      responses:
+        "201":
+          description: Created.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Quote" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/quotes/{quote_id}:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/quote_id" }
+    get:
+      operationId: getQuote
+      tags: [quotes]
+      summary: Read a quote
+      description: With lines, totals and the invoices made from it.
+      responses:
+        "200":
+          description: The quote.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Quote" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: updateQuote
+      tags: [quotes]
+      summary: Save a draft
+      description: Owners and members. It replaces the lines and takes the VAT regime of today.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/QuoteUpdate" } } }
+      responses:
+        "200":
+          description: Saved.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Quote" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteQuote
+      tags: [quotes]
+      summary: Delete a draft
+      description: Owners and members. An issued quote cannot be deleted.
+      responses:
+        "204": { description: Deleted. }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/quotes/{quote_id}/issue:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/quote_id" }
+    post:
+      operationId: issueQuote
+      tags: [quotes]
+      summary: Issue a quote
+      description: Gives the draft its number and freezes it. It cannot be changed afterwards.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/IssueInput" } } }
+      responses:
+        "200":
+          description: Issued.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Quote" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/quotes/{quote_id}/pdf:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/quote_id" }
+    get:
+      operationId: getQuotePdf
+      tags: [quotes]
+      summary: Download the PDF
+      description: An issued quote has one PDF, made at the first download and returned unchanged ever after. A draft has a watermark and is not stored.
+      responses:
+        "200":
+          description: The PDF.
+          headers: { Content-Disposition: { schema: { type: string }, description: The file name. } }
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/quotes/{quote_id}/convert:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/quote_id" }
+    post:
+      operationId: convertQuote
+      tags: [quotes]
+      summary: Create an invoice from a quote
+      description: Owners and members. It adds an invoice draft with the customer, lines and discounts of an issued quote. A quote can be used more than once.
+      responses:
+        "201":
+          description: The invoice draft.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Invoice" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
     session:
@@ -579,6 +754,13 @@ components:
       in: path
       required: true
       description: The invoice.
+      example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+      schema: { type: string, format: uuid }
+    quote_id:
+      name: quote_id
+      in: path
+      required: true
+      description: The quote.
       example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
       schema: { type: string, format: uuid }
     year:
@@ -639,6 +821,9 @@ components:
             - number_format_locked
             - number_taken
             - archived
+            - not_issued
+            - invoice_canceled
+            - correction_base_changed
           description: The stable name of the error.
           example: vat_regime_mismatch
         detail: { type: string, example: Save the draft again. }
@@ -670,7 +855,7 @@ components:
       required: [id, email, name, can_create_businesses]
     BusinessInput:
       type: object
-      description: "The fields of a business. A field that is left out is empty; default_language is then de-DE and invoice_number_format RE-{year}{seq:4}."
+      description: "The fields of a business. A field that is left out is empty; default_language is then de-DE, invoice_number_format RE-{year}{seq:4} and quote_number_format AN-{year}{seq:4}, or Q-{year}{seq:4} when the invoice format starts with A."
       properties:
         legal_name: { type: string, minLength: 1, maxLength: 80, example: Erika Muster IT }
         street: { type: string, maxLength: 80, example: Hauptstr. 1 }
@@ -695,6 +880,7 @@ components:
         footer_text: { type: string, maxLength: 300, example: "" }
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
+        quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
       required: [legal_name]
     BusinessCreate:
       type: object
@@ -723,6 +909,7 @@ components:
         footer_text: { type: string, maxLength: 300, example: "" }
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
+        quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
         vat_regime_period: { $ref: "#/components/schemas/VatRegimePeriodInput" }
       required: [legal_name]
     Business:
@@ -753,6 +940,7 @@ components:
         footer_text: { type: string, maxLength: 300, example: "" }
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
+        quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
         role: { type: string, enum: [owner, member, read_only], example: member }
         current_vat_regime:
           type: string
@@ -781,6 +969,7 @@ components:
         - footer_text
         - default_language
         - invoice_number_format
+        - quote_number_format
     BusinessList:
       type: object
       description: One page of businesses.
@@ -981,6 +1170,7 @@ components:
           format: int32
           description: "1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700."
           example: 1900
+        discount: { $ref: "#/components/schemas/Discount" }
       required: [description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad]
     Line:
       type: object
@@ -1011,7 +1201,8 @@ components:
           description: "1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700."
           example: 1900
         position: { type: integer, format: int32, example: 1 }
-        net_cents: { type: integer, format: int64, example: 22500 }
+        net_cents: { type: integer, format: int64, example: 22500, description: After the discount of the line. }
+        discount: { $ref: "#/components/schemas/Discount" }
       required:
         - description
         - quantity_thousandths
@@ -1033,6 +1224,7 @@ components:
         notes: { type: string, maxLength: 1000, example: "" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
+        discount: { $ref: "#/components/schemas/Discount" }
       required: [customer_id, lines]
     InvoiceUpdate:
       type: object
@@ -1048,7 +1240,22 @@ components:
         customer_reference: { type: string, maxLength: 200, example: "" }
         lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
         revision: { type: integer, format: int64, example: 1 }
+        discount: { $ref: "#/components/schemas/Discount" }
       required: [customer_id, lines, revision]
+    Discount:
+      type: object
+      description: A percentage or an amount, never both.
+      properties:
+        percent_permyriad: { type: integer, format: int32, minimum: 1, maximum: 10000, description: "1000 is 10 %.", example: 1000 }
+        amount_cents: { type: integer, format: int64, minimum: 1, maximum: 10000000000, example: 2500 }
+    DocumentReference:
+      type: object
+      description: Another document of the business.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        number: { type: string, description: Empty for a draft., example: RE-20260010 }
+        issue_date: { type: string, format: date, example: "2026-03-04" }
+      required: [id, number]
     VatTotal:
       type: object
       description: The VAT of one rate.
@@ -1061,11 +1268,13 @@ components:
       type: object
       description: The amounts the server computed.
       properties:
-        net_cents: { type: integer, format: int64, example: 22500 }
+        net_cents: { type: integer, format: int64, example: 22500, description: The sum of the lines. }
+        discount_cents: { type: integer, format: int64, example: 0, description: The discount of the document. }
+        net_after_discount_cents: { type: integer, format: int64, example: 22500 }
         vat: { type: array, items: { $ref: "#/components/schemas/VatTotal" } }
         vat_cents: { type: integer, format: int64, example: 4275 }
         gross_cents: { type: integer, format: int64, example: 26775 }
-      required: [net_cents, vat, vat_cents, gross_cents]
+      required: [net_cents, discount_cents, net_after_discount_cents, vat, vat_cents, gross_cents]
     InvoiceSummary:
       type: object
       description: An invoice in a list.
@@ -1078,7 +1287,10 @@ components:
         issue_date: { type: string, format: date, example: "2026-03-04" }
         gross_cents: { type: integer, format: int64, example: 26775 }
         created_at: { type: string, format: date-time, example: "2026-03-04T09:15:00Z" }
-      required: [id, state, number, customer_id, customer_name, gross_cents, created_at]
+        type: { type: string, enum: [invoice, correction], example: invoice }
+        cancellation: { type: boolean, example: false, description: A correction that cancels the invoice. }
+        superseded: { type: boolean, example: false, description: A newer correction of the invoice is issued. }
+      required: [id, type, state, cancellation, superseded, number, customer_id, customer_name, gross_cents, created_at]
     InvoiceList:
       type: object
       description: One page of invoices, the newest first.
@@ -1107,8 +1319,21 @@ components:
         customer_name: { type: string, example: Beispiel GmbH }
         lines: { type: array, items: { $ref: "#/components/schemas/Line" } }
         totals: { $ref: "#/components/schemas/Totals" }
+        discount: { $ref: "#/components/schemas/Discount" }
+        type: { type: string, enum: [invoice, correction], example: invoice }
+        cancellation: { type: boolean, example: false }
+        corrects: { $ref: "#/components/schemas/DocumentReference" }
+        superseded_by: { $ref: "#/components/schemas/DocumentReference" }
+        source_quote: { $ref: "#/components/schemas/DocumentReference" }
+        save_vat_regime:
+          type: string
+          enum: [standard, kleinunternehmer]
+          description: Drafts only. The regime the next save applies.
+          example: kleinunternehmer
       required:
         - id
+        - type
+        - cancellation
         - state
         - revision
         - vat_regime
@@ -1127,3 +1352,75 @@ components:
       properties:
         revision: { type: integer, format: int64, example: 1 }
       required: [revision]
+    QuoteInput:
+      type: object
+      description: A draft of a quote. The language is the one of the customer when it is left out.
+      properties:
+        customer_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        language: { type: string, enum: [de-DE, en-US], example: de-DE }
+        valid_until: { type: string, format: date, example: "2026-04-04", description: Needed to issue the quote. }
+        notes: { type: string, maxLength: 1000, example: "" }
+        customer_reference: { type: string, maxLength: 200, example: "" }
+        lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
+        discount: { $ref: "#/components/schemas/Discount" }
+      required: [customer_id, lines]
+    QuoteUpdate:
+      type: object
+      description: A draft of a quote and the revision the person saw.
+      properties:
+        customer_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        language: { type: string, enum: [de-DE, en-US], example: de-DE }
+        valid_until: { type: string, format: date, example: "2026-04-04", description: Needed to issue the quote. }
+        notes: { type: string, maxLength: 1000, example: "" }
+        customer_reference: { type: string, maxLength: 200, example: "" }
+        lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
+        discount: { $ref: "#/components/schemas/Discount" }
+        revision: { type: integer, format: int64, example: 1 }
+      required: [customer_id, lines, revision]
+    Quote:
+      type: object
+      description: A quote. An issued one shows what it was frozen with.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        state: { type: string, enum: [draft, issued], example: draft }
+        revision: { type: integer, format: int64, example: 1 }
+        vat_regime: { type: string, enum: [standard, kleinunternehmer], example: kleinunternehmer }
+        number: { type: string, description: Empty for a draft., example: AN-20260001 }
+        issue_date: { type: string, format: date, example: "2026-03-04" }
+        valid_until: { type: string, format: date, example: "2026-04-04" }
+        customer_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        customer_name: { type: string, example: Beispiel GmbH }
+        language: { type: string, enum: [de-DE, en-US], example: de-DE }
+        notes: { type: string, maxLength: 1000, example: "" }
+        customer_reference: { type: string, maxLength: 200, example: "" }
+        lines: { type: array, items: { $ref: "#/components/schemas/Line" } }
+        discount: { $ref: "#/components/schemas/Discount" }
+        totals: { $ref: "#/components/schemas/Totals" }
+        invoices: { type: array, items: { $ref: "#/components/schemas/DocumentReference" }, description: "The invoices made from the quote, the newest first." }
+        save_vat_regime:
+          type: string
+          enum: [standard, kleinunternehmer]
+          description: Drafts only. The regime the next save applies.
+          example: kleinunternehmer
+      required: [id, state, revision, vat_regime, number, customer_id, customer_name, language, notes, customer_reference, lines, totals, invoices]
+    QuoteSummary:
+      type: object
+      description: A quote in a list.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        state: { type: string, enum: [draft, issued], example: draft }
+        number: { type: string, description: Empty for a draft., example: AN-20260001 }
+        customer_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        customer_name: { type: string, example: Beispiel GmbH }
+        issue_date: { type: string, format: date, example: "2026-03-04" }
+        valid_until: { type: string, format: date, example: "2026-04-04" }
+        gross_cents: { type: integer, format: int64, example: 26775 }
+        created_at: { type: string, format: date-time, example: "2026-03-04T09:15:00Z" }
+      required: [id, state, number, customer_id, customer_name, gross_cents, created_at]
+    QuoteList:
+      type: object
+      description: One page of quotes, the newest first.
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/QuoteSummary" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
