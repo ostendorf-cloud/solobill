@@ -137,6 +137,25 @@ func TestAFailedIssueUsesNoNumber(t *testing.T) {
 	}
 }
 
+func TestACustomerChangedDuringTheIssueIsCheckedAgain(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	draft := s.draft(0)
+	path := s.base + "/invoices/" + draft.Id.String() + "/issue"
+	f.checked = func() {
+		changed := object{"name": "Firma \U0001F600", "street": "Hafen 2", "postal_code": "20095", "city": "Hamburg"}
+		call[gen.Customer](s.person, http.MethodPut, s.base+"/customers/"+s.customer, changed, http.StatusOK)
+	}
+	got := refused(s.person, http.MethodPost, path, object{"revision": draft.Revision}, http.StatusBadRequest, gen.ValidationFailed)
+	if e := *got.Errors; len(e) != 1 || e[0].Field != "customer.name" || e[0].Code != gen.NotPrintable {
+		t.Errorf("errors = %v", e)
+	}
+	call[gen.Customer](s.person, http.MethodPut, s.base+"/customers/"+s.customer, buyer, http.StatusOK)
+	if number := s.issue(draft).Number; number != "RE-"+f.year()+"0001" {
+		t.Errorf("the first number = %s", number)
+	}
+}
+
 func TestBusinessesAndYearsCountOnTheirOwn(t *testing.T) {
 	f := newFixture(t)
 	p := f.person(ada)

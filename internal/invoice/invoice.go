@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -625,7 +626,7 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 		if _, err := q.LockBusiness(ctx, businessID); err != nil {
 			return fmt.Errorf("lock the business: %w", err)
 		}
-		checked := business
+		checked, seen := business, p
 		if business, err = q.GetBusiness(ctx, businessID); err != nil {
 			return fmt.Errorf("read the business: %w", err)
 		}
@@ -646,7 +647,8 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 		if p.Number, err = number(business.InvoiceNumberFormat, day.Year(), seq); err != nil {
 			return err
 		}
-		if !checked.UpdatedAt.Equal(business.UpdatedAt) {
+		// The customer is not locked, so anything but the number and the date may have changed.
+		if !checked.UpdatedAt.Equal(business.UpdatedAt) || !sameContent(seen, p) {
 			if err := s.complete(ctx, p); err != nil {
 				return err
 			}
@@ -686,6 +688,12 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 		s.Counter.InvoiceIssued(ctx)
 	}
 	return view, err
+}
+
+// sameContent reports whether two payloads differ at most in their number and issue date.
+func sameContent(a, b docpayload.FrozenPayloadV1) bool {
+	a.Number, a.NumberValue, a.NumberYear, a.IssueDate = b.Number, b.NumberValue, b.NumberYear, b.IssueDate
+	return reflect.DeepEqual(a, b)
 }
 
 func (s *Service) matches(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, draft string, day time.Time) error {

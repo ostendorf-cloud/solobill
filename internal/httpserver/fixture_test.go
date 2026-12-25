@@ -4,6 +4,7 @@ package httpserver_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -20,6 +21,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/auth"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/httpserver"
 	"github.com/ostendorf-cloud/solobill/internal/oidcstub"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
@@ -79,6 +81,23 @@ type fixture struct {
 	clock   *clock
 	logs    *lockedBuffer
 	signIns int
+	// checked runs once, after the next check of a payload for printability.
+	checked func()
+}
+
+// renderer is the real one, with a moment between the check of an invoice and its issue.
+type renderer struct {
+	*pdf.Renderer
+	f *fixture
+}
+
+func (r renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV1) (map[string]string, error) {
+	details, err := r.Renderer.CheckPayload(ctx, p)
+	if hook := r.f.checked; hook != nil {
+		r.f.checked = nil
+		hook()
+	}
+	return details, err
 }
 
 // newFixture builds the API with a real database, the stub as provider and the real renderer.
@@ -108,7 +127,7 @@ func newFixture(t *testing.T) *fixture {
 	})
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
 	f.handler = httpserver.New(httpserver.Options{
-		Logger: logger, Pool: pool, Auth: f.auth, Renderer: pdf.New(pdf.Options{TempDir: t.TempDir()}),
+		Logger: logger, Pool: pool, Auth: f.auth, Renderer: renderer{pdf.New(pdf.Options{TempDir: t.TempDir()}), f},
 		Now: f.clock.Now, AppURL: appURL, AllowedHosts: []string{"api.example.com"}, TrustedProxyHeader: "X-Client",
 	})
 	return f
