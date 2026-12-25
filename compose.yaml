@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: Elastic-2.0
+#
+# The local environment. `task up` builds the images and runs the whole application from them.
+# `task dev` starts PostgreSQL and the sign-in stub through Compose and runs the API on the host
+# with reload. The values here are for this machine only.
+#
+# Ports are bound to 127.0.0.1: web app 3000, API 8080, metrics 9090, sign-in stub 8090,
+# PostgreSQL 5432.
+
+x-api-build: &api-build
+  context: .
+  dockerfile: build/api/Containerfile
+  args:
+    VERSION: ${VERSION:-dev}
+    REVISION: ${REVISION:-unknown}
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: postgres:18.7-alpine3.25@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    environment:
+      # The owner of the schema, which the migration uses. The server has a role of its own.
+      POSTGRES_USER: solobill
+      POSTGRES_PASSWORD: solobill
+      POSTGRES_DB: solobill
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      # Creates the role solobill_app when the volume is new.
+      - ./build/postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+    healthcheck:
+      # Over TCP, so it passes only after the initialization scripts have run.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U solobill -d solobill"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *hardening
+    image: solobill-api:local
+    build: *api-build
+    command: ["migrate"]
+    environment:
+      SOLOBILL_DATABASE_URL: postgres://solobill:solobill@postgres:5432/solobill?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  oidc-stub:
+    <<: *hardening
+    image: solobill-oidc-stub:local
+    build:
+      context: .
+      dockerfile: build/oidc-stub/Containerfile
+    environment:
+      STUB_ISSUER: ${STUB_ISSUER:-http://oidc-stub:8090}
+      STUB_BROWSER_URL: http://localhost:${STUB_PORT:-8090}
+      STUB_REDIRECT_URLS: http://localhost:${HTTP_PORT:-8080}/v1/auth/callback
+    ports:
+      - "127.0.0.1:${STUB_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "/oidc-stub", "healthcheck"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *hardening
+    profiles: [app]
+    image: solobill-api:local
+    build: *api-build
+    environment:
+      SOLOBILL_DATABASE_URL: postgres://solobill_app:solobill_app@postgres:5432/solobill?sslmode=disable
+      SOLOBILL_LISTEN_ADDR: ":8080"
+      SOLOBILL_METRICS_ADDR: ":9090"
+      SOLOBILL_LOG_LEVEL: info
+      SOLOBILL_PUBLIC_URL: http://localhost:${HTTP_PORT:-8080}
+      SOLOBILL_APP_URL: http://localhost:${WEB_PORT:-3000}
+      SOLOBILL_ALLOWED_HOSTS: 127.0.0.1
+      # The server reads this address, the browser is sent to STUB_BROWSER_URL.
+      SOLOBILL_OIDC_ISSUER: http://oidc-stub:8090
+      SOLOBILL_OIDC_CLIENT_ID: solobill-local
+      SOLOBILL_OIDC_CLIENT_SECRET: solobill-local-secret
+      SOLOBILL_ALLOWED_EMAILS: user@example.com
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${METRICS_PORT:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "/solobill", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      oidc-stub:
+        condition: service_healthy
+
+  web:
+    <<: *hardening
+    profiles: [app]
+    image: solobill-app:local
+    build:
+      context: .
+      dockerfile: build/app/Containerfile
+    environment:
+      STATIC_SERVER_LISTEN_ADDR: ":8080"
+      STATIC_SERVER_VAR_API_URL: http://localhost:${HTTP_PORT:-8080}
+      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-https://simon-ostendorf.de/imprint}
+      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-https://simon-ostendorf.de/privacy}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:8080"
+    healthcheck:
+      test: ["CMD", "/static-server", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

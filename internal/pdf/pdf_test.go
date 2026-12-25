@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package pdf
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"flag"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+)
+
+var update = flag.Bool("update", false, "write the golden files")
+
+var fixtures = []string{"invoice-kleinunternehmer-de", "invoice-kleinunternehmer-en", "invoice-standard-de", "invoice-standard-en"}
+
+func loadFixture(t *testing.T, name string) docpayload.FrozenPayloadV1 {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", "fixtures", name+".json")) //nolint:gosec // A file of the repository.
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := docpayload.Unmarshal(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func renderer(t *testing.T) *Renderer {
+	t.Helper()
+	return New(Options{TempDir: t.TempDir()})
+}
+
+// The golden files hold everything the template prints.
+func TestGoldenData(t *testing.T) {
+	for _, name := range fixtures {
+		t.Run(name, func(t *testing.T) {
+			p := loadFixture(t, name)
+			if problems := docpayload.Validate(p); len(problems) != 0 {
+				t.Fatalf("the fixture is no complete invoice: %v", problems)
+			}
+			src, err := BuildSource(p, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			path := filepath.Join("testdata", "golden", name+".data.json")
+			if *update {
+				if err := os.WriteFile(path, src.Data, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want, err := os.ReadFile(path) //nolint:gosec // A file of the repository.
+			if err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(string(want), string(src.Data)); diff != "" {
+				t.Errorf("data (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestRender(t *testing.T) {
+	r := renderer(t)
+	if err := r.CheckVersion(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range fixtures {
+		t.Run(name, func(t *testing.T) {
+			p := loadFixture(t, name)
+			first, err := r.RenderPayload(t.Context(), p, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			second, err := r.RenderPayload(t.Context(), p, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.HasPrefix(first, []byte("%PDF-")) || !bytes.Contains(first, []byte("<pdfaid:part>3</pdfaid:part>")) {
+				t.Error("no PDF/A-3")
+			}
+			if !bytes.Equal(first, second) {
+				t.Error("two renders of one payload differ")
+			}
+		})
+	}
+}
+
+// A render uses the temporary folder and nothing else, so the image can run with a read-only root.
+func TestRenderNeedsOnlyTheTemporaryFolder(t *testing.T) {
+	temp := t.TempDir()
+	t.Chdir(t.TempDir())
+	if err := os.Chmod(".", 0o500); err != nil { //nolint:gosec // A folder that cannot be written.
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", "/nonexistent")
+	r := New(Options{TempDir: temp})
+	p, err := docpayload.Marshal(sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Render(t.Context(), p, false); err != nil {
+		t.Fatal(err)
+	}
+	left, err := os.ReadDir(temp)
+	if err != nil || len(left) != 0 {
+		t.Errorf("left in the temporary folder: %v, %v", left, err)
+	}
+}
+
+// sample is a small payload that needs no file of the repository.
+func sample() docpayload.FrozenPayloadV1 {
+	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
+	return docpayload.FrozenPayloadV1{
+		Version: 1, Type: docpayload.TypeInvoice, Language: docpayload.LanguageGerman,
+		VATRegime: docpayload.RegimeKleinunternehmer, TemplateVersion: docpayload.TemplateCurrent, Currency: "EUR",
+		Number: "RE-20260001", NumberValue: 1, NumberYear: 2026, IssueDate: "2026-03-04",
+		Seller:   docpayload.SellerSnapshot{LegalName: "Erika Muster", Address: address, TaxNumber: "1/2/3"},
+		Customer: docpayload.CustomerSnapshot{Name: "Beispiel GmbH", Address: address},
+		Lines: []docpayload.Line{{
+			Position: 1, Description: "Beratung", QuantityThousandths: 1000, Unit: "hour", UnitPriceCents: 100,
+			NetAfterLineDiscountCents: 100, NetAfterAllDiscountsCents: 100,
+		}},
+		Totals: docpayload.Totals{
+			NetTotalCents: 100, NetAfterDocumentDiscountCents: 100, GrandTotalCents: 100,
+			VAT: []docpayload.VATBucket{{NetCents: 100}},
+		},
+		TaxNote: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
+	}
+}
+
+// Customer text reaches Typst as data and is never read as markup or code.
+func TestTextStaysData(t *testing.T) {
+	p := sample()
+	hostile := `#panic("x") $y$ [z] \ "q"`
+	p.Customer.Name = hostile
+	p.Lines[0].Description = hostile
+	p.Number = "RE-20260001"
+	src, err := BuildSource(p, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(src.Template, []byte("Erika")) || bytes.Contains(src.Template, []byte(p.Number)) {
+		t.Error("payload text is part of the template")
+	}
+	if _, err := renderer(t).RenderPayload(t.Context(), p, false); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDraft(t *testing.T) {
+	p := sample()
+	p.Number, p.NumberValue, p.NumberYear = "", 0, 0
+	in, err := BuildInput(p, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !in.Draft || in.Watermark != "Entwurf" || strings.Contains(in.DocumentTitle, "RE-") {
+		t.Errorf("draft input: %+v", in)
+	}
+	if _, err := renderer(t).RenderPayload(t.Context(), p, true); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCheckPayload(t *testing.T) {
+	r := renderer(t)
+	if details, err := r.CheckPayload(t.Context(), sample()); err != nil || details != nil {
+		t.Fatalf("a good payload: %v, %v", details, err)
+	}
+	for name, tt := range map[string]struct {
+		change func(*docpayload.FrozenPayloadV1)
+		field  string
+	}{
+		"no glyph":      {func(p *docpayload.FrozenPayloadV1) { p.Customer.Name = "漢" }, "customer.name"},
+		"bidi":          {func(p *docpayload.FrozenPayloadV1) { p.Notes = "a\u202eb" }, "notes"},
+		"too wide":      {func(p *docpayload.FrozenPayloadV1) { p.Seller.LegalName = strings.Repeat("W", 80) }, "seller.legal_name"},
+		"too many rows": {func(p *docpayload.FrozenPayloadV1) { p.Notes = strings.Repeat("a\n", 30) + "a" }, "notes"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := sample()
+			tt.change(&p)
+			details, err := r.CheckPayload(t.Context(), p)
+			if err != nil || details[tt.field] == "" {
+				t.Errorf("details = %v, %v, want one for %s", details, err, tt.field)
+			}
+		})
+	}
+}
+
+func TestBounds(t *testing.T) {
+	payload, err := docpayload.Marshal(sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := New(Options{Binary: "no-such-typst"}).Render(t.Context(), payload, false); !errors.Is(err, ErrUnavailable) {
+		t.Errorf("without Typst: %v", err)
+	}
+	if _, err := New(Options{MaxOutputBytes: 100}).Render(t.Context(), payload, false); !errors.Is(err, ErrOutputTooLarge) {
+		t.Errorf("small output limit: %v", err)
+	}
+	if _, err := New(Options{Timeout: time.Nanosecond}).Render(t.Context(), payload, false); !errors.Is(err, ErrCompile) {
+		t.Errorf("no time: %v", err)
+	}
+	// With every slot taken a render waits as long as its context allows.
+	r := New(Options{MaxConcurrent: 1})
+	release, err := r.acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
+	defer cancel()
+	if _, err := r.Render(ctx, payload, false); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("no free slot: %v", err)
+	}
+}
+
+func TestARenderDoesNotWaitForASlotForever(t *testing.T) {
+	r := renderer(t)
+	r.opts.MaxWait = time.Millisecond
+	for range cap(r.slots) {
+		r.slots <- struct{}{}
+	}
+	if _, err := r.RenderPayload(t.Context(), sample(), false); !errors.Is(err, ErrBusy) {
+		t.Errorf("error = %v, want ErrBusy", err)
+	}
+}

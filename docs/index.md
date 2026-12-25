@@ -1,0 +1,21 @@
+---
+title: solobill
+description: Invoicing for sole traders in Germany that you run yourself.
+icon: lucide:house
+---
+
+solobill writes invoices for a sole trader in Germany. You run it on your own server. You keep your customers, write a draft and issue it. The issued invoice has a number without gaps and a PDF that stays the same.
+
+- [Run solobill](/getting-started/run-solobill) on your machine with Compose.
+- [Set up a business](/guides/set-up-a-business).
+- [Write and issue an invoice](/guides/write-and-issue-an-invoice).
+- [What a tax advisor must check](/concepts/what-a-tax-advisor-must-check) before you rely on it.
+
+solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.
+
+## Limits
+
+- An issued invoice cannot be changed, and this version has no corrections.
+- The only currency is the euro.
+- solobill does no bookkeeping and sends no mail.
+- There is no hosted service.

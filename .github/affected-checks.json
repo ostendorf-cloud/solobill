@@ -1,0 +1,194 @@
+{
+  "always": [
+    "Taskfile.yaml",
+    "mise.toml",
+    ".github/workflows/check.yaml",
+    ".github/affected-checks*.json"
+  ],
+  "actions-lint": [
+    ".github/workflows/**",
+    ".github/actionlint.yaml"
+  ],
+  "agents-md": [
+    "**/AGENTS.md",
+    "**/CLAUDE.md",
+    "scripts/check_agents_md.py"
+  ],
+  "commit-signatures": [
+    "**"
+  ],
+  "commit-signoff": [
+    "**"
+  ],
+  "commit-subjects": [
+    "**"
+  ],
+  "gitignore": [
+    ".gitignore"
+  ],
+  "license-headers": [
+    "**"
+  ],
+  "license-spdx": [
+    "**"
+  ],
+  "renovate-config": [
+    "renovate.json"
+  ],
+  "scripts-lint": [
+    "**/*.py",
+    "ruff.toml"
+  ],
+  "scripts-test": [
+    "**/*.py"
+  ],
+  "spelling": [
+    "**/*.md",
+    "**/*.yaml",
+    "**/*.json"
+  ],
+  "wording": [
+    "**/*.md",
+    "**/*.yaml",
+    "**/*.json"
+  ],
+  "api-lint": [
+    "api/**"
+  ],
+  "generate": [
+    "api/**",
+    "internal/api/gen/**",
+    "internal/db/**",
+    "sqlc.yaml"
+  ],
+  "go-lint": [
+    "**/*.go",
+    "go.mod",
+    "go.sum",
+    ".golangci.yaml"
+  ],
+  "go-test": [
+    "**/*.go",
+    "go.mod",
+    "go.sum",
+    "internal/**",
+    "build/postgres/**",
+    "compose.yaml"
+  ],
+  "go-vuln": [
+    "**/*.go",
+    "go.mod",
+    "go.sum"
+  ],
+  "image-build": [
+    "**/*.go",
+    "go.mod",
+    "go.sum",
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**",
+    "build/**",
+    "compose.yaml",
+    ".dockerignore",
+    "internal/**",
+    "LICENSE"
+  ],
+  "image-run": [
+    "**/*.go",
+    "go.mod",
+    "go.sum",
+    "build/api/**",
+    "build/postgres/**",
+    "compose.yaml",
+    ".dockerignore",
+    "internal/**",
+    "scripts/image_run.py"
+  ],
+  "web-build": [
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**"
+  ],
+  "web-e2e": [
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**",
+    "api/**"
+  ],
+  "web-format": [
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**"
+  ],
+  "web-i18n": [
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**"
+  ],
+  "web-lint": [
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**"
+  ],
+  "web-test": [
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**"
+  ],
+  "web-typecheck": [
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**"
+  ],
+  "web-generate": [
+    "apps/app/**",
+    "packages/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    ".prettierignore",
+    ".prettierrc.json",
+    "build/app/**",
+    "api/openapi.yaml"
+  ]
+}

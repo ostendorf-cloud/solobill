@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Elastic-2.0
+packages:
+  - apps/*
+  - packages/*
+saveExact: true
+engineStrict: true
+# The postinstall of esbuild picks the binary of the platform.
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@ostendorf-cloud/ui@0.3.1'
+# No release of the direct dependencies fixes these advisories yet. Remove each entry when the
+# dependency chain ships the fixed version.
+# tar comes from nitropack through @vercel/nft and @mapbox/node-pre-gyp (fixed in 8.0.2).
+# minimatch comes from archiver through readdir-glob (GHSA-c859-jr93-m5j4, GHSA-g3hv-75wg-m249).
+overrides:
+  tar@<8: ^8.0.2
+  minimatch@>=10 <11: ^11.0.8

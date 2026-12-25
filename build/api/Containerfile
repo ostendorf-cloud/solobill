@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Elastic-2.0
+
+# The Go version matches mise.toml.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.25@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS build
+
+# CA certificates and time zone data go into the scratch image.
+RUN apk add --no-cache ca-certificates tzdata
+
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod go mod download
+
+COPY cmd ./cmd
+COPY internal ./internal
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG TARGETOS=linux
+ARG TARGETARCH=amd64
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
+    -ldflags="-s -w -X main.version=${VERSION} -X main.revision=${REVISION}" \
+    -o /out/solobill ./cmd/solobill
+RUN mkdir -p /out/tmp
+
+# Typst renders the PDFs. It is a static binary, checked by its SHA-256. The version matches
+# mise.toml and pdf.TypstVersion.
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS typst
+ARG TARGETARCH=amd64
+ARG TYPST_VERSION=0.15.1
+ARG TYPST_SHA256_AMD64=a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c
+ARG TYPST_SHA256_ARM64=5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee
+RUN apk add --no-cache xz
+RUN set -eu; \
+    case "${TARGETARCH}" in \
+      amd64) triple=x86_64-unknown-linux-musl; sum=${TYPST_SHA256_AMD64} ;; \
+      arm64) triple=aarch64-unknown-linux-musl; sum=${TYPST_SHA256_ARM64} ;; \
+      *) echo "no Typst for ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    wget -q -O /tmp/typst.tar.xz "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${triple}.tar.xz"; \
+    echo "${sum}  /tmp/typst.tar.xz" | sha256sum -c -; \
+    mkdir -p /out/licenses; \
+    tar -xJf /tmp/typst.tar.xz -C /tmp; \
+    cp "/tmp/typst-${triple}/typst" /out/typst; \
+    cp "/tmp/typst-${triple}/LICENSE" "/tmp/typst-${triple}/NOTICE" /out/licenses/
+
+FROM scratch
+
+ARG VERSION=dev
+ARG REVISION=unknown
+
+LABEL org.opencontainers.image.title="solobill api" \
+      org.opencontainers.image.description="The solobill API server" \
+      org.opencontainers.image.source="https://github.com/ostendorf-cloud/solobill" \
+      org.opencontainers.image.licenses="Elastic-2.0" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}"
+
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo
+COPY --from=typst /out/typst /usr/local/bin/typst
+COPY --from=typst /out/licenses /licenses/typst
+# The fonts are part of the binary. Their license goes with the image.
+COPY internal/pdf/fonts/LICENSE /licenses/fonts/LICENSE
+COPY LICENSE /licenses/solobill/LICENSE
+COPY --from=build /out/solobill /solobill
+# The only folder the server writes to, for one render at a time. The rest can be read-only.
+COPY --from=build --chown=65532:65532 /out/tmp /tmp
+VOLUME ["/tmp"]
+
+ENV PATH=/usr/local/bin
+USER 65532:65532
+EXPOSE 8080 9090
+ENTRYPOINT ["/solobill"]
+CMD ["serve"]

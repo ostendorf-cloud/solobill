@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+import { useQuery } from '@pinia/colada'
+import type { MaybeRefOrGetter } from 'vue'
+
+// Every server read of the app. The first part of each key is a root that the mutations invalidate.
+
+/** The body of a successful answer. The client throws for every failure. */
+export function body<T>(result: { data?: T }): T {
+  if (result.data === undefined) throw new Error('The API answered without a body')
+  return result.data
+}
+
+/** Reads every page of a list. A sole trader has few enough rows to show them at once. */
+async function all<T>(page: (cursor: string | undefined) => Promise<{ items: T[]; next_cursor: string }>) {
+  const items: T[] = []
+  let cursor: string | undefined
+  do {
+    const result = await page(cursor)
+    items.push(...result.items)
+    cursor = result.next_cursor || undefined
+  } while (cursor)
+  return items
+}
+
+const query = (cursor: string | undefined) => ({ limit: 200, ...(cursor ? { cursor } : {}) })
+
+export function useBusinessesQuery() {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['businesses'],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(await $api.GET('/v1/businesses', { params: { query: query(cursor) }, signal })),
+      ),
+  })
+}
+
+export function useBusinessQuery(businessId: MaybeRefOrGetter<string>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['business', toValue(businessId)],
+    enabled: () => toValue(businessId) !== '',
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}', {
+          params: { path: { business_id: toValue(businessId) } },
+          signal,
+        }),
+      ),
+  })
+}
+
+export function useMembersQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['members', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/members', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useInvitationsQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['invitations', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/invitations', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useVatPeriodsQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['vat', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/vat-regime-periods', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useNumberSeriesQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['series', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/number-series', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useCustomersQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['customers', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/customers', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useCustomerQuery(businessId: string, customerId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['customer', businessId, customerId],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/customers/{customer_id}', {
+          params: { path: { business_id: businessId, customer_id: customerId } },
+          signal,
+        }),
+      ),
+  })
+}
+
+export function useInvoicesQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['invoices', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/invoices', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useInvoiceQuery(businessId: string, invoiceId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['invoice', businessId, invoiceId],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/invoices/{invoice_id}', {
+          params: { path: { business_id: businessId, invoice_id: invoiceId } },
+          signal,
+        }),
+      ),
+  })
+}

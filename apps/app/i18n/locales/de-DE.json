@@ -1,0 +1,383 @@
+{
+  "app": {
+    "name": "solobill"
+  },
+  "a11y": {
+    "skip": "Zum Inhalt springen"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "sidebar": "Seitenleiste",
+    "toggle": "Seitenleiste umschalten",
+    "invoices": "Rechnungen",
+    "customers": "Kunden",
+    "settings": "Einstellungen",
+    "businesses": "Unternehmen wechseln"
+  },
+  "userMenu": {
+    "label": "Dein Menü öffnen",
+    "signOut": "Abmelden",
+    "appearance": "Darstellung"
+  },
+  "preferences": {
+    "language": "Sprache",
+    "languageNow": "Sprache: {name}",
+    "theme": "Farbmodus"
+  },
+  "theme": {
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System"
+  },
+  "legal": {
+    "label": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "newTab": "(öffnet in neuem Tab)"
+  },
+  "signIn": {
+    "title": "Anmelden",
+    "text": "Du meldest dich mit deinem Konto beim Anmeldeanbieter dieser Installation an.",
+    "button": "Anmelden",
+    "error": {
+      "notAllowed": "Diese E-Mail-Adresse hat hier keinen Zugang, oder der Anbieter hat sie nicht bestätigt. Bitte einen Inhaber, die Adresse einzuladen, und melde dich dann erneut an.",
+      "failed": "Die Anmeldung wurde nicht abgeschlossen. Starte sie neu."
+    }
+  },
+  "states": {
+    "loading": "Wird geladen",
+    "retry": "Erneut versuchen",
+    "errorTitle": "Die Seite wurde nicht geladen",
+    "readOnly": "Mit deiner Rolle kannst du in diesem Unternehmen nur lesen. Bitte einen Inhaber um die Rolle „Mitglied“.",
+    "ownerOnly": "Den ersten Eintrag kann ein Inhaber anlegen."
+  },
+  "dialog": {
+    "cancel": "Abbrechen",
+    "close": "Schließen"
+  },
+  "unsaved": {
+    "title": "Ohne Speichern verlassen?",
+    "text": "Deine Änderungen auf dieser Seite gehen verloren.",
+    "leave": "Änderungen verwerfen"
+  },
+  "errors": {
+    "toStart": "Zur Startseite",
+    "page": {
+      "title": "Seite nicht gefunden",
+      "text": "Unter dieser Adresse gibt es keine Seite."
+    },
+    "settings": {
+      "title": "Die App ist nicht eingerichtet",
+      "text": "Die Datei config.json fehlt oder enthält keine gültige API-Adresse. Der Betreiber dieser Installation muss sie einrichten."
+    },
+    "unreachable": {
+      "title": "Der Server antwortet nicht",
+      "text": "Prüfe deine Verbindung und versuche es gleich noch einmal."
+    },
+    "network": "Der Server antwortet nicht. Prüfe deine Verbindung und versuche es erneut.",
+    "code": {
+      "server": "Auf dem Server ist ein Fehler aufgetreten. Versuche es erneut und sag dem Betreiber Bescheid, wenn er bleibt.",
+      "invalidRequest": "Der Server hat die Eingabe abgelehnt. Prüfe die Felder und speichere erneut.",
+      "unauthenticated": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+      "forbidden": "Deine Rolle erlaubt das nicht. Frag einen Inhaber des Unternehmens.",
+      "notFound": "Diesen Eintrag gibt es nicht, oder du hast keinen Zugriff darauf. Geh zurück zur Liste.",
+      "conflict": "Der Eintrag wurde inzwischen geändert. Lade die Seite neu und versuche es erneut.",
+      "tooLarge": "Die Eingabe ist zu groß. Kürze sie und speichere erneut.",
+      "rateLimited": "Zu viele Anfragen. Warte eine Minute und versuche es erneut.",
+      "unavailable": "Der Server kann das gerade nicht ausführen. Versuche es in ein paar Minuten erneut.",
+      "vatRegimeMissing": "Heute gilt kein Umsatzsteuer-Zeitraum. Ein Inhaber muss unter Einstellungen, Umsatzsteuer einen anlegen.",
+      "vatRegimeMismatch": "Die Umsatzsteuer-Regelung hat sich seit dem Speichern geändert. Speichere den Entwurf erneut, prüfe die Summen und stelle ihn dann aus.",
+      "draftChanged": "Jemand anderes hat diesen Entwurf inzwischen gespeichert. Lade ihn neu und wiederhole deine Änderungen.",
+      "notDraft": "Diese Rechnung ist schon ausgestellt und lässt sich nicht mehr ändern.",
+      "validationFailed": "Die Rechnung lässt sich noch nicht ausstellen. Ergänze oder korrigiere diese Felder.",
+      "lastOwner": "Ein Unternehmen braucht mindestens einen Inhaber. Mach zuerst ein anderes Mitglied zum Inhaber.",
+      "alreadyMember": "Diese Person ist schon Mitglied.",
+      "alreadyInvited": "Für diese Adresse gibt es schon eine offene Einladung. Widerrufe sie, um neu einzuladen.",
+      "numberSeriesLocked": "solobill hat in diesem Jahr schon eine Rechnung ausgestellt, deshalb steht der Zähler fest.",
+      "numberSeriesLower": "Der Zähler lässt sich nur erhöhen. Gib eine höhere Nummer ein.",
+      "numberFormatLocked": "Es ist schon eine Rechnung ausgestellt. Am Nummernformat lässt sich nur noch das Präfix ändern.",
+      "numberTaken": "Die nächste Rechnungsnummer ist schon vergeben. Ändere in den Einstellungen das Nummernformat oder den Zähler.",
+      "archived": "Der Kunde ist archiviert. Stelle ihn wieder her oder wähle einen anderen."
+    }
+  },
+  "form": {
+    "required": "Fülle dieses Feld aus.",
+    "countryCode": "Gib zwei Buchstaben ein, zum Beispiel DE.",
+    "quantity": "Gib eine Menge über 0 mit höchstens 3 Nachkommastellen ein, zum Beispiel 2,5.",
+    "price": "Gib einen Betrag in Euro mit höchstens 2 Nachkommastellen ein, zum Beispiel 90,00.",
+    "year": "Gib eine vierstellige Jahreszahl ein.",
+    "number": "Gib eine ganze Zahl ab 1 ein.",
+    "email": "Gib eine E-Mail-Adresse ein."
+  },
+  "fieldError": {
+    "required": "fehlt.",
+    "invalid": "ist ungültig.",
+    "not_printable": "passt nicht auf die Rechnung oder enthält Zeichen, die sich nicht drucken lassen."
+  },
+  "fieldPlace": {
+    "seller": "Dein Unternehmen",
+    "customer": "Kunde",
+    "line": "Position {number}"
+  },
+  "fieldHint": {
+    "seller": "In den Unternehmenseinstellungen ändern",
+    "customer": "Beim Kunden ändern",
+    "invoice": "Ändere das in dieser Rechnung."
+  },
+  "fields": {
+    "legalName": "Name des Unternehmens",
+    "name": "Name",
+    "nameLine2": "Namenszusatz",
+    "address": "Anschrift",
+    "street": "Straße und Hausnummer",
+    "line2": "Adresszusatz",
+    "postalCode": "Postleitzahl",
+    "city": "Ort",
+    "countryCode": "Ländercode",
+    "taxNumber": "Steuernummer",
+    "vatId": "USt-IdNr.",
+    "kleinunternehmerId": "Kleinunternehmer-Identifikationsnummer",
+    "bankName": "Bank",
+    "iban": "IBAN",
+    "bic": "BIC",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "website": "Website",
+    "footerText": "Fußzeile",
+    "numberFormat": "Format der Rechnungsnummer",
+    "defaultLanguage": "Standardsprache für Rechnungen",
+    "lines": "Positionen",
+    "description": "Beschreibung",
+    "quantity": "Menge",
+    "unit": "Einheit",
+    "unitPrice": "Einzelpreis (EUR)",
+    "vatRate": "Umsatzsteuersatz",
+    "customer": "Kunde",
+    "invoiceLanguage": "Sprache der Rechnung",
+    "servicePeriod": "Leistungszeitraum",
+    "serviceFrom": "Leistung ab",
+    "serviceTo": "Leistung bis",
+    "dueDate": "Fällig am",
+    "paymentTerms": "Zahlungsbedingungen",
+    "notes": "Anmerkungen",
+    "customerReference": "Referenz des Kunden",
+    "other": "Feld {path}",
+    "invoiceNumber": "Rechnungsnummer"
+  },
+  "role": {
+    "owner": "Inhaber",
+    "member": "Mitglied",
+    "read_only": "Nur lesen"
+  },
+  "unit": {
+    "piece": "Stück",
+    "hour": "Stunde",
+    "day": "Tag",
+    "month": "Monat",
+    "kilometer": "Kilometer",
+    "flat_rate": "Pauschale"
+  },
+  "vatRegime": {
+    "standard": "Regelbesteuerung",
+    "kleinunternehmer": "Kleinunternehmer (ohne Umsatzsteuer)"
+  },
+  "invoiceState": {
+    "draft": "Entwurf",
+    "issued": "Ausgestellt"
+  },
+  "businesses": {
+    "title": "Deine Unternehmen",
+    "create": "Unternehmen anlegen",
+    "created": "Unternehmen angelegt",
+    "empty": {
+      "title": "Noch kein Unternehmen",
+      "create": "Lege dein Unternehmen an, damit du die erste Rechnung schreiben kannst.",
+      "invite": "Ein Inhaber eines Unternehmens muss die Adresse {email} einladen. Melde dich danach ab und wieder an."
+    }
+  },
+  "business": {
+    "section": {
+      "address": "Name und Anschrift",
+      "tax": "Steuerliche Angaben",
+      "payment": "Bankverbindung",
+      "contact": "Kontakt",
+      "invoices": "Rechnungen"
+    },
+    "countryHint": "Zwei Buchstaben, zum Beispiel DE für Deutschland.",
+    "taxHint": "Auf einer Rechnung steht deine Steuernummer oder deine USt-IdNr.",
+    "kleinunternehmerHint": "Trag sie nur ein, wenn du eine vom Finanzamt bekommen hast.",
+    "numberFormatHint": "Lege fest, wie Rechnungsnummern aussehen. {year} steht für das Jahr, {sequence} für den vierstelligen Zähler. Ohne Eingabe gilt RE-, Jahr und Zähler.",
+    "languageHint": "Wähle die Sprache der Rechnungen für neue Kunden.",
+    "footerHint": "Steht unten auf jeder Rechnung. Ohne Eingabe steht dort kein zusätzlicher Text.",
+    "save": "Unternehmensdaten speichern",
+    "saved": "Unternehmensdaten gespeichert"
+  },
+  "settings": {
+    "sections": "Bereiche der Einstellungen",
+    "tabs": {
+      "business": "Unternehmensdaten",
+      "vat": "Umsatzsteuer",
+      "numbers": "Rechnungsnummern",
+      "members": "Mitglieder",
+      "appearance": "Darstellung"
+    },
+    "appearance": {
+      "title": "Darstellung",
+      "text": "Wähle Sprache und Farbmodus der App auf diesem Gerät. Deine Rechnungen ändern sich dadurch nicht."
+    }
+  },
+  "vat": {
+    "regime": "Umsatzsteuer-Regelung",
+    "choose": "Regelung wählen",
+    "regimeHint": "Wähle „Kleinunternehmer“, wenn du nach § 19 UStG keine Umsatzsteuer berechnest.",
+    "validFrom": "Gilt ab",
+    "validFromHint": "Der erste Tag, an dem die Regelung gilt.",
+    "from": "Ab {date}",
+    "text": "Jeder Eintrag legt fest, welche Regelung ab einem Tag gilt. Ändern lässt er sich nicht. Zum Korrigieren ersetzt du ihn.",
+    "add": "Zeitraum hinzufügen",
+    "addText": "Der Eintrag lässt sich danach weder ändern noch löschen.",
+    "replace": "Eintrag ersetzen",
+    "replaceTitle": "Eintrag ab {date} ersetzen?",
+    "replaceText": "Der alte Eintrag bleibt in der Liste und gilt nicht mehr.",
+    "superseded": "Ersetzt",
+    "note": "Notiz",
+    "noteHint": "Schreib auf, warum sich die Regelung ändert. Ohne Eingabe gibt es keine Notiz.",
+    "added": "Zeitraum gespeichert",
+    "empty": {
+      "title": "Noch kein Zeitraum",
+      "text": "Lege den ersten Zeitraum an. Ohne ihn kannst du keine Rechnungen schreiben."
+    }
+  },
+  "numbers": {
+    "text": "Jedes Jahr hat einen eigenen Zähler. Wenn du in diesem Jahr schon anderswo Rechnungen geschrieben hast, trag die zuletzt verwendete Nummer ein.",
+    "enter": "Letzte Nummer eintragen",
+    "enterText": "solobill zählt nach dieser Nummer weiter. Du kannst sie nur erhöhen, und nur solange solobill in dem Jahr noch keine Rechnung ausgestellt hat.",
+    "save": "Nummer speichern",
+    "saved": "Zähler gespeichert",
+    "year": "Jahr",
+    "lastLabel": "Zuletzt verwendete Nummer",
+    "lastHint": "Nur der Zähler, zum Beispiel 9 bei RE-20260009.",
+    "last": "Letzte Nummer: {number}",
+    "next": "Nächste Rechnung: {number}",
+    "issued": "{count} Rechnung hier ausgestellt | {count} Rechnungen hier ausgestellt",
+    "empty": {
+      "title": "Noch kein Zähler",
+      "text": "Ein Zähler erscheint mit der ersten ausgestellten Rechnung oder wenn du eine anderswo verwendete Nummer einträgst."
+    }
+  },
+  "members": {
+    "title": "Mitglieder",
+    "role": "Rolle",
+    "roleOf": "Rolle von {name}",
+    "roleHint": "Inhaber ändern alles. Mitglieder bearbeiten Kunden und Rechnungen. Mit „Nur lesen“ sieht man alles und ändert nichts.",
+    "roleSaved": "Rolle gespeichert",
+    "remove": "Mitglied entfernen",
+    "removeTitle": "{email} entfernen?",
+    "removeText": "Die Person verliert den Zugriff auf dieses Unternehmen. Rechnungen und Kunden bleiben erhalten.",
+    "removed": "Mitglied entfernt",
+    "ownRole": {
+      "title": "Deine eigene Rolle ändern?",
+      "text": "Vielleicht kannst du sie danach nicht selbst zurückändern. Dann muss es ein anderer Inhaber tun.",
+      "confirm": "Rolle ändern"
+    },
+    "invitations": "Einladungen",
+    "noMail": "solobill verschickt keine E-Mail. Sag der Person selbst, dass sie sich mit dieser Adresse anmelden soll.",
+    "invite": "Person einladen",
+    "invited": "Einladung gespeichert",
+    "emailHint": "Die Adresse, mit der sich die Person anmeldet. Der Anbieter muss sie bestätigt haben.",
+    "revoke": "Einladung widerrufen",
+    "revokeTitle": "Einladung für {email} widerrufen?",
+    "revokeText": "Die Person kann dann mit dieser Einladung nicht mehr beitreten.",
+    "revoked": "Einladung widerrufen",
+    "empty": {
+      "title": "Keine Mitglieder",
+      "text": "Lade eine Person ein, die mit dir in diesem Unternehmen arbeitet."
+    },
+    "noInvitations": {
+      "title": "Keine offene Einladung",
+      "text": "Lade eine Person ein, um ihr Zugriff zu geben."
+    }
+  },
+  "customers": {
+    "title": "Kunden",
+    "create": "Kunde anlegen",
+    "save": "Kunde speichern",
+    "saved": "Kunde gespeichert",
+    "archived": "Archiviert",
+    "languageHint": "Wähle die Sprache der Rechnungen an diesen Kunden.",
+    "empty": {
+      "title": "Noch keine Kunden",
+      "text": "Lege einen Kunden an, um ihm eine Rechnung zu schreiben.",
+      "readOnly": "Hier erscheinen Kunden, sobald ein Inhaber oder Mitglied sie anlegt."
+    },
+    "archive": {
+      "action": "Kunde archivieren",
+      "title": "{name} archivieren?",
+      "text": "Bis du den Kunden wiederherstellst, gibt es keine neuen Rechnungen für ihn. Vorhandene Rechnungen bleiben.",
+      "done": "Kunde archiviert"
+    },
+    "restore": {
+      "action": "Kunde wiederherstellen",
+      "done": "Kunde wiederhergestellt"
+    }
+  },
+  "invoices": {
+    "title": "Rechnungen",
+    "create": "Neue Rechnung",
+    "draftTitle": "Rechnungsentwurf",
+    "issuedTitle": "Rechnung {number}",
+    "draftNoNumber": "Entwurf ohne Nummer",
+    "issuedOn": "Ausgestellt am {date}",
+    "number": "Rechnungsnummer",
+    "issueDate": "Rechnungsdatum",
+    "lineVat": "USt. {rate}",
+    "empty": {
+      "title": "Noch keine Rechnungen",
+      "text": "Schreib deine erste Rechnung. Bis du sie ausstellst, bleibt sie ein Entwurf.",
+      "readOnly": "Hier erscheinen Rechnungen, sobald ein Inhaber oder Mitglied sie schreibt."
+    },
+    "noCustomer": {
+      "title": "Noch kein Kunde",
+      "text": "Lege zuerst einen Kunden an und schreib dann die Rechnung."
+    },
+    "chooseCustomer": "Kunde wählen",
+    "noRegime": "Heute gilt kein Umsatzsteuer-Zeitraum, deshalb lässt sich die Rechnung nicht speichern.",
+    "toVat": "Umsatzsteuer-Zeiträume öffnen",
+    "regimeChanged": "Der Entwurf wurde mit einer anderen Umsatzsteuer-Regelung gespeichert. Heute gilt: {regime}. Speichere, um die Summen zu aktualisieren.",
+    "serviceToHint": "Bei Leistungen an nur einem Tag leer lassen.",
+    "paymentTermsHint": "Zum Beispiel: Zahlbar innerhalb von 14 Tagen.",
+    "notesHint": "Steht auf der Rechnung. Ohne Eingabe steht dort keine Anmerkung.",
+    "line": "Position {number}",
+    "lineNet": "Nettobetrag: {amount}",
+    "addLine": "Position hinzufügen",
+    "removeLine": "Position entfernen",
+    "save": "Entwurf speichern",
+    "saved": "Entwurf gespeichert",
+    "reload": "Entwurf neu laden",
+    "preview": "PDF-Vorschau",
+    "download": "PDF herunterladen",
+    "draftFileName": "rechnungsentwurf",
+    "frozen": "Diese Rechnung ist ausgestellt und lässt sich nicht mehr ändern.",
+    "issue": {
+      "action": "Rechnung ausstellen",
+      "title": "Diese Rechnung ausstellen?",
+      "text": "Die Rechnung bekommt ihre Nummer und lässt sich danach nicht mehr ändern. Ausgestellte Rechnungen korrigieren kann diese Version nicht. Ungespeicherte Änderungen werden vorher gespeichert.",
+      "done": "Rechnung ausgestellt"
+    },
+    "delete": {
+      "action": "Entwurf löschen",
+      "title": "Diesen Entwurf löschen?",
+      "text": "Der Entwurf und seine Positionen gehen verloren.",
+      "done": "Entwurf gelöscht"
+    }
+  },
+  "totals": {
+    "title": "Summen",
+    "net": "Nettobetrag",
+    "vat": "USt. {rate} auf {net}",
+    "gross": "Gesamtbetrag",
+    "noVat": "Es wird keine Umsatzsteuer berechnet (Kleinunternehmer nach § 19 UStG).",
+    "afterSave": "Die Summen erscheinen, sobald du den Entwurf speicherst.",
+    "stale": "Das sind die Summen des zuletzt gespeicherten Entwurfs. Speichere, um sie zu aktualisieren."
+  }
+}

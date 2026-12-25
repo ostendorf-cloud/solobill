@@ -1,0 +1,292 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package db_test
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/ostendorf-cloud/solobill/internal/db"
+	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
+)
+
+func TestMain(m *testing.M) { os.Exit(dbtest.Run(m)) }
+
+// Two businesses with one row in every table. The first one has an issued invoice and a draft.
+const (
+	bizA   = "00000000-0000-7000-8000-00000000000a"
+	bizB   = "00000000-0000-7000-8000-00000000000b"
+	userID = "00000000-0000-7000-8000-000000000001"
+)
+
+func seedBusiness(business string) string {
+	// The last digit keeps the ids of the two businesses apart.
+	n := business[len(business)-1:]
+	id := func(kind string) string { return "'" + kind + "000000-0000-7000-8000-00000000000" + n + "'" }
+	b := "'" + business + "'"
+	return `
+INSERT INTO businesses VALUES (` + b + `, 'Firm ` + n + `', '', '', '', '', 'DE', '', '', '', '', '', '', '', '', '', '', 'de-DE', 'RE-{year}{seq:4}');
+INSERT INTO memberships (id, business_id, user_id, role) VALUES (` + id("10") + `, ` + b + `, '` + userID + `', 'owner');
+INSERT INTO invitations (id, business_id, email, role) VALUES (` + id("11") + `, ` + b + `, 'x@example.com', 'member');
+INSERT INTO vat_regime_periods (id, business_id, valid_from, regime, note) VALUES (` + id("12") + `, ` + b + `, '2026-01-01', 'kleinunternehmer', '');
+INSERT INTO customers (id, business_id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language)
+    VALUES (` + id("13") + `, ` + b + `, 'C', '', '', '', '', 'DE', '', '', 'de-DE');
+INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, payment_terms, notes, customer_reference, revision)
+    VALUES (` + id("14") + `, ` + b + `, 'invoice', 'draft', ` + id("13") + `, 'kleinunternehmer', 'de-DE', '', '', '', 1),
+           (` + id("15") + `, ` + b + `, 'invoice', 'draft', ` + id("13") + `, 'kleinunternehmer', 'de-DE', '', '', '', 1);
+INSERT INTO document_lines (id, business_id, document_id, position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad)
+    VALUES (` + id("16") + `, ` + b + `, ` + id("14") + `, 1, 'd', 1000, 'hour', 100, 0),
+           (` + id("17") + `, ` + b + `, ` + id("15") + `, 1, 'd', 1000, 'hour', 100, 0);
+INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES (` + id("18") + `, ` + b + `, 'invoice', 2026, 1);
+UPDATE documents SET state = 'issued', number = 1, number_year = 2026, display_number = 'RE-20260001',
+    frozen_payload = 'p', frozen_payload_sha256 = sha256('p'), issue_date = '2026-01-02', issued_at = now(),
+    issued_by = '` + userID + `' WHERE id = ` + id("14") + `;
+INSERT INTO document_pdfs (id, business_id, document_id, content, sha256, template_version, typst_version)
+    VALUES (` + id("19") + `, ` + b + `, ` + id("14") + `, 'pdf', sha256('pdf'), 'v', '0');
+INSERT INTO audit_events (id, business_id, actor_id, action, entity, entity_id, changes)
+    VALUES (` + id("20") + `, ` + b + `, '` + userID + `', 'a', 'e', ` + b + `, '{}');
+`
+}
+
+const seedUsers = `
+INSERT INTO users (id, email, name) VALUES ('` + userID + `', 'u@example.com', 'U');
+INSERT INTO user_identities (id, user_id, issuer, subject) VALUES ('00000000-0000-7000-8000-000000000002', '` + userID + `', 'i', 's');
+INSERT INTO web_sessions (id, token_hash, user_id, expires_at) VALUES ('00000000-0000-7000-8000-000000000003', 't', '` + userID + `', now());
+INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, expires_at) VALUES ('00000000-0000-7000-8000-000000000004', 's', 'n', 'c', 'de-DE', now());
+`
+
+var tenantTables = []string{
+	"audit_events", "businesses", "customers", "document_lines", "document_numbers", "document_pdfs", "documents",
+	"invitations", "memberships", "vat_regime_periods",
+}
+
+func connect(t *testing.T, url string) *pgx.Conn {
+	t.Helper()
+	conn, err := pgx.Connect(t.Context(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = conn.Close(context.WithoutCancel(t.Context())) })
+	return conn
+}
+
+func exec(t *testing.T, conn *pgx.Conn, sql string) {
+	t.Helper()
+	if _, err := conn.Exec(t.Context(), sql); err != nil {
+		t.Fatalf("%v\n%s", err, sql)
+	}
+}
+
+func seeded(t *testing.T) dbtest.Database {
+	t.Helper()
+	database := dbtest.NewMigrated(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, seedUsers+seedBusiness(bizA)+seedBusiness(bizB))
+	return database
+}
+
+func column(t *testing.T, conn *pgx.Conn, sql string) []string {
+	t.Helper()
+	rows, err := conn.Query(t.Context(), sql)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return values
+}
+
+func TestSchemaRules(t *testing.T) {
+	t.Parallel()
+	conn := connect(t, dbtest.NewMigrated(t).Owner)
+	const tables = `SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+		AND c.relname <> 'goose_db_version' `
+
+	t.Run("row level security on every tenant table", func(t *testing.T) {
+		protected := column(t, conn, tables+`AND c.relrowsecurity AND c.relforcerowsecurity
+			AND EXISTS (SELECT FROM pg_policy p WHERE p.polrelid = c.oid) ORDER BY 1`)
+		if diff := cmp.Diff(tenantTables, protected); diff != "" {
+			t.Errorf("tables with a forced policy (-want +got):\n%s", diff)
+		}
+		withBusiness := column(t, conn, tables+`AND EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid = c.oid
+			AND a.attname = 'business_id') AND NOT (c.relrowsecurity AND c.relforcerowsecurity) ORDER BY 1`)
+		if len(withBusiness) != 0 {
+			t.Errorf("tables with business_id and no policy: %v", withBusiness)
+		}
+	})
+	t.Run("times", func(t *testing.T) {
+		missing := column(t, conn, tables+`AND (SELECT count(*) FROM information_schema.columns k WHERE k.table_name = c.relname
+			AND k.column_name IN ('created_at', 'updated_at') AND k.data_type = 'timestamp with time zone'
+			AND k.is_nullable = 'NO' AND k.column_default = 'now()') <> 2`)
+		if len(missing) != 0 {
+			t.Errorf("tables without created_at and updated_at: %v", missing)
+		}
+	})
+	t.Run("an index for every foreign key", func(t *testing.T) {
+		missing := column(t, conn, `SELECT con.conrelid::regclass || ' ' || con.conname FROM pg_constraint con
+			WHERE con.contype = 'f' AND NOT EXISTS (SELECT FROM pg_index i WHERE i.indrelid = con.conrelid
+				AND i.indpred IS NULL
+				AND (i.indkey::int2[])[0:cardinality(con.conkey) - 1] @> con.conkey
+				AND con.conkey @> (i.indkey::int2[])[0:cardinality(con.conkey) - 1])
+			AND con.conkey <> ARRAY[(SELECT attnum FROM pg_attribute WHERE attrelid = con.conrelid AND attname = 'business_id')]`)
+		if len(missing) != 0 {
+			t.Errorf("foreign keys without an index: %v", missing)
+		}
+		// A key of business_id alone needs an index that starts with it.
+		missing = column(t, conn, tables+`AND EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'business_id')
+			AND NOT EXISTS (SELECT FROM pg_index i JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = i.indkey[0]
+				WHERE i.indrelid = c.oid AND a.attname = 'business_id' AND i.indpred IS NULL)`)
+		if len(missing) != 0 {
+			t.Errorf("tables without an index on business_id: %v", missing)
+		}
+	})
+}
+
+func TestRowLevelSecurity(t *testing.T) {
+	t.Parallel()
+	database := seeded(t)
+	conn := connect(t, database.App)
+
+	for _, table := range tenantTables {
+		key := "business_id"
+		if table == "businesses" {
+			key = "id"
+		}
+		if got := column(t, conn, "SELECT "+key+"::text FROM "+table); len(got) != 0 {
+			t.Errorf("%s shows rows without a business: %v", table, got)
+		}
+		tx, err := conn.Begin(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := tx.Exec(t.Context(), "SELECT set_config('app.business_id', $1, true)", bizA); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := tx.Query(t.Context(), "SELECT DISTINCT "+key+"::text FROM "+table)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff([]string{bizA}, got); diff != "" {
+			t.Errorf("%s of one business (-want +got):\n%s", table, diff)
+		}
+		if err := tx.Rollback(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// Writing into another business fails or touches nothing.
+	exec(t, conn, "BEGIN; SELECT set_config('app.business_id', '"+bizA+"', true)")
+	tag, err := conn.Exec(t.Context(), "UPDATE customers SET name = 'taken' WHERE business_id = '"+bizB+"'")
+	if err != nil || tag.RowsAffected() != 0 {
+		t.Errorf("update of another business: %d rows, %v", tag.RowsAffected(), err)
+	}
+	_, err = conn.Exec(t.Context(), `INSERT INTO customers (id, business_id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language)
+		VALUES ('99000000-0000-7000-8000-000000000001', '`+bizB+`', 'C', '', '', '', '', 'DE', '', '', 'de-DE')`)
+	if err == nil || !strings.Contains(err.Error(), "row-level security") {
+		t.Errorf("insert into another business: %v", err)
+	}
+}
+
+func TestWhatNeverChanges(t *testing.T) {
+	t.Parallel()
+	database := seeded(t)
+	const issued, pdf, period, event = "14000000-0000-7000-8000-00000000000a", "19000000-0000-7000-8000-00000000000a",
+		"12000000-0000-7000-8000-00000000000a", "20000000-0000-7000-8000-00000000000a"
+	statements := []string{
+		"UPDATE documents SET notes = 'x' WHERE id = '" + issued + "'",
+		"UPDATE documents SET state = 'draft' WHERE id = '" + issued + "'",
+		"DELETE FROM documents WHERE id = '" + issued + "'",
+		"UPDATE document_lines SET description = 'x' WHERE document_id = '" + issued + "'",
+		"DELETE FROM document_lines WHERE document_id = '" + issued + "'",
+		"UPDATE document_lines SET document_id = '" + issued + "', position = 9 WHERE id = '17000000-0000-7000-8000-00000000000a'",
+		"INSERT INTO document_lines (id, business_id, document_id, position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad) " +
+			"VALUES ('98000000-0000-7000-8000-000000000001', '" + bizA + "', '" + issued + "', 2, 'd', 1, 'hour', 1, 0)",
+		"UPDATE document_pdfs SET template_version = 'x' WHERE id = '" + pdf + "'",
+		"DELETE FROM document_pdfs WHERE id = '" + pdf + "'",
+		"UPDATE vat_regime_periods SET note = 'x' WHERE id = '" + period + "'",
+		"DELETE FROM vat_regime_periods WHERE id = '" + period + "'",
+		"UPDATE audit_events SET action = 'x' WHERE id = '" + event + "'",
+		"DELETE FROM audit_events WHERE id = '" + event + "'",
+		"UPDATE document_numbers SET last_number = 0 WHERE business_id = '" + bizA + "'",
+		"DELETE FROM document_numbers WHERE business_id = '" + bizA + "'",
+		"TRUNCATE documents CASCADE",
+		"TRUNCATE document_lines",
+		"TRUNCATE document_pdfs",
+		"TRUNCATE vat_regime_periods",
+		"TRUNCATE audit_events",
+		"TRUNCATE document_numbers",
+	}
+	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
+		t.Run(name, func(t *testing.T) {
+			conn := connect(t, url)
+			exec(t, conn, "SELECT set_config('app.business_id', '"+bizA+"', false)")
+			for _, stmt := range statements {
+				if _, err := conn.Exec(t.Context(), stmt); err == nil {
+					t.Errorf("no error: %s", stmt)
+				}
+			}
+		})
+	}
+}
+
+func TestMigrationsUpDownUp(t *testing.T) {
+	t.Parallel()
+	database := seeded(t)
+	logger := slog.New(slog.DiscardHandler)
+	if err := db.MigrateDown(t.Context(), database.Owner, 0); err != nil {
+		t.Fatal(err)
+	}
+	conn := connect(t, database.Owner)
+	if left := column(t, conn, "SELECT tablename::text FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'goose_db_version'"); len(left) != 0 {
+		t.Errorf("tables left after down: %v", left)
+	}
+	if err := db.Migrate(t.Context(), database.Owner, logger); err != nil {
+		t.Fatal(err)
+	}
+	// The schema takes rows again.
+	exec(t, conn, seedUsers+seedBusiness(bizA))
+}
+
+func TestCheckAppRole(t *testing.T) {
+	t.Parallel()
+	database := dbtest.NewMigrated(t)
+	for name, tt := range map[string]struct {
+		url  string
+		want bool
+	}{"app": {database.App, true}, "owner": {database.Owner, false}, "superuser": {database.Admin, false}} {
+		pool, err := pgxpool.New(t.Context(), tt.url)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = db.CheckAppRole(t.Context(), pool)
+		pool.Close()
+		if (err == nil) != tt.want {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// An owner without BYPASSRLS would leave everyone without a business, so the migration refuses it.
+func TestMigrateNeedsBypassRLS(t *testing.T) {
+	t.Parallel()
+	database := dbtest.NewEmpty(t)
+	admin := connect(t, database.Admin)
+	exec(t, admin, "GRANT ALL ON SCHEMA public TO solobill_app")
+	err := db.Migrate(t.Context(), database.App, slog.New(slog.DiscardHandler))
+	if err == nil || !strings.Contains(err.Error(), "BYPASSRLS") {
+		t.Errorf("Migrate = %v, want a refusal that names BYPASSRLS", err)
+	}
+}

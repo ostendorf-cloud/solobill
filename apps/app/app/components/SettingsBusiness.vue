@@ -1,0 +1,81 @@
+<!-- SPDX-License-Identifier: Elastic-2.0 -->
+<script setup lang="ts">
+import type { Business } from '@solobill/api-client'
+
+const props = defineProps<{ business: Business }>()
+const { t } = useI18n()
+const notify = useNotify()
+const { updateBusiness } = useMutations()
+const { busy, failure, run } = useAction()
+const { languages } = useAppearance()
+
+const manages = computed(() => canManage(props.business.role))
+const values = ref(businessValues(props.business))
+const baseline = ref(JSON.stringify(values.value))
+const dirty = computed(() => JSON.stringify(values.value) !== baseline.value)
+const { open: leaving, leave } = useUnsavedGuard(dirty)
+const errors = ref<Record<string, string>>({})
+const form = useTemplateRef<HTMLFormElement>('form')
+
+async function submit() {
+  errors.value = {}
+  if (!values.value.legal_name.trim()) errors.value.legal_name = messageKey('form.required')
+  if (!isCountryCode(values.value.country_code)) errors.value.country_code = messageKey('form.countryCode')
+  if (Object.keys(errors.value).length > 0) {
+    await nextTick()
+    form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    return
+  }
+  const done = await run(async () => {
+    const saved = await updateBusiness(props.business.id!, toBusinessInput(values.value))
+    values.value = businessValues(saved)
+    baseline.value = JSON.stringify(values.value)
+  })
+  if (done) notify.success(t('business.saved'))
+}
+
+const facts = computed(() => [
+  ...businessFields.map((name) => ({ label: t(labels[name]), value: props.business[name] ?? '' })),
+  {
+    label: t('fields.defaultLanguage'),
+    value: languages.value.find((item) => item.code === props.business.default_language)?.name ?? '',
+  },
+])
+const labels: Record<(typeof businessFields)[number], string> = {
+  legal_name: messageKey('fields.legalName'),
+  street: messageKey('fields.street'),
+  line2: messageKey('fields.line2'),
+  postal_code: messageKey('fields.postalCode'),
+  city: messageKey('fields.city'),
+  country_code: messageKey('fields.countryCode'),
+  tax_number: messageKey('fields.taxNumber'),
+  vat_id: messageKey('fields.vatId'),
+  kleinunternehmer_id: messageKey('fields.kleinunternehmerId'),
+  bank_name: messageKey('fields.bankName'),
+  iban: messageKey('fields.iban'),
+  bic: messageKey('fields.bic'),
+  email: messageKey('fields.email'),
+  phone: messageKey('fields.phone'),
+  website: messageKey('fields.website'),
+  footer_text: messageKey('fields.footerText'),
+  invoice_number_format: messageKey('fields.numberFormat'),
+}
+</script>
+
+<template>
+  <form v-if="manages" ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
+    <BusinessFields :values="values" :errors="errors" />
+    <ProblemAlert :error="failure" />
+    <div>
+      <UiButton type="submit" class="max-md:h-11" :disabled="busy">{{ t('business.save') }}</UiButton>
+    </div>
+    <ConfirmDialog
+      v-model:open="leaving"
+      :title="t('unsaved.title')"
+      :description="t('unsaved.text')"
+      :confirm-label="t('unsaved.leave')"
+      @confirm="leave"
+    />
+  </form>
+  <FactList v-else :items="facts" />
+</template>
