@@ -161,8 +161,8 @@ func (s *Service) SetLastNumber(ctx context.Context, business, user uuid.UUID, y
 	if year < 2000 || year > 2999 {
 		return Series{}, problem.Invalid("year", "not a year of this century")
 	}
-	if last < 1 || last > 999_999_999 {
-		return Series{}, problem.Invalid("last_number", "1 to 999999999")
+	if last < 1 || last > 99_999_999 {
+		return Series{}, problem.Invalid("last_number", "1 to 99999999")
 	}
 	var out Series
 	err := s.lockedTx(ctx, business, Allow(business, user, Owner), func(q *sqlcgen.Queries) error {

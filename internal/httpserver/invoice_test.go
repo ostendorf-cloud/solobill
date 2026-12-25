@@ -241,3 +241,17 @@ func TestTheRecordSaysWhatChanged(t *testing.T) {
 		}
 	}
 }
+
+func TestTheLastNumberLeavesRoomForTheNext(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	format := seller("kleinunternehmer")
+	delete(format, "vat_regime_period")
+	// The longest format there is.
+	format["invoice_number_format"] = strings.Repeat("I", 23) + "{year}{seq}"
+	call[gen.Business](s.person, http.MethodPut, s.base, format, http.StatusOK)
+	series := s.base + "/number-series/" + f.year()
+	refused(s.person, http.MethodPut, series, object{"last_number": 999_999_999}, http.StatusBadRequest, gen.InvalidRequest)
+	call[gen.NumberSeries](s.person, http.MethodPut, series, object{"last_number": 99_999_999}, http.StatusOK)
+	call[gen.NumberSeriesList](s.person, http.MethodGet, s.base+"/number-series", nil, http.StatusOK)
+}

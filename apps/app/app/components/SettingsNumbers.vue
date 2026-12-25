@@ -29,7 +29,7 @@ async function submit() {
   errors.value = {}
   const yearValue = /^\d{4}$/.test(year.value.trim()) ? Number(year.value) : 0
   if (yearValue < 2000 || yearValue > 2999) errors.value.year = messageKey('form.year')
-  const lastValue = /^\d{1,9}$/.test(last.value.trim()) ? Number(last.value) : 0
+  const lastValue = /^\d{1,8}$/.test(last.value.trim()) ? Number(last.value) : 0
   if (lastValue < 1) errors.value.last = messageKey('form.number')
   if (Object.keys(errors.value).length > 0) return
   if (await run(() => setNumberSeries(props.business.id!, yearValue, lastValue))) {
@@ -89,7 +89,7 @@ async function submit() {
         :label="t('numbers.lastLabel')"
         :hint="t('numbers.lastHint')"
         :error="errors.last"
-        :maxlength="9"
+        :maxlength="8"
         required
       />
     </FormDialog>

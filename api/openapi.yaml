@@ -892,7 +892,7 @@ components:
       type: object
       description: The last number used elsewhere.
       properties:
-        last_number: { type: integer, format: int64, minimum: 1, maximum: 999999999, example: 9 }
+        last_number: { type: integer, format: int64, minimum: 1, maximum: 99999999, example: 9 }
       required: [last_number]
     CustomerInput:
       type: object
