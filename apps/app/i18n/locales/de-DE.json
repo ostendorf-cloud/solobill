@@ -112,7 +112,7 @@
   "fieldError": {
     "required": "fehlt.",
     "invalid": "ist ungültig.",
-    "not_printable": "enthält Zeichen, die sich nicht drucken lassen."
+    "not_printable": "passt nicht auf die Rechnung oder enthält Zeichen, die sich nicht drucken lassen."
   },
   "fieldPlace": {
     "seller": "Dein Unternehmen",

@@ -112,7 +112,7 @@
   "fieldError": {
     "required": "is missing.",
     "invalid": "is not valid.",
-    "not_printable": "has characters that cannot be printed."
+    "not_printable": "does not fit on the invoice or has characters that cannot be printed."
   },
   "fieldPlace": {
     "seller": "Your business",

@@ -33,7 +33,7 @@ describe('describeField', () => {
     ['lines[0].description', 'invoice', 'fields.description', 1],
     ['service_period', 'invoice', 'fields.servicePeriod', null],
     ['service_period.to', 'invoice', 'fields.serviceTo', null],
-    ['number', 'invoice', 'fields.invoiceNumber', null],
+    ['number', 'seller', 'fields.invoiceNumber', null],
     ['due_date', 'invoice', 'fields.dueDate', null],
     ['notes', 'invoice', 'fields.notes', null],
     ['customer', 'invoice', 'fields.customer', null],

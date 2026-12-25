@@ -106,11 +106,17 @@ export function describeField(error: FieldError): FieldProblem {
     .replace(/^number$/, 'invoice_number')
   const line = /^lines\[(\d+)\]\.?/.exec(path)
   const parts = path.slice(line?.[0].length ?? 0).split('.')
-  const place: FieldPlace = parts[0] === 'seller' || parts[0] === 'customer' ? parts[0] : 'invoice'
+  // The number is made from the format in the business settings.
+  const place: FieldPlace =
+    path === 'invoice_number'
+      ? 'seller'
+      : parts[0] === 'seller' || parts[0] === 'customer'
+        ? parts[0]
+        : 'invoice'
   const last = parts.at(-1) || 'lines'
   return {
     path,
-    place: parts.length > 1 || place === 'invoice' ? place : 'invoice',
+    place: parts.length > 1 || path === 'invoice_number' ? place : 'invoice',
     nameKey:
       fieldNames[parts.length === 1 && last === 'customer' ? 'customer_id' : last] ??
       messageKey('fields.other'),
