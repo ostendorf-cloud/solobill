@@ -12,17 +12,20 @@ Sole traders in Germany, with or without VAT, and the people who help them with 
 
 A person signs in through an OpenID provider and sets up a business, with its tax numbers, VAT periods and number format. Others join by invitation as owner, member or reader. They keep customers, write a draft invoice in German or English, and issue it. Issuing gives the next number of the year and freezes what the invoice prints. The PDF is rendered once and stored.
 
+A quote has a number series of its own and a validity date, and becomes a draft invoice on request. Lines and whole documents can have a discount, as a percentage or an amount. A correction replaces an issued invoice with a document of its own, and a cancellation cancels it in full.
+
 ## What it does not do
 
 - No hosted service: whoever uses solobill runs it.
 - No double-entry bookkeeping: it writes invoices and leaves the books to other tools.
 - No tax advice: it cannot judge the case of a person.
-- No change of an issued invoice: the recipient has that document. There are no corrections yet.
+- No change of an issued invoice: the recipient has that document. A correction or a cancellation is a new document.
 - No currency but the euro: amounts and tax notes are made for Germany.
 
 ## Basics
 
 - A business is the unit of separation. Row-level security in the database enforces it.
-- A draft can change, an issued invoice never does. See [decisions/0001](decisions/0001-issued-documents-are-frozen.md).
+- A draft can change, an issued document never does. See [decisions/0001](decisions/0001-issued-documents-are-frozen.md).
+- A correction replaces the invoice in full. See [decisions/0002](decisions/0002-a-correction-replaces-the-invoice.md).
 - A number is taken in the transaction that issues, so no number is lost or given twice.
 - The server computes every amount, in cents.
