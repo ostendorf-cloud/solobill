@@ -3,6 +3,7 @@
 package money_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -500,6 +501,32 @@ func TestCalculate_Errors(t *testing.T) {
 
 			if !strings.Contains(err.Error(), tt.wantErrContains) {
 				t.Fatalf("Calculate() error = %q, want it to contain %q", err.Error(), tt.wantErrContains)
+			}
+		})
+	}
+}
+
+// A discount above its line or above the document has a type that names which one, so the service
+// can answer with the field.
+func TestDiscountTooHigh(t *testing.T) {
+	amount := func(c int64) money.Discount { return money.Discount{AmountCents: amountPtr(c)} }
+	line := money.Line{QuantityThousandths: 1000, UnitPriceCents: 100}
+	above := line
+	above.Discount = amount(101)
+
+	for name, tt := range map[string]struct {
+		lines    []money.Line
+		document money.Discount
+		want     int
+	}{
+		"a line":       {lines: []money.Line{line, above}, want: 1},
+		"the document": {lines: []money.Line{line}, document: amount(101), want: -1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := money.Calculate(tt.lines, tt.document, money.VATRegimeStandard)
+			var high *money.DiscountTooHighError
+			if !errors.As(err, &high) || high.Line != tt.want {
+				t.Fatalf("error = %v, want line %d", err, tt.want)
 			}
 		})
 	}
