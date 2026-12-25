@@ -8,6 +8,12 @@ task setup
 
 `task setup` installs the tools that `mise.toml` pins and sets `core.hooksPath` to `hooks/git`. The commit hook needs `python3` on the path. Turn on commit signing with `git config commit.gpgsign true`: the check `commit-signatures` fails for a commit that GitHub does not report as verified.
 
+## Run it
+
+`task dev` starts PostgreSQL and a sign-in stub through Compose and runs the API on `http://localhost:8080` with reload. Start the web app beside it with `task dev:web`. `task up` builds the images and runs the whole application on `http://localhost:3000`. With Docker, add `COMPOSE="docker compose"`.
+
+The Go tests use PostgreSQL through Compose, or a private server when there is no container engine. The checks `image-build` and `image-run` need a container engine.
+
 ## Checks
 
 ```sh

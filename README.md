@@ -7,13 +7,13 @@
   </picture>
 </h1>
 
-**One sentence that says what solobill does**
+**Invoicing for sole traders in Germany that you run yourself**
 
 [![License](https://img.shields.io/badge/license-Elastic--2.0-00656e?style=flat-square&labelColor=24292f)](LICENSE)
 [![CI](https://img.shields.io/github/actions/workflow/status/ostendorf-cloud/solobill/check.yaml?label=CI&style=flat-square&labelColor=24292f)](https://github.com/ostendorf-cloud/solobill/actions/workflows/check.yaml)
 [![Scorecard](https://img.shields.io/ossf-scorecard/github.com/ostendorf-cloud/solobill?label=scorecard&style=flat-square&labelColor=24292f&color=00656e)](https://scorecard.dev/viewer/?uri=github.com/ostendorf-cloud/solobill)
 
-**[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
+**[📚 Documentation](docs/index.md)** · **[🤝 Contributing](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
 
 </div>
 
@@ -21,8 +21,31 @@
 
 ## ✨ What it is
 
-Say here what solobill is and who uses it.
+solobill writes invoices for a sole trader in Germany, on your own server. You keep your customers, write a draft and issue it. The issued invoice gets a number without gaps and a PDF that stays the same, also when your address or the customer changes later. It handles small businesses under section 19 UStG and standard VAT, in German and English.
+
+A hosted invoicing service needs no server of your own and offers more, such as bookkeeping and corrections. solobill fits when you want your invoices to stay with you.
+
+solobill gives no tax advice, no authority certifies software of this kind and nobody has reviewed it. Before you rely on it, [have a tax advisor check these points](docs/03.concepts/2.what-a-tax-advisor-must-check.md).
+
+## 🚀 Quick start
+
+You need [mise](https://mise.jdx.dev) and Podman or Docker with Compose. The sign-in of this setup is a stub, for your machine only.
+
+```sh
+task setup
+task up   # with Docker: task up COMPOSE="docker compose"
+```
+
+Open `http://localhost:3000` and sign in.
+
+## 📚 Documentation
+
+The [documentation](docs/index.md) covers setup, settings and operation, also [in German](docs/de/index.md).
 
 ## 🛠️ Development
 
 Run `task setup` once, then `task check` before every push. CONTRIBUTING.md has the rest.
+
+## 📄 License
+
+solobill is source available under the [Elastic License 2.0](LICENSE).
