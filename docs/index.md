@@ -7,6 +7,7 @@ icon: lucide:house
 solobill writes invoices for a sole trader in Germany. You run it on your own server. You keep your customers, write a draft and issue it. The issued invoice has a number without gaps and a PDF that stays the same.
 
 - [Run solobill](/getting-started/run-solobill) on your machine with Compose.
+- [Install solobill with Helm](/getting-started/install-with-helm) on a Kubernetes cluster.
 - [Set up a business](/guides/set-up-a-business).
 - [Write and issue an invoice](/guides/write-and-issue-an-invoice).
 - [What a tax advisor must check](/concepts/what-a-tax-advisor-must-check) before you rely on it.
