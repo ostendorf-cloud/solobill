@@ -106,9 +106,9 @@ type LineResult struct {
 }
 
 // VATBucket is the VAT computed once for every line sharing one
-// VATRatePermyriad, on that rate's own net total after every discount:
-// docs/concepts/solobill.md's Rounding section, "VAT rounds once per
-// rate ... never once per line".
+// VATRatePermyriad, on that rate's own net total after every discount.
+// The VAT is rounded once per rate and never per line, so rounding
+// differences of single lines do not add up.
 type VATBucket struct {
 	RatePermyriad Permyriad
 	// NetCents is this rate's combined net total after the document

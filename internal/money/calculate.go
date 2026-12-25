@@ -152,10 +152,10 @@ func roundLineNet(line Line) (Cents, error) {
 // share comes from its own, already rounded, NetAfterLineDiscountCents times the percentage, not
 // from a share of the rounded document total. The worked example in the tests shows the figures.
 //
-// An amount discount is never allocated across lines at all ("needs no
-// allocation ... shown as such, never divided across lines"): every
-// returned share is 0 in that case, and the configured amount is
-// returned unrounded, since it already is a whole number of cents.
+// An amount discount is never divided across lines: it needs no
+// allocation and shows as one amount of the document. Every returned share
+// is 0 in that case, and the configured amount is returned unrounded,
+// since it already is a whole number of cents.
 func resolveLineShares(documentDiscount Discount, lineNets []Cents) (Cents, []Cents) {
 	shares := make([]Cents, len(lineNets))
 

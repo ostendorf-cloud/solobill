@@ -22,9 +22,9 @@ type Event struct {
 	// Action is "entity.verb", for example "invoice.issued".
 	Action, Entity string
 	EntityID       uuid.UUID
-	// Changes are the changed fields with their new values. Where the values can be personal, the
-	// events of a customer and of a draft, "fields" holds only the names of the changed fields:
-	// the log of a business holds no address and no free text.
+	// Changes is what the event records. The events of a business hold its changed fields with
+	// their new values, among them its address, email, phone, IBAN and footer text. The events of
+	// a customer and of a draft hold no address and no free text: "fields" names what changed.
 	Changes map[string]any
 }
 
