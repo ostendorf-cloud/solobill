@@ -311,8 +311,8 @@ func (d Draft) audited(regime string) map[string]any {
 		"customer_id": d.CustomerID, "language": d.Language, "service_date_from": date(d.ServiceDateFrom),
 		"service_date_to": date(d.ServiceDateTo), "due_date": date(d.DueDate), "payment_terms": d.PaymentTerms,
 		"notes": d.Notes, "customer_reference": d.CustomerReference, "vat_regime": regime,
-		// Formatted, so that no line and an empty list count as the same.
-		"lines": fmt.Sprintf("%#v", d.Lines),
+		// Copied into a list that is never nil, so that no line and an empty list count as the same.
+		"lines": append([]Line{}, d.Lines...),
 	}
 }
 
