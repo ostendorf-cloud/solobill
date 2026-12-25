@@ -229,6 +229,7 @@
     "pnpm-workspace.yaml",
     "compose.yaml",
     ".dockerignore",
-    "scripts/chart_install.py"
+    "scripts/chart_install.py",
+    "docs/05.operations/1.database-roles.md"
   ]
 }
