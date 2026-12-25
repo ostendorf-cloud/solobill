@@ -29,7 +29,7 @@ prometheusRuleEnabled: false
 # -- Labels of the PrometheusRule, for example the ones your Prometheus selects by.
 prometheusRuleLabels: {}
 # -- Address of the runbooks. Each alert links to its name in lower case on this page.
-prometheusRuleRunbookUrl: "https://github.com/ostendorf-cloud/solobill/blob/main/docs/05.operations/4.alerts.md"
+prometheusRuleRunbookUrl: "https://docs.solobill.de/operations/alerts/"
 
 # The API server.
 api:

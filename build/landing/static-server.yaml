@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Elastic-2.0
+mode: site
+
+variables:
+  # The header and the buttons of the page need both addresses, so the server does not start without.
+  docs_url: {type: url, required: true}
+  repository_url: {type: url, required: true}
+  imprint_url: {type: url}
+  privacy_url: {type: url}
+
+csp:
+  # The pages of the build hold a few style attributes.
+  style_attributes: true
+
+cache:
+  immutable: [_nuxt/]
+  revalidate: [_nuxt/builds/]

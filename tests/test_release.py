@@ -187,7 +187,7 @@ def metadata_writer(recorder: Recorder, unsigned: bool = False):
 
 class Build(unittest.TestCase):
     def test_each_image_has_its_name_its_containerfile_and_one_tag(self) -> None:
-        for name in ("api", "app"):
+        for name in ("api", "app", "docs", "landing"):
             with self.subTest(name):
                 command = release.build_command(name, "1.2.3", REVISION, "Owner", "now")
                 tags = [command[i + 1] for i, part in enumerate(command) if part == "--tag"]
@@ -203,7 +203,7 @@ class Build(unittest.TestCase):
                 self.assertIn(f"name=ghcr.io/owner/solobill-{name},", output)
 
     def test_the_sign_in_stub_is_never_published(self) -> None:
-        self.assertEqual(sorted(release.IMAGES), ["api", "app"])
+        self.assertEqual(sorted(release.IMAGES), ["api", "app", "docs", "landing"])
         parts = [part for image in release.IMAGES.values() for part in image]
         self.assertFalse(any("oidc-stub" in part for part in parts))
 

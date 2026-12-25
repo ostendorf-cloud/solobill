@@ -23,7 +23,8 @@ A feature changes what it needs of:
 - The server in `cmd/solobill` and `internal/`.
 - The web app in `apps/app`, in both languages.
 - The Helm chart in `charts/solobill`: a new setting is a value, its schema, its test and the `ci/` values.
-- The documentation in `docs/` and `docs/de/`, with the same pages.
+- The documentation in `docs/` and `docs/de/`, with the same pages. `apps/docs` builds the public site from them and `api/openapi.yaml`.
+- The landing page in `apps/landing`, in both languages: it changes when `CONCEPT.md` changes.
 - Tests.
 
 ## Constraints

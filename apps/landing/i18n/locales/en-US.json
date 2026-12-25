@@ -1,0 +1,126 @@
+{
+  "app": {
+    "name": "solobill"
+  },
+  "meta": {
+    "title": "solobill, invoices for sole traders in Germany",
+    "description": "solobill writes invoices for sole traders in Germany on your own server: numbers without gaps, a PDF that never changes, small business and standard VAT."
+  },
+  "a11y": {
+    "skip": "Skip to content"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "solobill, start page",
+    "docs": "Documentation",
+    "repository": "Source code on GitHub"
+  },
+  "preferences": {
+    "theme": "Color mode",
+    "languageCurrent": "Language: {name}"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "hero": {
+    "eyebrow": "Self-hosted invoicing",
+    "title": "Invoices for sole traders in Germany, on your own server",
+    "lead": "You keep your customers, write a draft and issue it: the invoice gets a number without gaps and a PDF that stays the same.",
+    "start": "Read the documentation",
+    "source": "View the source",
+    "screenshot": "The invoice list of solobill with example data: drafts and issued invoices with their numbers, customers and amounts."
+  },
+  "run": {
+    "label": "Ways to run solobill",
+    "compose": "Compose",
+    "helm": "Helm",
+    "composeNote": "This setup is for your own machine: its sign-in is a stub. You need mise and Podman or Docker with Compose. With Docker, add COMPOSE=\"docker compose\" to the last command.",
+    "helmNote": "Write values.yaml, create the Secrets and pick a release.",
+    "helmLink": "The install page shows how."
+  },
+  "features": {
+    "eyebrow": "What it does",
+    "title": "An invoice stays as you sent it",
+    "intro": "solobill writes invoices and leaves the books to other tools.",
+    "numbers": {
+      "title": "Numbers without gaps",
+      "text": "Issuing takes the next number of the year in the same transaction. If issuing fails, no number is used."
+    },
+    "frozen": {
+      "title": "Issued means unchanged",
+      "text": "An issued invoice and its PDF never change, also when your address or the customer changes later."
+    },
+    "vat": {
+      "title": "Both VAT regimes",
+      "text": "A small business under section 19 UStG prints no VAT and the note that goes with it. With standard VAT, lines carry 19 % or 7 %."
+    },
+    "languages": {
+      "title": "German and English",
+      "text": "You choose the language of each invoice."
+    },
+    "businesses": {
+      "title": "Several businesses",
+      "text": "Each business is separate. People join by invitation as owner, member or reader."
+    },
+    "cents": {
+      "title": "Amounts in cents",
+      "text": "The server computes every amount in cents, so the browser cannot send a total of its own."
+    }
+  },
+  "how": {
+    "eyebrow": "How it works",
+    "title": "From a new business to a PDF",
+    "intro": "You set up the business once.",
+    "business": {
+      "title": "Set up the business",
+      "text": "Enter the name, the address, your tax number or VAT ID and the day from which your VAT regime applies."
+    },
+    "draft": {
+      "title": "Write a draft",
+      "text": "Pick a customer, add the lines and the service date. A preview shows the PDF with a watermark."
+    },
+    "issue": {
+      "title": "Issue and download",
+      "text": "The invoice gets its number and today's date. You download the PDF and send it to your customer yourself."
+    }
+  },
+  "limits": {
+    "eyebrow": "Limits",
+    "title": "What it leaves out",
+    "hosted": "There is no hosted service. Whoever uses solobill runs it.",
+    "bookkeeping": "It does no bookkeeping.",
+    "corrections": "It has no corrections yet. An issued invoice cannot be changed.",
+    "currency": "It knows no currency but the euro.",
+    "mail": "It sends no mail.",
+    "advice": "solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.",
+    "adviceLink": "Read what a tax advisor must check."
+  },
+  "hosting": {
+    "eyebrow": "Self hosting",
+    "title": "You run it yourself",
+    "intro": "Run it with Compose on your machine or with Helm on Kubernetes. The invoices stay in your PostgreSQL database.",
+    "security": "People sign in through your own OpenID Connect provider, and only by your allow list or an invitation. Row-level security in the database separates the businesses.",
+    "license": "solobill is source available under the Elastic License 2.0"
+  },
+  "cta": {
+    "title": "Run it on your machine",
+    "text": "The first guide starts solobill with Compose and signs you in."
+  },
+  "footer": {
+    "text": "The source and the license are in the repository.",
+    "label": "Links",
+    "docs": "Documentation",
+    "github": "GitHub",
+    "licenseLink": "License",
+    "imprint": "Imprint",
+    "privacy": "Privacy policy",
+    "newTab": "(opens in a new tab)"
+  },
+  "error": {
+    "title": "This page does not exist",
+    "text": "The address has no page on this site. Go to the start page and continue from there.",
+    "home": "Go to the start page"
+  }
+}

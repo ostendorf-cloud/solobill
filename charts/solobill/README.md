@@ -120,7 +120,7 @@ Kubernetes: `>=1.30.0-0`
 | networkPolicyMetricsFrom | list | `[]` | Peers that may reach the metrics port of the API, in the form of `NetworkPolicy` `from` entries. Empty creates no rule for the port, so no source may reach it. |
 | prometheusRuleEnabled | bool | `false` | Create a PrometheusRule with the alerts. It needs the CRDs of the Prometheus Operator. |
 | prometheusRuleLabels | object | `{}` | Labels of the PrometheusRule, for example the ones your Prometheus selects by. |
-| prometheusRuleRunbookUrl | string | `"https://github.com/ostendorf-cloud/solobill/blob/main/docs/05.operations/4.alerts.md"` | Address of the runbooks. Each alert links to its name in lower case on this page. |
+| prometheusRuleRunbookUrl | string | `"https://docs.solobill.de/operations/alerts/"` | Address of the runbooks. Each alert links to its name in lower case on this page. |
 | serviceMonitorEnabled | bool | `false` | Create a ServiceMonitor for the metrics of the API. It needs the CRDs of the Prometheus Operator. |
 | serviceMonitorInterval | string | `"30s"` | How often Prometheus reads the metrics. |
 | serviceMonitorLabels | object | `{}` | Labels of the ServiceMonitor, for example the ones your Prometheus selects by. |

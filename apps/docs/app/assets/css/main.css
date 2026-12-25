@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: Elastic-2.0 */
+/*
+ * The documentation looks like the web app and the landing page, which use the tokens of the UI
+ * library. The duxt layer has its own, so this file holds the values of @ostendorf-cloud/ui 0.3.1,
+ * copied from its app/assets/css/tokens.css. Copy them again when the library changes them.
+ * This file is the only place of this app with color values.
+ */
+:root {
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.21 0.01 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.01 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.01 260);
+  --primary: oklch(0.48 0.13 255);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.965 0.004 260);
+  --secondary-foreground: oklch(0.27 0.01 260);
+  --muted: oklch(0.965 0.004 260);
+  --muted-foreground: oklch(0.5 0.012 260);
+  --accent: oklch(0.955 0.005 260);
+  --accent-foreground: oklch(0.21 0.01 260);
+  --destructive: oklch(0.5 0.19 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.915 0.004 260);
+  --input: oklch(0.62 0.01 260);
+  --ring: oklch(0.22 0.08 255);
+  --sidebar: oklch(0.985 0.002 260);
+  --sidebar-foreground: oklch(0.27 0.01 260);
+  --sidebar-primary: oklch(0.48 0.13 255);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.955 0.005 260);
+  --sidebar-accent-foreground: oklch(0.21 0.01 260);
+  --sidebar-border: oklch(0.915 0.004 260);
+  --sidebar-ring: oklch(0.22 0.08 255);
+}
+
+.dark {
+  --background: oklch(0.17 0.006 260);
+  --foreground: oklch(0.96 0.003 260);
+  --card: oklch(0.2 0.006 260);
+  --card-foreground: oklch(0.96 0.003 260);
+  --popover: oklch(0.22 0.006 260);
+  --popover-foreground: oklch(0.96 0.003 260);
+  --primary: oklch(0.72 0.11 255);
+  --primary-foreground: oklch(0.17 0.01 260);
+  --secondary: oklch(0.26 0.006 260);
+  --secondary-foreground: oklch(0.96 0.003 260);
+  --muted: oklch(0.26 0.006 260);
+  --muted-foreground: oklch(0.72 0.01 260);
+  --accent: oklch(0.3 0.008 260);
+  --accent-foreground: oklch(0.96 0.003 260);
+  --destructive: oklch(0.7 0.16 25);
+  --destructive-foreground: oklch(0.17 0.01 260);
+  --border: oklch(0.3 0.006 260);
+  --input: oklch(0.56 0.01 260);
+  --ring: oklch(0.88 0.06 255);
+  --sidebar: oklch(0.2 0.006 260);
+  --sidebar-foreground: oklch(0.96 0.003 260);
+  --sidebar-primary: oklch(0.72 0.11 255);
+  --sidebar-primary-foreground: oklch(0.17 0.01 260);
+  --sidebar-accent: oklch(0.3 0.008 260);
+  --sidebar-accent-foreground: oklch(0.96 0.003 260);
+  --sidebar-border: oklch(0.3 0.006 260);
+  --sidebar-ring: oklch(0.88 0.06 255);
+}

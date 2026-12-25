@@ -4,8 +4,8 @@
 # `task dev` starts PostgreSQL and the sign-in stub through Compose and runs the API on the host
 # with reload. The values here are for this machine only.
 #
-# Ports are bound to 127.0.0.1: web app 3000, API 8080, metrics 9090, sign-in stub 8090,
-# PostgreSQL 5432.
+# Ports are bound to 127.0.0.1: web app 3000, documentation 3100, landing page 3200, API 8080,
+# metrics 9090, sign-in stub 8090, PostgreSQL 5432.
 
 x-api-build: &api-build
   context: .
@@ -123,6 +123,48 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+  landing:
+    <<: *hardening
+    profiles: [app]
+    image: solobill-landing:local
+    build:
+      context: .
+      dockerfile: build/landing/Containerfile
+    environment:
+      STATIC_SERVER_LISTEN_ADDR: ":8080"
+      STATIC_SERVER_PUBLIC_URL: http://localhost:${LANDING_PORT:-3200}
+      STATIC_SERVER_VAR_DOCS_URL: http://localhost:${DOCS_PORT:-3100}
+      STATIC_SERVER_VAR_REPOSITORY_URL: https://github.com/ostendorf-cloud/solobill
+      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-}
+      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-}
+    ports:
+      - "127.0.0.1:${LANDING_PORT:-3200}:8080"
+    healthcheck:
+      test: ["CMD", "/static-server", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  docs:
+    <<: *hardening
+    profiles: [app]
+    image: solobill-docs:local
+    build:
+      context: .
+      dockerfile: build/docs/Containerfile
+    environment:
+      STATIC_SERVER_LISTEN_ADDR: ":8080"
+      STATIC_SERVER_PUBLIC_URL: http://localhost:${DOCS_PORT:-3100}
+      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-}
+      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-}
+    ports:
+      - "127.0.0.1:${DOCS_PORT:-3100}:8080"
+    healthcheck:
+      test: ["CMD", "/static-server", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   postgres-data:

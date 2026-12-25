@@ -89,7 +89,9 @@
     "**/*.go",
     "go.mod",
     "go.sum",
-    "apps/app/**",
+    "apps/**",
+    "docs/**",
+    "api/openapi.yaml",
     "packages/**",
     "package.json",
     "pnpm-lock.yaml",
@@ -114,6 +116,97 @@
     "internal/**",
     "scripts/image_run.py"
   ],
+  "docs-build": [
+    "apps/docs/**",
+    "docs/**",
+    "api/openapi.yaml",
+    "build/docs/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "docs-i18n": [
+    "apps/docs/**",
+    "docs/**"
+  ],
+  "docs-links": [
+    "apps/docs/**",
+    "docs/**",
+    "api/openapi.yaml",
+    "build/docs/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "docs-lint": [
+    "apps/docs/**",
+    "build/docs/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "docs-test": [
+    "apps/docs/**",
+    "build/docs/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "docs-typecheck": [
+    "apps/docs/**",
+    "build/docs/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "landing-build": [
+    "apps/landing/**",
+    "build/landing/**",
+    "apps/app/scripts/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "landing-e2e": [
+    "apps/landing/**",
+    "build/landing/**",
+    "apps/app/scripts/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "landing-i18n": [
+    "apps/landing/**",
+    "build/landing/**",
+    "apps/app/scripts/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "landing-lint": [
+    "apps/landing/**",
+    "build/landing/**",
+    "apps/app/scripts/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "landing-test": [
+    "apps/landing/**",
+    "build/landing/**",
+    "apps/app/scripts/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
+  "landing-typecheck": [
+    "apps/landing/**",
+    "build/landing/**",
+    "apps/app/scripts/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
   "web-build": [
     "apps/app/**",
     "packages/**",
@@ -136,7 +229,7 @@
     "api/**"
   ],
   "web-format": [
-    "apps/app/**",
+    "apps/**",
     "packages/**",
     "package.json",
     "pnpm-lock.yaml",

@@ -4,7 +4,8 @@
 // and keeps the changes in memory. It is not a server.
 // `POST /__mock/reset` empties the data, `POST /__mock/seed` puts one business with a customer and
 // a draft in, `POST /__mock/role?role=` sets the role in it, `POST /__mock/outsider` makes a person
-// who may not create a business.
+// who may not create a business. `POST /__mock/example` fills it with the made up data that the
+// screenshots of the landing page show (screenshot.ts).
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
 
@@ -148,6 +149,63 @@ function seed() {
   return { business: company.id, customer: state.customers[0]!.id, invoice: state.invoices[0]!.id }
 }
 
+/** One business with a few customers and six invoices. Every name is made up. */
+function example() {
+  state = empty()
+  const company = business({
+    legal_name: 'Erika Muster IT',
+    vat_regime_period: { regime: 'standard', valid_from: '2026-01-01' },
+  })
+  state.businesses.push(company)
+  const customers = [
+    'Beispiel GmbH',
+    'Muster & Partner',
+    'Testbäckerei Mustermann',
+    'Beispielverein e. V.',
+  ].map((name): Customer => ({
+    id: id(),
+    archived: false,
+    name,
+    name_line2: '',
+    street: 'Ring 2',
+    postal_code: '20095',
+    city: 'Hamburg',
+    country_code: 'DE',
+    email: '',
+    vat_id: '',
+    language: 'de-DE',
+  }))
+  state.customers.push(...customers)
+  // The newest first, as the API lists them: customer, hours, price of an hour, number, issue date.
+  const invoices: [number, number, number, string, string][] = [
+    [2, 6, 7500, '', ''],
+    [0, 12, 9000, '', ''],
+    [3, 3, 8000, 'RE-20260004', '2026-12-18'],
+    [1, 21.5, 9500, 'RE-20260003', '2026-11-30'],
+    [0, 40, 9000, 'RE-20260002', '2026-11-02'],
+    [2, 2.5, 7500, 'RE-20260001', '2026-10-05'],
+  ]
+  for (const [customer, hours, price, number, issueDate] of invoices) {
+    const draft = invoice(
+      {
+        customer_id: customers[customer]!.id,
+        lines: [
+          {
+            description: 'Consulting',
+            quantity_thousandths: hours * 1000,
+            unit: 'hour',
+            unit_price_cents: price,
+            vat_rate_permyriad: 1900,
+          },
+        ],
+      },
+      company,
+    )
+    state.invoices.push(number ? { ...draft, state: 'issued', number, issue_date: issueDate } : draft)
+  }
+  return { business: company.id }
+}
+
 function send(response: ServerResponse, status: number, body?: unknown) {
   if (body === undefined) return void response.writeHead(status).end()
   const type = status >= 400 ? 'application/problem+json' : 'application/json'
@@ -183,6 +241,7 @@ createServer(async (request, response) => {
   if (path === '/health') return send(response, 200, {})
   if (path === '/__mock/reset') return ((state = empty()), send(response, 200, {}))
   if (path === '/__mock/seed') return send(response, 200, seed())
+  if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
   if (path === '/__mock/role') {
     state.businesses[0]!.role = url.searchParams.get('role') as Business['role']
     return send(response, 200, {})

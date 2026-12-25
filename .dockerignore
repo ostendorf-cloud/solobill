@@ -5,11 +5,13 @@
 !go.sum
 !cmd
 !internal
+!api/openapi.yaml
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !apps
 !packages
+!docs
 !build/*/build.env
 !build/*/static-server.yaml
 **/*_test.go
