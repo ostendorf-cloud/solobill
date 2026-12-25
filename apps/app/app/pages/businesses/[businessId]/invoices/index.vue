@@ -1,0 +1,66 @@
+<!-- SPDX-License-Identifier: Elastic-2.0 -->
+<script setup lang="ts">
+import { Plus } from '@lucide/vue'
+
+const { t } = useI18n()
+const localePath = useLocalePath()
+const { money, day } = useFormat()
+const businessId = useBusinessId().value
+useHead({ title: () => t('invoices.title') })
+
+const business = useBusinessQuery(businessId)
+const query = useInvoicesQuery(businessId)
+const items = computed(() => query.data.value ?? [])
+const writes = computed(() => canWrite(business.data.value?.role))
+const listStatus = useViewState(query, () => items.value.length)
+const status = computed(() => (business.status.value === 'pending' ? 'loading' : listStatus.value))
+const create = computed(() => localePath(`/businesses/${businessId}/invoices/new`))
+</script>
+
+<template>
+  <ViewFrame
+    :title="t('invoices.title')"
+    :status="status"
+    :error="query.error.value ?? business.error.value"
+    :empty-title="t('invoices.empty.title')"
+    :empty-text="writes ? t('invoices.empty.text') : t('invoices.empty.readOnly')"
+    @retry="query.refetch()"
+  >
+    <template v-if="writes" #actions>
+      <UiButton as-child class="max-md:h-11">
+        <NuxtLink :to="create">
+          <Plus aria-hidden="true" />
+          {{ t('invoices.create') }}
+        </NuxtLink>
+      </UiButton>
+    </template>
+    <template v-if="writes" #empty-action>
+      <UiButton as-child class="max-md:h-11">
+        <NuxtLink :to="create">{{ t('invoices.create') }}</NuxtLink>
+      </UiButton>
+    </template>
+
+    <ul class="divide-y rounded-lg border bg-card">
+      <li v-for="invoice in items" :key="invoice.id">
+        <NuxtLink
+          :to="localePath(`/businesses/${businessId}/invoices/${invoice.id}`)"
+          class="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-accent"
+        >
+          <span class="flex min-w-0 flex-col">
+            <span class="font-semibold break-words">{{ invoice.number || t('invoices.draftNoNumber') }}</span>
+            <span class="text-sm break-words">{{ invoice.customer_name }}</span>
+            <span v-if="invoice.issue_date" class="text-sm text-muted-foreground">
+              {{ t('invoices.issuedOn', { date: day(invoice.issue_date) }) }}
+            </span>
+          </span>
+          <span class="flex items-center gap-3">
+            <UiBadge :variant="invoice.state === 'issued' ? 'default' : 'secondary'">
+              {{ t(`invoiceState.${invoice.state}`) }}
+            </UiBadge>
+            <span class="font-medium tabular-nums">{{ money(invoice.gross_cents) }}</span>
+          </span>
+        </NuxtLink>
+      </li>
+    </ul>
+  </ViewFrame>
+</template>

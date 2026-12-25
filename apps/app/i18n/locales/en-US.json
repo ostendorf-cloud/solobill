@@ -1,0 +1,383 @@
+{
+  "app": {
+    "name": "solobill"
+  },
+  "a11y": {
+    "skip": "Skip to content"
+  },
+  "nav": {
+    "label": "Main",
+    "sidebar": "Sidebar",
+    "toggle": "Toggle the sidebar",
+    "invoices": "Invoices",
+    "customers": "Customers",
+    "settings": "Settings",
+    "businesses": "Switch business"
+  },
+  "userMenu": {
+    "label": "Open your menu",
+    "signOut": "Sign out",
+    "appearance": "Appearance"
+  },
+  "preferences": {
+    "language": "Language",
+    "languageNow": "Language: {name}",
+    "theme": "Color mode"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
+  "legal": {
+    "label": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "newTab": "(opens in a new tab)"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "text": "You sign in with your account at the sign-in provider of this installation.",
+    "button": "Sign in",
+    "error": {
+      "notAllowed": "This email address has no access here, or the provider has not verified it. Ask an owner to invite the address, then sign in again.",
+      "failed": "The sign-in did not finish. Start it again."
+    }
+  },
+  "states": {
+    "loading": "Loading",
+    "retry": "Try again",
+    "errorTitle": "This page did not load",
+    "readOnly": "Your role in this business only reads. Ask an owner for the role \"Member\".",
+    "ownerOnly": "An owner can add the first entry."
+  },
+  "dialog": {
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "unsaved": {
+    "title": "Leave without saving?",
+    "text": "Your changes on this page are lost.",
+    "leave": "Discard changes"
+  },
+  "errors": {
+    "toStart": "Go to the start page",
+    "page": {
+      "title": "Page not found",
+      "text": "There is no page at this address."
+    },
+    "settings": {
+      "title": "The app is not set up",
+      "text": "The file config.json is missing or has no valid API address. The operator of this installation has to set it."
+    },
+    "unreachable": {
+      "title": "The server does not answer",
+      "text": "Check your connection and try again in a moment."
+    },
+    "network": "The server does not answer. Check your connection and try again.",
+    "code": {
+      "server": "Something went wrong on the server. Try again, and tell the operator if it keeps happening.",
+      "invalidRequest": "The server refused the input. Check the fields and save again.",
+      "unauthenticated": "Your session has ended. Sign in again.",
+      "forbidden": "Your role does not allow this. Ask an owner of the business.",
+      "notFound": "This entry does not exist, or you have no access to it. Go back to the list.",
+      "conflict": "The entry has changed in the meantime. Reload the page and try again.",
+      "tooLarge": "The input is too large. Shorten it and save again.",
+      "rateLimited": "Too many requests. Wait a minute and try again.",
+      "unavailable": "The server cannot do this right now. Try again in a few minutes.",
+      "vatRegimeMissing": "No VAT period applies today. An owner has to add one under Settings, VAT periods.",
+      "vatRegimeMismatch": "The VAT regime has changed since the draft was saved. Save the draft again, check the totals and issue it.",
+      "draftChanged": "Someone else saved this draft in the meantime. Load it again, then repeat your changes.",
+      "notDraft": "This invoice is already issued and cannot be changed.",
+      "validationFailed": "The invoice cannot be issued yet. Fill in or correct these fields.",
+      "lastOwner": "A business needs at least one owner. Make another member an owner first.",
+      "alreadyMember": "This person is already a member.",
+      "alreadyInvited": "This address already has an open invitation. Revoke it to invite again.",
+      "numberSeriesLocked": "solobill has already issued an invoice in this year, so its counter is fixed.",
+      "numberSeriesLower": "The counter can only go up. Enter a higher number.",
+      "numberFormatLocked": "An invoice is already issued, so only the prefix of the number format can change.",
+      "numberTaken": "The next invoice number is already used. Change the number format or the counter in the settings.",
+      "archived": "The customer is archived. Restore the customer or choose another one."
+    }
+  },
+  "form": {
+    "required": "Fill in this field.",
+    "countryCode": "Enter two letters, for example DE.",
+    "quantity": "Enter a quantity above 0 with up to 3 decimals, for example 2.5.",
+    "price": "Enter an amount in euros with up to 2 decimals, for example 90.00.",
+    "year": "Enter a year with four digits.",
+    "number": "Enter a whole number from 1.",
+    "email": "Enter an email address."
+  },
+  "fieldError": {
+    "required": "is missing.",
+    "invalid": "is not valid.",
+    "not_printable": "has characters that cannot be printed."
+  },
+  "fieldPlace": {
+    "seller": "Your business",
+    "customer": "Customer",
+    "line": "Line {number}"
+  },
+  "fieldHint": {
+    "seller": "Change it in the business settings",
+    "customer": "Change it at the customer",
+    "invoice": "Change it in this invoice."
+  },
+  "fields": {
+    "legalName": "Legal name",
+    "name": "Name",
+    "nameLine2": "Name, second line",
+    "address": "Address",
+    "street": "Street and number",
+    "line2": "Address, second line",
+    "postalCode": "Postal code",
+    "city": "City",
+    "countryCode": "Country code",
+    "taxNumber": "Tax number",
+    "vatId": "VAT ID",
+    "kleinunternehmerId": "Small business ID",
+    "bankName": "Bank",
+    "iban": "IBAN",
+    "bic": "BIC",
+    "email": "Email",
+    "phone": "Phone",
+    "website": "Website",
+    "footerText": "Footer text",
+    "numberFormat": "Invoice number format",
+    "defaultLanguage": "Default invoice language",
+    "lines": "Lines",
+    "description": "Description",
+    "quantity": "Quantity",
+    "unit": "Unit",
+    "unitPrice": "Unit price (EUR)",
+    "vatRate": "VAT rate",
+    "customer": "Customer",
+    "invoiceLanguage": "Invoice language",
+    "servicePeriod": "Service period",
+    "serviceFrom": "Service date from",
+    "serviceTo": "Service date to",
+    "dueDate": "Due date",
+    "paymentTerms": "Payment terms",
+    "notes": "Notes",
+    "customerReference": "Customer reference",
+    "other": "Field {path}",
+    "invoiceNumber": "Invoice number"
+  },
+  "role": {
+    "owner": "Owner",
+    "member": "Member",
+    "read_only": "Read only"
+  },
+  "unit": {
+    "piece": "Piece",
+    "hour": "Hour",
+    "day": "Day",
+    "month": "Month",
+    "kilometer": "Kilometer",
+    "flat_rate": "Flat rate"
+  },
+  "vatRegime": {
+    "standard": "Standard VAT",
+    "kleinunternehmer": "Small business (no VAT)"
+  },
+  "invoiceState": {
+    "draft": "Draft",
+    "issued": "Issued"
+  },
+  "businesses": {
+    "title": "Your businesses",
+    "create": "Create business",
+    "created": "Business created",
+    "empty": {
+      "title": "No business yet",
+      "create": "Create your business to write the first invoice.",
+      "invite": "An owner of a business has to invite the address {email}. Then sign out and sign in again."
+    }
+  },
+  "business": {
+    "section": {
+      "address": "Name and address",
+      "tax": "Tax numbers",
+      "payment": "Bank account",
+      "contact": "Contact",
+      "invoices": "Invoices"
+    },
+    "countryHint": "Two letters, for example DE for Germany.",
+    "taxHint": "An invoice names your tax number or your VAT ID.",
+    "kleinunternehmerHint": "Fill this in only if the tax office gave you one.",
+    "numberFormatHint": "Set how invoice numbers look. {year} stands for the year, {sequence} for the counter with four digits. Empty means RE-, year and counter.",
+    "languageHint": "Choose the language of invoices for new customers.",
+    "footerHint": "Appears at the bottom of every invoice. Empty means no extra text.",
+    "save": "Save business data",
+    "saved": "Business data saved"
+  },
+  "settings": {
+    "sections": "Settings sections",
+    "tabs": {
+      "business": "Business data",
+      "vat": "VAT periods",
+      "numbers": "Invoice numbers",
+      "members": "Members",
+      "appearance": "Appearance"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "text": "Choose the language and the color mode of the app on this device. They do not change your invoices."
+    }
+  },
+  "vat": {
+    "regime": "VAT regime",
+    "choose": "Choose a regime",
+    "regimeHint": "Choose \"Small business\" if you charge no VAT under § 19 UStG.",
+    "validFrom": "Applies from",
+    "validFromHint": "The first day on which the regime applies.",
+    "from": "From {date}",
+    "text": "Each entry says which regime applies from a day on. An entry cannot be changed. Replace it to correct it.",
+    "add": "Add VAT period",
+    "addText": "The entry cannot be changed or deleted afterwards.",
+    "replace": "Replace entry",
+    "replaceTitle": "Replace the entry from {date}?",
+    "replaceText": "The old entry stays in the list and no longer applies.",
+    "superseded": "Replaced",
+    "note": "Note",
+    "noteHint": "Say why the regime changes. Empty means no note.",
+    "added": "VAT period saved",
+    "empty": {
+      "title": "No VAT period yet",
+      "text": "Add the first period. Without one you cannot write invoices."
+    }
+  },
+  "numbers": {
+    "text": "Each year has its own counter. If you already wrote invoices elsewhere this year, enter the last number you used.",
+    "enter": "Enter last number",
+    "enterText": "solobill continues after this number. You can only raise it, and only before solobill issues an invoice in that year.",
+    "save": "Save number",
+    "saved": "Counter saved",
+    "year": "Year",
+    "lastLabel": "Last number used",
+    "lastHint": "Only the counter, for example 9 for RE-20260009.",
+    "last": "Last number: {number}",
+    "next": "Next invoice: {number}",
+    "issued": "{count} invoice issued here | {count} invoices issued here",
+    "empty": {
+      "title": "No counter yet",
+      "text": "A counter appears with the first issued invoice, or when you enter the last number used elsewhere."
+    }
+  },
+  "members": {
+    "title": "Members",
+    "role": "Role",
+    "roleOf": "Role of {name}",
+    "roleHint": "Owners change everything. Members write customers and invoices. \"Read only\" sees everything and changes nothing.",
+    "roleSaved": "Role saved",
+    "remove": "Remove member",
+    "removeTitle": "Remove {email}?",
+    "removeText": "The person loses access to this business. Invoices and customers stay.",
+    "removed": "Member removed",
+    "ownRole": {
+      "title": "Change your own role?",
+      "text": "You may not be able to change it back yourself. Another owner then has to do it.",
+      "confirm": "Change role"
+    },
+    "invitations": "Invitations",
+    "noMail": "solobill sends no mail. Tell the person yourself to sign in with this address.",
+    "invite": "Invite person",
+    "invited": "Invitation saved",
+    "emailHint": "The address the person signs in with. The provider must have verified it.",
+    "revoke": "Revoke invitation",
+    "revokeTitle": "Revoke the invitation for {email}?",
+    "revokeText": "The person can then no longer join with this invitation.",
+    "revoked": "Invitation revoked",
+    "empty": {
+      "title": "No members",
+      "text": "Invite a person to work in this business with you."
+    },
+    "noInvitations": {
+      "title": "No open invitation",
+      "text": "Invite a person to give them access."
+    }
+  },
+  "customers": {
+    "title": "Customers",
+    "create": "Create customer",
+    "save": "Save customer",
+    "saved": "Customer saved",
+    "archived": "Archived",
+    "languageHint": "Choose the language of the invoices for this customer.",
+    "empty": {
+      "title": "No customers yet",
+      "text": "Create a customer to write an invoice to them.",
+      "readOnly": "Customers appear here when an owner or a member creates them."
+    },
+    "archive": {
+      "action": "Archive customer",
+      "title": "Archive {name}?",
+      "text": "The customer gets no new invoices until you restore them. Existing invoices stay.",
+      "done": "Customer archived"
+    },
+    "restore": {
+      "action": "Restore customer",
+      "done": "Customer restored"
+    }
+  },
+  "invoices": {
+    "title": "Invoices",
+    "create": "New invoice",
+    "draftTitle": "Draft invoice",
+    "issuedTitle": "Invoice {number}",
+    "draftNoNumber": "Draft without number",
+    "issuedOn": "Issued on {date}",
+    "number": "Invoice number",
+    "issueDate": "Issue date",
+    "lineVat": "VAT {rate}",
+    "empty": {
+      "title": "No invoices yet",
+      "text": "Write your first invoice. It stays a draft until you issue it.",
+      "readOnly": "Invoices appear here when an owner or a member writes them."
+    },
+    "noCustomer": {
+      "title": "No customer to bill",
+      "text": "Create a customer first, then write the invoice."
+    },
+    "chooseCustomer": "Choose a customer",
+    "noRegime": "No VAT period applies today, so the invoice cannot be saved.",
+    "toVat": "Open the VAT periods",
+    "regimeChanged": "The draft was saved under another VAT regime. Today it is: {regime}. Save to update the totals.",
+    "serviceToHint": "Leave empty for a service on a single day.",
+    "paymentTermsHint": "For example: Payable within 14 days.",
+    "notesHint": "Printed on the invoice. Empty means no note.",
+    "line": "Line {number}",
+    "lineNet": "Net amount: {amount}",
+    "addLine": "Add line",
+    "removeLine": "Remove line",
+    "save": "Save draft",
+    "saved": "Draft saved",
+    "reload": "Load the draft again",
+    "preview": "Preview PDF",
+    "download": "Download PDF",
+    "draftFileName": "invoice-draft",
+    "frozen": "This invoice is issued and cannot be changed.",
+    "issue": {
+      "action": "Issue invoice",
+      "title": "Issue this invoice?",
+      "text": "The invoice gets its number and cannot be changed afterwards. Corrections of issued invoices are not part of this version. Unsaved changes are saved first.",
+      "done": "Invoice issued"
+    },
+    "delete": {
+      "action": "Delete draft",
+      "title": "Delete this draft?",
+      "text": "The draft and its lines are lost.",
+      "done": "Draft deleted"
+    }
+  },
+  "totals": {
+    "title": "Totals",
+    "net": "Net amount",
+    "vat": "VAT {rate} on {net}",
+    "gross": "Total",
+    "noVat": "No VAT is charged (small business under § 19 UStG).",
+    "afterSave": "The totals appear after you save the draft.",
+    "stale": "These are the totals of the last saved draft. Save to update them."
+  }
+}

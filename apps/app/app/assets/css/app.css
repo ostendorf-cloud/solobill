@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: Elastic-2.0 */
+/*
+ * solobill keeps the tokens of the UI library. This file is where the app would override them, and
+ * the only place of the app where color values may appear.
+ */
