@@ -50,8 +50,14 @@ func TestValidate(t *testing.T) {
 		"not asked of them": {"kleinunternehmer", func(p *docpayload.FrozenPayloadV1) { p.ServicePeriod = nil }, []string{}},
 		"no note":           {"kleinunternehmer", func(p *docpayload.FrozenPayloadV1) { p.TaxNote = "" }, []string{"tax_note"}},
 		"no customer town":  {"standard", func(p *docpayload.FrozenPayloadV1) { p.Customer.Address.City = "" }, []string{"customer.address.city"}},
-		"wrong total":       {"standard", func(p *docpayload.FrozenPayloadV1) { p.Totals.GrandTotalCents++ }, []string{"totals.grand_total_cents"}},
-		"no lines":          {"standard", func(p *docpayload.FrozenPayloadV1) { p.Lines = nil }, []string{"lines"}},
+		"blank address": {"standard", func(p *docpayload.FrozenPayloadV1) {
+			p.Customer.Address.Street, p.Customer.Address.PostalCode, p.Customer.Address.City = " ", "\t", "\u00a0"
+		}, []string{"customer.address.city", "customer.address.postal_code", "customer.address.street"}},
+		"blank line":         {"standard", func(p *docpayload.FrozenPayloadV1) { p.Lines[0].Description = "  " }, []string{"lines[0].description"}},
+		"blank tax identity": {"standard", func(p *docpayload.FrozenPayloadV1) { p.Seller.TaxNumber = " " }, []string{"seller.tax_number"}},
+		"blank note":         {"kleinunternehmer", func(p *docpayload.FrozenPayloadV1) { p.TaxNote = " " }, []string{"tax_note"}},
+		"wrong total":        {"standard", func(p *docpayload.FrozenPayloadV1) { p.Totals.GrandTotalCents++ }, []string{"totals.grand_total_cents"}},
+		"no lines":           {"standard", func(p *docpayload.FrozenPayloadV1) { p.Lines = nil }, []string{"lines"}},
 	} {
 		p := complete(tt.regime)
 		tt.change(&p)

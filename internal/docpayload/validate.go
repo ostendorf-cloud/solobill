@@ -5,6 +5,7 @@ package docpayload
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	"github.com/ostendorf-cloud/solobill/internal/money"
 	"github.com/ostendorf-cloud/solobill/internal/numbering"
@@ -123,10 +124,13 @@ func (v validator) add(path, reason string) {
 }
 
 func (v validator) required(path, value string) {
-	if value == "" {
+	if blank(value) {
 		v.add(path, Required)
 	}
 }
+
+// blank reports whether a field holds nothing that would be printed.
+func blank(value string) bool { return strings.TrimSpace(value) == "" }
 
 func (v validator) oneOf(path, value string, allowed ...string) {
 	for _, a := range allowed {
@@ -160,10 +164,10 @@ func (v validator) address(path string, a Address) {
 // Kleinunternehmer also the Kleinunternehmer-Identifikationsnummer.
 func (v validator) taxIdentity(p FrozenPayloadV1) {
 	s := p.Seller
-	if s.TaxNumber != "" || s.VATID != "" {
+	if !blank(s.TaxNumber) || !blank(s.VATID) {
 		return
 	}
-	if p.VATRegime == RegimeKleinunternehmer && s.KleinunternehmerID != "" {
+	if p.VATRegime == RegimeKleinunternehmer && !blank(s.KleinunternehmerID) {
 		return
 	}
 	v.add("seller.tax_number", "a Steuernummer or USt-IdNr is required")
