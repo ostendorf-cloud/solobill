@@ -41,9 +41,6 @@
 )
 #set par(leading: 0.15em, spacing: 0.9em)
 
-// fit-debug adds each cell's height to its record, for the tests' clip
-// check. The renderer never sets it.
-#let fit-debug = false
 #let fit-counter = counter("fit")
 
 // marked prints s with a mark after every character, naming its cell and
@@ -70,8 +67,7 @@
     block(width: 100%, clip: true, {
       place(top + left, layout(size => context {
         let p = here().position()
-        let h = if fit-debug { measure(block(width: size.width, visible)).height } else { 0pt }
-        [#metadata((id: id, page: p.page, x: p.x, y: p.y, w: size.width, h: h))<fit-cell>]
+        [#metadata((id: id, page: p.page, x: p.x, y: p.y, w: size.width))<fit-cell>]
       }))
       place(top + left, hide(block(width: 100%, body((path, s) => marked(id, path, s)))))
       if flush-right { align(right, visible) } else { visible }
