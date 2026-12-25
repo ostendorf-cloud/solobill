@@ -1,0 +1,24 @@
+# Everything is left out, then the files the images are built from are let back in.
+*
+!LICENSE
+!go.mod
+!go.sum
+!cmd
+!internal
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps
+!packages
+!build/*/build.env
+!build/*/static-server.yaml
+**/*_test.go
+**/testdata
+**/.env*
+**/node_modules
+**/.nuxt
+**/.output
+**/.data
+**/.nitro
+**/dist
+**/test-results
