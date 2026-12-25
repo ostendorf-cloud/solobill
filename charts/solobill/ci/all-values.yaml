@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: Elastic-2.0
+# Every option on.
+additionalLabels:
+  example.com/cost-center: "platform"
+additionalAnnotations:
+  example.com/owner: "platform"
+imagePullSecrets:
+  - name: registry-pull
+networkPolicyEnabled: true
+networkPolicyIngressFrom:
+  - namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: ingress
+networkPolicyMetricsFrom:
+  - namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: monitoring
+serviceMonitorEnabled: true
+serviceMonitorInterval: "1m"
+serviceMonitorLabels:
+  release: prometheus
+prometheusRuleEnabled: true
+prometheusRuleLabels:
+  release: prometheus
+prometheusRuleRunbookUrl: "https://runbooks.example.com/solobill"
+api:
+  host: "api.example.com"
+  publicUrl: "https://api.example.com"
+  allowedHosts: [solobill-api.example.com]
+  oidcIssuer: "https://id.example.com"
+  oidcClientId: "solobill"
+  allowedEmails:
+    - user@example.com
+  oidcClientSecretName: "solobill-oidc"
+  oidcClientSecretKey: "clientSecret"
+  databaseUrlSecretName: "solobill-database"
+  databaseUrlSecretKey: "url"
+  sessionTtl: "24h"
+  trustedProxyHeader: "CF-Connecting-IP"
+  databaseWait: "90s"
+  logLevel: "debug"
+  shutdownDrainSeconds: 10
+  imageTag: "1.2.3"
+  replicaCount: 2
+  extraEnv:
+    - name: EXAMPLE
+      value: "yes"
+  serviceAnnotations:
+    example.com/note: "service"
+  ingressEnabled: true
+  ingressClassName: "nginx"
+  ingressAnnotations:
+    example.com/issuer: "letsencrypt"
+  ingressTlsSecret: "api-tls"
+  httpRouteEnabled: true
+  httpRouteParentRefs:
+    - name: gateway
+      namespace: infra
+  httpRouteAnnotations:
+    example.com/note: "route"
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 32Mi
+  podAnnotations:
+    example.com/note: "yes"
+  podLabels:
+    example.com/team: "platform"
+  nodeSelector:
+    kubernetes.io/os: linux
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 1
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/component: api
+  tolerations:
+    - key: dedicated
+      operator: Equal
+      value: solobill
+      effect: NoSchedule
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/component: api
+  priorityClassName: "system-cluster-critical"
+  extraVolumes:
+    - name: scratch
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: scratch
+      mountPath: /scratch
+  serviceAccountAnnotations:
+    example.com/role: "api"
+app:
+  host: "app.example.com"
+  publicUrl: "https://app.example.com"
+  imprintUrl: "https://example.com/imprint"
+  privacyUrl: "https://example.com/privacy"
+  behindTlsProxy: true
+  imageTag: "1.2.3"
+  replicaCount: 2
+  extraEnv:
+    - name: EXAMPLE
+      value: "yes"
+  serviceAnnotations:
+    example.com/note: "service"
+  ingressEnabled: true
+  ingressClassName: "nginx"
+  ingressAnnotations:
+    example.com/issuer: "letsencrypt"
+  ingressTlsSecret: "app-tls"
+  httpRouteEnabled: true
+  httpRouteParentRefs:
+    - name: gateway
+      namespace: infra
+  httpRouteAnnotations:
+    example.com/note: "route"
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 32Mi
+  podAnnotations:
+    example.com/note: "yes"
+  podLabels:
+    example.com/team: "platform"
+  nodeSelector:
+    kubernetes.io/os: linux
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 1
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app.kubernetes.io/component: app
+  tolerations:
+    - key: dedicated
+      operator: Equal
+      value: solobill
+      effect: NoSchedule
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/component: app
+  priorityClassName: "system-cluster-critical"
+  extraVolumes:
+    - name: scratch
+      emptyDir: {}
+  extraVolumeMounts:
+    - name: scratch
+      mountPath: /scratch
+  serviceAccountAnnotations:
+    example.com/role: "app"
+migrate:
+  databaseUrlSecretName: "solobill-database-owner"
+  databaseUrlSecretKey: "url"
+  resources:
+    limits:
+      memory: 128Mi
+  backoffLimit: 3
+  activeDeadlineSeconds: 200

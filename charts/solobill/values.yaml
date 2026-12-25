@@ -1,0 +1,235 @@
+# SPDX-License-Identifier: Elastic-2.0
+
+# -- Replaces the chart name in resource names.
+nameOverride: ""
+# -- Replaces the base of every resource name.
+fullnameOverride: ""
+# -- Labels added to the metadata of every resource and of the pods. A label of the pod or of the chart wins on the same key.
+additionalLabels: {}
+# -- Annotations added to the metadata of every resource and of the pods. An annotation of the pod or resource wins on the same key.
+additionalAnnotations: {}
+# -- Names of existing image pull Secrets, for example `[{name: registry-pull}]`.
+imagePullSecrets: []
+
+# -- Create a NetworkPolicy for the API and one for the web app. They limit ingress only.
+networkPolicyEnabled: false
+# -- Peers that may reach the HTTP ports, in the form of `NetworkPolicy` `from` entries. Empty allows every source.
+networkPolicyIngressFrom: []
+# -- Peers that may reach the metrics port of the API, in the form of `NetworkPolicy` `from` entries. Empty creates no rule for the port, so no source may reach it.
+networkPolicyMetricsFrom: []
+
+# -- Create a ServiceMonitor for the metrics of the API. It needs the CRDs of the Prometheus Operator.
+serviceMonitorEnabled: false
+# -- How often Prometheus reads the metrics.
+serviceMonitorInterval: "30s"
+# -- Labels of the ServiceMonitor, for example the ones your Prometheus selects by.
+serviceMonitorLabels: {}
+# -- Create a PrometheusRule with the alerts. It needs the CRDs of the Prometheus Operator.
+prometheusRuleEnabled: false
+# -- Labels of the PrometheusRule, for example the ones your Prometheus selects by.
+prometheusRuleLabels: {}
+# -- Address of the runbooks. Each alert links to its name in lower case on this page.
+prometheusRuleRunbookUrl: "https://github.com/ostendorf-cloud/solobill/blob/main/docs/05.operations/4.alerts.md"
+
+# The API server.
+api:
+  # -- Repository of the API image, which the migration and the test pod use too.
+  imageRepository: "ghcr.io/ostendorf-cloud/solobill-api"
+  # -- Tag of the API image. Empty means the `appVersion` of the chart.
+  imageTag: ""
+  # -- Digest of the API image, for example `sha256:...`. It replaces the tag.
+  imageDigest: ""
+  # -- Pull policy of the API image.
+  imagePullPolicy: "IfNotPresent"
+
+  # -- Host of the Ingress and the HTTPRoute of the API.
+  host: ""
+  # -- Path of the API on its host. Set `/v1` when the API and the web app share one host.
+  path: "/"
+  # -- Address of the API as browsers reach it (`SOLOBILL_PUBLIC_URL`), with `https` and without a path. Empty means `https://` plus `api.host`.
+  publicUrl: ""
+  # -- Host names the API answers to besides the one of `publicUrl` (`SOLOBILL_ALLOWED_HOSTS`).
+  allowedHosts: []
+  # -- Issuer of the OpenID Connect provider (`SOLOBILL_OIDC_ISSUER`). Required.
+  oidcIssuer: ""
+  # -- Client ID at the provider (`SOLOBILL_OIDC_CLIENT_ID`). Required. Its redirect address is `publicUrl` plus `/v1/auth/callback`.
+  oidcClientId: ""
+  # -- Email addresses that may sign in without an invitation and create businesses (`SOLOBILL_ALLOWED_EMAILS`). Required.
+  allowedEmails: []
+  # -- Name of the existing Secret that holds the client secret of the provider. Required.
+  oidcClientSecretName: ""
+  # -- Key in that Secret.
+  oidcClientSecretKey: "clientSecret"
+  # -- Name of the existing Secret that holds the PostgreSQL connection string of the role `solobill_app`. Required.
+  databaseUrlSecretName: ""
+  # -- Key in that Secret.
+  databaseUrlSecretKey: "url"
+  # -- How long a sign-in lasts, for example `24h` (`SOLOBILL_SESSION_TTL`). Empty uses the default of the server, 7 days.
+  sessionTtl: ""
+  # -- Header in which a trusted proxy puts the client address, for example `CF-Connecting-IP` (`SOLOBILL_TRUSTED_PROXY_HEADER`). Empty uses the address of the connection.
+  trustedProxyHeader: ""
+  # -- How long the server and the migration wait for the database at the start (`SOLOBILL_DB_WAIT`). Empty uses the default of the server, 1 minute.
+  databaseWait: ""
+  # -- Log level of the server and the migration: `debug`, `info`, `warn` or `error` (`SOLOBILL_LOG_LEVEL`).
+  logLevel: "info"
+
+  # -- Number of API pods. The limit of sign-in attempts counts in each pod on its own, so two pods allow twice as many.
+  replicaCount: 1
+  # -- Seconds the server waits between failing `/readyz` and closing the listener (`SOLOBILL_SHUTDOWN_DRAIN_DELAY`), 0 to 60. The pod gets this plus 30 seconds to stop.
+  shutdownDrainSeconds: 5
+  # -- More environment variables of the server, in the form of a container `env` list. `OTEL_*` variables send the metrics over OTLP.
+  extraEnv: []
+
+  # -- Type of the Service of the API. The metrics have a `ClusterIP` Service of their own.
+  serviceType: "ClusterIP"
+  # -- Port of the Service of the API.
+  servicePort: 8080
+  # -- Annotations of the Service.
+  serviceAnnotations: {}
+
+  # -- Create an Ingress for the API. It needs `api.host`.
+  ingressEnabled: false
+  # -- Class of the Ingress. Empty uses the default class of the cluster.
+  ingressClassName: ""
+  # -- Annotations of the Ingress, for example the ones of the certificate issuer.
+  ingressAnnotations: {}
+  # -- Name of the Secret with the TLS certificate. Empty creates no TLS section.
+  ingressTlsSecret: ""
+  # -- Create a Gateway API HTTPRoute for the API. The chart does not create the Gateway. It needs `api.host`.
+  httpRouteEnabled: false
+  # -- Parent references of the HTTPRoute, for example `[{name: gateway, namespace: infra}]`.
+  httpRouteParentRefs: []
+  # -- Annotations of the HTTPRoute.
+  httpRouteAnnotations: {}
+
+  # -- Hardening of the pods of the API, the migration and the test: non-root user 65532, read-only root file system, no capabilities, no privilege escalation and the seccomp profile `RuntimeDefault`. With `false` the chart uses `podSecurityContext` and `securityContext` as they are.
+  hardeningEnabled: true
+  # -- Pod security context. Used only with `hardeningEnabled: false`.
+  podSecurityContext: {}
+  # -- Container security context. Used only with `hardeningEnabled: false`.
+  securityContext: {}
+
+  # -- Resource requests and limits, for example `{requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 256Mi}}`.
+  resources: {}
+  # -- Annotations of the pod.
+  podAnnotations: {}
+  # -- Labels of the pod, added to the labels of the chart. The migration Job gets them too.
+  podLabels: {}
+  # -- Node selector of the pod and of the migration Job.
+  nodeSelector: {}
+  # -- Affinity of the pod and of the migration Job.
+  affinity: {}
+  # -- Tolerations of the pod and of the migration Job.
+  tolerations: []
+  # -- Topology spread constraints of the pod.
+  topologySpreadConstraints: []
+  # -- Name of the PriorityClass of the pod and of the migration Job. Empty sets none.
+  priorityClassName: ""
+  # -- More volumes of the pod, in the form of a pod `volumes` list.
+  extraVolumes: []
+  # -- More volume mounts of the container, in the form of a container `volumeMounts` list.
+  extraVolumeMounts: []
+
+  # -- Create a ServiceAccount. The pod mounts no token.
+  serviceAccountCreate: true
+  # -- Name of the ServiceAccount. Empty means the name of the Deployment.
+  serviceAccountName: ""
+  # -- Annotations of the ServiceAccount.
+  serviceAccountAnnotations: {}
+
+# The web app, a static site that calls the API from the browser.
+app:
+  # -- Repository of the web app image.
+  imageRepository: "ghcr.io/ostendorf-cloud/solobill-app"
+  # -- Tag of the web app image. Empty means the `appVersion` of the chart.
+  imageTag: ""
+  # -- Digest of the web app image. It replaces the tag.
+  imageDigest: ""
+  # -- Pull policy of the web app image.
+  imagePullPolicy: "IfNotPresent"
+
+  # -- Host of the Ingress and the HTTPRoute of the web app.
+  host: ""
+  # -- Address of the web app (`SOLOBILL_APP_URL`), with `https` and without a path. Empty means `https://` plus `app.host`.
+  publicUrl: ""
+  # -- Address of your imprint, which the web app links. Empty means no link.
+  imprintUrl: ""
+  # -- Address of your privacy policy, which the web app links. Empty means no link.
+  privacyUrl: ""
+  # -- A proxy in front of the web app ends TLS (`STATIC_SERVER_BEHIND_TLS_PROXY`).
+  behindTlsProxy: true
+
+  # -- Number of web app pods.
+  replicaCount: 1
+  # -- More environment variables of the web app, in the form of a container `env` list.
+  extraEnv: []
+
+  # -- Type of the Service of the web app.
+  serviceType: "ClusterIP"
+  # -- Port of the Service of the web app.
+  servicePort: 8080
+  # -- Annotations of the Service.
+  serviceAnnotations: {}
+
+  # -- Create an Ingress for the web app. It needs `app.host`.
+  ingressEnabled: false
+  # -- Class of the Ingress. Empty uses the default class of the cluster.
+  ingressClassName: ""
+  # -- Annotations of the Ingress.
+  ingressAnnotations: {}
+  # -- Name of the Secret with the TLS certificate. Empty creates no TLS section.
+  ingressTlsSecret: ""
+  # -- Create a Gateway API HTTPRoute for the web app. It needs `app.host`.
+  httpRouteEnabled: false
+  # -- Parent references of the HTTPRoute.
+  httpRouteParentRefs: []
+  # -- Annotations of the HTTPRoute.
+  httpRouteAnnotations: {}
+
+  # -- Hardening of the pod of the web app, like `api.hardeningEnabled`.
+  hardeningEnabled: true
+  # -- Pod security context. Used only with `hardeningEnabled: false`.
+  podSecurityContext: {}
+  # -- Container security context. Used only with `hardeningEnabled: false`.
+  securityContext: {}
+
+  # -- Resource requests and limits, for example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}`.
+  resources: {}
+  # -- Annotations of the pod.
+  podAnnotations: {}
+  # -- Labels of the pod, added to the labels of the chart.
+  podLabels: {}
+  # -- Node selector of the pod.
+  nodeSelector: {}
+  # -- Affinity of the pod.
+  affinity: {}
+  # -- Tolerations of the pod.
+  tolerations: []
+  # -- Topology spread constraints of the pod.
+  topologySpreadConstraints: []
+  # -- Name of the PriorityClass of the pod. Empty sets none.
+  priorityClassName: ""
+  # -- More volumes of the pod, in the form of a pod `volumes` list.
+  extraVolumes: []
+  # -- More volume mounts of the container, in the form of a container `volumeMounts` list.
+  extraVolumeMounts: []
+
+  # -- Create a ServiceAccount. The pod mounts no token.
+  serviceAccountCreate: true
+  # -- Name of the ServiceAccount. Empty means the name of the Deployment.
+  serviceAccountName: ""
+  # -- Annotations of the ServiceAccount.
+  serviceAccountAnnotations: {}
+
+# The database migration, a Job that runs before an install and before an upgrade. It uses the image of the API.
+migrate:
+  # -- Name of the existing Secret that holds the PostgreSQL connection string of the owner of the schema. Required.
+  databaseUrlSecretName: ""
+  # -- Key in that Secret.
+  databaseUrlSecretKey: "url"
+  # -- Resource requests and limits of the Job.
+  resources: {}
+  # -- How often the Job tries again.
+  backoffLimit: 2
+  # -- Seconds the Job may run. Keep it below the timeout of `helm install --wait`, which is 5 minutes by default.
+  activeDeadlineSeconds: 240
