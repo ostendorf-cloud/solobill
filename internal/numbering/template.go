@@ -68,9 +68,6 @@ type Template struct {
 // Prefix is the literal text before the first token.
 func (t Template) Prefix() string { return t.prefix }
 
-// String is the template as written.
-func (t Template) String() string { return t.raw }
-
 // body is the template after its prefix, in a form that compares two
 // templates' tokens and literals.
 func (t Template) body() string {

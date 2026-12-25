@@ -31,16 +31,7 @@ func chain(h http.Handler, mw ...Middleware) http.Handler {
 
 type ctxKey int
 
-const (
-	keyRequestID ctxKey = iota
-	keyLogger
-)
-
-// RequestID returns the ID of the request in ctx, or an empty string.
-func RequestID(ctx context.Context) string {
-	id, _ := ctx.Value(keyRequestID).(string)
-	return id
-}
+const keyLogger ctxKey = iota
 
 func loggerFrom(ctx context.Context) *slog.Logger {
 	if l, ok := ctx.Value(keyLogger).(*slog.Logger); ok {
@@ -110,8 +101,7 @@ func requestIDMiddleware(logger *slog.Logger, newID func() string) Middleware {
 				id = newID()
 			}
 			w.Header().Set(headerRequestID, id)
-			ctx := context.WithValue(r.Context(), keyRequestID, id)
-			ctx = context.WithValue(ctx, keyLogger, logger.With("request_id", id))
+			ctx := context.WithValue(r.Context(), keyLogger, logger.With("request_id", id))
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
