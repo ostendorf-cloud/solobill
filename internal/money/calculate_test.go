@@ -21,14 +21,8 @@ func amountPtr(v int64) *money.Cents {
 	return &c
 }
 
-// TestCalculate_WorkedExample reproduces the rounding rules
-// Rounding section worked example exactly, figure by figure: two lines
-// (net after their own line-level discount EUR 120.04 and EUR 70.04,
-// no line-level discount configured here since the doc's own example
-// starts from the already-discounted net, see the line's own
-// UnitPriceCents below), a 15% document-level discount, VAT at 19%. If
-// this test's expectations ever disagree with the doc's own worked
-// example, the doc is right and this package has a bug.
+// TestCalculate_WorkedExample checks a worked example of the rounding rules, figure by figure: two
+// lines of EUR 120.04 and EUR 70.04 net, a document-level discount of 15 % and VAT at 19 %.
 func TestCalculate_WorkedExample(t *testing.T) {
 	t.Parallel()
 
@@ -234,7 +228,7 @@ func TestCalculate(t *testing.T) {
 			// (round(333 x 0.5%) = round(1.665) = 2, twice, summing to
 			// 4) gives a different total than this package's own
 			// per-rate rounding (round(666 x 0.5%) = round(3.33) = 3),
-			// which the rounding rules requires.
+			// which the rounding rules require.
 			name: "VAT rounds once per rate, not once per line, and the two visibly differ",
 			lines: []money.Line{
 				{QuantityThousandths: 1000, UnitPriceCents: 333, VATRatePermyriad: 50},

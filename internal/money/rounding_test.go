@@ -70,7 +70,7 @@ func TestFloorRat(t *testing.T) {
 }
 
 // TestAllocateLargestRemainder_WorkedExample pins
-// the rounding rules worked example at the
+// the worked example of the rounding rules at the
 // allocation step itself: two lines sharing EUR 18.006 and EUR 10.506 of
 // an exact, unrounded 15% discount (in cents: 1800.6 and 1050.6), a
 // rounded target of 2851 cents (EUR 28.51). Both lines carry the same

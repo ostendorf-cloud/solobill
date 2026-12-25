@@ -9,12 +9,10 @@ import (
 	"sort"
 )
 
-// Calculate computes a whole document's figures from its lines and the
-// document's own discount, per the rounding rules
-// section. It returns an error for an illegal input (a negative price,
-// a discount that is both a percentage and an amount, a VAT rate
-// outside [0, 10000], a non-zero VAT rate under regime
-// VATRegimeKleinunternehmer); it never substitutes a default for one.
+// Calculate computes a whole document's figures from its lines and the document's own discount, by
+// the rounding rules of this package. It returns an error for an illegal input (a negative price, a
+// discount that is both a percentage and an amount, a VAT rate outside [0, 10000], a non-zero VAT
+// rate under regime VATRegimeKleinunternehmer); it never substitutes a default for one.
 func Calculate(lines []Line, documentDiscount Discount, regime VATRegime) (Result, error) {
 	if len(lines) == 0 {
 		return Result{}, errors.New("at least one line is required")
@@ -105,16 +103,11 @@ func Calculate(lines []Line, documentDiscount Discount, regime VATRegime) (Resul
 	}, nil
 }
 
-// roundLineNet computes one line's net amount after its own line-level
-// discount: quantity times unit price, at full (sub-cent) precision,
-// minus that same line's exact, unrounded discount, rounded to the cent
-// exactly once at this point. the rounding rules
-// section fixes the rawNet-minus-discount computation and the single
-// rounding point; it does not separately specify whether the raw net
-// and the line discount are each individually rounded before being
-// subtracted, which would risk rounding twice (the doc's own, explicit
-// "never rounded twice" rule) for no stated benefit, so this package
-// subtracts first, at full precision, and rounds only the result.
+// roundLineNet computes one line's net amount after its own line-level discount: quantity times
+// unit price, at full (sub-cent) precision, minus that same line's exact, unrounded discount,
+// rounded to the cent exactly once at this point. Rounding the raw net and the discount on their
+// own before the subtraction would round twice, so this package subtracts first and rounds only the
+// result.
 //
 // It returns an error when the discount exceeds rawNet: a percentage
 // discount can never do that on its own, since line.Discount.validate
@@ -154,14 +147,10 @@ func roundLineNet(line Line) (Cents, error) {
 	return Cents(roundHalfAwayFromZero(netAfterLineDiscountExact)), nil
 }
 
-// resolveLineShares resolves the document-level discount to a whole
-// number of cents, and, for a percentage discount only, allocates it
-// across lineNets by largest remainder: the rounding rules
-// worked example computes each line's exact share directly from that
-// line's own (already rounded) NetAfterLineDiscountCents times the
-// configured percent, not from a share of the already-rounded document
-// total, so that is what this does too; see the package's own worked
-// example test for the figures this reproduces exactly.
+// resolveLineShares resolves the document-level discount to a whole number of cents, and, for a
+// percentage discount only, allocates it across lineNets by largest remainder. Each line's exact
+// share comes from its own, already rounded, NetAfterLineDiscountCents times the percentage, not
+// from a share of the rounded document total. The worked example in the tests shows the figures.
 //
 // An amount discount is never allocated across lines at all ("needs no
 // allocation ... shown as such, never divided across lines"): every
@@ -203,18 +192,11 @@ func resolveLineShares(documentDiscount Discount, lineNets []Cents) (Cents, []Ce
 // resolveLineShares already allocated exactly (the per-line shares sum
 // to documentDiscountCents exactly, so the per-bucket sums do too).
 //
-// For an amount discount, the rounding rules states it is never
-// divided across lines, but says nothing about a document with more
-// than one distinct VAT rate, which its own worked example never
-// exercises either. With a single rate, that rate trivially absorbs the
-// whole amount. With more than one, this package allocates the amount
-// across rate buckets (never across individual lines: every line's own
-// DocumentDiscountShareCents still stays 0) using the same
-// largest-remainder mechanism the doc specifies for lines, weighted by
-// each bucket's own net share of the document total, so that per-rate
-// VAT comes out correct and the bucket shares still sum to the
-// configured amount exactly. This is this package's own reasoned
-// extension of the doc's rule, not a case the doc itself resolves.
+// An amount discount is never divided across lines. With a single VAT rate, that rate absorbs the
+// whole amount. With more than one, this package allocates the amount across the rate buckets
+// (every line's DocumentDiscountShareCents stays 0) by largest remainder, weighted by each bucket's
+// share of the net total, so that the VAT of each rate comes out right and the bucket shares add up
+// to the amount.
 func calculateVAT(lines []Line, lineNets, lineShares []Cents, documentDiscount Discount, documentDiscountCents, netTotal Cents) ([]VATBucket, Cents) {
 	rates := distinctSortedRates(lines)
 
@@ -264,16 +246,9 @@ func calculateVAT(lines []Line, lineNets, lineShares []Cents, documentDiscount D
 // allocateAmountAcrossBuckets is calculateVAT's multi-rate, amount-discount
 // case: see that function's own doc comment for why and when this runs.
 //
-// Its tie-break is by ascending VAT rate, not by line order: rates comes
-// from distinctSortedRates, and allocateLargestRemainder assigns a tied
-// remainder's leftover cents to exactShares' earlier indices first, so a
-// tie always resolves toward the lower-rate bucket. the rounding rules
-// own stated tie-break ("by line order") is for the line-level
-// percentage-discount allocation resolveLineShares performs; it has
-// nothing to say about this, bucket-level, amount-discount case, which
-// is this package's own reasoned extension (see calculateVAT's doc
-// comment above), so this function picks its own tie-break rather than
-// inheriting one the doc never specified here.
+// Its tie-break is by ascending VAT rate, not by line order: rates comes from distinctSortedRates,
+// and allocateLargestRemainder gives a leftover cent of a tie to the earlier index of exactShares,
+// so a tie always goes to the bucket with the lower rate.
 func allocateAmountAcrossBuckets(rates []Permyriad, bucketNetBefore map[Permyriad]Cents, netTotal, documentDiscountCents Cents, bucketShare map[Permyriad]Cents) {
 	if netTotal == 0 {
 		// Every bucket's own net is 0 too; there is no meaningful

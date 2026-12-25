@@ -86,15 +86,10 @@ type LineResult struct {
 	// derived from.
 	NetAfterLineDiscountCents Cents
 
-	// DocumentDiscountShareCents is this line's own share of a
-	// percentage document-level discount, allocated by largest
-	// remainder over every line's NetAfterLineDiscountCents
-	// . Always 0 when the
-	// document carries no discount, or an amount discount rather than a
-	// percentage: an amount discount is never divided across lines (see
-	// the doc's own "needs no allocation" rule), so no line's own
-	// figure ever reflects it; it is accounted for only in Result's own
-	// document-level and VAT-bucket totals.
+	// DocumentDiscountShareCents is this line's own share of a percentage document-level discount,
+	// allocated by largest remainder over every line's NetAfterLineDiscountCents. It is 0 when the
+	// document carries no discount, or an amount discount: an amount discount is never divided
+	// across lines, so it only shows in the document-level and VAT-bucket totals of Result.
 	DocumentDiscountShareCents Cents
 
 	// NetAfterAllDiscountsCents is NetAfterLineDiscountCents minus

@@ -9,7 +9,7 @@ import (
 
 // roundHalfAwayFromZero rounds r to the nearest integer, a tie rounding
 // away from zero (kaufmännisches Runden, commercial rounding):
-// the rounding rules one rounding rule,
+// the one rounding rule,
 // applied at every point this package rounds a sub-cent figure to a
 // whole cent. Implemented with math/big only: r is an exact rational,
 // never converted through a float at any point.
@@ -55,8 +55,8 @@ func floorRat(r *big.Rat) int64 {
 }
 
 // allocateLargestRemainder allocates target whole cents across
-// exactShares' own unrounded, exact weights, per
-// the rounding rules: floor every share to
+// exactShares' own unrounded, exact weights, as
+// follows: floor every share to
 // the cent first, then hand out the leftover cents (target minus the
 // sum of the floored shares) one at a time to the shares with the
 // largest fractional remainder, breaking a tie by original order (the

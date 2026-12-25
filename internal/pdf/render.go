@@ -464,18 +464,6 @@ func writeProject(dir string, src Source) error {
 	return nil
 }
 
-// FontLicense returns the license of the bundled Go fonts, which a
-// binary distribution has to reproduce.
-func FontLicense() []byte {
-	b, err := assets.ReadFile("fonts/LICENSE")
-	if err != nil {
-		// The file is embedded at build time; a missing one cannot build.
-		return nil
-	}
-
-	return b
-}
-
 // limitedBuffer keeps the first max bytes written and drops the rest.
 type limitedBuffer struct {
 	buf bytes.Buffer

@@ -40,8 +40,8 @@ import (
 //     template version.
 //
 // Refusing is chosen over stripping: an issued document's frozen
-// payload must print exactly what it holds, and #70 runs CheckPrintable
-// at issue time, so a refused character never reaches a frozen payload.
+// payload must print exactly what it holds, and issuing runs CheckPrintable
+// first, so a refused character never reaches a frozen payload.
 
 // Limits bound what one template version can print. They are part of
 // the version's frozen contract: a payload issued under a version stays
@@ -96,9 +96,6 @@ const MaxPages = 200
 // limitsByTemplate pins the limits per template version.
 var limitsByTemplate = map[string]Limits{
 	"document-v1": documentV1Limits,
-	// document-v2 adds the logo outside the flow and keeps every cell of
-	// document-v1, so its limits are the same.
-	"document-v2": documentV1Limits,
 }
 
 // TemplateLimits returns the limits of a template version.

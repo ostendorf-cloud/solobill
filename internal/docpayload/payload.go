@@ -130,9 +130,8 @@ type FrozenPayloadV1 struct {
 	PaymentTerms string `json:"payment_terms,omitempty"`
 	Notes        string `json:"notes,omitempty"`
 
-	// Imported is set for a historic document brought in by the import
-	// . Its lines may be empty, its totals come from the
-	// import row, and Original references the original PDF.
+	// Imported is set for a historic document brought in by an import. Its lines may be empty, its
+	// totals come from the imported data, and Original references the original PDF.
 	Imported bool              `json:"imported,omitempty"`
 	Original *OriginalDocument `json:"original,omitempty"`
 }
@@ -255,21 +254,6 @@ func TotalsFromMoney(r money.Result) Totals {
 		VATTotalCents:                 int64(r.VATTotalCents),
 		GrandTotalCents:               int64(r.GrandTotalCents),
 	}
-}
-
-// ApplyLineResults copies each money.LineResult onto the line at the
-// same index. It fails when the counts differ.
-func ApplyLineResults(lines []Line, results []money.LineResult) error {
-	if len(lines) != len(results) {
-		return fmt.Errorf("docpayload: %d lines but %d line results", len(lines), len(results))
-	}
-	for i, r := range results {
-		lines[i].NetAfterLineDiscountCents = int64(r.NetAfterLineDiscountCents)
-		lines[i].DocumentDiscountShareCents = int64(r.DocumentDiscountShareCents)
-		lines[i].NetAfterAllDiscountsCents = int64(r.NetAfterAllDiscountsCents)
-	}
-
-	return nil
 }
 
 // Marshal encodes p as the bytes that are frozen and hashed. It sets
