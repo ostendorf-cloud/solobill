@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Elastic-2.0
+# The hardening switched off, with contexts of the operator. It renders on its own.
+api:
+  host: "api.example.com"
+  oidcIssuer: "https://id.example.com"
+  oidcClientId: "solobill"
+  allowedEmails:
+    - user@example.com
+  oidcClientSecretName: "solobill-oidc"
+  databaseUrlSecretName: "solobill-database"
+  hardeningEnabled: false
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    fsGroup: 65532
+  securityContext:
+    readOnlyRootFilesystem: true
+app:
+  host: "app.example.com"
+  hardeningEnabled: false
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+  securityContext:
+    readOnlyRootFilesystem: true
+migrate:
+  databaseUrlSecretName: "solobill-database-owner"

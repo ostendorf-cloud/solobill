@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Elastic-2.0
+suite: the values an install needs
+values:
+  - ../ci/minimal-values.yaml
+templates:
+  - templates/deployment-api.yaml
+tests:
+  - it: renders with the minimal values
+    asserts:
+      - hasDocuments: { count: 1 }
+
+  - it: fails without the database Secret of the API
+    set: { api.databaseUrlSecretName: "" }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.databaseUrlSecretName" }
+
+  - it: fails without an issuer
+    set: { api.oidcIssuer: "" }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.oidcIssuer" }
+
+  - it: fails without a client ID
+    set: { api.oidcClientId: "" }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.oidcClientId" }
+
+  - it: fails without the Secret of the client secret
+    set: { api.oidcClientSecretName: "" }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.oidcClientSecretName" }
+
+  - it: fails without an allowed email address
+    set: { api.allowedEmails: [] }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.allowedEmails" }
+
+  - it: fails without an address of the API
+    set: { api.host: "" }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.publicUrl or api.host" }
+
+  - it: fails without an address of the web app
+    set: { app.host: "" }
+    asserts:
+      - failedTemplate: { errorMessage: "set app.publicUrl or app.host" }
+
+  - it: fails when both roles name the same key of the same Secret
+    set: { migrate.databaseUrlSecretName: solobill-database }
+    asserts:
+      - failedTemplate:
+          errorMessage: "api and migrate must not name the same key of the same Secret: serve refuses the role that owns the schema"
+
+  - it: allows one Secret with a key per role
+    set:
+      migrate.databaseUrlSecretName: solobill-database
+      migrate.databaseUrlSecretKey: owner
+    asserts:
+      - hasDocuments: { count: 1 }
+
+  - it: refuses an unknown value
+    set: { api.databaseURL: "postgres://example" }
+    asserts:
+      - failedTemplate:
+          errorPattern: "databaseURL"
+
+  - it: refuses an address with a path
+    set: { app.publicUrl: "https://example.com/app" }
+    asserts:
+      - failedTemplate:
+          errorPattern: "publicUrl"

@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Elastic-2.0
+suite: the hardening of each component
+values:
+  - ../ci/minimal-values.yaml
+templates:
+  - templates/deployment-api.yaml
+  - templates/deployment-app.yaml
+  - templates/job-migrate.yaml
+  - templates/tests/test-health.yaml
+tests:
+  - it: hardens every workload by default
+    templates: [templates/deployment-api.yaml, templates/deployment-app.yaml, templates/job-migrate.yaml]
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value: { fsGroup: 65532, runAsGroup: 65532, runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      - equal:
+          path: "spec.template.spec.containers[0].securityContext"
+          value: { allowPrivilegeEscalation: false, capabilities: { drop: ["ALL"] }, readOnlyRootFilesystem: true }
+      - equal: { path: spec.template.spec.automountServiceAccountToken, value: false }
+
+  - it: hardens the test pod by default
+    template: templates/tests/test-health.yaml
+    asserts:
+      - equal: { path: spec.securityContext.runAsNonRoot, value: true }
+      - equal: { path: "spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+
+  - it: switches the hardening of the web app off on its own
+    set: { app.hardeningEnabled: false }
+    asserts:
+      - notExists: { path: spec.template.spec.securityContext }
+        template: templates/deployment-app.yaml
+      - equal: { path: spec.template.spec.securityContext.runAsNonRoot, value: true }
+        template: templates/deployment-api.yaml
+
+  - it: passes the contexts of the operator to the API, the Job and the test pod
+    set:
+      api.hardeningEnabled: false
+      api.securityContext: { readOnlyRootFilesystem: false }
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].securityContext", value: { readOnlyRootFilesystem: false } }
+        template: templates/deployment-api.yaml
+      - equal: { path: "spec.template.spec.containers[0].securityContext", value: { readOnlyRootFilesystem: false } }
+        template: templates/job-migrate.yaml
+      - equal: { path: "spec.containers[0].securityContext", value: { readOnlyRootFilesystem: false } }
+        template: templates/tests/test-health.yaml
+      - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+        template: templates/deployment-app.yaml

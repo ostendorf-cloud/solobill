@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Elastic-2.0
+suite: the web app
+values:
+  - ../ci/minimal-values.yaml
+templates:
+  - templates/deployment-app.yaml
+tests:
+  - it: names the addresses of the app and the API
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_PUBLIC_URL, value: "https://app.example.com" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_API_URL, value: "https://api.example.com" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_BEHIND_TLS_PROXY, value: "true" } }
+
+  - it: sets no legal address by default
+    asserts:
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_IMPRINT_URL }, any: true }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_PRIVACY_URL }, any: true }
+
+  - it: sets the legal addresses
+    set:
+      app.imprintUrl: "https://example.com/imprint"
+      app.privacyUrl: "https://example.com/privacy"
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_IMPRINT_URL, value: "https://example.com/imprint" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_PRIVACY_URL, value: "https://example.com/privacy" } }
+
+  - it: prefers the public URL over the host
+    set: { app.publicUrl: "https://invoices.example.com/" }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_PUBLIC_URL, value: "https://invoices.example.com" } }

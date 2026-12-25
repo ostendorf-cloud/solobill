@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: Elastic-2.0
+# A throwaway PostgreSQL and the sign-in stub for the install check only. The chart never ships
+# them. The check creates both namespaces and the Secret `postgres-superuser` first.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: postgres
+  namespace: solobill-db
+  labels:
+    app: postgres
+spec:
+  containers:
+    - name: postgres
+      # The check pulls the pinned image on the host, tags it so and loads it into the cluster.
+      image: localhost/solobill-ci-postgres:local
+      imagePullPolicy: Never
+      # A statement that fails is not written to the log: one of them holds passwords.
+      args: ["-c", "log_min_error_statement=panic"]
+      env:
+        # Only the superuser. The check creates the roles and the database as the docs describe.
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgres-superuser
+              key: password
+      ports:
+        - containerPort: 5432
+      readinessProbe:
+        exec:
+          command: ["pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+        periodSeconds: 2
+        failureThreshold: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: solobill-db
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# Only the pods of the namespace of the chart reach the database.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  namespace: solobill-db
+spec:
+  podSelector:
+    matchLabels:
+      app: postgres
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: solobill
+      ports:
+        - port: 5432
+          protocol: TCP
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oidc-stub
+  namespace: solobill
+  labels:
+    app: oidc-stub
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: oidc-stub
+      image: localhost/solobill-oidc-stub:local
+      imagePullPolicy: Never
+      env:
+        - name: STUB_ISSUER
+          value: http://oidc-stub:8090
+        - name: STUB_BROWSER_URL
+          value: http://oidc-stub.test
+      ports:
+        - containerPort: 8090
+      readinessProbe:
+        exec:
+          command: ["/oidc-stub", "healthcheck"]
+        periodSeconds: 2
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oidc-stub
+  namespace: solobill
+spec:
+  selector:
+    app: oidc-stub
+  ports:
+    - port: 8090
+      targetPort: 8090

@@ -1,0 +1,23 @@
+{{- /* SPDX-License-Identifier: Elastic-2.0 */ -}}
+{{- if .Values.serviceMonitorEnabled }}
+{{- $ctx := dict "root" . "component" "api" }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "solobill.componentName" $ctx }}
+  labels:
+    {{- include "solobill.labels" (dict "root" . "component" "api" "extra" .Values.serviceMonitorLabels) | nindent 4 }}
+  {{- with include "solobill.annotations" (dict "root" .) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "solobill.selectorLabels" $ctx | nindent 6 }}
+      solobill/metrics: "true"
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: {{ .Values.serviceMonitorInterval | quote }}
+{{- end }}

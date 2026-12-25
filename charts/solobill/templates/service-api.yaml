@@ -1,0 +1,21 @@
+{{- /* SPDX-License-Identifier: Elastic-2.0 */ -}}
+{{- $ctx := dict "root" . "component" "api" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "solobill.componentName" $ctx }}
+  labels:
+    {{- include "solobill.labels" $ctx | nindent 4 }}
+  {{- with include "solobill.annotations" (dict "root" . "extra" .Values.api.serviceAnnotations) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.api.serviceType }}
+  selector:
+    {{- include "solobill.selectorLabels" $ctx | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.api.servicePort }}
+      targetPort: http
+      protocol: TCP

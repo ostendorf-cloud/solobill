@@ -1,0 +1,16 @@
+{{- /* SPDX-License-Identifier: Elastic-2.0 */ -}}
+{{- if .Values.prometheusRuleEnabled }}
+{{- $ctx := dict "root" . "component" "api" }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "solobill.fullname" . }}
+  labels:
+    {{- include "solobill.labels" (dict "root" . "component" "api" "extra" .Values.prometheusRuleLabels) | nindent 4 }}
+  {{- with include "solobill.annotations" (dict "root" .) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- .Files.Get "files/alerts.yaml" | replace "RELEASE_NAMESPACE" .Release.Namespace | replace "API_DEPLOYMENT" (include "solobill.componentName" $ctx) | replace "API_METRICS_SERVICE" (include "solobill.componentName" (dict "root" . "component" "api-metrics")) | replace "RUNBOOK_URL" .Values.prometheusRuleRunbookUrl | nindent 2 }}
+{{- end }}

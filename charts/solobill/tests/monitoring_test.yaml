@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Elastic-2.0
+suite: monitoring
+values:
+  - ../ci/minimal-values.yaml
+release:
+  name: sb
+  namespace: invoices
+templates:
+  - templates/servicemonitor-api.yaml
+  - templates/prometheusrule.yaml
+tests:
+  - it: is off by default
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: scrapes the metrics Service
+    set:
+      serviceMonitorEnabled: true
+      serviceMonitorLabels: { release: prometheus }
+    template: templates/servicemonitor-api.yaml
+    asserts:
+      - equal: { path: 'spec.selector.matchLabels["solobill/metrics"]', value: "true" }
+      - equal: { path: metadata.labels.release, value: prometheus }
+
+  - it: replaces every placeholder of the alert rules
+    set:
+      prometheusRuleEnabled: true
+      prometheusRuleRunbookUrl: "https://runbooks.example.com/solobill"
+    template: templates/prometheusrule.yaml
+    asserts:
+      - equal:
+          path: "spec.groups[0].rules[0].expr"
+          value: 'kube_deployment_status_replicas_available{namespace="invoices", deployment="sb-solobill-api"} == 0'
+      - matchRegex: { path: "spec.groups[0].rules[1].expr", pattern: 'namespace="invoices", job="sb-solobill-api-metrics"' }
+      - equal: { path: "spec.groups[0].rules[0].annotations.runbook_url", value: "https://runbooks.example.com/solobill#solobillapiunavailable" }
+      - equal: { path: "spec.groups[0].rules[1].annotations.runbook_url", value: "https://runbooks.example.com/solobill#solobillrequestsfailing" }
+      - notMatchRegexRaw: { pattern: "RELEASE_NAMESPACE|API_DEPLOYMENT|API_METRICS_SERVICE|RUNBOOK_URL" }

@@ -1,0 +1,176 @@
+{{- /* SPDX-License-Identifier: Elastic-2.0 */ -}}
+{{- $ctx := dict "root" . "component" "api" }}
+{{- $databaseSecret := required "set api.databaseUrlSecretName" .Values.api.databaseUrlSecretName }}
+{{- if and (eq $databaseSecret .Values.migrate.databaseUrlSecretName) (eq .Values.api.databaseUrlSecretKey .Values.migrate.databaseUrlSecretKey) }}
+{{- fail "api and migrate must not name the same key of the same Secret: serve refuses the role that owns the schema" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "solobill.componentName" $ctx }}
+  labels:
+    {{- include "solobill.labels" $ctx | nindent 4 }}
+  {{- with include "solobill.annotations" (dict "root" .) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ .Values.api.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "solobill.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      {{- with include "solobill.annotations" (dict "root" . "extra" .Values.api.podAnnotations) }}
+      annotations:
+        {{- . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "solobill.labels" (dict "root" . "component" "api" "extra" .Values.api.podLabels) | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "solobill.serviceAccountName" (dict "root" . "component" "api" "values" .Values.api) }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ include "solobill.terminationGracePeriod" . }}
+      {{- with .Values.api.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      {{- with include "solobill.podSecurityContext" .Values.api }}
+      securityContext:
+        {{- . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: api
+          image: {{ include "solobill.image" (dict "root" . "values" .Values.api) | quote }}
+          imagePullPolicy: {{ .Values.api.imagePullPolicy }}
+          args: ["serve"]
+          {{- with include "solobill.securityContext" .Values.api }}
+          securityContext:
+            {{- . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: metrics
+              containerPort: 9090
+              protocol: TCP
+          env:
+            - name: SOLOBILL_LISTEN_ADDR
+              value: ":8080"
+            - name: SOLOBILL_METRICS_ADDR
+              value: ":9090"
+            - name: SOLOBILL_LOG_LEVEL
+              value: {{ .Values.api.logLevel | quote }}
+            - name: SOLOBILL_SHUTDOWN_DRAIN_DELAY
+              value: {{ printf "%ds" (int .Values.api.shutdownDrainSeconds) | quote }}
+            - name: SOLOBILL_DATABASE_URL_FILE
+              value: /run/secrets/solobill/database/url
+            {{- with .Values.api.databaseWait }}
+            - name: SOLOBILL_DB_WAIT
+              value: {{ . | quote }}
+            {{- end }}
+            - name: SOLOBILL_PUBLIC_URL
+              value: {{ include "solobill.publicUrl" . | quote }}
+            - name: SOLOBILL_APP_URL
+              value: {{ include "solobill.appUrl" . | quote }}
+            {{- with .Values.api.allowedHosts }}
+            - name: SOLOBILL_ALLOWED_HOSTS
+              value: {{ join "," . | quote }}
+            {{- end }}
+            - name: SOLOBILL_OIDC_ISSUER
+              value: {{ required "set api.oidcIssuer" .Values.api.oidcIssuer | quote }}
+            - name: SOLOBILL_OIDC_CLIENT_ID
+              value: {{ required "set api.oidcClientId" .Values.api.oidcClientId | quote }}
+            - name: SOLOBILL_OIDC_CLIENT_SECRET_FILE
+              value: /run/secrets/solobill/oidc/clientSecret
+            - name: SOLOBILL_ALLOWED_EMAILS
+              value: {{ required "set api.allowedEmails" (join "," .Values.api.allowedEmails) | quote }}
+            {{- with .Values.api.sessionTtl }}
+            - name: SOLOBILL_SESSION_TTL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.api.trustedProxyHeader }}
+            - name: SOLOBILL_TRUSTED_PROXY_HEADER
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.api.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          # The server opens its port only when the database answers. This gives it 3 minutes before
+          # the liveness probe counts.
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          {{- with .Values.api.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            # Typst renders the PDFs here.
+            - name: tmp
+              mountPath: /tmp
+            - name: database
+              mountPath: /run/secrets/solobill/database
+              readOnly: true
+            - name: oidc
+              mountPath: /run/secrets/solobill/oidc
+              readOnly: true
+            {{- with .Values.api.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: database
+          secret:
+            secretName: {{ $databaseSecret | quote }}
+            items:
+              - key: {{ .Values.api.databaseUrlSecretKey | quote }}
+                path: url
+        - name: oidc
+          secret:
+            secretName: {{ required "set api.oidcClientSecretName" .Values.api.oidcClientSecretName | quote }}
+            items:
+              - key: {{ .Values.api.oidcClientSecretKey | quote }}
+                path: clientSecret
+        {{- with .Values.api.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      {{- with .Values.api.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.api.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.api.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.api.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

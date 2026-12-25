@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: Elastic-2.0
+suite: services, routes, policies and disruption budgets
+values:
+  - ../ci/minimal-values.yaml
+release:
+  name: sb
+templates:
+  - templates/service-api.yaml
+  - templates/service-api-metrics.yaml
+  - templates/ingress-api.yaml
+  - templates/ingress-app.yaml
+  - templates/httproute-api.yaml
+  - templates/httproute-app.yaml
+  - templates/networkpolicy-api.yaml
+  - templates/networkpolicy-app.yaml
+  - templates/pdb-api.yaml
+  - templates/pdb-app.yaml
+tests:
+  - it: serves the metrics only on the metrics Service
+    templates: [templates/service-api.yaml, templates/service-api-metrics.yaml]
+    asserts:
+      - lengthEqual: { path: spec.ports, count: 1 }
+      - equal: { path: "spec.ports[0].name", value: http }
+        template: templates/service-api.yaml
+      - equal: { path: "spec.ports[0].port", value: 9090 }
+        template: templates/service-api-metrics.yaml
+      - equal: { path: spec.type, value: ClusterIP }
+        template: templates/service-api-metrics.yaml
+
+  - it: keeps the metrics Service internal when the API gets a load balancer
+    set: { api.serviceType: LoadBalancer }
+    template: templates/service-api-metrics.yaml
+    asserts:
+      - equal: { path: spec.type, value: ClusterIP }
+
+  - it: creates no route and no policy by default
+    templates:
+      - templates/ingress-api.yaml
+      - templates/ingress-app.yaml
+      - templates/httproute-api.yaml
+      - templates/httproute-app.yaml
+      - templates/networkpolicy-api.yaml
+      - templates/networkpolicy-app.yaml
+      - templates/pdb-api.yaml
+      - templates/pdb-app.yaml
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: routes both components below one host
+    set:
+      api.host: example.com
+      api.path: /v1
+      api.ingressEnabled: true
+      app.host: example.com
+      app.ingressEnabled: true
+    templates: [templates/ingress-api.yaml, templates/ingress-app.yaml]
+    asserts:
+      - equal: { path: "spec.rules[0].http.paths[0].path", value: /v1 }
+        template: templates/ingress-api.yaml
+      - equal: { path: "spec.rules[0].http.paths[0].path", value: / }
+        template: templates/ingress-app.yaml
+      - notExists: { path: spec.tls }
+
+  - it: adds TLS with a Secret
+    set:
+      app.ingressEnabled: true
+      app.ingressTlsSecret: app-tls
+    template: templates/ingress-app.yaml
+    asserts:
+      - equal: { path: spec.tls, value: [{ hosts: [app.example.com], secretName: app-tls }] }
+
+  - it: routes the HTTPRoute to the Service of the component
+    set: { api.httpRouteEnabled: true }
+    template: templates/httproute-api.yaml
+    asserts:
+      - equal: { path: spec.hostnames, value: [api.example.com] }
+      - equal: { path: "spec.rules[0].backendRefs", value: [{ name: sb-solobill-api, port: 8080 }] }
+
+  - it: admits no one to the metrics port without a peer
+    set: { networkPolicyEnabled: true }
+    template: templates/networkpolicy-api.yaml
+    asserts:
+      - lengthEqual: { path: spec.ingress, count: 2 }
+      - equal: { path: "spec.ingress[0].from[0].podSelector.matchLabels[\"app.kubernetes.io/component\"]", value: test }
+      - notExists: { path: "spec.ingress[1].from" }
+      - notContains: { path: "spec.ingress[0].ports", content: { port: metrics, protocol: TCP } }
+
+  - it: admits the named peers
+    set:
+      networkPolicyEnabled: true
+      networkPolicyIngressFrom: [{ podSelector: {} }]
+      networkPolicyMetricsFrom: [{ namespaceSelector: {} }]
+    template: templates/networkpolicy-api.yaml
+    asserts:
+      - equal: { path: "spec.ingress[1].from", value: [{ podSelector: {} }] }
+      - equal: { path: "spec.ingress[2].ports", value: [{ port: metrics, protocol: TCP }] }
+
+  - it: creates a disruption budget from two replicas
+    set: { api.replicaCount: 2 }
+    templates: [templates/pdb-api.yaml, templates/pdb-app.yaml]
+    asserts:
+      - hasDocuments: { count: 1 }
+        template: templates/pdb-api.yaml
+      - equal: { path: spec.maxUnavailable, value: 1 }
+        template: templates/pdb-api.yaml
+      - equal: { path: spec.unhealthyPodEvictionPolicy, value: AlwaysAllow }
+        template: templates/pdb-api.yaml
+      - hasDocuments: { count: 0 }
+        template: templates/pdb-app.yaml

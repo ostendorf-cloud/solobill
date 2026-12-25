@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: Elastic-2.0
+# The cases of files/alerts.yaml. The rules keep their placeholders, so the series use them too.
+# The name must not end in _test.yaml, which `helm unittest` reads.
+rule_files:
+  - ../files/alerts.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: no replica for 10 minutes
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="RELEASE_NAMESPACE", deployment="API_DEPLOYMENT"}'
+        values: "0x15"
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: SolobillApiUnavailable
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: SolobillApiUnavailable
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              owner: solobill
+              namespace: RELEASE_NAMESPACE
+              deployment: API_DEPLOYMENT
+            exp_annotations:
+              summary: solobill is not available
+              description: "No pod of the Deployment API_DEPLOYMENT in RELEASE_NAMESPACE has been ready for 10 minutes."
+              runbook_url: RUNBOOK_URL#solobillapiunavailable
+
+  - name: one replica is available
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="RELEASE_NAMESPACE", deployment="API_DEPLOYMENT"}'
+        values: "1x30"
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: SolobillApiUnavailable
+        exp_alerts: []
+
+  - name: one failed request every minute
+    interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{namespace="RELEASE_NAMESPACE", job="API_METRICS_SERVICE", http_response_status_code="500", http_route="/v1/businesses"}'
+        values: "0+1x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SolobillRequestsFailing
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              owner: solobill
+              namespace: RELEASE_NAMESPACE
+              job: API_METRICS_SERVICE
+            exp_annotations:
+              summary: solobill answers requests with server errors
+              description: "15 requests in RELEASE_NAMESPACE failed with a server error in 15 minutes."
+              runbook_url: RUNBOOK_URL#solobillrequestsfailing
+
+  - name: two failed requests
+    interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{namespace="RELEASE_NAMESPACE", job="API_METRICS_SERVICE", http_response_status_code="500", http_route="/v1/businesses"}'
+        values: "0x10 2x20"
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: SolobillRequestsFailing
+        exp_alerts: []
+
+  - name: only the readiness probe fails
+    interval: 1m
+    input_series:
+      - series: 'http_server_request_duration_seconds_count{namespace="RELEASE_NAMESPACE", job="API_METRICS_SERVICE", http_response_status_code="503", http_route="/readyz"}'
+        values: "0+10x30"
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: SolobillRequestsFailing
+        exp_alerts: []

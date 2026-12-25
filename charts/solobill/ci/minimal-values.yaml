@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Elastic-2.0
+# The least an install needs: the hosts, the sign-in and the names of the Secrets.
+api:
+  host: "api.example.com"
+  oidcIssuer: "https://id.example.com"
+  oidcClientId: "solobill"
+  allowedEmails:
+    - user@example.com
+  oidcClientSecretName: "solobill-oidc"
+  databaseUrlSecretName: "solobill-database"
+app:
+  host: "app.example.com"
+migrate:
+  databaseUrlSecretName: "solobill-database-owner"

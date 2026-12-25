@@ -40,7 +40,12 @@
     "ruff.toml"
   ],
   "scripts-test": [
-    "**/*.py"
+    "**/*.py",
+    ".github/workflows/release.yaml",
+    "build/**",
+    "charts/**",
+    "compose.yaml",
+    "docs/05.operations/1.database-roles.md"
   ],
   "spelling": [
     "**/*.md",
@@ -190,5 +195,41 @@
     ".prettierrc.json",
     "build/app/**",
     "api/openapi.yaml"
+  ],
+  "alert-rules": [
+    "charts/**"
+  ],
+  "alert-tests": [
+    "charts/**"
+  ],
+  "chart-docs": [
+    "charts/**"
+  ],
+  "chart-kubeconform": [
+    "charts/**"
+  ],
+  "chart-lint": [
+    "charts/**"
+  ],
+  "chart-unittest": [
+    "charts/**",
+    "scripts/install_helm_plugin.py"
+  ],
+  "chart-install": [
+    "charts/**",
+    "build/**",
+    "cmd/**",
+    "internal/**",
+    "apps/app/**",
+    "packages/**",
+    "go.mod",
+    "go.sum",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "compose.yaml",
+    ".dockerignore",
+    "scripts/chart_install.py",
+    "docs/05.operations/1.database-roles.md"
   ]
 }

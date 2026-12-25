@@ -1,0 +1,82 @@
+{{- /* SPDX-License-Identifier: Elastic-2.0 */ -}}
+{{- /* The migration runs once per install and upgrade, before the new server pods start. */}}
+{{- $ctx := dict "root" . "component" "migrate" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "solobill.componentName" $ctx }}
+  labels:
+    {{- include "solobill.labels" $ctx | nindent 4 }}
+  annotations:
+    {{- include "solobill.annotations" (dict "root" . "extra" (dict "helm.sh/hook" "pre-install,pre-upgrade" "helm.sh/hook-weight" "0" "helm.sh/hook-delete-policy" "before-hook-creation,hook-succeeded")) | nindent 4 }}
+spec:
+  backoffLimit: {{ .Values.migrate.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrate.activeDeadlineSeconds }}
+  template:
+    metadata:
+      {{- with include "solobill.annotations" (dict "root" .) }}
+      annotations:
+        {{- . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "solobill.labels" (dict "root" . "component" "migrate" "extra" .Values.api.podLabels) | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "solobill.componentName" $ctx }}
+      automountServiceAccountToken: false
+      {{- with .Values.api.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      {{- with include "solobill.podSecurityContext" .Values.api }}
+      securityContext:
+        {{- . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: {{ include "solobill.image" (dict "root" . "values" .Values.api) | quote }}
+          imagePullPolicy: {{ .Values.api.imagePullPolicy }}
+          args: ["migrate"]
+          {{- with include "solobill.securityContext" .Values.api }}
+          securityContext:
+            {{- . | nindent 12 }}
+          {{- end }}
+          env:
+            - name: SOLOBILL_DATABASE_URL_FILE
+              value: /run/secrets/solobill/database/url
+            - name: SOLOBILL_LOG_LEVEL
+              value: {{ .Values.api.logLevel | quote }}
+            {{- with .Values.api.databaseWait }}
+            - name: SOLOBILL_DB_WAIT
+              value: {{ . | quote }}
+            {{- end }}
+          {{- with .Values.migrate.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: database
+              mountPath: /run/secrets/solobill/database
+              readOnly: true
+      volumes:
+        - name: database
+          secret:
+            secretName: {{ required "set migrate.databaseUrlSecretName" .Values.migrate.databaseUrlSecretName | quote }}
+            items:
+              - key: {{ .Values.migrate.databaseUrlSecretKey | quote }}
+                path: url
+      {{- with .Values.api.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.api.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.api.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Elastic-2.0
+# A plain rule file, so promtool reads it as it is. The words in capitals are placeholders that
+# templates/prometheusrule.yaml replaces.
+groups:
+  - name: solobill
+    rules:
+      - alert: SolobillApiUnavailable
+        expr: kube_deployment_status_replicas_available{namespace="RELEASE_NAMESPACE", deployment="API_DEPLOYMENT"} == 0
+        for: 10m
+        labels:
+          severity: critical
+          owner: solobill
+        annotations:
+          summary: solobill is not available
+          description: "No pod of the Deployment {{ $labels.deployment }} in {{ $labels.namespace }} has been ready for 10 minutes."
+          runbook_url: RUNBOOK_URL#solobillapiunavailable
+      - alert: SolobillRequestsFailing
+        expr: sum by (namespace, job) (increase(http_server_request_duration_seconds_count{namespace="RELEASE_NAMESPACE", job="API_METRICS_SERVICE", http_response_status_code=~"5..", http_route!~"/healthz|/readyz"}[15m])) > 5
+        keep_firing_for: 15m
+        labels:
+          severity: warning
+          owner: solobill
+        annotations:
+          summary: solobill answers requests with server errors
+          description: "{{ $value | humanize }} requests in {{ $labels.namespace }} failed with a server error in 15 minutes."
+          runbook_url: RUNBOOK_URL#solobillrequestsfailing

@@ -1,0 +1,11 @@
+.DS_Store
+.git/
+.gitignore
+*.swp
+*.bak
+*.tmp
+*~
+# The leading slash keeps templates/tests/ in the chart.
+/ci/
+/tests/
+README.md.gotmpl
