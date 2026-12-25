@@ -15,7 +15,7 @@ export default defineNuxtConfig({
 
   modules: ['@nuxt/eslint', '@nuxtjs/i18n'],
 
-  // The tokens of the product, loaded after the layer. They override the defaults of the library.
+  // The styles of the page, loaded after the layer. The colors are the tokens of the library.
   css: ['~/assets/css/landing.css'],
 
   typescript: { strict: true, typeCheck: false },

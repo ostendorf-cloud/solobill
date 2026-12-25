@@ -137,7 +137,8 @@ describe('rootPage', () => {
     expect(page).toContain('href="/en-US/"')
     expect(page).toContain('href="/de-DE/"')
     expect(page).toContain('<script src="/choose-language.js"></script>')
-    // The browser tests parse the built page and check that it has no inline code.
+    // No inline script, no style and no event handler.
+    expect(page).not.toMatch(/<script(?![^>]*\ssrc=)|<style|\s(?:style|on\w+)=/)
     expect(page).toContain('noindex')
   })
 })

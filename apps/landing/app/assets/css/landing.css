@@ -16,8 +16,8 @@ html {
 }
 
 /*
- * The background of the hero. Pure CSS, no request. Every color comes from the tokens above, so
- * the look follows light and dark mode: a faint grid and a wash of the accent from above. A
+ * The background of the hero. Pure CSS, no request. Every color comes from the tokens of the UI
+ * library, so the look follows light and dark mode: a faint grid and a wash of the accent from above. A
  * section with an edge has a line that fades out to both sides.
  */
 .hero {
