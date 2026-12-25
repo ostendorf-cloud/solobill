@@ -22,6 +22,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/ostendorf-cloud/solobill/internal/audit"
+	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/secret"
@@ -324,7 +325,8 @@ func (s *Service) signIn(ctx context.Context, who identity, now time.Time) (stri
 	return value, nil
 }
 
-// join turns one invitation into a membership.
+// join turns one invitation into a membership. It never lowers the role of an active member, so
+// no invitation can take away the last owner.
 func (s *Service) join(ctx context.Context, userID uuid.UUID, i sqlcgen.OpenInvitationsRow) error {
 	return db.InBusinessTx(ctx, s.o.Pool, i.BusinessID, func(q *sqlcgen.Queries) error {
 		role, err := q.ClaimInvitation(ctx, sqlcgen.ClaimInvitationParams{BusinessID: i.BusinessID, ID: i.InvitationID})
@@ -334,6 +336,17 @@ func (s *Service) join(ctx context.Context, userID uuid.UUID, i sqlcgen.OpenInvi
 		}
 		if err != nil {
 			return fmt.Errorf("claim the invitation: %w", err)
+		}
+		// The lock orders this with the other changes of who holds which role.
+		if _, err := q.LockBusiness(ctx, i.BusinessID); err != nil {
+			return fmt.Errorf("lock the business: %w", err)
+		}
+		m, err := q.GetMembership(ctx, sqlcgen.GetMembershipParams{BusinessID: i.BusinessID, UserID: userID})
+		switch {
+		case err == nil && m.RemovedAt == nil && business.Role(m.Role).Allows(business.Role(role)):
+			role = m.Role
+		case err != nil && !db.IsNoRows(err):
+			return fmt.Errorf("read the membership: %w", err)
 		}
 		err = q.UpsertMembership(ctx, sqlcgen.UpsertMembershipParams{ID: uuid.Must(uuid.NewV7()), BusinessID: i.BusinessID, UserID: userID, Role: role})
 		if err != nil {

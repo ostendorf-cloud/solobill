@@ -187,3 +187,20 @@ func TestSignInIsRateLimited(t *testing.T) {
 		t.Errorf("the 21st sign-in of one address = %d", last)
 	}
 }
+
+func TestAnInvitationNeverLowersARole(t *testing.T) {
+	f := newFixture(t)
+	owner := f.person(ada).shop()
+	const other = "carol@example.com"
+	call[gen.Invitation](owner.person, http.MethodPost, owner.base+"/invitations",
+		object{"email": other, "role": "read_only"}, http.StatusCreated)
+	// The provider now gives the account of the only owner the invited address.
+	cookie, target := f.signIn(other, map[string]any{"sub": "sub-" + ada})
+	if cookie == nil {
+		t.Fatalf("did not sign in: %s", target)
+	}
+	members := call[gen.MemberList](person{f, cookie}, http.MethodGet, owner.base+"/members", nil, http.StatusOK)
+	if len(members.Items) != 1 || members.Items[0].Role != "owner" {
+		t.Errorf("members = %+v", members.Items)
+	}
+}
