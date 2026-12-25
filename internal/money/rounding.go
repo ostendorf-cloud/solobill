@@ -8,10 +8,9 @@ import (
 )
 
 // roundHalfAwayFromZero rounds r to the nearest integer, a tie rounding
-// away from zero (kaufmännisches Runden, commercial rounding):
-// the one rounding rule,
-// applied at every point this package rounds a sub-cent figure to a
-// whole cent. Implemented with math/big only: r is an exact rational,
+// away from zero (kaufmännisches Runden, commercial rounding): the one
+// rounding rule, applied at every point this package rounds a sub-cent
+// figure to a whole cent. Implemented with math/big only: r is an exact rational,
 // never converted through a float at any point.
 func roundHalfAwayFromZero(r *big.Rat) int64 {
 	num := r.Num()
@@ -55,9 +54,8 @@ func floorRat(r *big.Rat) int64 {
 }
 
 // allocateLargestRemainder allocates target whole cents across
-// exactShares' own unrounded, exact weights, as
-// follows: floor every share to
-// the cent first, then hand out the leftover cents (target minus the
+// exactShares' own unrounded, exact weights: floor every share to the
+// cent first, then hand out the leftover cents (target minus the
 // sum of the floored shares) one at a time to the shares with the
 // largest fractional remainder, breaking a tie by original order (the
 // order exactShares itself is given in, which every caller in this

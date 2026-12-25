@@ -72,8 +72,8 @@ type Limits struct {
 }
 
 // documentV1Limits are document-v1's limits. Every word must also fit
-// its cell (layout.go). TestWorstCaseRender renders the largest
-// payloads they allow and checks they stay below 5 MiB and Pages.
+// its cell (layout.go). A payload within them can still be refused, so
+// issuing renders it before it is frozen (CheckPayload).
 var documentV1Limits = Limits{
 	Lines:           1000,
 	LineChars:       200,
@@ -87,10 +87,10 @@ var documentV1Limits = Limits{
 	DataBytes:       2 << 20,
 }
 
-// MaxPages is the most pages a document-v1 PDF has. The largest payloads
-// the limits allow render to at most 2.0 MB in total and 44 KB a page
-// with typst 0.15.1 (TestWorstCaseRender, the "short" case), so
-// MaxPages pages stay below the 10 MiB output limit.
+// MaxPages is the most pages a document-v1 PDF has. A render also has a
+// limit on its bytes (Options.MaxOutputBytes), and staying within
+// MaxPages does not mean staying within that one. CheckPayload meets
+// both before a payload is frozen.
 const MaxPages = 200
 
 // limitsByTemplate pins the limits per template version.

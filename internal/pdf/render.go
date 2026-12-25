@@ -375,8 +375,8 @@ func minimalEnv(dir string) []string {
 	return []string{"HOME=" + dir, "XDG_CACHE_HOME=" + filepath.Join(dir, "cache"), "TZ=UTC"}
 }
 
-// TypstVersion is the Typst release the templates and the PDF hashes in
-// the tests are pinned to, the same as mise.toml and build/api/Containerfile.
+// TypstVersion is the Typst release the templates are written for, the
+// same as mise.toml and build/api/Containerfile.
 const TypstVersion = "0.15.1"
 
 // ErrTypstVersion is a Typst binary of another version than

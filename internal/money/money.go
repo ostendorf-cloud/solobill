@@ -66,9 +66,8 @@ func (d Discount) validate() error {
 	return nil
 }
 
-// Line is one billable document line, the calculation's own input shape
-// quantity, unit price, VAT rate and the line's
-// own discount.
+// Line is one billable document line as the calculation takes it:
+// quantity, unit price, VAT rate and the line's own discount.
 type Line struct {
 	QuantityThousandths Thousandths
 	UnitPriceCents      Cents

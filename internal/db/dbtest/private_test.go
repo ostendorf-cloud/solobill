@@ -89,8 +89,7 @@ func TestStaleDirs(t *testing.T) {
 }
 
 // startTestServer starts a private server and skips the test on a host without
-// the tools. CI is such a host: its workflows leave the PostgreSQL of mise.toml
-// out, so that no job downloads it.
+// the tools.
 func startTestServer(t *testing.T) *instance {
 	t.Helper()
 	for _, tool := range []string{"initdb", "pg_ctl"} {
