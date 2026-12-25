@@ -4,7 +4,7 @@
 // and keeps the changes in memory. It is not a server.
 // `POST /__mock/reset` empties the data, `POST /__mock/seed` puts one business with a customer and
 // a draft in, `POST /__mock/role?role=` sets the role in it, `POST /__mock/outsider` makes a person
-// who may not create a business. `POST /__mock/example` fills it with the made up data that the
+// who may not create a business, `POST /__mock/tax-number` gives the business one. `POST /__mock/example` fills it with the made up data that the
 // screenshots of the landing page show (screenshot.ts).
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
@@ -12,6 +12,8 @@ import type { Schemas } from '../../../packages/api-client/src/index.ts'
 type Business = Schemas['Business']
 type Customer = Schemas['Customer']
 type Invoice = Schemas['Invoice']
+type Quote = Schemas['Quote']
+type Discount = Schemas['Discount']
 
 const port = Number(process.env.E2E_API_PORT)
 const appOrigin = `http://127.0.0.1:${process.env.E2E_APP_PORT}`
@@ -31,6 +33,7 @@ interface State {
   businesses: Business[]
   customers: Customer[]
   invoices: Invoice[]
+  quotes: Quote[]
   periods: Schemas['VatRegimePeriod'][]
   invitations: Schemas['Invitation'][]
   series: Schemas['NumberSeries'][]
@@ -40,6 +43,7 @@ const empty = (): State => ({
   businesses: [],
   customers: [],
   invoices: [],
+  quotes: [],
   periods: [],
   invitations: [],
   series: [],
@@ -75,39 +79,141 @@ function business(input: Schemas['BusinessCreate']): Business {
     footer_text: '',
     default_language: 'de-DE' as const,
     invoice_number_format: 'RE-{year}{seq:4}',
+    quote_number_format: 'AN-{year}{seq:4}',
   }
-  return { ...blank, ...fields, id: id(), role: 'owner', current_vat_regime: period?.regime ?? '' }
+  const quotes = fields.quote_number_format ?? blank.quote_number_format
+  return {
+    ...blank,
+    ...fields,
+    quote_number_format: quotes,
+    id: id(),
+    role: 'owner',
+    current_vat_regime: period?.regime ?? '',
+  }
+}
+
+const discounted = (amount: number, discount?: Discount) =>
+  discount?.percent_permyriad
+    ? Math.round((amount * discount.percent_permyriad) / 10_000)
+    : (discount?.amount_cents ?? 0)
+
+/** The lines and totals of a document. A document discount is spread evenly enough for a test. */
+function amounts(input: { lines: Schemas['LineInput'][]; discount?: Discount }) {
+  const lines = input.lines.map((line, index) => {
+    const full = Math.round((line.quantity_thousandths * line.unit_price_cents) / 1000)
+    return { ...line, position: index + 1, net_cents: full - discounted(full, line.discount) }
+  })
+  const net = lines.reduce((sum, line) => sum + line.net_cents, 0)
+  const off = discounted(net, input.discount)
+  const rates = [...new Set(lines.map((line) => line.vat_rate_permyriad).filter(Boolean))]
+  const vat = rates.map((rate) => {
+    const own = lines.filter((line) => line.vat_rate_permyriad === rate).reduce((s, l) => s + l.net_cents, 0)
+    const base = own - Math.round((off * own) / net)
+    return { rate_permyriad: rate, net_cents: base, vat_cents: Math.round((base * rate) / 10_000) }
+  })
+  const vatSum = vat.reduce((sum, entry) => sum + entry.vat_cents, 0)
+  const totals = {
+    net_cents: net,
+    discount_cents: off,
+    net_after_discount_cents: net - off,
+    vat,
+    vat_cents: vatSum,
+    gross_cents: net - off + vatSum,
+  }
+  return { lines, totals }
 }
 
 function invoice(input: Schemas['InvoiceInput'], company: Business, previous?: Invoice): Invoice {
   const customer = state.customers.find((item) => item.id === input.customer_id)!
-  const lines = input.lines.map((line, index) => ({
-    ...line,
-    position: index + 1,
-    net_cents: Math.round((line.quantity_thousandths * line.unit_price_cents) / 1000),
-  }))
-  const net = lines.reduce((sum, line) => sum + line.net_cents, 0)
-  const rates = [...new Set(lines.map((line) => line.vat_rate_permyriad).filter(Boolean))]
-  const vat = rates.map((rate) => {
-    const base = lines.filter((line) => line.vat_rate_permyriad === rate).reduce((s, l) => s + l.net_cents, 0)
-    return { rate_permyriad: rate, net_cents: base, vat_cents: Math.round((base * rate) / 10_000) }
-  })
-  const vatSum = vat.reduce((sum, entry) => sum + entry.vat_cents, 0)
+  const regime = previous?.save_vat_regime ?? (company.current_vat_regime || 'standard')
   return {
     payment_terms: '',
     notes: '',
     customer_reference: '',
     language: customer.language,
+    ...(previous?.corrects ? { corrects: previous.corrects } : {}),
+    ...(previous?.source_quote ? { source_quote: previous.source_quote } : {}),
     ...input,
+    ...amounts(input),
+    id: previous?.id ?? id(),
+    type: previous?.type ?? 'invoice',
+    cancellation: previous?.cancellation ?? false,
+    state: 'draft',
+    revision: (previous?.revision ?? 0) + 1,
+    vat_regime: regime,
+    save_vat_regime: regime,
+    number: '',
+    customer_name: customer.name,
+  }
+}
+
+function quote(input: Schemas['QuoteInput'], company: Business, previous?: Quote): Quote {
+  const customer = state.customers.find((item) => item.id === input.customer_id)!
+  const regime = company.current_vat_regime || 'standard'
+  return {
+    notes: '',
+    customer_reference: '',
+    language: customer.language,
+    ...input,
+    ...amounts(input),
     id: previous?.id ?? id(),
     state: 'draft',
     revision: (previous?.revision ?? 0) + 1,
-    vat_regime: company.current_vat_regime || 'standard',
+    vat_regime: regime,
+    save_vat_regime: regime,
     number: '',
     customer_name: customer.name,
-    lines,
-    totals: { net_cents: net, vat, vat_cents: vatSum, gross_cents: net + vatSum },
+    invoices: [],
   }
+}
+
+/** The draft of a correction or a cancellation of an issued document. */
+function follow(source: Invoice, cancellation: boolean): Invoice {
+  const original = source.corrects?.id ?? source.id
+  const first = state.invoices.find((item) => item.id === original)!
+  return {
+    ...source,
+    id: id(),
+    type: 'correction',
+    cancellation,
+    state: 'draft',
+    revision: 1,
+    number: '',
+    issue_date: undefined,
+    superseded_by: undefined,
+    source_quote: undefined,
+    corrects: { id: first.id, number: first.number, issue_date: first.issue_date },
+    save_vat_regime: source.vat_regime,
+    ...(cancellation ? { discount: undefined, ...amounts({ lines: [] }) } : {}),
+  }
+}
+
+/** Gives a draft its number and marks what it replaces. */
+function issue(current: Invoice) {
+  const original = current.corrects
+  if (!original) {
+    state.series = [{ year: 2026, last_number: 1, issued_count: 1, next_number: 'RE-20260002' }]
+    return Object.assign(current, { state: 'issued', number: 'RE-20260001', issue_date: '2026-03-04' })
+  }
+  const chain = state.invoices.filter(
+    (item) => item.state === 'issued' && (item.id === original.id || item.corrects?.id === original.id),
+  )
+  Object.assign(current, {
+    state: 'issued',
+    number: `${original.number}-${chain.length}`,
+    issue_date: '2026-03-04',
+  })
+  for (const item of chain) item.superseded_by = { id: current.id, number: current.number }
+  return current
+}
+
+function summaries(items: (Invoice | Quote)[]) {
+  return items.map((item) => ({
+    ...item,
+    ...('superseded_by' in item ? { superseded: !!item.superseded_by } : { superseded: false }),
+    gross_cents: item.totals.gross_cents,
+    created_at: '2026-03-04T09:15:00Z',
+  }))
 }
 
 function seed() {
@@ -246,6 +352,10 @@ createServer(async (request, response) => {
     state.businesses[0]!.role = url.searchParams.get('role') as Business['role']
     return send(response, 200, {})
   }
+  if (path === '/__mock/tax-number') {
+    state.businesses[0]!.tax_number = '12/345/67890'
+    return send(response, 200, {})
+  }
   if (path === '/__mock/outsider') return ((state.me.can_create_businesses = false), send(response, 200, {}))
 
   if (path === '/v1/auth/login') {
@@ -336,21 +446,52 @@ createServer(async (request, response) => {
     else if (method === 'PUT') Object.assign(customer, await read(request))
     return send(response, 200, customer)
   }
+  const sendPdf = (number: string) => {
+    response.writeHead(200, {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${number || 'entwurf'}.pdf"`,
+    })
+    response.end('%PDF-1.7\n% mock\n')
+  }
+  if (resource === 'quotes') {
+    if (!itemId) {
+      if (method === 'GET') return send(response, 200, page(summaries(state.quotes)))
+      const created = quote(await read(request), company)
+      state.quotes.unshift(created)
+      return send(response, 201, created)
+    }
+    const index = state.quotes.findIndex((item) => item.id === itemId)
+    const current = state.quotes[index]
+    if (!current) return problem(response, 404, 'not_found')
+    if (action === 'pdf') return sendPdf(current.number)
+    if (action === 'issue') {
+      if (!current.valid_until)
+        return problem(response, 400, 'validation_failed', [{ field: 'valid_until', code: 'required' }])
+      Object.assign(current, { state: 'issued', number: 'AN-20260001', issue_date: '2026-03-04' })
+      return send(response, 200, current)
+    }
+    if (action === 'convert') {
+      const { customer_id, language, lines, discount, customer_reference } = current
+      const created = invoice({ customer_id, language, lines, discount, customer_reference }, company)
+      created.source_quote = { id: current.id, number: current.number }
+      state.invoices.unshift(created)
+      current.invoices.unshift({ id: created.id, number: '' })
+      return send(response, 201, created)
+    }
+    if (method === 'DELETE') {
+      state.quotes.splice(index, 1)
+      return send(response, 204)
+    }
+    if (method === 'PUT') {
+      const { revision, ...input } = await read(request)
+      if (revision !== current.revision) return problem(response, 409, 'draft_changed')
+      state.quotes[index] = quote(input, company, current)
+    }
+    return send(response, 200, state.quotes[index])
+  }
   if (resource === 'invoices') {
     if (!itemId) {
-      if (method === 'GET') {
-        return send(
-          response,
-          200,
-          page(
-            state.invoices.map((item) => ({
-              ...item,
-              gross_cents: item.totals.gross_cents,
-              created_at: '2026-03-04T09:15:00Z',
-            })),
-          ),
-        )
-      }
+      if (method === 'GET') return send(response, 200, page(summaries(state.invoices)))
       const created = invoice(await read(request), company)
       state.invoices.unshift(created)
       return send(response, 201, created)
@@ -358,12 +499,11 @@ createServer(async (request, response) => {
     const index = state.invoices.findIndex((item) => item.id === itemId)
     const current = state.invoices[index]
     if (!current) return problem(response, 404, 'not_found')
-    if (action === 'pdf') {
-      response.writeHead(200, {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${current.number || 'entwurf'}.pdf"`,
-      })
-      return void response.end('%PDF-1.7\n% mock\n')
+    if (action === 'pdf') return sendPdf(current.number)
+    if (action === 'correct' || action === 'cancel') {
+      const created = follow(current, action === 'cancel')
+      state.invoices.unshift(created)
+      return send(response, 201, created)
     }
     if (action === 'issue') {
       const { revision } = await read(request)
@@ -371,11 +511,10 @@ createServer(async (request, response) => {
       const errors: Schemas['FieldError'][] = []
       if (!company.tax_number && !company.vat_id)
         errors.push({ field: 'seller.tax_number', code: 'required' })
-      if (!current.service_date_from) errors.push({ field: 'service_period', code: 'required' })
+      if (!current.cancellation && !current.service_date_from)
+        errors.push({ field: 'service_period', code: 'required' })
       if (errors.length) return problem(response, 400, 'validation_failed', errors)
-      Object.assign(current, { state: 'issued', number: 'RE-20260001', issue_date: '2026-03-04' })
-      state.series = [{ year: 2026, last_number: 1, issued_count: 1, next_number: 'RE-20260002' }]
-      return send(response, 200, current)
+      return send(response, 200, issue(current))
     }
     if (method === 'DELETE') {
       state.invoices.splice(index, 1)

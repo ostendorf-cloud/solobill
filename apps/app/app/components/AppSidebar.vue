@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { ArrowLeftRight, FileText, Settings, Users } from '@lucide/vue'
+import { ArrowLeftRight, ClipboardList, FileText, Settings, Users } from '@lucide/vue'
 import { useSidebar } from '#ui/components/ui/sidebar'
 
 const { t } = useI18n()
@@ -11,6 +11,7 @@ const { data: business } = useBusinessQuery(businessId)
 
 const items = [
   { path: 'invoices', icon: FileText, labelKey: 'nav.invoices' },
+  { path: 'quotes', icon: ClipboardList, labelKey: 'nav.quotes' },
   { path: 'customers', icon: Users, labelKey: 'nav.customers' },
   { path: 'settings', icon: Settings, labelKey: 'nav.settings' },
 ]

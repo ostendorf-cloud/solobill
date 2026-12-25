@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: Elastic-2.0 -->
+<script setup lang="ts">
+import type { Discount, Totals, VatRegime, Invoice } from '@solobill/api-client'
+
+// The lines and totals of a document without write controls, below its facts.
+defineProps<{
+  facts: { label: string; value: string }[]
+  lines: Invoice['lines']
+  totals: Totals
+  regime: VatRegime
+}>()
+const { t } = useI18n()
+const { money, quantity, rate } = useFormat()
+
+const discountText = (discount: Discount) =>
+  t('discount.shown', {
+    value: discount.percent_permyriad ? rate(discount.percent_permyriad) : money(discount.amount_cents ?? 0),
+  })
+</script>
+
+<template>
+  <div class="flex flex-col gap-6">
+    <FactList :items="facts" />
+    <section v-if="lines.length > 0" class="flex flex-col gap-3">
+      <h2 class="font-semibold">{{ t('fields.lines') }}</h2>
+      <ol class="divide-y rounded-lg border bg-card">
+        <li v-for="line in lines" :key="line.position" class="flex flex-wrap justify-between gap-3 p-4">
+          <span class="flex min-w-0 flex-col">
+            <span class="break-words">{{ line.description }}</span>
+            <span class="text-sm text-muted-foreground">
+              {{ quantity(line.quantity_thousandths) }} {{ t(`unit.${line.unit}`) }} ×
+              {{ money(line.unit_price_cents) }}
+              <template v-if="regime === 'standard'">
+                · {{ t('invoices.lineVat', { rate: rate(line.vat_rate_permyriad) }) }}
+              </template>
+              <template v-if="line.discount"> · {{ discountText(line.discount) }}</template>
+            </span>
+          </span>
+          <span class="font-medium tabular-nums">{{ money(line.net_cents) }}</span>
+        </li>
+      </ol>
+    </section>
+    <TotalsList :totals="totals" :regime="regime" />
+  </div>
+</template>

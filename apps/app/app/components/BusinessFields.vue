@@ -80,6 +80,14 @@ const languageOptions = computed(() =>
       v-model="values.invoice_number_format"
       :label="t('fields.numberFormat')"
       :hint="t('business.numberFormatHint', { year: '{year}', sequence: '{seq:4}' })"
+      :error="errors.invoice_number_format"
+      :maxlength="40"
+    />
+    <TextField
+      v-model="values.quote_number_format"
+      :label="t('fields.quoteNumberFormat')"
+      :hint="t('business.quoteNumberFormatHint')"
+      :error="errors.quote_number_format"
       :maxlength="40"
     />
     <SelectField

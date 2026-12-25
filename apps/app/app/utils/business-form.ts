@@ -20,6 +20,7 @@ export const businessFields = [
   'website',
   'footer_text',
   'invoice_number_format',
+  'quote_number_format',
 ] as const
 
 export type BusinessValues = Record<(typeof businessFields)[number], string> & { default_language: Language }
@@ -42,12 +43,13 @@ export function toBusinessInput(values: BusinessValues): BusinessInput {
     string
   >
   input.country_code = input.country_code.toUpperCase()
-  const { invoice_number_format: format, ...rest } = input
+  const { invoice_number_format: invoices, quote_number_format: quotes, ...rest } = input
   // A field that is left out takes the default of the API.
   return {
     ...rest,
     default_language: values.default_language,
-    ...(format ? { invoice_number_format: format } : {}),
+    ...(invoices ? { invoice_number_format: invoices } : {}),
+    ...(quotes ? { quote_number_format: quotes } : {}),
   }
 }
 

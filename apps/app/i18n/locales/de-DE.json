@@ -12,7 +12,8 @@
     "invoices": "Rechnungen",
     "customers": "Kunden",
     "settings": "Einstellungen",
-    "businesses": "Unternehmen wechseln"
+    "businesses": "Unternehmen wechseln",
+    "quotes": "Angebote"
   },
   "userMenu": {
     "label": "Dein Menü öffnen",
@@ -88,16 +89,19 @@
       "vatRegimeMissing": "Heute gilt kein Umsatzsteuer-Zeitraum. Ein Inhaber muss unter Einstellungen, Umsatzsteuer einen anlegen.",
       "vatRegimeMismatch": "Die Umsatzsteuer-Regelung hat sich seit dem Speichern geändert. Speichere den Entwurf erneut, prüfe die Summen und stelle ihn dann aus.",
       "draftChanged": "Jemand anderes hat diesen Entwurf inzwischen gespeichert. Lade ihn neu und wiederhole deine Änderungen.",
-      "notDraft": "Diese Rechnung ist schon ausgestellt und lässt sich nicht mehr ändern.",
-      "validationFailed": "Die Rechnung lässt sich noch nicht ausstellen. Ergänze oder korrigiere diese Felder.",
+      "notDraft": "Dieses Dokument ist schon ausgestellt und lässt sich nicht mehr ändern.",
+      "validationFailed": "Das Dokument lässt sich noch nicht ausstellen. Ergänze oder korrigiere diese Felder.",
       "lastOwner": "Ein Unternehmen braucht mindestens einen Inhaber. Mach zuerst ein anderes Mitglied zum Inhaber.",
       "alreadyMember": "Diese Person ist schon Mitglied.",
       "alreadyInvited": "Für diese Adresse gibt es schon eine offene Einladung. Widerrufe sie, um neu einzuladen.",
       "numberSeriesLocked": "solobill hat in diesem Jahr schon eine Rechnung ausgestellt, deshalb steht der Zähler fest.",
       "numberSeriesLower": "Der Zähler lässt sich nur erhöhen. Gib eine höhere Nummer ein.",
-      "numberFormatLocked": "Es ist schon eine Rechnung ausgestellt. Am Nummernformat lässt sich nur noch das Präfix ändern.",
-      "numberTaken": "Die nächste Rechnungsnummer ist schon vergeben. Ändere in den Einstellungen das Nummernformat oder den Zähler.",
-      "archived": "Der Kunde ist archiviert. Stelle ihn wieder her oder wähle einen anderen."
+      "numberFormatLocked": "Ein Dokument mit dieser Art von Nummer ist schon ausgestellt. Am Nummernformat lässt sich nur noch das Präfix ändern.",
+      "numberTaken": "Die nächste Nummer ist schon vergeben. Ändere in den Einstellungen das Nummernformat oder den Zähler.",
+      "archived": "Der Kunde ist archiviert. Stelle ihn wieder her oder wähle einen anderen.",
+      "notIssued": "Das ist noch ein Entwurf. Stelle ihn zuerst aus.",
+      "invoiceCanceled": "Diese Rechnung ist storniert. Sie lässt sich weder korrigieren noch erneut stornieren. Schreib stattdessen eine neue Rechnung.",
+      "correctionBaseChanged": "Inzwischen wurde eine neuere Korrektur dieser Rechnung ausgestellt. Lösche diesen Entwurf und beginne beim neuesten Dokument erneut."
     }
   },
   "form": {
@@ -107,12 +111,14 @@
     "price": "Gib einen Betrag in Euro mit höchstens 2 Nachkommastellen ein, zum Beispiel 90,00.",
     "year": "Gib eine vierstellige Jahreszahl ein.",
     "number": "Gib eine ganze Zahl ab 1 ein.",
-    "email": "Gib eine E-Mail-Adresse ein."
+    "email": "Gib eine E-Mail-Adresse ein.",
+    "percent": "Gib einen Prozentsatz über 0 bis 100 mit höchstens 2 Nachkommastellen ein, zum Beispiel 2,5.",
+    "discountAmount": "Gib einen Betrag über 0 mit höchstens 2 Nachkommastellen ein, zum Beispiel 10,00."
   },
   "fieldError": {
     "required": "fehlt.",
     "invalid": "ist ungültig.",
-    "not_printable": "passt nicht auf die Rechnung oder enthält Zeichen, die sich nicht drucken lassen."
+    "not_printable": "passt nicht auf das Dokument oder enthält Zeichen, die sich nicht drucken lassen."
   },
   "fieldPlace": {
     "seller": "Dein Unternehmen",
@@ -122,7 +128,7 @@
   "fieldHint": {
     "seller": "In den Unternehmenseinstellungen ändern",
     "customer": "Beim Kunden ändern",
-    "invoice": "Ändere das in dieser Rechnung."
+    "invoice": "Ändere das in diesem Entwurf."
   },
   "fields": {
     "legalName": "Name des Unternehmens",
@@ -162,7 +168,10 @@
     "notes": "Anmerkungen",
     "customerReference": "Referenz des Kunden",
     "other": "Feld {path}",
-    "invoiceNumber": "Rechnungsnummer"
+    "invoiceNumber": "Rechnungsnummer",
+    "validUntil": "Gültig bis",
+    "discount": "Rabatt",
+    "quoteNumberFormat": "Format der Angebotsnummer"
   },
   "role": {
     "owner": "Inhaber",
@@ -201,16 +210,17 @@
       "tax": "Steuerliche Angaben",
       "payment": "Bankverbindung",
       "contact": "Kontakt",
-      "invoices": "Rechnungen"
+      "invoices": "Rechnungen und Angebote"
     },
     "countryHint": "Zwei Buchstaben, zum Beispiel DE für Deutschland.",
     "taxHint": "Auf einer Rechnung steht deine Steuernummer oder deine USt-IdNr.",
     "kleinunternehmerHint": "Trag sie nur ein, wenn du eine vom Finanzamt bekommen hast.",
     "numberFormatHint": "Lege fest, wie Rechnungsnummern aussehen. {year} steht für das Jahr, {sequence} für den vierstelligen Zähler. Ohne Eingabe gilt RE-, Jahr und Zähler.",
-    "languageHint": "Wähle die Sprache der Rechnungen für neue Kunden.",
-    "footerHint": "Steht unten auf jeder Rechnung. Ohne Eingabe steht dort kein zusätzlicher Text.",
+    "languageHint": "Wähle die Sprache der Rechnungen und Angebote für neue Kunden.",
+    "footerHint": "Steht unten auf jeder Rechnung und jedem Angebot. Ohne Eingabe steht dort kein zusätzlicher Text.",
     "save": "Unternehmensdaten speichern",
-    "saved": "Unternehmensdaten gespeichert"
+    "saved": "Unternehmensdaten gespeichert",
+    "quoteNumberFormatHint": "Lege fest, wie Angebotsnummern aussehen. Sie brauchen einen anderen Anfang als Rechnungsnummern, zum Beispiel AN- für Angebote und RE- für Rechnungen. Ohne Eingabe gilt AN-, Jahr und Zähler, oder Q-, wenn deine Rechnungsnummern schon so anfangen."
   },
   "settings": {
     "sections": "Bereiche der Einstellungen",
@@ -361,7 +371,7 @@
     "issue": {
       "action": "Rechnung ausstellen",
       "title": "Diese Rechnung ausstellen?",
-      "text": "Die Rechnung bekommt ihre Nummer und lässt sich danach nicht mehr ändern. Ausgestellte Rechnungen korrigieren kann diese Version nicht. Ungespeicherte Änderungen werden vorher gespeichert.",
+      "text": "Die Rechnung bekommt ihre Nummer und lässt sich danach nicht mehr ändern. Ungespeicherte Änderungen werden vorher gespeichert.",
       "done": "Rechnung ausgestellt"
     },
     "delete": {
@@ -369,7 +379,10 @@
       "title": "Diesen Entwurf löschen?",
       "text": "Der Entwurf und seine Positionen gehen verloren.",
       "done": "Entwurf gelöscht"
-    }
+    },
+    "corrects": "Korrigiert Rechnung {number}",
+    "supersededBy": "Ersetzt durch {number}. Neuestes Dokument öffnen",
+    "fromQuote": "Aus Angebot {number}"
   },
   "totals": {
     "title": "Summen",
@@ -378,6 +391,79 @@
     "gross": "Gesamtbetrag",
     "noVat": "Es wird keine Umsatzsteuer berechnet (Kleinunternehmer nach § 19 UStG).",
     "afterSave": "Die Summen erscheinen, sobald du den Entwurf speicherst.",
-    "stale": "Das sind die Summen des zuletzt gespeicherten Entwurfs. Speichere, um sie zu aktualisieren."
+    "stale": "Das sind die Summen des zuletzt gespeicherten Entwurfs. Speichere, um sie zu aktualisieren.",
+    "discount": "Rabatt",
+    "netAfterDiscount": "Nettobetrag nach Rabatt"
+  },
+  "badge": {
+    "correction": "Korrektur",
+    "cancellation": "Stornierung",
+    "superseded": "Ersetzt"
+  },
+  "discount": {
+    "line": "Rabatt auf die Position",
+    "document": "Rabatt auf das ganze Dokument",
+    "none": "Kein Rabatt",
+    "percent": "Prozent",
+    "amount": "Betrag",
+    "percentValue": "Rabatt in Prozent",
+    "amountValue": "Rabatt (EUR)",
+    "shown": "Rabatt {value}"
+  },
+  "corrections": {
+    "start": "Rechnung korrigieren",
+    "draftTitle": "Entwurf der Rechnungskorrektur",
+    "issuedTitle": "Rechnungskorrektur {number}",
+    "issue": {
+      "action": "Korrektur ausstellen",
+      "title": "Diese Korrektur ausstellen?",
+      "text": "Die Korrektur bekommt ihre Nummer und ersetzt die Rechnung. Danach lässt sie sich nicht mehr ändern. Ungespeicherte Änderungen werden vorher gespeichert.",
+      "done": "Korrektur ausgestellt"
+    }
+  },
+  "cancellations": {
+    "start": "Rechnung stornieren",
+    "draftTitle": "Entwurf der Stornierung",
+    "issuedTitle": "Stornierung {number}",
+    "issue": {
+      "action": "Stornierung ausstellen",
+      "title": "Diese Rechnung vollständig stornieren?",
+      "text": "Die Rechnung wird vollständig storniert. Das lässt sich nicht rückgängig machen. Ungespeicherte Änderungen werden vorher gespeichert.",
+      "done": "Rechnung storniert"
+    }
+  },
+  "quotes": {
+    "title": "Angebote",
+    "create": "Neues Angebot",
+    "draftTitle": "Angebotsentwurf",
+    "issuedTitle": "Angebot {number}",
+    "number": "Angebotsnummer",
+    "issueDate": "Angebotsdatum",
+    "language": "Sprache des Angebots",
+    "notesHint": "Steht auf dem Angebot. Ohne Eingabe steht dort keine Anmerkung.",
+    "saved": "Entwurf gespeichert",
+    "draftFileName": "angebotsentwurf",
+    "frozen": "Dieses Angebot ist ausgestellt und lässt sich nicht mehr ändern.",
+    "convert": "Rechnung erstellen",
+    "invoice": "Rechnung {number}",
+    "invoiceDraft": "Rechnungsentwurf aus diesem Angebot",
+    "empty": {
+      "title": "Noch keine Angebote",
+      "text": "Schreib dein erstes Angebot. Bis du es ausstellst, bleibt es ein Entwurf.",
+      "readOnly": "Hier erscheinen Angebote, sobald ein Inhaber oder Mitglied sie schreibt."
+    },
+    "noCustomer": {
+      "title": "Noch kein Kunde",
+      "text": "Lege zuerst einen Kunden an und schreib dann das Angebot."
+    },
+    "issue": {
+      "action": "Angebot ausstellen",
+      "title": "Dieses Angebot ausstellen?",
+      "text": "Das Angebot bekommt seine Nummer und lässt sich danach nicht mehr ändern. Ungespeicherte Änderungen werden vorher gespeichert.",
+      "done": "Angebot ausgestellt"
+    },
+    "delete": {
+      "done": "Entwurf gelöscht"
+    }
   }
 }

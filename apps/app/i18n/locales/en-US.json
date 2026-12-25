@@ -12,7 +12,8 @@
     "invoices": "Invoices",
     "customers": "Customers",
     "settings": "Settings",
-    "businesses": "Switch business"
+    "businesses": "Switch business",
+    "quotes": "Quotes"
   },
   "userMenu": {
     "label": "Open your menu",
@@ -88,16 +89,19 @@
       "vatRegimeMissing": "No VAT period applies today. An owner has to add one under Settings, VAT periods.",
       "vatRegimeMismatch": "The VAT regime has changed since the draft was saved. Save the draft again, check the totals and issue it.",
       "draftChanged": "Someone else saved this draft in the meantime. Load it again, then repeat your changes.",
-      "notDraft": "This invoice is already issued and cannot be changed.",
-      "validationFailed": "The invoice cannot be issued yet. Fill in or correct these fields.",
+      "notDraft": "This document is already issued and cannot be changed.",
+      "validationFailed": "This cannot be issued yet. Fill in or correct these fields.",
       "lastOwner": "A business needs at least one owner. Make another member an owner first.",
       "alreadyMember": "This person is already a member.",
       "alreadyInvited": "This address already has an open invitation. Revoke it to invite again.",
       "numberSeriesLocked": "solobill has already issued an invoice in this year, so its counter is fixed.",
       "numberSeriesLower": "The counter can only go up. Enter a higher number.",
-      "numberFormatLocked": "An invoice is already issued, so only the prefix of the number format can change.",
-      "numberTaken": "The next invoice number is already used. Change the number format or the counter in the settings.",
-      "archived": "The customer is archived. Restore the customer or choose another one."
+      "numberFormatLocked": "A document with this kind of number is already issued, so only the prefix of its number format can change.",
+      "numberTaken": "The next number is already used. Change the number format or the counter in the settings.",
+      "archived": "The customer is archived. Restore the customer or choose another one.",
+      "notIssued": "This is still a draft. Issue it first.",
+      "invoiceCanceled": "This invoice is canceled. It cannot be corrected or canceled again. Write a new invoice instead.",
+      "correctionBaseChanged": "A newer correction of this invoice was issued in the meantime. Delete this draft and start again from the newest document."
     }
   },
   "form": {
@@ -107,12 +111,14 @@
     "price": "Enter an amount in euros with up to 2 decimals, for example 90.00.",
     "year": "Enter a year with four digits.",
     "number": "Enter a whole number from 1.",
-    "email": "Enter an email address."
+    "email": "Enter an email address.",
+    "percent": "Enter a percentage above 0 and up to 100 with up to 2 decimals, for example 2.5.",
+    "discountAmount": "Enter an amount above 0 with up to 2 decimals, for example 10.00."
   },
   "fieldError": {
     "required": "is missing.",
     "invalid": "is not valid.",
-    "not_printable": "does not fit on the invoice or has characters that cannot be printed."
+    "not_printable": "does not fit on the document or has characters that cannot be printed."
   },
   "fieldPlace": {
     "seller": "Your business",
@@ -122,7 +128,7 @@
   "fieldHint": {
     "seller": "Change it in the business settings",
     "customer": "Change it at the customer",
-    "invoice": "Change it in this invoice."
+    "invoice": "Change it in this draft."
   },
   "fields": {
     "legalName": "Legal name",
@@ -162,7 +168,10 @@
     "notes": "Notes",
     "customerReference": "Customer reference",
     "other": "Field {path}",
-    "invoiceNumber": "Invoice number"
+    "invoiceNumber": "Invoice number",
+    "validUntil": "Valid until",
+    "discount": "Discount",
+    "quoteNumberFormat": "Quote number format"
   },
   "role": {
     "owner": "Owner",
@@ -201,16 +210,17 @@
       "tax": "Tax numbers",
       "payment": "Bank account",
       "contact": "Contact",
-      "invoices": "Invoices"
+      "invoices": "Invoices and quotes"
     },
     "countryHint": "Two letters, for example DE for Germany.",
     "taxHint": "An invoice names your tax number or your VAT ID.",
     "kleinunternehmerHint": "Fill this in only if the tax office gave you one.",
     "numberFormatHint": "Set how invoice numbers look. {year} stands for the year, {sequence} for the counter with four digits. Empty means RE-, year and counter.",
-    "languageHint": "Choose the language of invoices for new customers.",
-    "footerHint": "Appears at the bottom of every invoice. Empty means no extra text.",
+    "languageHint": "Choose the language of invoices and quotes for new customers.",
+    "footerHint": "Appears at the bottom of every invoice and quote. Empty means no extra text.",
     "save": "Save business data",
-    "saved": "Business data saved"
+    "saved": "Business data saved",
+    "quoteNumberFormatHint": "Set how quote numbers look. They need another beginning than invoice numbers, for example AN- for quotes and RE- for invoices. Empty means AN-, year and counter, or Q- if your invoice numbers begin like that."
   },
   "settings": {
     "sections": "Settings sections",
@@ -361,7 +371,7 @@
     "issue": {
       "action": "Issue invoice",
       "title": "Issue this invoice?",
-      "text": "The invoice gets its number and cannot be changed afterwards. Corrections of issued invoices are not part of this version. Unsaved changes are saved first.",
+      "text": "The invoice gets its number and cannot be changed afterwards. Unsaved changes are saved first.",
       "done": "Invoice issued"
     },
     "delete": {
@@ -369,7 +379,10 @@
       "title": "Delete this draft?",
       "text": "The draft and its lines are lost.",
       "done": "Draft deleted"
-    }
+    },
+    "corrects": "Corrects invoice {number}",
+    "supersededBy": "Replaced by {number}. Open the newest document",
+    "fromQuote": "Made from quote {number}"
   },
   "totals": {
     "title": "Totals",
@@ -378,6 +391,79 @@
     "gross": "Total",
     "noVat": "No VAT is charged (small business under § 19 UStG).",
     "afterSave": "The totals appear after you save the draft.",
-    "stale": "These are the totals of the last saved draft. Save to update them."
+    "stale": "These are the totals of the last saved draft. Save to update them.",
+    "discount": "Discount",
+    "netAfterDiscount": "Net amount after discount"
+  },
+  "badge": {
+    "correction": "Correction",
+    "cancellation": "Cancellation",
+    "superseded": "Superseded"
+  },
+  "discount": {
+    "line": "Line discount",
+    "document": "Discount on the whole document",
+    "none": "No discount",
+    "percent": "Percentage",
+    "amount": "Amount",
+    "percentValue": "Discount in percent",
+    "amountValue": "Discount (EUR)",
+    "shown": "Discount {value}"
+  },
+  "corrections": {
+    "start": "Correct invoice",
+    "draftTitle": "Draft correction",
+    "issuedTitle": "Correction {number}",
+    "issue": {
+      "action": "Issue correction",
+      "title": "Issue this correction?",
+      "text": "The correction gets its number and replaces the invoice. It cannot be changed afterwards. Unsaved changes are saved first.",
+      "done": "Correction issued"
+    }
+  },
+  "cancellations": {
+    "start": "Cancel invoice",
+    "draftTitle": "Draft cancellation",
+    "issuedTitle": "Cancellation {number}",
+    "issue": {
+      "action": "Issue cancellation",
+      "title": "Cancel this invoice in full?",
+      "text": "The invoice is canceled in full. This cannot be undone. Unsaved changes are saved first.",
+      "done": "Invoice canceled"
+    }
+  },
+  "quotes": {
+    "title": "Quotes",
+    "create": "New quote",
+    "draftTitle": "Draft quote",
+    "issuedTitle": "Quote {number}",
+    "number": "Quote number",
+    "issueDate": "Quote date",
+    "language": "Quote language",
+    "notesHint": "Printed on the quote. Empty means no note.",
+    "saved": "Draft saved",
+    "draftFileName": "quote-draft",
+    "frozen": "This quote is issued and cannot be changed.",
+    "convert": "Create invoice",
+    "invoice": "Invoice {number}",
+    "invoiceDraft": "Draft invoice from this quote",
+    "empty": {
+      "title": "No quotes yet",
+      "text": "Write your first quote. It stays a draft until you issue it.",
+      "readOnly": "Quotes appear here when an owner or a member writes them."
+    },
+    "noCustomer": {
+      "title": "No customer for a quote",
+      "text": "Create a customer first, then write the quote."
+    },
+    "issue": {
+      "action": "Issue quote",
+      "title": "Issue this quote?",
+      "text": "The quote gets its number and cannot be changed afterwards. Unsaved changes are saved first.",
+      "done": "Quote issued"
+    },
+    "delete": {
+      "done": "Draft deleted"
+    }
   }
 }

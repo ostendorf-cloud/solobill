@@ -7,6 +7,8 @@ import type {
   CustomerInput,
   Invoice,
   InvoiceInput,
+  Quote,
+  QuoteInput,
   Role,
   VatRegimePeriodInput,
 } from '@solobill/api-client'
@@ -41,7 +43,8 @@ export function useMutations() {
       params: { path: { business_id: businessId } },
       body: input,
     })
-    await refresh('vat', 'business', 'businesses')
+    // Saved drafts say which regime their next save applies.
+    await refresh('vat', 'business', 'businesses', 'invoice', 'quote')
   }
 
   async function setNumberSeries(businessId: string, year: number, lastNumber: number) {
@@ -94,7 +97,7 @@ export function useMutations() {
           }),
     )
     cache.setQueryData(['customer', businessId, saved.id], saved)
-    await refresh('customers', 'invoices')
+    await refresh('customers', 'invoices', 'quotes')
     return saved
   }
 
@@ -112,7 +115,8 @@ export function useMutations() {
 
   async function storeInvoice(businessId: string, invoice: Invoice) {
     cache.setQueryData(['invoice', businessId, invoice.id], invoice)
-    await refresh('invoices')
+    // A quote lists its invoices.
+    await refresh('invoices', 'quote')
     return invoice
   }
 
@@ -140,7 +144,7 @@ export function useMutations() {
     await $api.DELETE('/v1/businesses/{business_id}/invoices/{invoice_id}', {
       params: { path: { business_id: businessId, invoice_id: invoiceId } },
     })
-    await refresh('invoices')
+    await refresh('invoices', 'quote')
   }
 
   async function issueInvoice(businessId: string, invoiceId: string, revision: number) {
@@ -150,8 +154,73 @@ export function useMutations() {
         body: { revision },
       }),
     )
-    await refresh('series', 'business')
+    // A correction also changes what the documents before it say.
+    await refresh('series', 'business', 'invoice')
     return storeInvoice(businessId, issued)
+  }
+
+  /** Starts the draft of a correction or of a cancellation of an issued document. */
+  async function followInvoice(businessId: string, invoiceId: string, action: 'correct' | 'cancel') {
+    const params = { params: { path: { business_id: businessId, invoice_id: invoiceId } } }
+    const created = body(
+      action === 'correct'
+        ? await $api.POST('/v1/businesses/{business_id}/invoices/{invoice_id}/correct', params)
+        : await $api.POST('/v1/businesses/{business_id}/invoices/{invoice_id}/cancel', params),
+    )
+    return storeInvoice(businessId, created)
+  }
+
+  async function storeQuote(businessId: string, quote: Quote) {
+    cache.setQueryData(['quote', businessId, quote.id], quote)
+    await refresh('quotes')
+    return quote
+  }
+
+  async function createQuote(businessId: string, input: QuoteInput) {
+    const created = body(
+      await $api.POST('/v1/businesses/{business_id}/quotes', {
+        params: { path: { business_id: businessId } },
+        body: input,
+      }),
+    )
+    return storeQuote(businessId, created)
+  }
+
+  async function updateQuote(businessId: string, quoteId: string, input: QuoteInput, revision: number) {
+    const saved = body(
+      await $api.PUT('/v1/businesses/{business_id}/quotes/{quote_id}', {
+        params: { path: { business_id: businessId, quote_id: quoteId } },
+        body: { ...input, revision },
+      }),
+    )
+    return storeQuote(businessId, saved)
+  }
+
+  async function deleteQuote(businessId: string, quoteId: string) {
+    await $api.DELETE('/v1/businesses/{business_id}/quotes/{quote_id}', {
+      params: { path: { business_id: businessId, quote_id: quoteId } },
+    })
+    await refresh('quotes')
+  }
+
+  async function issueQuote(businessId: string, quoteId: string, revision: number) {
+    const issued = body(
+      await $api.POST('/v1/businesses/{business_id}/quotes/{quote_id}/issue', {
+        params: { path: { business_id: businessId, quote_id: quoteId } },
+        body: { revision },
+      }),
+    )
+    await refresh('business')
+    return storeQuote(businessId, issued)
+  }
+
+  async function convertQuote(businessId: string, quoteId: string) {
+    const created = body(
+      await $api.POST('/v1/businesses/{business_id}/quotes/{quote_id}/convert', {
+        params: { path: { business_id: businessId, quote_id: quoteId } },
+      }),
+    )
+    return storeInvoice(businessId, created)
   }
 
   return {
@@ -169,5 +238,11 @@ export function useMutations() {
     updateInvoice,
     deleteInvoice,
     issueInvoice,
+    followInvoice,
+    createQuote,
+    updateQuote,
+    deleteQuote,
+    issueQuote,
+    convertQuote,
   }
 }

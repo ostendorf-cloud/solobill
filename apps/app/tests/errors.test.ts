@@ -13,6 +13,12 @@ describe('errorMessageKey', () => {
     expect(errorMessageKey(problem('last_owner'))).toBe('errors.code.lastOwner')
   })
 
+  it('names the texts of corrections', () => {
+    expect(errorMessageKey(problem('correction_base_changed'))).toBe('errors.code.correctionBaseChanged')
+    expect(errorMessageKey(problem('invoice_canceled'))).toBe('errors.code.invoiceCanceled')
+    expect(errorMessageKey(problem('not_issued'))).toBe('errors.code.notIssued')
+  })
+
   it('has a generic text for an unknown code and for no problem', () => {
     expect(errorMessageKey(problem('something_new'))).toBe('errors.code.server')
     expect(errorMessageKey(problem('toString'))).toBe('errors.code.server')
@@ -37,6 +43,9 @@ describe('describeField', () => {
     ['due_date', 'invoice', 'fields.dueDate', null],
     ['notes', 'invoice', 'fields.notes', null],
     ['customer', 'invoice', 'fields.customer', null],
+    ['valid_until', 'invoice', 'fields.validUntil', null],
+    ['discount.amount_cents', 'invoice', 'fields.discount', null],
+    ['lines[0].discount.amount_cents', 'invoice', 'fields.discount', 1],
     ['seller.shoe_size', 'seller', 'fields.other', null],
   ])('reads %s', (field, place, nameKey, line) => {
     expect(describeField({ field, code: 'required' })).toMatchObject({ place, nameKey, line })

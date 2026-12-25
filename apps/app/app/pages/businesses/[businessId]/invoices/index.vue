@@ -53,7 +53,12 @@ const create = computed(() => localePath(`/businesses/${businessId}/invoices/new
               {{ t('invoices.issuedOn', { date: day(invoice.issue_date) }) }}
             </span>
           </span>
-          <span class="flex items-center gap-3">
+          <span class="flex flex-wrap items-center gap-3">
+            <UiBadge v-if="invoice.cancellation" variant="outline">{{ t('badge.cancellation') }}</UiBadge>
+            <UiBadge v-else-if="invoice.type === 'correction'" variant="outline">{{
+              t('badge.correction')
+            }}</UiBadge>
+            <UiBadge v-if="invoice.superseded" variant="outline">{{ t('badge.superseded') }}</UiBadge>
             <UiBadge :variant="invoice.state === 'issued' ? 'default' : 'secondary'">
               {{ t(`invoiceState.${invoice.state}`) }}
             </UiBadge>

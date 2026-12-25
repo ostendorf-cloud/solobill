@@ -29,6 +29,9 @@ const byCode: Record<ErrorCode, string> = {
   number_format_locked: messageKey('errors.code.numberFormatLocked'),
   number_taken: messageKey('errors.code.numberTaken'),
   archived: messageKey('errors.code.archived'),
+  not_issued: messageKey('errors.code.notIssued'),
+  invoice_canceled: messageKey('errors.code.invoiceCanceled'),
+  correction_base_changed: messageKey('errors.code.correctionBaseChanged'),
 }
 
 /** The message key of a failed request: one text per code, a generic one for an unknown code. */
@@ -76,6 +79,11 @@ const fieldNames: Record<string, string> = {
   notes: messageKey('fields.notes'),
   customer_reference: messageKey('fields.customerReference'),
   invoice_number: messageKey('fields.invoiceNumber'),
+  valid_until: messageKey('fields.validUntil'),
+  quote_number_format: messageKey('fields.quoteNumberFormat'),
+  discount: messageKey('fields.discount'),
+  amount_cents: messageKey('fields.discount'),
+  percent_permyriad: messageKey('fields.discount'),
 }
 
 /** Where the person fixes a field: the business settings, the customer or the invoice itself. */

@@ -174,3 +174,33 @@ export function useInvoiceQuery(businessId: string, invoiceId: string) {
       ),
   })
 }
+
+export function useQuotesQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['quotes', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/quotes', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useQuoteQuery(businessId: string, quoteId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['quote', businessId, quoteId],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/quotes/{quote_id}', {
+          params: { path: { business_id: businessId, quote_id: quoteId } },
+          signal,
+        }),
+      ),
+  })
+}
