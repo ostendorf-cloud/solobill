@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package docpayload
+
+import (
+	"fmt"
+	"sort"
+
+	"github.com/ostendorf-cloud/solobill/internal/money"
+	"github.com/ostendorf-cloud/solobill/internal/numbering"
+)
+
+// Validate reports every field an invoice payload lacks or gets wrong, as a map from a field path
+// to a reason. An empty map means the payload is complete and its totals add up. Issuing refuses
+// to freeze a payload with problems. A missing field has the reason Required.
+//
+// Field paths use the JSON names joined by ".", with "[i]" for an array index:
+// "seller.address.city", "lines[1].description".
+//
+// The rules are section 14 (4) sentence 1 numbers 1 to 8 UStG under the standard regime, and
+// section 34a UStDV under the Kleinunternehmer regime.
+func Validate(p FrozenPayloadV1) map[string]string {
+	v := validator{problems: map[string]string{}}
+
+	if p.Version != Version1 {
+		v.add("version", fmt.Sprintf("must be %d", Version1))
+	}
+	if p.Currency != CurrencyEUR {
+		v.add("currency", "must be "+CurrencyEUR)
+	}
+	v.oneOf("type", p.Type, TypeInvoice)
+	v.oneOf("language", p.Language, LanguageGerman, LanguageEnglish)
+	v.oneOf("vat_regime", p.VATRegime, RegimeStandard, RegimeKleinunternehmer)
+
+	// Number 1: names and addresses of both parties.
+	v.required("seller.legal_name", p.Seller.LegalName)
+	v.address("seller.address", p.Seller.Address)
+	v.required("customer.name", p.Customer.Name)
+	v.address("customer.address", p.Customer.Address)
+
+	// Numbers 2, 3 and 4.
+	v.taxIdentity(p)
+	v.date("issue_date", p.IssueDate)
+	v.required("number", p.Number)
+	if p.Number != "" {
+		if err := numbering.ValidNumber(p.Number); err != nil {
+			v.add("number", err.Error())
+		}
+	}
+	if p.NumberValue <= 0 {
+		v.add("number_value", "must be positive")
+	}
+	if p.NumberYear <= 0 {
+		v.add("number_year", "must be positive")
+	}
+	v.required("template_version", p.TemplateVersion)
+	v.optionalDate("due_date", p.DueDate)
+
+	// Number 6: the date of the supply. Section 34a UStDV does not ask for it.
+	if p.VATRegime == RegimeStandard && p.ServicePeriod == nil {
+		v.add("service_period", Required)
+	}
+	if p.ServicePeriod != nil {
+		v.date("service_period.from", p.ServicePeriod.From)
+		v.date("service_period.to", p.ServicePeriod.To)
+		if p.ServicePeriod.From > p.ServicePeriod.To {
+			v.add("service_period", "from must not be after to")
+		}
+	}
+
+	// Number 5: quantity and kind of every line.
+	if len(p.Lines) == 0 {
+		v.add("lines", Required)
+	}
+	for i, l := range p.Lines {
+		path := fmt.Sprintf("lines[%d]", i)
+		v.required(path+".description", l.Description)
+		v.required(path+".unit", l.Unit)
+		if l.QuantityThousandths <= 0 {
+			v.add(path+".quantity_thousandths", "must be positive")
+		}
+		if p.VATRegime == RegimeKleinunternehmer && l.VATRatePermyriad != 0 {
+			v.add(path+".vat_rate_permyriad", "must be 0 under the Kleinunternehmer regime")
+		}
+	}
+
+	// Numbers 7 and 8: one VAT total per rate, or the note of the exemption.
+	if p.VATRegime == RegimeKleinunternehmer {
+		v.required("tax_note", p.TaxNote)
+	}
+	if p.VATRegime == RegimeStandard && len(p.Lines) > 0 && len(p.Totals.VAT) == 0 {
+		v.add("totals.vat", "one bucket per VAT rate is required")
+	}
+
+	v.recompute(p)
+
+	return v.problems
+}
+
+// Required is the reason of a field that is missing.
+const Required = "required"
+
+// SortedPaths returns the keys of a Validate result in a stable order,
+// for messages and tests.
+func SortedPaths(problems map[string]string) []string {
+	paths := make([]string, 0, len(problems))
+	for k := range problems {
+		paths = append(paths, k)
+	}
+	sort.Strings(paths)
+
+	return paths
+}
+
+type validator struct {
+	problems map[string]string
+}
+
+func (v validator) add(path, reason string) {
+	if _, ok := v.problems[path]; !ok {
+		v.problems[path] = reason
+	}
+}
+
+func (v validator) required(path, value string) {
+	if value == "" {
+		v.add(path, Required)
+	}
+}
+
+func (v validator) oneOf(path, value string, allowed ...string) {
+	for _, a := range allowed {
+		if value == a {
+			return
+		}
+	}
+	v.add(path, fmt.Sprintf("must be one of %v", allowed))
+}
+
+func (v validator) date(path, value string) {
+	if !validDate(value) {
+		v.add(path, "must be a date in the form YYYY-MM-DD")
+	}
+}
+
+func (v validator) optionalDate(path, value string) {
+	if value != "" {
+		v.date(path, value)
+	}
+}
+
+func (v validator) address(path string, a Address) {
+	v.required(path+".street", a.Street)
+	v.required(path+".postal_code", a.PostalCode)
+	v.required(path+".city", a.City)
+	v.required(path+".country_code", a.CountryCode)
+}
+
+// taxIdentity checks Nr. 2: the Steuernummer or the USt-IdNr, and for a
+// Kleinunternehmer also the Kleinunternehmer-Identifikationsnummer.
+func (v validator) taxIdentity(p FrozenPayloadV1) {
+	s := p.Seller
+	if s.TaxNumber != "" || s.VATID != "" {
+		return
+	}
+	if p.VATRegime == RegimeKleinunternehmer && s.KleinunternehmerID != "" {
+		return
+	}
+	v.add("seller.tax_number", "a Steuernummer or USt-IdNr is required")
+}
+
+// recompute runs internal/money over the payload's own inputs and
+// compares every frozen figure with the result, so a payload can never
+// carry figures its lines do not produce.
+func (v validator) recompute(p FrozenPayloadV1) {
+	if len(p.Lines) == 0 {
+		return
+	}
+	regime := money.VATRegime(p.VATRegime)
+	if regime != money.VATRegimeStandard && regime != money.VATRegimeKleinunternehmer {
+		return
+	}
+
+	in := make([]money.Line, len(p.Lines))
+	for i, l := range p.Lines {
+		in[i] = money.Line{
+			QuantityThousandths: money.Thousandths(l.QuantityThousandths),
+			UnitPriceCents:      money.Cents(l.UnitPriceCents),
+			VATRatePermyriad:    money.Permyriad(l.VATRatePermyriad),
+			Discount:            moneyDiscount(l.LineDiscount),
+		}
+	}
+	res, err := money.Calculate(in, moneyDiscount(p.DocumentDiscount), regime)
+	if err != nil {
+		v.add("lines", "the lines cannot be calculated: "+err.Error())
+
+		return
+	}
+
+	for i, r := range res.Lines {
+		l := p.Lines[i]
+		path := fmt.Sprintf("lines[%d].", i)
+		v.equal(path+"net_after_line_discount_cents", l.NetAfterLineDiscountCents, int64(r.NetAfterLineDiscountCents))
+		v.equal(path+"document_discount_share_cents", l.DocumentDiscountShareCents, int64(r.DocumentDiscountShareCents))
+		v.equal(path+"net_after_all_discounts_cents", l.NetAfterAllDiscountsCents, int64(r.NetAfterAllDiscountsCents))
+	}
+
+	want := TotalsFromMoney(res)
+	got := p.Totals
+	v.equal("totals.net_total_cents", got.NetTotalCents, want.NetTotalCents)
+	v.equal("totals.document_discount_cents", got.DocumentDiscountCents, want.DocumentDiscountCents)
+	v.equal("totals.net_after_document_discount_cents", got.NetAfterDocumentDiscountCents, want.NetAfterDocumentDiscountCents)
+	v.equal("totals.vat_total_cents", got.VATTotalCents, want.VATTotalCents)
+	v.equal("totals.grand_total_cents", got.GrandTotalCents, want.GrandTotalCents)
+	if len(got.VAT) != len(want.VAT) {
+		v.add("totals.vat", fmt.Sprintf("must have %d buckets, one per rate", len(want.VAT)))
+
+		return
+	}
+	for i := range want.VAT {
+		path := fmt.Sprintf("totals.vat[%d].", i)
+		v.equal(path+"rate_permyriad", int64(got.VAT[i].RatePermyriad), int64(want.VAT[i].RatePermyriad))
+		v.equal(path+"net_cents", got.VAT[i].NetCents, want.VAT[i].NetCents)
+		v.equal(path+"vat_cents", got.VAT[i].VATCents, want.VAT[i].VATCents)
+	}
+}
+
+func (v validator) equal(path string, got, want int64) {
+	if got != want {
+		v.add(path, fmt.Sprintf("must be %d as internal/money computes it", want))
+	}
+}
+
+func moneyDiscount(d Discount) money.Discount {
+	var out money.Discount
+	if d.PercentPermyriad != nil {
+		p := money.Permyriad(*d.PercentPermyriad)
+		out.PercentPermyriad = &p
+	}
+	if d.AmountCents != nil {
+		a := money.Cents(*d.AmountCents)
+		out.AmountCents = &a
+	}
+
+	return out
+}
