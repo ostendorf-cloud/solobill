@@ -68,7 +68,7 @@ api:
   sessionTtl: ""
   # -- Header in which a trusted proxy puts the client address, for example `CF-Connecting-IP` (`SOLOBILL_TRUSTED_PROXY_HEADER`). Empty uses the address of the connection.
   trustedProxyHeader: ""
-  # -- How long the server and the migration wait for the database at the start (`SOLOBILL_DB_WAIT`). Empty uses the default of the server, 1 minute.
+  # -- How long the server and the migration wait for the database at the start (`SOLOBILL_DB_WAIT`). Empty uses the default of the server, 1 minute. Stay below 3 minutes, after which the startup probe restarts an API pod, and below `migrate.activeDeadlineSeconds`.
   databaseWait: ""
   # -- Log level of the server and the migration: `debug`, `info`, `warn` or `error` (`SOLOBILL_LOG_LEVEL`).
   logLevel: "info"

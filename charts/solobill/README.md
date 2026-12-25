@@ -27,7 +27,7 @@ Kubernetes: `>=1.30.0-0`
 | api.allowedHosts | list | `[]` | Host names the API answers to besides the one of `publicUrl` (`SOLOBILL_ALLOWED_HOSTS`). |
 | api.databaseUrlSecretKey | string | `"url"` | Key in that Secret. |
 | api.databaseUrlSecretName | string | `""` | Name of the existing Secret that holds the PostgreSQL connection string of the role `solobill_app`. Required. |
-| api.databaseWait | string | `""` | How long the server and the migration wait for the database at the start (`SOLOBILL_DB_WAIT`). Empty uses the default of the server, 1 minute. |
+| api.databaseWait | string | `""` | How long the server and the migration wait for the database at the start (`SOLOBILL_DB_WAIT`). Empty uses the default of the server, 1 minute. Stay below 3 minutes, after which the startup probe restarts an API pod, and below `migrate.activeDeadlineSeconds`. |
 | api.extraEnv | list | `[]` | More environment variables of the server, in the form of a container `env` list. `OTEL_*` variables send the metrics over OTLP. |
 | api.extraVolumeMounts | list | `[]` | More volume mounts of the container, in the form of a container `volumeMounts` list. |
 | api.extraVolumes | list | `[]` | More volumes of the pod, in the form of a pod `volumes` list. |

@@ -53,6 +53,13 @@ tests:
       - contains: { path: spec.template.spec.volumes, content: { name: tmp, emptyDir: {} } }
       - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: tmp, mountPath: /tmp } }
 
+  - it: gives the start 3 minutes before the liveness probe counts
+    template: templates/deployment-api.yaml
+    asserts:
+      - equal:
+          path: "spec.template.spec.containers[0].startupProbe"
+          value: { httpGet: { path: /healthz, port: http }, periodSeconds: 5, timeoutSeconds: 3, failureThreshold: 36 }
+
   - it: gives the pod the drain delay plus 30 seconds
     template: templates/deployment-api.yaml
     set: { api.shutdownDrainSeconds: 12 }
