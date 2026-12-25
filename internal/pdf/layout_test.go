@@ -92,7 +92,7 @@ func TestLabelsFit(t *testing.T) {
 		}
 		for _, label := range []string{
 			l.Date, l.ServiceDate, l.ServicePeriod, l.CustomerNumber, l.CustomerReference,
-			l.CustomerVATID, l.DueDate, l.Number,
+			l.CustomerVATID, l.DueDate, l.Number, l.QuoteNumber, l.ValidUntil,
 		} {
 			if m.rows(label, cellMetaLabel) > 1 || m.tooWide(label, cellMetaLabel) != "" {
 				t.Errorf("%s: meta label %q does not fit one line", lang, label)
@@ -109,7 +109,16 @@ func TestLabelsFit(t *testing.T) {
 // TestLayoutConstantsMatchTemplate compares layout.go's widths with the
 // template's.
 func TestLayoutConstantsMatchTemplate(t *testing.T) {
-	b, err := assets.ReadFile(templates[CurrentTemplateVersion])
+	for version := range templates {
+		t.Run(version, func(t *testing.T) { matchTemplate(t, version) })
+	}
+}
+
+// matchTemplate compares layout.go's widths with those of one template. Every shipped template has
+// the same ones.
+func matchTemplate(t *testing.T, version string) {
+	t.Helper()
+	b, err := assets.ReadFile(templates[version])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +146,7 @@ func TestLayoutConstantsMatchTemplate(t *testing.T) {
 		"paper: \"a4\"",
 	} {
 		if !strings.Contains(src, want) {
-			t.Errorf("template %s lacks %q", CurrentTemplateVersion, want)
+			t.Errorf("template %s lacks %q", version, want)
 		}
 	}
 	if strings.Contains(src, "200B") || strings.Contains(src, "zws") {
@@ -145,7 +154,7 @@ func TestLayoutConstantsMatchTemplate(t *testing.T) {
 	}
 }
 
-// TestLimitsPinned pins document-v1's limits: a shipped version's limits
+// TestLimitsPinned pins the limits of the shipped templates: a shipped version's limits
 // never tighten, because issued payloads must stay renderable.
 func TestLimitsPinned(t *testing.T) {
 	want := Limits{
@@ -153,8 +162,10 @@ func TestLimitsPinned(t *testing.T) {
 		FooterTextChars: 300, FooterTextLines: 4, TextChars: 1000, TextLines: 20,
 		Pages: 200, DataBytes: 2 << 20,
 	}
-	if got, ok := TemplateLimits("document-v1"); !ok || got != want {
-		t.Errorf("document-v1 limits = %+v, want %+v: a shipped version's limits never change", got, want)
+	for _, version := range []string{"document-v1", "document-v2"} {
+		if got, ok := TemplateLimits(version); !ok || got != want {
+			t.Errorf("%s limits = %+v, want %+v: a shipped version's limits never change", version, got, want)
+		}
 	}
 	for version := range templates {
 		if _, ok := limitsByTemplate[version]; !ok {

@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "type": "invoice",
+  "language": "de-DE",
+  "vat_regime": "standard",
+  "template_version": "document-v2",
+  "currency": "EUR",
+  "number": "RE-20260043",
+  "number_value": 43,
+  "number_year": 2026,
+  "issue_date": "2026-12-05",
+  "service_period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+  },
+  "due_date": "2026-12-19",
+  "seller": {
+    "legal_name": "Example GmbH",
+    "address": {
+      "street": "Musterstraße 1",
+      "postal_code": "12345",
+      "city": "Musterstadt",
+      "country_code": "DE"
+    },
+    "tax_number": "12/345/67890",
+    "vat_id": "DE000000000",
+    "bank_name": "Musterbank",
+    "iban": "DE00 0000 0000 0000 0000 00",
+    "bic": "MUSTDEXXXXX",
+    "email": "rechnung@example.com",
+    "phone": "+49 000 0000000",
+    "website": "www.example.com",
+    "footer_text": "Geschäftsführer: Max Mustermann · Amtsgericht Musterstadt HRB 00000"
+  },
+  "customer": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "number": "K-1001",
+    "name": "Mustermann Consulting GmbH",
+    "address": {
+      "street": "Beispielweg 7",
+      "line2": "z. Hd. Max Mustermann",
+      "postal_code": "54321",
+      "city": "Beispielstadt",
+      "country_code": "DE"
+    }
+  },
+  "customer_reference": "Bestellung 4711",
+  "lines": [
+    {
+      "position": 1,
+      "description": "Softwareentwicklung",
+      "quantity_thousandths": 10000,
+      "unit": "hour",
+      "unit_price_cents": 10000,
+      "vat_rate_permyriad": 1900,
+      "line_discount": {
+        "percent_permyriad": 1000
+      },
+      "net_after_line_discount_cents": 90000,
+      "document_discount_share_cents": 4500,
+      "net_after_all_discounts_cents": 85500
+    },
+    {
+      "position": 2,
+      "description": "Fachbuch Betriebssysteme",
+      "quantity_thousandths": 2000,
+      "unit": "piece",
+      "unit_price_cents": 3990,
+      "vat_rate_permyriad": 700,
+      "line_discount": {
+        "amount_cents": 980
+      },
+      "net_after_line_discount_cents": 7000,
+      "document_discount_share_cents": 350,
+      "net_after_all_discounts_cents": 6650
+    },
+    {
+      "position": 3,
+      "description": "Einrichtung",
+      "quantity_thousandths": 1000,
+      "unit": "flat_rate",
+      "unit_price_cents": 5000,
+      "vat_rate_permyriad": 1900,
+      "line_discount": {},
+      "net_after_line_discount_cents": 5000,
+      "document_discount_share_cents": 250,
+      "net_after_all_discounts_cents": 4750
+    }
+  ],
+  "document_discount": {
+    "percent_permyriad": 500
+  },
+  "totals": {
+    "net_total_cents": 102000,
+    "document_discount_cents": 5100,
+    "net_after_document_discount_cents": 96900,
+    "vat": [
+      {
+        "rate_permyriad": 700,
+        "net_cents": 6650,
+        "vat_cents": 466
+      },
+      {
+        "rate_permyriad": 1900,
+        "net_cents": 90250,
+        "vat_cents": 17148
+      }
+    ],
+    "vat_total_cents": 17614,
+    "grand_total_cents": 114514
+  },
+  "payment_terms": "Zahlbar innerhalb von 14 Tagen ohne Abzug.",
+  "notes": "Vielen Dank für Ihren Auftrag."
+}

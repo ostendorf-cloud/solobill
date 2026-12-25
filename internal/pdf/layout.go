@@ -345,6 +345,9 @@ func (m *metrics) estimatePages(in Input) (int, []string) {
 		heightMM(m.rows(in.SenderLine, cellSender), 6.5) + 1 +
 		max(heightMM(rowsOf(in.RecipientLines, cellAddress), 10), metaMM) + 14 +
 		heightMM(1, 16) + 3 + 3*slackMM
+	if in.Intro != "" {
+		headMM += 1 + heightMM(m.rows(in.Intro, cellFullText), 9) + slackMM
+	}
 
 	headers := []string{
 		in.Columns.Position, in.Columns.Description, in.Columns.Quantity, in.Columns.Unit, in.Columns.UnitPrice,

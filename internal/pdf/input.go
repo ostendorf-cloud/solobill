@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/numbering"
 )
 
 // Input is the data the template prints, written as data.json next to
@@ -25,6 +26,8 @@ type Input struct {
 	Watermark       string `json:"watermark"`
 	DocumentTitle   string `json:"document_title"`
 	Title           string `json:"title"`
+	// Intro is the sentence of a correction or a cancellation. document-v1 has none.
+	Intro string `json:"intro,omitempty"`
 
 	SenderLine     string   `json:"sender_line"`
 	SellerName     string   `json:"seller_name"`
@@ -136,6 +139,7 @@ var draftExempt = map[string]bool{
 	"number":           true,
 	"number_value":     true,
 	"number_year":      true,
+	"correction_seq":   true,
 	"template_version": true,
 }
 
@@ -211,6 +215,9 @@ func buildData(p docpayload.FrozenPayloadV1, draft bool) (Input, []byte, error) 
 	return finish(p, l, draft, version, pr)
 }
 
+// templateV1 prints invoices only.
+const templateV1 = "document-v1"
+
 // supported returns the labels of p's language, or ErrUnsupported for a
 // version, language, type, regime or currency the templates cannot
 // print.
@@ -222,7 +229,13 @@ func supported(p docpayload.FrozenPayloadV1) (labels, error) {
 	if !ok {
 		return labels{}, fmt.Errorf("%w: language %q", ErrUnsupported, p.Language)
 	}
-	if p.Type != docpayload.TypeInvoice {
+	switch p.Type {
+	case docpayload.TypeInvoice:
+	case docpayload.TypeCorrection, docpayload.TypeOffer:
+		if p.TemplateVersion == templateV1 {
+			return labels{}, fmt.Errorf("%w: %s prints no %q", ErrUnsupported, templateV1, p.Type)
+		}
+	default:
 		return labels{}, fmt.Errorf("%w: type %q", ErrUnsupported, p.Type)
 	}
 	if p.VATRegime != docpayload.RegimeStandard && p.VATRegime != docpayload.RegimeKleinunternehmer {
@@ -285,11 +298,24 @@ func build(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, p
 	}
 	showVAT := p.VATRegime == docpayload.RegimeStandard
 	pr.showVAT = showVAT
-	title := l.Title
+	title, numberLabel := l.Title, l.Number
+	switch {
+	case p.Type == docpayload.TypeOffer:
+		title, numberLabel = l.QuoteTitle, l.QuoteNumber
+	case p.Type == docpayload.TypeCorrection && len(p.Lines) == 0:
+		title = l.CancellationTitle
+	case p.Type == docpayload.TypeCorrection:
+		title = l.CorrectionTitle
+	}
 
 	seller := checkedSeller(p.Seller, pr)
 	customer := checkedCustomer(p.Customer, pr)
 	number := pr.line("number", p.Number, cellMetaValue)
+	// The corrections of an invoice add a suffix to its number: without room for the longest one, an
+	// invoice could be issued that no correction of it can be printed for.
+	if p.Type == docpayload.TypeInvoice && version != templateV1 && number != "" {
+		pr.fit("number", numbering.Correction(number, numbering.MaxCorrectionSeq), cellMetaValue)
+	}
 
 	in := Input{
 		TemplateVersion: version,
@@ -326,10 +352,21 @@ func build(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, p
 
 	// Meta block: section 14 Abs. 4 Nr. 3, 4 and 6, plus the references.
 	if !draft {
-		in.Meta = append(in.Meta, Pair{l.Number, number, "number"})
+		in.Meta = append(in.Meta, Pair{numberLabel, number, "number"})
 	}
 	if p.IssueDate != "" {
 		in.Meta = append(in.Meta, Pair{l.Date, date("issue_date", p.IssueDate, cellMetaValue), "issue_date"})
+	}
+	if p.ValidUntil != "" {
+		in.Meta = append(in.Meta, Pair{l.ValidUntil, date("valid_until", p.ValidUntil, cellMetaValue), "valid_until"})
+	}
+	if c := p.Corrects; c != nil && p.Type == docpayload.TypeCorrection {
+		sentence := l.CorrectionSentence
+		if len(p.Lines) == 0 {
+			sentence = l.CancellationSentence
+		}
+		original := pr.line("corrects.number", c.Number, cellFullText)
+		in.Intro = pr.composed("corrects", fmt.Sprintf(sentence, original, date("corrects.issue_date", c.IssueDate, cellFullText)), cellFullText)
 	}
 	if sp := p.ServicePeriod; sp != nil {
 		from := date("service_period.from", sp.From, cellMetaValue)

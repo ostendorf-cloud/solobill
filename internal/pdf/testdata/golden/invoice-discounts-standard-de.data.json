@@ -1,0 +1,203 @@
+{
+  "template_version": "document-v2",
+  "lang": "de-DE",
+  "draft": false,
+  "watermark": "Entwurf",
+  "document_title": "Rechnung RE-20260043",
+  "title": "Rechnung",
+  "sender_line": "Example GmbH · Musterstraße 1 · 12345 Musterstadt",
+  "seller_name": "Example GmbH",
+  "recipient_lines": [
+    "Mustermann Consulting GmbH",
+    "Beispielweg 7",
+    "z. Hd. Max Mustermann",
+    "54321 Beispielstadt"
+  ],
+  "recipient_paths": [
+    "customer.name",
+    "customer.address.street",
+    "customer.address.line2",
+    "customer.address.city"
+  ],
+  "meta": [
+    {
+      "label": "Rechnungsnummer",
+      "value": "RE-20260043",
+      "path": "number"
+    },
+    {
+      "label": "Datum",
+      "value": "05.12.2026",
+      "path": "issue_date"
+    },
+    {
+      "label": "Leistungszeitraum",
+      "value": "01.11.2026 bis 30.11.2026",
+      "path": "service_period"
+    },
+    {
+      "label": "Kundennummer",
+      "value": "K-1001",
+      "path": "customer.number"
+    },
+    {
+      "label": "Ihre Referenz",
+      "value": "Bestellung 4711",
+      "path": "customer_reference"
+    },
+    {
+      "label": "Zahlbar bis",
+      "value": "19.12.2026",
+      "path": "due_date"
+    }
+  ],
+  "show_vat": true,
+  "columns": {
+    "position": "Pos.",
+    "description": "Beschreibung",
+    "quantity": "Menge",
+    "unit": "Einheit",
+    "unit_price": "Einzelpreis",
+    "vat_rate": "USt.",
+    "amount": "Betrag"
+  },
+  "lines": [
+    {
+      "position": "1",
+      "description": [
+        "Softwareentwicklung"
+      ],
+      "discount": "Rabatt 10 %",
+      "quantity": "10",
+      "unit": "Std.",
+      "unit_price": "100,00 EUR",
+      "vat_rate": "19 %",
+      "amount": "900,00 EUR"
+    },
+    {
+      "position": "2",
+      "description": [
+        "Fachbuch Betriebssysteme"
+      ],
+      "discount": "Rabatt 9,80 EUR",
+      "quantity": "2",
+      "unit": "Stück",
+      "unit_price": "39,90 EUR",
+      "vat_rate": "7 %",
+      "amount": "70,00 EUR"
+    },
+    {
+      "position": "3",
+      "description": [
+        "Einrichtung"
+      ],
+      "discount": "",
+      "quantity": "1",
+      "unit": "pauschal",
+      "unit_price": "50,00 EUR",
+      "vat_rate": "19 %",
+      "amount": "50,00 EUR"
+    }
+  ],
+  "totals": [
+    {
+      "label": "Summe netto",
+      "value": "1.020,00 EUR",
+      "strong": false,
+      "path": "totals.net_total_cents"
+    },
+    {
+      "label": "Rabatt 5 %",
+      "value": "-51,00 EUR",
+      "strong": false,
+      "path": "totals.document_discount_cents"
+    },
+    {
+      "label": "Summe netto nach Rabatt",
+      "value": "969,00 EUR",
+      "strong": false,
+      "path": "totals.net_after_document_discount_cents"
+    },
+    {
+      "label": "Umsatzsteuer 7 % auf 66,50 EUR",
+      "value": "4,66 EUR",
+      "strong": false,
+      "path": "totals.vat[0]"
+    },
+    {
+      "label": "Umsatzsteuer 19 % auf 902,50 EUR",
+      "value": "171,48 EUR",
+      "strong": false,
+      "path": "totals.vat[1]"
+    },
+    {
+      "label": "Gesamtbetrag",
+      "value": "1.145,14 EUR",
+      "strong": true,
+      "path": "totals.grand_total_cents"
+    }
+  ],
+  "sections": [
+    {
+      "title": "Zahlungsbedingungen",
+      "lines": [
+        "Zahlbar innerhalb von 14 Tagen ohne Abzug."
+      ],
+      "path": "payment_terms"
+    },
+    {
+      "title": "Hinweise",
+      "lines": [
+        "Vielen Dank für Ihren Auftrag."
+      ],
+      "path": "notes"
+    }
+  ],
+  "footer": [
+    [
+      "Example GmbH",
+      "Musterstraße 1",
+      "12345 Musterstadt"
+    ],
+    [
+      "Tel. +49 000 0000000",
+      "E-Mail rechnung@example.com",
+      "Web www.example.com"
+    ],
+    [
+      "Steuernummer 12/345/67890",
+      "USt-IdNr. DE000000000"
+    ],
+    [
+      "Bank Musterbank",
+      "IBAN DE00 0000 0000 0000 0000 00",
+      "BIC MUSTDEXXXXX"
+    ]
+  ],
+  "footer_paths": [
+    [
+      "seller.legal_name",
+      "seller.address.street",
+      "seller.address.city"
+    ],
+    [
+      "seller.phone",
+      "seller.email",
+      "seller.website"
+    ],
+    [
+      "seller.tax_number",
+      "seller.vat_id"
+    ],
+    [
+      "seller.bank_name",
+      "seller.iban",
+      "seller.bic"
+    ]
+  ],
+  "footer_text": [
+    "Geschäftsführer: Max Mustermann · Amtsgericht Musterstadt HRB 00000"
+  ],
+  "page_label": "Seite",
+  "page_of_label": "von"
+}

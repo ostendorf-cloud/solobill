@@ -11,7 +11,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/numbering"
 )
 
-// Validate reports every field an invoice payload lacks or gets wrong, as a map from a field path
+// Validate reports every field the payload of an invoice, a correction or a quote lacks or gets wrong, as a map from a field path
 // to a reason. An empty map means the payload is complete and its totals add up. Issuing refuses
 // to freeze a payload with problems. A missing field has the reason Required.
 //
@@ -19,7 +19,9 @@ import (
 // "seller.address.city", "lines[1].description".
 //
 // The rules are section 14 (4) sentence 1 numbers 1 to 8 UStG under the standard regime, and
-// section 34a UStDV under the Kleinunternehmer regime.
+// section 34a UStDV under the Kleinunternehmer regime. A correction without lines is a
+// cancellation: every total is 0. A quote is no invoice: it asks for no tax number and no date of
+// supply.
 func Validate(p FrozenPayloadV1) map[string]string {
 	v := validator{problems: map[string]string{}}
 
@@ -29,7 +31,7 @@ func Validate(p FrozenPayloadV1) map[string]string {
 	if p.Currency != CurrencyEUR {
 		v.add("currency", "must be "+CurrencyEUR)
 	}
-	v.oneOf("type", p.Type, TypeInvoice)
+	v.oneOf("type", p.Type, TypeInvoice, TypeCorrection, TypeOffer)
 	v.oneOf("language", p.Language, LanguageGerman, LanguageEnglish)
 	v.oneOf("vat_regime", p.VATRegime, RegimeStandard, RegimeKleinunternehmer)
 
@@ -40,10 +42,12 @@ func Validate(p FrozenPayloadV1) map[string]string {
 	v.address("customer.address", p.Customer.Address)
 
 	// Numbers 2, 3 and 4.
-	v.taxIdentity(p)
+	if p.Type != TypeOffer {
+		v.taxIdentity(p)
+	}
 	v.date("issue_date", p.IssueDate)
 	v.required("number", p.Number)
-	if p.Number != "" {
+	if p.Number != "" && p.Type != TypeCorrection {
 		if err := numbering.ValidNumber(p.Number); err != nil {
 			v.add("number", err.Error())
 		}
@@ -56,9 +60,12 @@ func Validate(p FrozenPayloadV1) map[string]string {
 	}
 	v.required("template_version", p.TemplateVersion)
 	v.optionalDate("due_date", p.DueDate)
+	v.byType(p)
 
-	// Number 6: the date of the supply. Section 34a UStDV does not ask for it.
-	if p.VATRegime == RegimeStandard && p.ServicePeriod == nil {
+	// Number 6: the date of the supply. Section 34a UStDV does not ask for it, and a quote and a
+	// cancellation have none to name.
+	cancellation := p.Type == TypeCorrection && len(p.Lines) == 0
+	if p.VATRegime == RegimeStandard && p.ServicePeriod == nil && p.Type != TypeOffer && !cancellation {
 		v.add("service_period", Required)
 	}
 	if p.ServicePeriod != nil {
@@ -70,7 +77,7 @@ func Validate(p FrozenPayloadV1) map[string]string {
 	}
 
 	// Number 5: quantity and kind of every line.
-	if len(p.Lines) == 0 {
+	if len(p.Lines) == 0 && !cancellation {
 		v.add("lines", Required)
 	}
 	for i, l := range p.Lines {
@@ -93,9 +100,94 @@ func Validate(p FrozenPayloadV1) map[string]string {
 		v.add("totals.vat", "one bucket per VAT rate is required")
 	}
 
+	if cancellation {
+		v.nothingCharged(p)
+	}
 	v.recompute(p)
 
 	return v.problems
+}
+
+// byType checks the fields that belong to one type of document.
+func (v validator) byType(p FrozenPayloadV1) {
+	if p.Type != TypeCorrection {
+		if p.Corrects != nil {
+			v.add("corrects", "only a correction names another document")
+		}
+		if p.CorrectionSeq != 0 {
+			v.add("correction_seq", "only a correction has one")
+		}
+	}
+	if p.Type != TypeOffer && p.ValidUntil != "" {
+		v.add("valid_until", "only a quote has one")
+	}
+
+	switch p.Type {
+	case TypeCorrection:
+		v.correction(p)
+	case TypeOffer:
+		v.offer(p)
+	}
+}
+
+func (v validator) correction(p FrozenPayloadV1) {
+	var original DocumentReference
+	if p.Corrects != nil {
+		original = *p.Corrects
+	}
+	v.required("corrects.id", original.ID)
+	v.required("corrects.number", original.Number)
+	if original.IssueDate == "" {
+		v.add("corrects.issue_date", Required)
+	} else {
+		v.date("corrects.issue_date", original.IssueDate)
+	}
+	if p.CorrectionSeq < 1 || p.CorrectionSeq > numbering.MaxCorrectionSeq {
+		v.add("correction_seq", fmt.Sprintf("must be 1 to %d", numbering.MaxCorrectionSeq))
+
+		return
+	}
+	if p.Number != "" && original.Number != "" {
+		if err := numbering.ValidCorrection(p.Number, original.Number, p.CorrectionSeq); err != nil {
+			v.add("number", err.Error())
+		}
+	}
+}
+
+func (v validator) offer(p FrozenPayloadV1) {
+	switch {
+	case p.ValidUntil == "":
+		v.add("valid_until", Required)
+	case !validDate(p.ValidUntil):
+		v.date("valid_until", p.ValidUntil)
+	case p.ValidUntil < p.IssueDate:
+		v.add("valid_until", "must not be before the issue date")
+	}
+	if p.ServicePeriod != nil {
+		v.add("service_period", "a quote has none")
+	}
+	if p.DueDate != "" {
+		v.add("due_date", "a quote has none")
+	}
+	if p.PaymentTerms != "" {
+		v.add("payment_terms", "a quote has none")
+	}
+}
+
+// nothingCharged checks a cancellation: it has no lines, so nothing remains to charge.
+func (v validator) nothingCharged(p FrozenPayloadV1) {
+	t := p.Totals
+	v.equal("totals.net_total_cents", t.NetTotalCents, 0)
+	v.equal("totals.document_discount_cents", t.DocumentDiscountCents, 0)
+	v.equal("totals.net_after_document_discount_cents", t.NetAfterDocumentDiscountCents, 0)
+	v.equal("totals.vat_total_cents", t.VATTotalCents, 0)
+	v.equal("totals.grand_total_cents", t.GrandTotalCents, 0)
+	if len(t.VAT) > 0 {
+		v.add("totals.vat", "a cancellation has no VAT")
+	}
+	if p.DocumentDiscount.PercentPermyriad != nil || p.DocumentDiscount.AmountCents != nil {
+		v.add("document_discount", "a cancellation has no discount")
+	}
 }
 
 // Required is the reason of a field that is missing.

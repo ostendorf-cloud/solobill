@@ -20,7 +20,10 @@ import (
 
 var update = flag.Bool("update", false, "write the golden files")
 
-var fixtures = []string{"invoice-kleinunternehmer-de", "invoice-kleinunternehmer-en", "invoice-standard-de", "invoice-standard-en"}
+var fixtures = []string{
+	"invoice-kleinunternehmer-de", "invoice-kleinunternehmer-en", "invoice-standard-de", "invoice-standard-en",
+	"quote-standard-de", "correction-kleinunternehmer-en", "cancellation-standard-en", "invoice-discounts-standard-de",
+}
 
 func loadFixture(t *testing.T, name string) docpayload.FrozenPayloadV1 {
 	t.Helper()
@@ -46,7 +49,7 @@ func TestGoldenData(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			p := loadFixture(t, name)
 			if problems := docpayload.Validate(p); len(problems) != 0 {
-				t.Fatalf("the fixture is no complete invoice: %v", problems)
+				t.Fatalf("the fixture is no complete document: %v", problems)
 			}
 			src, err := BuildSource(p, false)
 			if err != nil {
@@ -233,5 +236,32 @@ func TestARenderDoesNotWaitForASlotForever(t *testing.T) {
 	}
 	if _, err := r.RenderPayload(t.Context(), sample(), false); !errors.Is(err, ErrBusy) {
 		t.Errorf("error = %v, want ErrBusy", err)
+	}
+}
+
+// document-v1 prints invoices only.
+func TestTemplateV1PrintsInvoicesOnly(t *testing.T) {
+	for _, name := range []string{"quote-standard-de", "correction-kleinunternehmer-en", "cancellation-standard-en"} {
+		p := loadFixture(t, name)
+		p.TemplateVersion = "document-v1"
+		if _, err := BuildInput(p, false); !errors.Is(err, ErrUnsupported) {
+			t.Errorf("%s: %v, want ErrUnsupported", name, err)
+		}
+	}
+}
+
+// An invoice whose number leaves no room for the suffix of a correction is refused, so that every
+// issued invoice can be corrected. document-v1 printed it and still does.
+func TestNumberLeavesRoomForACorrection(t *testing.T) {
+	r := renderer(t)
+	p := sample()
+	p.Number = "RE-2026-0000000000000000001"
+	details, err := r.CheckPayload(t.Context(), p)
+	if err != nil || details["number"] == "" {
+		t.Errorf("details = %v, %v, want one for number", details, err)
+	}
+	p.TemplateVersion = "document-v1"
+	if details, err := r.CheckPayload(t.Context(), p); err != nil || details != nil {
+		t.Errorf("document-v1: %v, %v", details, err)
 	}
 }

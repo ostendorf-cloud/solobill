@@ -7,7 +7,15 @@ import "github.com/ostendorf-cloud/solobill/internal/docpayload"
 // labels are the fixed texts of the template in one language. They are
 // product content: German and English, chosen by the document language.
 type labels struct {
-	Title              string
+	Title             string
+	QuoteTitle        string
+	CorrectionTitle   string
+	CancellationTitle string
+	// CorrectionSentence and CancellationSentence name the original: its number, then its date.
+	CorrectionSentence   string
+	CancellationSentence string
+	QuoteNumber          string
+	ValidUntil           string
 	Watermark          string
 	Number             string
 	Date               string
@@ -61,7 +69,14 @@ func (l labels) unit(u string) string {
 
 var labelsByLanguage = map[string]labels{
 	docpayload.LanguageGerman: {
-		Title:              "Rechnung",
+		Title:                "Rechnung",
+		QuoteTitle:           "Angebot",
+		CorrectionTitle:      "Rechnungskorrektur",
+		CancellationTitle:    "Stornierung",
+		CorrectionSentence:   "Diese Rechnungskorrektur ersetzt die Rechnung %s vom %s.",
+		CancellationSentence: "Die Rechnung %s vom %s wird vollständig storniert.",
+		QuoteNumber:          "Angebotsnummer",
+		ValidUntil:           "Gültig bis",
 		Watermark:          "Entwurf",
 		Number:             "Rechnungsnummer",
 		Date:               "Datum",
@@ -109,7 +124,14 @@ var labelsByLanguage = map[string]labels{
 		},
 	},
 	docpayload.LanguageEnglish: {
-		Title:              "Invoice",
+		Title:                "Invoice",
+		QuoteTitle:           "Quote",
+		CorrectionTitle:      "Corrected invoice",
+		CancellationTitle:    "Cancellation",
+		CorrectionSentence:   "This corrected invoice replaces invoice %s of %s.",
+		CancellationSentence: "Invoice %s of %s is canceled in full.",
+		QuoteNumber:          "Quote number",
+		ValidUntil:           "Valid until",
 		Watermark:          "Draft",
 		Number:             "Invoice number",
 		Date:               "Date",

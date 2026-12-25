@@ -68,6 +68,7 @@ var assets embed.FS
 // forever.
 var templates = map[string]string{
 	"document-v1": "templates/document-v1.typ",
+	"document-v2": "templates/document-v2.typ",
 }
 
 // Errors of Render.
