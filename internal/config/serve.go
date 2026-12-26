@@ -55,6 +55,8 @@ type Service struct {
 	Secrets *seal.Cipher
 	// EnableBankingURL is the address of the API of Enable Banking.
 	EnableBankingURL string
+	// VAPID are the keys of web push. Without them push is off.
+	VAPID VAPID
 }
 
 type reader struct {
@@ -202,6 +204,7 @@ func LoadService(getenv Getenv) (Service, error) {
 		(api.Scheme != "https" && (api.Scheme != "http" || !local)) {
 		r.fail("ENABLEBANKING_URL", "needs https, except while %sPUBLIC_URL is a loopback address", Prefix)
 	}
+	s.VAPID = r.vapid()
 	for e := range strings.SplitSeq(r.value("ALLOWED_EMAILS"), ",") {
 		if e = strings.TrimSpace(e); e != "" {
 			s.AllowedEmails = append(s.AllowedEmails, e)

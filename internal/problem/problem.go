@@ -72,6 +72,8 @@ const (
 	BankConnectionNotActive   = "bank_connection_not_active"
 	BankAccountMismatch       = "bank_account_mismatch"
 	BankSyncLimit             = "bank_sync_limit"
+
+	PushOff = "push_off"
 )
 
 // The codes of a field.
