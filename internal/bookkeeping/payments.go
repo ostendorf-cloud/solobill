@@ -187,66 +187,14 @@ func refundTooHigh() error {
 
 // RecordPayment books a payment or a refund for the original of an invoice.
 func (s *Service) RecordPayment(ctx context.Context, businessID, user, documentID uuid.UUID, p Payment) (Booking, error) {
-	if err := checkAmount("amount_cents", p.AmountCents); err != nil {
-		return Booking{}, err
-	}
-	if err := problem.Text("note", p.Note, maxText); err != nil {
-		return Booking{}, err
-	}
-	if err := s.checkDate(p.PaymentDate); err != nil {
+	if err := s.checkPayment(p); err != nil {
 		return Booking{}, err
 	}
 	var out Booking
 	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
-		original, err := originalOf(ctx, q, businessID, documentID)
-		if err != nil {
-			return err
-		}
-		if err := lock(ctx, q, businessID, original); err != nil {
-			return err
-		}
-		if err := usableAccount(ctx, q, businessID, p.MoneyAccountID); err != nil {
-			return err
-		}
-		balance, err := balanceOf(ctx, q, businessID, original)
-		if err != nil {
-			return err
-		}
-		amount, action := p.AmountCents, "payment.recorded"
-		if p.Refund {
-			amount, action = -amount, "refund.recorded"
-			if paidOf(balance)+amount < 0 {
-				return refundTooHigh()
-			}
-		}
-		chain, err := documents(ctx, q, businessID, original)
-		if err != nil {
-			return err
-		}
-		doc, ok := splitDocument(chain, p.PaymentDate)
-		if !ok {
-			return conflict(problem.Conflict, "The invoice has nothing to pay")
-		}
-		lines, err := split(doc.payload, balance, amount)
-		if err != nil {
-			return fmt.Errorf("split the payment: %w", err)
-		}
-		b := Booking{
-			Kind: KindPayment, DocumentID: &original, MoneyAccountID: p.MoneyAccountID, PaymentDate: p.PaymentDate,
-			GrossCents: amount, Description: p.Note, Lines: lines,
-		}
-		if period := doc.payload.ServicePeriod; period != nil {
-			from, errFrom := time.Parse(docpayload.DateLayout, period.From)
-			to, errTo := time.Parse(docpayload.DateLayout, period.To)
-			if err := errors.Join(errFrom, errTo); err != nil {
-				return fmt.Errorf("read the service period: %w", err)
-			}
-			b.ServiceFrom, b.ServiceTo = &from, &to
-		}
-		if out, err = insert(ctx, q, businessID, user, action, b); err != nil {
-			return err
-		}
-		return matchNew(ctx, q, businessID, user, out, p.BankTransactionID)
+		var err error
+		out, err = recordPayment(ctx, q, businessID, user, documentID, p)
+		return err
 	})
 	return out, err
 }
@@ -329,4 +277,76 @@ func withoutAssets(ctx context.Context, q *sqlcgen.Queries, businessID, id uuid.
 		return conflict(problem.AssetExists, "The register of assets has an entry of this purchase. Reverse it first")
 	}
 	return nil
+}
+
+func (s *Service) checkPayment(p Payment) error {
+	if err := checkAmount("amount_cents", p.AmountCents); err != nil {
+		return err
+	}
+	if err := problem.Text("note", p.Note, maxText); err != nil {
+		return err
+	}
+	return s.checkDate(p.PaymentDate)
+}
+
+// RecordPaymentIn is RecordPayment inside a transaction of the caller, which has checked the role
+// and locked the business.
+func (s *Service) RecordPaymentIn(ctx context.Context, q *sqlcgen.Queries, businessID, user, documentID uuid.UUID, p Payment) (Booking, error) {
+	if err := s.checkPayment(p); err != nil {
+		return Booking{}, err
+	}
+	return recordPayment(ctx, q, businessID, user, documentID, p)
+}
+
+func recordPayment(ctx context.Context, q *sqlcgen.Queries, businessID, user, documentID uuid.UUID, p Payment) (Booking, error) {
+	var out Booking
+	original, err := originalOf(ctx, q, businessID, documentID)
+	if err != nil {
+		return Booking{}, err
+	}
+	if err := lock(ctx, q, businessID, original); err != nil {
+		return Booking{}, err
+	}
+	if err := usableAccount(ctx, q, businessID, p.MoneyAccountID); err != nil {
+		return Booking{}, err
+	}
+	balance, err := balanceOf(ctx, q, businessID, original)
+	if err != nil {
+		return Booking{}, err
+	}
+	amount, action := p.AmountCents, "payment.recorded"
+	if p.Refund {
+		amount, action = -amount, "refund.recorded"
+		if paidOf(balance)+amount < 0 {
+			return Booking{}, refundTooHigh()
+		}
+	}
+	chain, err := documents(ctx, q, businessID, original)
+	if err != nil {
+		return Booking{}, err
+	}
+	doc, ok := splitDocument(chain, p.PaymentDate)
+	if !ok {
+		return Booking{}, conflict(problem.Conflict, "The invoice has nothing to pay")
+	}
+	lines, err := split(doc.payload, balance, amount)
+	if err != nil {
+		return Booking{}, fmt.Errorf("split the payment: %w", err)
+	}
+	b := Booking{
+		Kind: KindPayment, DocumentID: &original, MoneyAccountID: p.MoneyAccountID, PaymentDate: p.PaymentDate,
+		GrossCents: amount, Description: p.Note, Lines: lines,
+	}
+	if period := doc.payload.ServicePeriod; period != nil {
+		from, errFrom := time.Parse(docpayload.DateLayout, period.From)
+		to, errTo := time.Parse(docpayload.DateLayout, period.To)
+		if err := errors.Join(errFrom, errTo); err != nil {
+			return Booking{}, fmt.Errorf("read the service period: %w", err)
+		}
+		b.ServiceFrom, b.ServiceTo = &from, &to
+	}
+	if out, err = insert(ctx, q, businessID, user, action, b); err != nil {
+		return Booking{}, err
+	}
+	return out, matchNew(ctx, q, businessID, user, out, p.BankTransactionID)
 }

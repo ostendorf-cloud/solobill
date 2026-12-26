@@ -295,55 +295,8 @@ func (s *Service) Record(ctx context.Context, businessID, user uuid.UUID, in Inp
 	}
 	var out Detail
 	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
-		n, err := q.CountAssets(ctx, businessID)
-		if err != nil {
-			return fmt.Errorf("count the assets: %w", err)
-		}
-		if n >= MaxEntries {
-			return conflict(problem.AssetLimitReached, fmt.Sprintf("The register has %d entries already", MaxEntries))
-		}
-		id, err := newID()
-		if err != nil {
-			return err
-		}
-		row := sqlcgen.InsertAssetParams{
-			ID: id, BusinessID: businessID, Name: in.Name, AssetGroup: in.Group, Method: string(in.Method),
-			AcquiredOn: in.AcquiredOn, UsefulLifeMonths: in.LifeMonths, CreatedBy: user,
-		}
-		var a amounts
-		if p := in.Purchase; p != nil {
-			if a, err = fromPurchase(ctx, q, businessID, *p); err != nil {
-				return err
-			}
-			row.BookingID, row.BookingPosition = &p.BookingID, &p.Position
-		} else {
-			o := in.Opening
-			a = amounts{gross: o.CostCents, cost: o.CostCents}
-			row.OpeningYear, row.OpeningValueCents = &o.Year, &o.ValueCents
-		}
-		row.GrossCents, row.VatCents, row.CostCents = a.gross, a.vat, a.cost
-		if err := s.validate(in, a); err != nil {
-			return err
-		}
-		if err := poolMix(ctx, q, businessID, in, a.gross-a.vat); err != nil {
-			return err
-		}
-		if err := q.InsertAsset(ctx, row); err != nil {
-			return fmt.Errorf("store the asset: %w", err)
-		}
-		changes := map[string]any{
-			"name": in.Name, "asset_group": in.Group, "method": in.Method, "acquired_on": day(in.AcquiredOn),
-			"gross_cents": a.gross, "cost_cents": a.cost,
-		}
-		if in.Purchase != nil {
-			changes["booking_id"], changes["booking_position"] = in.Purchase.BookingID, in.Purchase.Position
-		} else {
-			changes["opening_year"], changes["opening_value_cents"] = in.Opening.Year, in.Opening.ValueCents
-		}
-		if err := record(ctx, q, businessID, user, "asset.recorded", id, changes); err != nil {
-			return err
-		}
-		out, err = detail(ctx, q, businessID, id)
+		var err error
+		out, err = s.record(ctx, q, businessID, user, in)
 		return err
 	})
 	return out, err
@@ -385,42 +338,61 @@ func (s *Service) Reverse(ctx context.Context, businessID, user, id uuid.UUID) (
 
 // Dispose records that an asset left the business. The money of a sale is not booked here.
 func (s *Service) Dispose(ctx context.Context, businessID, user, id uuid.UUID, d Disposal) (Detail, error) {
+	if err := checkDisposal(d); err != nil {
+		return Detail{}, err
+	}
+	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
+		return s.disposeAsset(ctx, q, businessID, user, id, d)
+	})
+	if err != nil {
+		return Detail{}, err
+	}
+	return s.Get(ctx, businessID, user, id)
+}
+
+// DisposeIn is Dispose inside a transaction of the caller, which has checked the role and locked the
+// business.
+func (s *Service) DisposeIn(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID, d Disposal) error {
+	if err := checkDisposal(d); err != nil {
+		return err
+	}
+	return s.disposeAsset(ctx, q, businessID, user, id, d)
+}
+
+func checkDisposal(d Disposal) error {
 	if !slices.Contains([]string{Sale, Loss, Withdrawal}, d.Kind) {
-		return Detail{}, problem.Invalid("kind", "not a kind of disposal")
+		return problem.Invalid("kind", "not a kind of disposal")
 	}
 	if (d.Kind == Withdrawal) != (d.ValueCents != nil) {
-		return Detail{}, problem.Invalid("value_cents", "for a withdrawal and only for it")
+		return problem.Invalid("value_cents", "for a withdrawal and only for it")
 	}
 	if d.ValueCents != nil {
 		if err := checkAmount("value_cents", *d.ValueCents, 0); err != nil {
-			return Detail{}, err
-		}
-	}
-	var out Detail
-	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
-		e, err := entry(ctx, q, businessID, id)
-		if err != nil {
 			return err
 		}
-		if e.Reversed {
-			return conflict(problem.AlreadyReversed, "This entry is reversed")
-		}
-		if e.Disposal != nil {
-			return conflict(problem.AssetDisposed, "The asset has a disposal already")
-		}
-		from := e.AcquiredOn
-		if e.OpeningYear != nil {
-			from = time.Date(int(*e.OpeningYear), time.January, 1, 0, 0, 0, 0, time.UTC)
-		}
-		if d.Date.Before(from) || d.Date.After(s.today()) {
-			return problem.Invalid("disposed_on", fmt.Sprintf("from %s to today", day(from)))
-		}
-		return dispose(ctx, q, businessID, user, id, "asset.disposed", d, nil)
-	})
-	if err != nil {
-		return out, err
 	}
-	return s.Get(ctx, businessID, user, id)
+	return nil
+}
+
+func (s *Service) disposeAsset(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID, d Disposal) error {
+	e, err := entry(ctx, q, businessID, id)
+	if err != nil {
+		return err
+	}
+	if e.Reversed {
+		return conflict(problem.AlreadyReversed, "This entry is reversed")
+	}
+	if e.Disposal != nil {
+		return conflict(problem.AssetDisposed, "The asset has a disposal already")
+	}
+	from := e.AcquiredOn
+	if e.OpeningYear != nil {
+		from = time.Date(int(*e.OpeningYear), time.January, 1, 0, 0, 0, 0, time.UTC)
+	}
+	if d.Date.Before(from) || d.Date.After(s.today()) {
+		return problem.Invalid("disposed_on", fmt.Sprintf("from %s to today", day(from)))
+	}
+	return dispose(ctx, q, businessID, user, id, "asset.disposed", d, nil)
 }
 
 // ReverseDisposal takes the disposal of an asset back by a row that repeats it.
@@ -458,4 +430,65 @@ func dispose(ctx context.Context, q *sqlcgen.Queries, businessID, user, assetID 
 		changes["value_cents"] = *d.ValueCents
 	}
 	return record(ctx, q, businessID, user, action, assetID, changes)
+}
+
+// RecordIn is Record inside a transaction of the caller, which has checked the role and locked the
+// business.
+func (s *Service) RecordIn(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, in Input) (Detail, error) {
+	if err := s.check(&in); err != nil {
+		return Detail{}, err
+	}
+	return s.record(ctx, q, businessID, user, in)
+}
+
+func (s *Service) record(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, in Input) (Detail, error) {
+	n, err := q.CountAssets(ctx, businessID)
+	if err != nil {
+		return Detail{}, fmt.Errorf("count the assets: %w", err)
+	}
+	if n >= MaxEntries {
+		return Detail{}, conflict(problem.AssetLimitReached, fmt.Sprintf("The register has %d entries already", MaxEntries))
+	}
+	id, err := newID()
+	if err != nil {
+		return Detail{}, err
+	}
+	row := sqlcgen.InsertAssetParams{
+		ID: id, BusinessID: businessID, Name: in.Name, AssetGroup: in.Group, Method: string(in.Method),
+		AcquiredOn: in.AcquiredOn, UsefulLifeMonths: in.LifeMonths, CreatedBy: user,
+	}
+	var a amounts
+	if p := in.Purchase; p != nil {
+		if a, err = fromPurchase(ctx, q, businessID, *p); err != nil {
+			return Detail{}, err
+		}
+		row.BookingID, row.BookingPosition = &p.BookingID, &p.Position
+	} else {
+		o := in.Opening
+		a = amounts{gross: o.CostCents, cost: o.CostCents}
+		row.OpeningYear, row.OpeningValueCents = &o.Year, &o.ValueCents
+	}
+	row.GrossCents, row.VatCents, row.CostCents = a.gross, a.vat, a.cost
+	if err := s.validate(in, a); err != nil {
+		return Detail{}, err
+	}
+	if err := poolMix(ctx, q, businessID, in, a.gross-a.vat); err != nil {
+		return Detail{}, err
+	}
+	if err := q.InsertAsset(ctx, row); err != nil {
+		return Detail{}, fmt.Errorf("store the asset: %w", err)
+	}
+	changes := map[string]any{
+		"name": in.Name, "asset_group": in.Group, "method": in.Method, "acquired_on": day(in.AcquiredOn),
+		"gross_cents": a.gross, "cost_cents": a.cost,
+	}
+	if in.Purchase != nil {
+		changes["booking_id"], changes["booking_position"] = in.Purchase.BookingID, in.Purchase.Position
+	} else {
+		changes["opening_year"], changes["opening_value_cents"] = in.Opening.Year, in.Opening.ValueCents
+	}
+	if err := record(ctx, q, businessID, user, "asset.recorded", id, changes); err != nil {
+		return Detail{}, err
+	}
+	return detail(ctx, q, businessID, id)
 }
