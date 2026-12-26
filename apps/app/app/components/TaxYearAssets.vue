@@ -30,7 +30,7 @@ const place = (line: number, code: string) =>
         <UiAlert role="note">
           <UiAlertTitle>{{ t('assetSchedule.notices.title') }}</UiAlertTitle>
           <UiAlertDescription>
-            <ul class="flex list-disc flex-col gap-1 pl-4 break-words">
+            <ul class="flex list-disc flex-col gap-1 pl-4 wrap-anywhere">
               <li v-if="figures.checked">
                 {{ t('assetSchedule.notices.checked', { source: figures.source }) }}
               </li>
