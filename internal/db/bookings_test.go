@@ -3,12 +3,14 @@
 package db_test
 
 import (
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/ostendorf-cloud/solobill/internal/db"
 )
@@ -45,39 +47,44 @@ func TestBookingChecks(t *testing.T) {
 	good := booking("payment", document, "100", "1", "", "NULL")
 	goodLine := line(lineID, nextID, "1", "taxable_income", "1900", "84", "16", "100")
 
-	for name, statements := range map[string][]string{
-		"a booking without lines":  {good},
-		"lines with a wrong sum":   {good, line(lineID, nextID, "1", "taxable_income", "0", "99", "0", "99")},
-		"a wrong number of lines":  {booking("payment", document, "100", "2", "", "NULL"), goodLine},
-		"a line added later":       {line(lineID, bookingA, "2", "taxable_income", "0", "1", "0", "1")},
-		"two lines that cancel":    {line(lineID, bookingA, "2", "taxable_income", "0", "1", "0", "1"), line(otherID, bookingA, "3", "taxable_income", "0", "-1", "0", "-1")},
-		"a payment of nothing":     {booking("payment", document, "0", "1", "", "NULL"), goodLine},
-		"a payment of no invoice":  {booking("payment", "NULL", "100", "1", "", "NULL"), goodLine},
-		"income of an invoice":     {booking("other_income", document, "100", "1", "x", "NULL"), goodLine},
-		"income without a text":    {booking("other_income", "NULL", "100", "1", "", "NULL"), goodLine},
-		"negative income":          {booking("other_income", "NULL", "-100", "1", "x", "NULL"), line(lineID, nextID, "1", "vat_refund", "0", "-100", "0", "-100")},
-		"an unknown kind":          {booking("expense", "NULL", "100", "1", "x", "NULL"), goodLine},
-		"a reversal of itself":     {booking("payment", document, "100", "1", "", "'"+nextID+"'"), goodLine},
-		"half a service period":    {strings.Replace(strings.Replace(good, "gross_cents,", "gross_cents, service_date_from,", 1), "100, 1", "100, '2026-01-01', 1", 1), goodLine},
-		"an expense category":      {good, line(lineID, nextID, "1", "goods", "0", "100", "0", "100")},
-		"tax without a rate":       {good, line(lineID, nextID, "1", "taxable_income", "0", "84", "16", "100")},
-		"parts that do not add up": {good, line(lineID, nextID, "1", "taxable_income", "1900", "84", "15", "100")},
-		"a write-off of nothing": {`INSERT INTO write_offs (id, business_id, document_id, amount_cents, reason, created_by)
-			VALUES ('` + nextID + `', '` + bizA + `', ` + document + `, 0, 'r', '` + userID + `')`},
-		"a write-off without reason": {`INSERT INTO write_offs (id, business_id, document_id, amount_cents, reason, created_by)
-			VALUES ('` + nextID + `', '` + bizA + `', ` + document + `, 1, '', '` + userID + `')`},
-		"a negative write-off": {`INSERT INTO write_offs (id, business_id, document_id, amount_cents, reason, created_by)
-			VALUES ('` + nextID + `', '` + bizA + `', ` + document + `, -1, 'r', '` + userID + `')`},
-		"an account of no type": {`INSERT INTO money_accounts (id, business_id, type, name)
-			VALUES ('` + nextID + `', '` + bizA + `', 'card', 'x')`},
-		"an account without a name": {`INSERT INTO money_accounts (id, business_id, type, name)
-			VALUES ('` + nextID + `', '` + bizA + `', 'cash', '')`},
+	// The trigger that checks a whole booking has no constraint name, only its message.
+	const whole = "do not add up to it"
+	for name, tt := range map[string]struct {
+		want       string
+		statements []string
+	}{
+		"a booking without lines":  {whole, []string{good}},
+		"lines with a wrong sum":   {whole, []string{good, line(lineID, nextID, "1", "taxable_income", "0", "99", "0", "99")}},
+		"a wrong number of lines":  {whole, []string{booking("payment", document, "100", "2", "", "NULL"), goodLine}},
+		"a line added later":       {whole, []string{line(lineID, bookingA, "2", "taxable_income", "0", "1", "0", "1")}},
+		"two lines that cancel":    {whole, []string{line(lineID, bookingA, "2", "taxable_income", "0", "1", "0", "1"), line(otherID, bookingA, "3", "taxable_income", "0", "-1", "0", "-1")}},
+		"a payment of nothing":     {"bookings_gross_cents_check", []string{booking("payment", document, "0", "1", "", "NULL"), goodLine}},
+		"a payment of no invoice":  {"bookings_document", []string{booking("payment", "NULL", "100", "1", "", "NULL"), goodLine}},
+		"income of an invoice":     {"bookings_document", []string{booking("other_income", document, "100", "1", "x", "NULL"), goodLine}},
+		"income without a text":    {"bookings_other_income", []string{booking("other_income", "NULL", "100", "1", "", "NULL"), goodLine}},
+		"negative income":          {"bookings_other_income", []string{booking("other_income", "NULL", "-100", "1", "x", "NULL"), line(lineID, nextID, "1", "vat_refund", "0", "-100", "0", "-100")}},
+		"an unknown kind":          {"bookings_kind_check", []string{booking("expense", "NULL", "100", "1", "x", "NULL"), goodLine}},
+		"a reversal of itself":     {"bookings_check", []string{booking("payment", document, "100", "1", "", "'"+nextID+"'"), goodLine}},
+		"half a service period":    {"bookings_service_dates", []string{strings.Replace(strings.Replace(good, "gross_cents,", "gross_cents, service_date_from,", 1), "100, 1", "100, '2026-01-01', 1", 1), goodLine}},
+		"an expense category":      {"booking_lines_category_check", []string{good, line(lineID, nextID, "1", "goods", "0", "100", "0", "100")}},
+		"tax without a rate":       {"booking_lines_no_vat", []string{good, line(lineID, nextID, "1", "taxable_income", "0", "84", "16", "100")}},
+		"parts that do not add up": {"booking_lines_check", []string{good, line(lineID, nextID, "1", "taxable_income", "1900", "84", "15", "100")}},
+		"a write-off of nothing": {"write_offs_amount_cents_check", []string{`INSERT INTO write_offs (id, business_id, document_id, amount_cents, reason, created_by)
+			VALUES ('` + nextID + `', '` + bizA + `', ` + document + `, 0, 'r', '` + userID + `')`}},
+		"a write-off without reason": {"write_offs_reason", []string{`INSERT INTO write_offs (id, business_id, document_id, amount_cents, reason, created_by)
+			VALUES ('` + nextID + `', '` + bizA + `', ` + document + `, 1, '', '` + userID + `')`}},
+		"a negative write-off": {"write_offs_reversal", []string{`INSERT INTO write_offs (id, business_id, document_id, amount_cents, reason, created_by)
+			VALUES ('` + nextID + `', '` + bizA + `', ` + document + `, -1, 'r', '` + userID + `')`}},
+		"an account of no type": {"money_accounts_type_check", []string{`INSERT INTO money_accounts (id, business_id, type, name)
+			VALUES ('` + nextID + `', '` + bizA + `', 'card', 'x')`}},
+		"an account without a name": {"money_accounts_name_check", []string{`INSERT INTO money_accounts (id, business_id, type, name)
+			VALUES ('` + nextID + `', '` + bizA + `', 'cash', '')`}},
 	} {
 		tx, err := conn.Begin(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, statement := range statements {
+		for _, statement := range tt.statements {
 			if _, err = tx.Exec(t.Context(), statement); err != nil {
 				break
 			}
@@ -86,8 +93,9 @@ func TestBookingChecks(t *testing.T) {
 		if err == nil {
 			err = tx.Commit(t.Context())
 		}
-		if err == nil {
-			t.Errorf("%s: no error", name)
+		var refusal *pgconn.PgError
+		if !errors.As(err, &refusal) || (refusal.ConstraintName != tt.want && !strings.Contains(refusal.Message, tt.want)) {
+			t.Errorf("%s: %v, want %s", name, err, tt.want)
 		}
 		_ = tx.Rollback(t.Context())
 	}
