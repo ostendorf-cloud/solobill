@@ -947,7 +947,7 @@
     }
   },
   "blocker": {
-    "too_early": "The year is not over yet.",
+    "too_early": "A year can be closed from 11 January of the next year.",
     "no_checked_mapping": "solobill has not checked the form of this year yet. Update solobill when a release has it.",
     "asset_entry_missing": "A purchase of an asset in this year has no entry in the register of assets. Add it under Assets."
   },

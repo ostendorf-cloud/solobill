@@ -947,7 +947,7 @@
     }
   },
   "blocker": {
-    "too_early": "Das Jahr ist noch nicht vorbei.",
+    "too_early": "Ein Jahr kannst du ab dem 11. Januar des Folgejahres abschließen.",
     "no_checked_mapping": "solobill hat das Formular dieses Jahres noch nicht geprüft. Aktualisiere solobill, sobald eine Version es enthält.",
     "asset_entry_missing": "Ein Kauf eines Anlageguts in diesem Jahr hat keinen Eintrag im Anlagenverzeichnis. Trag ihn unter Anlagen nach."
   },
