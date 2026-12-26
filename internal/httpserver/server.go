@@ -23,6 +23,8 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
+	"github.com/ostendorf-cloud/solobill/internal/euer"
+	"github.com/ostendorf-cloud/solobill/internal/export"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
 	"github.com/ostendorf-cloud/solobill/internal/logo"
@@ -80,6 +82,8 @@ type server struct {
 	vault      *vault.Vault
 	receipts   *receipt.Service
 	logos      *logo.Service
+	years      *euer.Service
+	exports    *export.Service
 }
 
 // New builds the handler of the API with its middleware: telemetry, request ID, request log,
@@ -118,6 +122,8 @@ func New(opts Options) http.Handler {
 		vault:      files,
 		receipts:   &receipt.Service{Vault: files, EInvoices: einvoice.NewReader(einvoice.Options{})},
 		logos:      &logo.Service{Vault: files, Printer: printer},
+		years:      &euer.Service{Pool: opts.Pool, Now: opts.Now},
+		exports:    &export.Service{Pool: opts.Pool, Vault: files, Now: opts.Now},
 	}
 
 	mux := http.NewServeMux()

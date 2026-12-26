@@ -62,7 +62,7 @@ COPY --from=typst /out/typst /usr/local/bin/typst
 COPY --from=typst /out/licenses /licenses/typst
 # The fonts are part of the binary. Their license goes with the image.
 COPY internal/pdf/fonts/LICENSE /licenses/fonts/LICENSE
-COPY LICENSE /licenses/solobill/LICENSE
+COPY LICENSE NOTICE /licenses/solobill/
 COPY --from=build /out/solobill /solobill
 # The only folder the server writes to, for one render at a time. The rest can be read-only.
 COPY --from=build --chown=65532:65532 /out/tmp /tmp

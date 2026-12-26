@@ -1,0 +1,13 @@
+solobill holds files of others. Each is under its own terms, not under the license in LICENSE.
+
+internal/export/gdpdu-01-09-2004.dtd
+  The document type definition of the description standard for data handover (Beschreibungsstandard
+  für die Datenträgerüberlassung), version 1.5 of 1 September 2004. The standard comes from the
+  German tax administration and Audicon. The file is a byte for byte copy of
+  02_index.xml/gdpdu-01-09-2004.dtd in the package DSFinV-K 2.4 of the Bundeszentralamt für
+  Steuern: https://www.bzst.de/SharedDocs/Downloads/DE/Aussenpruefung/dsfinv_k_v_2_4.zip
+  SHA-256 af3d4c5a19e991f2d8c53995bc708680bbd7ff9326fde539c55b7e2c63f848a2.
+  The file and the package name no license. solobill puts it into every export, beside index.xml.
+
+internal/pdf/fonts
+  The Go fonts. Their license is internal/pdf/fonts/LICENSE.

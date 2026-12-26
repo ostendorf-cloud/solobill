@@ -36,6 +36,8 @@ A feature changes what it needs of:
 - Amounts are integers in cents, computed by `internal/money`.
 - A template version that has shipped stays, with its limits.
 - A legal row of `internal/depreciation` that has shipped never changes.
+- The stored figures of a close (`euer.FiguresV1`) never change shape.
+- A write that can change the figures of a year is refused for a closed year by a trigger.
 
 ## Rules
 

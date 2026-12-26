@@ -1,6 +1,7 @@
 # Everything is left out, then the files the images are built from are let back in.
 *
 !LICENSE
+!NOTICE
 !go.mod
 !go.sum
 !cmd

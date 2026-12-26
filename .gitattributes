@@ -8,3 +8,6 @@
 *.woff2 binary
 *.zip binary
 *.gz binary
+
+# The DTD of the export is kept byte for byte as the BZSt publishes it, with its CRLF endings.
+*.dtd -text

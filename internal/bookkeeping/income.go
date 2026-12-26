@@ -73,7 +73,7 @@ func (s *Service) RecordIncome(ctx context.Context, businessID, user uuid.UUID, 
 		return Booking{}, err
 	}
 	var out Booking
-	err := s.tx(ctx, businessID, user, business.Member, func(q *sqlcgen.Queries) error {
+	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
 		regime, err := regimeOfService(ctx, q, businessID, in.PaymentDate, in.ServiceTo)
 		if err != nil {
 			return err
