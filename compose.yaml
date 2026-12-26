@@ -143,8 +143,8 @@ services:
     environment:
       STATIC_SERVER_LISTEN_ADDR: ":8080"
       STATIC_SERVER_VAR_API_URL: http://localhost:${HTTP_PORT:-8080}
-      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-https://simon-ostendorf.de/imprint}
-      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-https://simon-ostendorf.de/privacy}
+      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-http://localhost:${LANDING_PORT:-3200}/imprint}
+      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-http://localhost:${LANDING_PORT:-3200}/privacy}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:8080"
     healthcheck:
@@ -168,8 +168,14 @@ services:
       STATIC_SERVER_PUBLIC_URL: http://localhost:${LANDING_PORT:-3200}
       STATIC_SERVER_VAR_DOCS_URL: http://localhost:${DOCS_PORT:-3100}
       STATIC_SERVER_VAR_REPOSITORY_URL: https://github.com/ostendorf-cloud/solobill
-      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-}
-      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-}
+      # An invented operator, so that the imprint and the privacy page show their text.
+      STATIC_SERVER_VAR_OPERATOR_NAME: Erika Beispiel
+      STATIC_SERVER_VAR_OPERATOR_STREET: Beispielweg 1
+      STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE: "12345"
+      STATIC_SERVER_VAR_OPERATOR_CITY: Beispielstadt
+      STATIC_SERVER_VAR_OPERATOR_EMAIL: mail@example.com
+      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-http://localhost:${LANDING_PORT:-3200}/imprint}
+      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-http://localhost:${LANDING_PORT:-3200}/privacy}
     ports:
       - "127.0.0.1:${LANDING_PORT:-3200}:8080"
     healthcheck:
@@ -188,8 +194,8 @@ services:
     environment:
       STATIC_SERVER_LISTEN_ADDR: ":8080"
       STATIC_SERVER_PUBLIC_URL: http://localhost:${DOCS_PORT:-3100}
-      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-}
-      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-}
+      STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-http://localhost:${LANDING_PORT:-3200}/imprint}
+      STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-http://localhost:${LANDING_PORT:-3200}/privacy}
     ports:
       - "127.0.0.1:${DOCS_PORT:-3100}:8080"
     healthcheck:
