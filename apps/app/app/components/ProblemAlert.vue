@@ -15,7 +15,9 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 
 const fields = computed(() =>
-  props.error instanceof ApiError ? props.error.fields.map((field) => describeField(field, props.draft)) : [],
+  props.error instanceof ApiError && namesFields(props.error)
+    ? props.error.fields.map((field) => describeField(field, props.draft))
+    : [],
 )
 const sellerLink = computed(() => localePath(`/businesses/${props.businessId}/settings?tab=business`))
 const customerLink = computed(() =>

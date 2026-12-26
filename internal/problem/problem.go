@@ -2,7 +2,9 @@
 
 // Package problem is the error a rule of the service returns to a caller: a status, a stable code
 // and fixed text. The HTTP server writes it as an RFC 9457 answer. It never holds data of a
-// request.
+// request, with one exception: the answer to a bank file with other columns names them, at most 20
+// of 60 printable characters each. That text goes into the answer only, never into a log or the
+// audit log.
 package problem
 
 import "net/http"
@@ -48,6 +50,12 @@ const (
 	YearClosed         = "year_closed"
 	YearNotClosable    = "year_not_closable"
 	FiguresChanged     = "figures_changed"
+	BankFileUnreadable = "bank_file_unreadable"
+	BankFileColumns    = "bank_file_columns"
+	BankFileAccount    = "bank_file_account"
+	BankFileCurrency   = "bank_file_currency"
+	AlreadyImported    = "already_imported"
+	AlreadyMatched     = "already_matched"
 )
 
 // The codes of a field.

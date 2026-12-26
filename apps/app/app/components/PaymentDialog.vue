@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import type { Business, MoneyAccount } from '@solobill/api-client'
+import type { BankTransaction, Business, MoneyAccount } from '@solobill/api-client'
 
 // Records a payment or a refund of one invoice. A failed save keeps the input.
 const props = defineProps<{
@@ -9,6 +9,8 @@ const props = defineProps<{
   accounts: MoneyAccount[]
   refund: boolean
   openCents: number
+  /** The bank transaction that paid. Its rest, day and account fill the form, the amount at most what is due. */
+  transaction?: BankTransaction
 }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t, locale } = useI18n()
@@ -25,15 +27,23 @@ const account = ref('')
 const note = ref('')
 const errors = ref<Record<string, string>>({})
 
-watch(open, (value) => {
-  if (!value) return
-  amount.value = !props.refund && props.openCents > 0 ? moneyInput(props.openCents, locale.value) : ''
-  date.value = todayInBerlin()
-  account.value = usable.value[0]?.id ?? ''
-  note.value = ''
-  errors.value = {}
-  failure.value = null
-})
+watch(
+  open,
+  (value) => {
+    if (!value) return
+    const from = props.transaction
+    const open = !props.refund && props.openCents > 0 ? moneyInput(props.openCents, locale.value) : ''
+    amount.value = from
+      ? moneyInput(proposedCents(props.openCents, from.rest_cents, props.refund), locale.value)
+      : open
+    date.value = from?.booking_date ?? todayInBerlin()
+    account.value = from?.money_account_id ?? usable.value[0]?.id ?? ''
+    note.value = from ? bookingText(from) : ''
+    errors.value = {}
+    failure.value = null
+  },
+  { immediate: true },
+)
 
 async function submit() {
   if (!account.value) return
@@ -49,6 +59,7 @@ async function submit() {
       payment_date: date.value,
       money_account_id: account.value,
       note: note.value.trim(),
+      ...(props.transaction ? { bank_transaction_id: props.transaction.id } : {}),
     }),
   )
   if (!done) return
@@ -64,11 +75,11 @@ async function submit() {
     :description="refund ? t('payments.refundText') : t('payments.recordText')"
     :submit-label="refund ? t('payments.refund') : t('payments.record')"
     :failure="failure"
-    :busy="busy || usable.length === 0"
+    :busy="busy || !account"
     @submit="submit"
   >
     <NoMoneyAccount
-      v-if="usable.length === 0"
+      v-if="usable.length === 0 && !transaction"
       :business-id="businessId"
       :manages="canManage(business.role)"
     />
@@ -88,7 +99,8 @@ async function submit() {
         :error="errors.date"
         required
       />
-      <SelectField v-model="account" :label="t('fields.moneyAccount')" :options="options" />
+      <FixedAccount v-if="transaction" :accounts="accounts" :account-id="transaction.money_account_id" />
+      <SelectField v-else v-model="account" :label="t('fields.moneyAccount')" :options="options" />
       <TextField v-model="note" :label="t('fields.note')" :hint="t('payments.noteHint')" :maxlength="500" />
     </template>
   </FormDialog>

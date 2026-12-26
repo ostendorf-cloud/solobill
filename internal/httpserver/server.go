@@ -19,6 +19,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/asset"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
+	"github.com/ostendorf-cloud/solobill/internal/bank"
 	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
@@ -84,6 +85,7 @@ type server struct {
 	logos      *logo.Service
 	years      *euer.Service
 	exports    *export.Service
+	bank       *bank.Service
 }
 
 // New builds the handler of the API with its middleware: telemetry, request ID, request log,
@@ -124,6 +126,7 @@ func New(opts Options) http.Handler {
 		logos:      &logo.Service{Vault: files, Printer: printer},
 		years:      &euer.Service{Pool: opts.Pool, Now: opts.Now},
 		exports:    &export.Service{Pool: opts.Pool, Vault: files, Now: opts.Now},
+		bank:       &bank.Service{Pool: opts.Pool, Now: opts.Now},
 	}
 
 	mux := http.NewServeMux()

@@ -95,6 +95,10 @@
     "received": {
       "title": "Empfangene Rechnungen lesen",
       "text": "Lade eine E-Rechnung als XML oder ZUGFeRD hoch. Du siehst, was darin steht, und in den meisten Inlandsfällen ist die Ausgabe ausgefüllt."
+    },
+    "bank": {
+      "title": "Umsätze der Bank importieren",
+      "text": "Importiere einen CSV-Export von N26 oder eine CAMT.053-Datei. solobill schlägt zu jedem Betrag Rechnung oder Buchung vor und bucht nur, was du bestätigst."
     }
   },
   "how": {

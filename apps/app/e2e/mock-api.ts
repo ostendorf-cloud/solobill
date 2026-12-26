@@ -43,6 +43,10 @@ interface State {
   receipts: Schemas['Receipt'][]
   assets: Schemas['AssetDetail'][]
   store: Schemas['FileStore']['state']
+  imports: Schemas['BankImport'][]
+  transactions: Schemas['BankTransaction'][]
+  /** The bank transaction of each matched booking. */
+  matches: Record<string, string>
   manual: Schemas['ManualAmount'][]
   closings: Schemas['TaxYearClosing'][]
   /** The year the one payment around the turn of 2025 counts in, once a person has chosen. */
@@ -63,6 +67,9 @@ const empty = (): State => ({
   receipts: [],
   assets: [],
   store: 'ready',
+  imports: [],
+  transactions: [],
+  matches: {},
   manual: [],
   closings: [],
 })
@@ -264,7 +271,8 @@ function settled<T extends Invoice | Quote>(item: T) {
   return { ...item, settlement }
 }
 
-function booking(fields: Partial<Schemas['Booking']>): Schemas['Booking'] {
+function booking(input: Partial<Schemas['Booking']> & { bank_transaction_id?: string }): Schemas['Booking'] {
+  const { bank_transaction_id: transaction, ...fields } = input
   const created: Schemas['Booking'] = {
     id: id(),
     kind: 'payment',
@@ -278,6 +286,7 @@ function booking(fields: Partial<Schemas['Booking']>): Schemas['Booking'] {
     ...fields,
   }
   state.bookings.unshift(created)
+  if (transaction) state.matches[created.id] = transaction
   return created
 }
 
@@ -386,6 +395,84 @@ function example() {
     state.invoices.push(number ? { ...draft, state: 'issued', number, issue_date: issueDate } : draft)
   }
   return { business: company.id }
+}
+
+// The bank. An upload adds the same three transactions, whose amounts fit the example invoices.
+function importFile(accountId: string, name: string): Schemas['BankImport'] {
+  const created: Schemas['BankImport'] = {
+    id: id(),
+    money_account_id: accountId,
+    source: 'camt053',
+    file_name: name,
+    account_identifier: 'DE89370400440532013000',
+    added_count: 3,
+    known_count: 0,
+    skipped_count: 0,
+    closing_balance_cents: 100000,
+    closing_date: '2026-03-31',
+    computed_balance_cents: 100000,
+    difference_cents: 0,
+    created_at: '2026-04-01T09:15:00Z',
+  }
+  state.imports.unshift(created)
+  const rows: [string, number, string, string][] = [
+    ['2026-03-10', 22313, 'Testbäckerei Mustermann', 'RE-20260001'],
+    ['2026-03-12', 271618, 'Muster & Partner', 'RE-20260003 and RE-20260004'],
+    ['2026-03-15', -5000, 'Max Mustermann', 'Pocket money'],
+  ]
+  for (const [date, amount, counterparty, purpose] of rows)
+    state.transactions.push({
+      id: id(),
+      import_id: created.id,
+      money_account_id: accountId,
+      source: 'camt053',
+      booking_date: date,
+      value_date: date,
+      amount_cents: amount,
+      counterparty_name: counterparty,
+      counterparty_identifier: '',
+      purpose,
+      bank_reference: '',
+      bank_code: '',
+      rest_cents: amount,
+      mark: 'none',
+      state: 'open',
+    })
+  return created
+}
+
+function matched(transactionId: string) {
+  return state.bookings.filter((item) => state.matches[item.id] === transactionId)
+}
+
+function bankView(item: Schemas['BankTransaction']): Schemas['BankTransaction'] {
+  const booked = matched(item.id).filter((entry) => !entry.reversed)
+  const rest = item.amount_cents - booked.reduce((sum, entry) => sum + entry.gross_cents, 0)
+  return { ...item, rest_cents: rest, state: rest === 0 || item.mark !== 'none' ? 'settled' : 'open' }
+}
+
+function suggestions(item: Schemas['BankTransaction']): Schemas['BankSuggestion'][] {
+  if (item.state !== 'open') return []
+  const invoices = summaries(state.invoices).flatMap((entry): Schemas['BankSuggestion'][] => {
+    const open = 'settlement' in entry ? (entry.settlement?.open_cents ?? 0) : 0
+    if (item.rest_cents <= 0 || open <= 0 || !item.purpose.includes(entry.number)) return []
+    const invoice = {
+      id: entry.id,
+      number: entry.number,
+      customer_name: item.counterparty_name,
+      open_cents: open,
+    }
+    return [{ kind: 'invoice', reasons: ['number'], amount_cents: Math.min(open, item.rest_cents), invoice }]
+  })
+  const bookings = state.bookings
+    .filter((entry) => !state.matches[entry.id] && !entry.reversed && entry.gross_cents === item.rest_cents)
+    .map((entry): Schemas['BankSuggestion'] => ({
+      kind: 'booking',
+      reasons: ['amount'],
+      amount_cents: entry.gross_cents,
+      booking: entry,
+    }))
+  return [...invoices, ...bookings]
 }
 
 function send(response: ServerResponse, status: number, body?: unknown) {
@@ -862,7 +949,13 @@ createServer(async (request, response) => {
     const view = (r: Schemas['Receipt']) => ({ ...r, booked: booked(r.id) })
     if (!itemId) {
       if (method === 'GET')
-        return send(response, 200, page(state.receipts.map(view).filter((r) => !r.booked)))
+        return send(
+          response,
+          200,
+          page(
+            state.receipts.map(view).filter((r) => url.searchParams.get('booked') !== 'false' || !r.booked),
+          ),
+        )
       const created: Schemas['Receipt'] = {
         id: id(),
         name: await uploaded(request),
@@ -947,6 +1040,15 @@ createServer(async (request, response) => {
     return send(response, action ? 201 : 200, found)
   }
   if (resource === 'money-accounts') {
+    if (action === 'bank-imports') {
+      const name = await uploaded(request)
+      if (name.includes('columns'))
+        return problem(response, 400, 'bank_file_columns', [
+          { field: 'Betrag', code: 'invalid' },
+          { field: 'Amount (EUR)', code: 'required' },
+        ])
+      return send(response, 201, importFile(itemId!, name))
+    }
     if (!itemId) {
       if (method === 'GET') return send(response, 200, page(state.accounts))
       const created = { ...(await read(request)), id: id(), archived: false }
@@ -958,6 +1060,31 @@ createServer(async (request, response) => {
     if (action) account.archived = action === 'archive'
     else Object.assign(account, await read(request))
     return send(response, 200, account)
+  }
+  if (resource === 'bank-imports') return send(response, 200, page(state.imports))
+  if (resource === 'bank-transactions') {
+    if (!itemId) return send(response, 200, page(state.transactions.map(bankView)))
+    const found = state.transactions.find((item) => item.id === itemId)
+    if (!found) return problem(response, 404, 'not_found')
+    if (action === 'mark') {
+      found.mark = ((await read(request)) as Schemas['BankMarkInput']).mark
+      return send(response, 200, bankView(found))
+    }
+    const transaction = bankView(found)
+    return send(response, 200, {
+      transaction,
+      bookings: matched(found.id),
+      suggestions: suggestions(transaction),
+    })
+  }
+  if (resource === 'bookings' && (action === 'match' || action === 'unmatch')) {
+    const transaction =
+      action === 'match'
+        ? ((await read(request)) as Schemas['BankMatchInput']).bank_transaction_id
+        : state.matches[itemId!]!
+    if (action === 'match') state.matches[itemId!] = transaction
+    else state.matches[itemId!] = ''
+    return send(response, 200, bankView(state.transactions.find((item) => item.id === transaction)!))
   }
   if (resource === 'other-income') {
     if (method === 'GET')
@@ -1131,6 +1258,7 @@ createServer(async (request, response) => {
           payment_date: input.payment_date,
           gross_cents: input.refund ? -input.amount_cents : input.amount_cents,
           description: input.note ?? '',
+          bank_transaction_id: input.bank_transaction_id,
         }),
       )
     }

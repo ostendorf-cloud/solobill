@@ -559,3 +559,72 @@ export function useClosingsQuery(businessId: string, year: MaybeRefOrGetter<numb
       ),
   })
 }
+
+/** The imports of bank files, the newest first. */
+export function useBankImportsQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['bank', businessId, 'imports'],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/bank-imports', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useBankTransactionsQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['bank', businessId, 'transactions'],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/bank-transactions', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+/** A transaction with its bookings and suggestions. An empty id reads nothing. */
+export function useBankTransactionQuery(businessId: string, transactionId: MaybeRefOrGetter<string>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['bank', businessId, 'transaction', toValue(transactionId)],
+    enabled: () => toValue(transactionId) !== '',
+    // Other views change invoices and bookings, which the suggestions are made from.
+    refetchOnMount: 'always',
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}', {
+          params: { path: { business_id: businessId, bank_transaction_id: toValue(transactionId) } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** Every receipt, to choose the one of an expense. It is read only while the person chooses. */
+export function useAllReceiptsQuery(businessId: string, choosing: MaybeRefOrGetter<boolean>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['receipts', businessId, 'all'],
+    enabled: () => toValue(choosing),
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/receipts', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}

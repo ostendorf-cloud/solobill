@@ -71,7 +71,8 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 `
 
 var tenantTables = []string{
-	"asset_disposals", "asset_reversals", "assets", "audit_events", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
+	"asset_disposals", "asset_reversals", "assets", "audit_events", "bank_imports", "bank_matches",
+	"bank_transaction_marks", "bank_transactions", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
 	"document_pdfs", "document_xmls", "documents", "files", "invitations", "manual_amounts", "memberships", "money_accounts", "tax_year_assignments",
 	"vat_regime_periods", "write_offs", "year_closings", "year_reopenings",
 }
@@ -175,8 +176,39 @@ COMMIT;
 `
 }
 
-// seededAssets is seededFiles with the register.
+// seedBank adds an imported file with a transaction, a match and a mark. It is apart from the
+// other seeds, so the tests of the earlier ways down meet their own migrations.
+func seedBank(business string) string {
+	n := business[len(business)-1:]
+	id := func(kind string) string { return "'" + kind + "000000-0000-7000-8000-00000000000" + n + "'" }
+	b := "'" + business + "'"
+	return `
+BEGIN;
+INSERT INTO bank_imports (id, business_id, money_account_id, source, original_name, content, content_sha256,
+    account_identifier, added_count, known_count, skipped_count, created_by)
+    VALUES (` + id("70") + `, ` + b + `, ` + id("30") + `, 'camt053', 'k.xml', 'x', sha256('x'), '', 1, 0, 0, '` + userID + `');
+INSERT INTO bank_transactions (id, business_id, import_id, money_account_id, source, source_key, booking_date, amount_cents,
+    counterparty_name, counterparty_identifier, purpose, bank_reference, bank_code)
+    VALUES (` + id("71") + `, ` + b + `, ` + id("70") + `, ` + id("30") + `, 'camt053', sha256('k'), '2026-01-03', 100, '', '', '', '', '');
+INSERT INTO bank_matches (id, business_id, booking_id, revision, transaction_id, created_by)
+    VALUES (` + id("72") + `, ` + b + `, ` + id("31") + `, 1, ` + id("71") + `, '` + userID + `');
+INSERT INTO bank_transaction_marks (id, business_id, transaction_id, revision, mark, created_by)
+    VALUES (` + id("73") + `, ` + b + `, ` + id("71") + `, 1, 'private', '` + userID + `');
+COMMIT;
+`
+}
+
+// seededAssets is seededTaxYears with the rows of the bank.
 func seededAssets(t *testing.T) dbtest.Database {
+	t.Helper()
+	database := seededTaxYears(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, seedBank(bizA)+seedBank(bizB))
+	return database
+}
+
+// seededTaxYears is seededFiles with the register, the XRechnung and the rows of the tax years.
+func seededTaxYears(t *testing.T) dbtest.Database {
 	t.Helper()
 	database := seededFiles(t)
 	conn := connect(t, database.Owner)
@@ -379,6 +411,18 @@ func TestWhatNeverChanges(t *testing.T) {
 		"UPDATE year_reopenings SET reason = 'x' WHERE business_id = '" + bizA + "'",
 		"DELETE FROM year_reopenings WHERE business_id = '" + bizA + "'",
 		"TRUNCATE year_reopenings",
+		"UPDATE bank_imports SET original_name = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM bank_imports WHERE business_id = '" + bizA + "'",
+		"TRUNCATE bank_imports CASCADE",
+		"UPDATE bank_transactions SET purpose = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM bank_transactions WHERE business_id = '" + bizA + "'",
+		"TRUNCATE bank_transactions CASCADE",
+		"UPDATE bank_matches SET transaction_id = NULL WHERE business_id = '" + bizA + "'",
+		"DELETE FROM bank_matches WHERE business_id = '" + bizA + "'",
+		"TRUNCATE bank_matches",
+		"UPDATE bank_transaction_marks SET mark = 'none' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM bank_transaction_marks WHERE business_id = '" + bizA + "'",
+		"TRUNCATE bank_transaction_marks",
 	}
 	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
 		t.Run(name, func(t *testing.T) {

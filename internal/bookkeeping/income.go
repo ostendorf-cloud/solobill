@@ -29,6 +29,8 @@ type Income struct {
 	PaymentDate            time.Time
 	MoneyAccountID         uuid.UUID
 	ServiceFrom, ServiceTo *time.Time
+	// BankTransactionID, when set, is the transaction the booking is matched with.
+	BankTransactionID *uuid.UUID
 }
 
 // incomeRates are the VAT rates of each category under each regime. A category that a regime does
@@ -97,7 +99,10 @@ func (s *Service) RecordIncome(ctx context.Context, businessID, user uuid.UUID, 
 				NetCents: in.GrossCents - tax, VATCents: tax, GrossCents: in.GrossCents,
 			}},
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		return matchNew(ctx, q, businessID, user, out, in.BankTransactionID)
 	})
 	return out, err
 }

@@ -45,20 +45,56 @@ const byCode: Record<ErrorCode, string> = {
   asset_exists: messageKey('errors.code.assetExists'),
   asset_disposed: messageKey('errors.code.assetDisposed'),
   asset_limit_reached: messageKey('errors.code.assetLimitReached'),
+  bank_file_unreadable: messageKey('errors.code.bankFileUnreadable'),
+  bank_file_columns: messageKey('errors.code.bankFileColumns'),
+  bank_file_account: messageKey('errors.code.bankFileAccount'),
+  bank_file_currency: messageKey('errors.code.bankFileCurrency'),
+  already_imported: messageKey('errors.code.alreadyImported'),
+  already_matched: messageKey('errors.code.alreadyMatched'),
+}
+
+/** The line of a file of the bank that the API could not read, or empty when it named none. */
+function badRow(error: ApiError): string {
+  if (error.code !== 'bank_file_unreadable') return ''
+  return /^rows\[(\d+)\]$/.exec(error.fields[0]?.field ?? '')?.[1] ?? ''
+}
+
+/** The columns of a refused CSV file: the unknown or repeated ones and the missing ones. */
+function badColumns(error: ApiError): { unknown: string; missing: string } {
+  const named = (code: FieldError['code']) =>
+    error.fields
+      .filter((field) => field.code === code)
+      .map((field) => field.field)
+      .join(', ')
+  return { unknown: named('invalid'), missing: named('required') }
+}
+
+/** The errors whose fields are part of a file and not of a form. Their text names them. */
+export function namesFields(error: unknown): boolean {
+  return !(error instanceof ApiError && (badRow(error) || error.code === 'bank_file_columns'))
 }
 
 /** The message key of a failed request: one text per code, a generic one for an unknown code. */
 export function errorMessageKey(error: unknown): string {
   if (error instanceof ApiError) {
+    if (badRow(error)) return messageKey('errors.code.bankFileRow')
+    if (error.code === 'bank_file_columns') {
+      const { unknown, missing } = badColumns(error)
+      if (unknown && !missing) return messageKey('errors.code.bankFileColumnsUnknown')
+      if (missing && !unknown) return messageKey('errors.code.bankFileColumnsMissing')
+    }
     const texts: Record<string, string> = byCode
     return (error.code && Object.hasOwn(texts, error.code) && texts[error.code]) || 'errors.code.server'
   }
   return messageKey('errors.network')
 }
 
-/** The values the text of a failed request names: the closed year, which the API puts in its detail. */
+/** The values the text of a failed request names: the closed year, or the columns or the row of a file. */
 export function errorMessageParams(error: unknown): Record<string, string> {
-  if (!(error instanceof ApiError) || error.code !== 'year_closed') return {}
+  if (!(error instanceof ApiError)) return {}
+  if (badRow(error)) return { row: badRow(error) }
+  if (error.code === 'bank_file_columns') return badColumns(error)
+  if (error.code !== 'year_closed') return {}
   return { year: /\d{4}/.exec(error.problem?.detail ?? '')?.[0] ?? '' }
 }
 
@@ -119,6 +155,8 @@ const fieldNames: Record<string, string> = {
   vat_cents: messageKey('fields.tax'),
   receipt_id: messageKey('fields.receipt'),
   file: messageKey('fields.file'),
+  bank_transaction_id: messageKey('fields.bankTransaction'),
+  mark: messageKey('fields.bankMark'),
   asset_group: messageKey('fields.assetGroup'),
   method: messageKey('fields.method'),
   acquired_on: messageKey('fields.acquiredOn'),

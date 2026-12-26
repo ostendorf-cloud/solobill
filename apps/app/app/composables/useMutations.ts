@@ -5,6 +5,7 @@ import type {
   AssetDetail,
   AssetDisposalInput,
   AssetInput,
+  BankMark,
   BusinessCreate,
   BusinessInput,
   CustomerInput,
@@ -275,6 +276,7 @@ export function useMutations() {
       'expenses',
       'receipts',
       'assetPurchases',
+      'bank',
     )
 
   async function uploadReceipt(businessId: string, file: File) {
@@ -446,7 +448,57 @@ export function useMutations() {
     )
   }
 
+  async function importBankFile(businessId: string, accountId: string, file: File) {
+    const created = body(
+      await $api.POST('/v1/businesses/{business_id}/money-accounts/{money_account_id}/bank-imports', {
+        params: { path: { business_id: businessId, money_account_id: accountId } },
+        ...upload(file),
+      }),
+    )
+    await refresh('bank')
+    return created
+  }
+
+  /** A write of a transaction. Also after a refusal: the transaction may be another one by now. */
+  async function changeBank(write: () => Promise<unknown>) {
+    try {
+      await write()
+    } finally {
+      await refresh('bank')
+    }
+  }
+
+  function markBankTransaction(businessId: string, transactionId: string, mark: BankMark) {
+    return changeBank(() =>
+      $api.POST('/v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}/mark', {
+        params: { path: { business_id: businessId, bank_transaction_id: transactionId } },
+        body: { mark },
+      }),
+    )
+  }
+
+  function matchBooking(businessId: string, bookingId: string, transactionId: string) {
+    return changeBank(() =>
+      $api.POST('/v1/businesses/{business_id}/bookings/{booking_id}/match', {
+        params: { path: { business_id: businessId, booking_id: bookingId } },
+        body: { bank_transaction_id: transactionId },
+      }),
+    )
+  }
+
+  function unmatchBooking(businessId: string, bookingId: string) {
+    return changeBank(() =>
+      $api.POST('/v1/businesses/{business_id}/bookings/{booking_id}/unmatch', {
+        params: { path: { business_id: businessId, booking_id: bookingId } },
+      }),
+    )
+  }
+
   return {
+    importBankFile,
+    markBankTransaction,
+    matchBooking,
+    unmatchBooking,
     recordManualAmount,
     assignTaxYear,
     closeTaxYear,
