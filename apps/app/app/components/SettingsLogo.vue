@@ -12,19 +12,44 @@ const businessId = props.business.id!
 
 const manages = computed(() => canManage(props.business.role))
 const store = useFileStoreQuery()
+const { day } = useFormat()
 const ready = computed(() => store.data.value?.state === 'ready')
 const logo = useLogoQuery(businessId, () => props.business.logo_sha256, ready)
 const id = useId()
 const removing = ref(false)
 const tooLarge = ref(false)
 
-// Another input after every upload, so that the same file can be chosen again.
-const uploads = ref(0)
-async function choose(file: File) {
+// A stored logo cannot be deleted, so nothing is sent before the person has confirmed the file.
+const input = useTemplateRef('input')
+const chosen = shallowRef<File | null>(null)
+const asking = ref(false)
+const keptText = computed(() => {
+  const value = store.data.value
+  if (!value) return ''
+  const kept = t('receipts.kept', { date: day(lastKeptDay(value.retain_until)) })
+  return value.lock === 'none' ? `${kept} ${t('receipts.unlocked')}` : kept
+})
+
+// The input is emptied, so that the same file can be chosen again.
+function reset() {
+  const element = input.value?.$el as HTMLInputElement | undefined
+  if (element) element.value = ''
+}
+watch(asking, (open) => {
+  if (!open) reset()
+})
+
+function choose(file: File) {
   failure.value = null
   tooLarge.value = file.size > 512 * 1024
-  if (!tooLarge.value && (await run(() => setLogo(businessId, file)))) notify.success(t('logo.saved'))
-  uploads.value++
+  if (tooLarge.value) return reset()
+  chosen.value = file
+  asking.value = true
+}
+
+async function upload() {
+  const file = chosen.value
+  if (file && (await run(() => setLogo(businessId, file)))) notify.success(t('logo.saved'))
 }
 
 async function remove() {
@@ -52,7 +77,7 @@ async function remove() {
         </UiFieldLabel>
         <FileInput
           :id="`${id}-file`"
-          :key="uploads"
+          ref="input"
           accept=".png,.jpg,.jpeg,image/png,image/jpeg"
           :disabled="!ready || busy"
           :aria-invalid="tooLarge"
@@ -67,6 +92,14 @@ async function remove() {
           {{ t('logo.remove') }}
         </UiButton>
       </div>
+      <ConfirmDialog
+        v-model:open="asking"
+        :title="t('logo.confirmTitle', { name: chosen?.name ?? '' })"
+        :description="keptText"
+        :confirm-label="t('logo.upload')"
+        :destructive="false"
+        @confirm="upload"
+      />
       <ConfirmDialog
         v-model:open="removing"
         :title="t('logo.removeTitle')"

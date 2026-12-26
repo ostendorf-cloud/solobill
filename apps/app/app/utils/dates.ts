@@ -17,3 +17,8 @@ export function todayInBerlin(now = new Date()): string {
   // The Swedish format of a day is the one an input field takes.
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(now)
 }
+
+/** The last day a file is kept in Germany, from the moment at which its retention ends. */
+export function lastKeptDay(retainUntil: string): string {
+  return todayInBerlin(new Date(new Date(retainUntil).getTime() - 1))
+}

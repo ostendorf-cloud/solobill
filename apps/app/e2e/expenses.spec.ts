@@ -72,12 +72,31 @@ test('a store that is not ready is explained', async ({ page, request }) => {
 })
 
 test('an owner sets and removes the logo', async ({ page }) => {
+  const sent: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PUT' && request.url().endsWith('/logo')) sent.push(request.url())
+  })
   await page.goto(`/en-US/businesses/${business}/settings?tab=business`)
   await expect(page.getByText('Your documents have no logo.')).toBeVisible()
-  await page
-    .getByLabel('Choose logo')
-    .setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('png') })
+  const logo = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('png') }
+  const input = page.getByLabel('Choose logo')
+  const dialog = page.getByRole('alertdialog')
+  await input.setInputFiles(logo)
+  await expect(dialog).toContainText('until Dec 31, 2034')
+  await expect(dialog).toContainText('Nobody can remove or change it in the app.')
+  await expectAccessible(page)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(input).toHaveValue('')
+  expect(sent).toEqual([])
+
+  // The same file can be chosen again.
+  await input.setInputFiles(logo)
+  await expect(dialog).toBeVisible()
+  expect(sent).toEqual([])
+  await dialog.getByRole('button', { name: 'Upload logo' }).click()
   await expect(page.getByRole('img', { name: 'Logo of Erika Muster IT' })).toBeVisible()
+  expect(sent).toHaveLength(1)
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Remove logo' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove logo' }).click()

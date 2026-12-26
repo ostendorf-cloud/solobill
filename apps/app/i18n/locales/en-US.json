@@ -641,6 +641,8 @@
     "choose": "Choose logo",
     "replace": "Replace logo",
     "hint": "PNG or JPEG, at most 512 KB and 4096 pixels on each side. solobill keeps every logo you upload and cannot delete it.",
+    "confirmTitle": "Upload {name} as your logo?",
+    "upload": "Upload logo",
     "tooLarge": "This file is larger than 512 KB. Choose a smaller one.",
     "remove": "Remove logo",
     "removeTitle": "Remove the logo?",

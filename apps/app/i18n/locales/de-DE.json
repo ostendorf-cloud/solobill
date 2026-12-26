@@ -641,6 +641,8 @@
     "choose": "Logo wählen",
     "replace": "Logo ersetzen",
     "hint": "PNG oder JPEG, höchstens 512 KB und 4096 Pixel je Seite. solobill bewahrt jedes hochgeladene Logo auf und kann es nicht löschen.",
+    "confirmTitle": "{name} als Logo hochladen?",
+    "upload": "Logo hochladen",
     "tooLarge": "Die Datei ist größer als 512 KB. Wähle eine kleinere.",
     "remove": "Logo entfernen",
     "removeTitle": "Logo entfernen?",

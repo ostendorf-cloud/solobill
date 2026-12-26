@@ -15,8 +15,7 @@ const file = shallowRef<File | null>(null)
 const confirmed = ref(false)
 const errors = ref<{ file?: string; confirmed?: string }>({})
 const id = useId()
-// The last day of the retention in Germany, not the moment the next one starts.
-const until = computed(() => day(todayInBerlin(new Date(new Date(props.store.retain_until).getTime() - 1))))
+const until = computed(() => day(lastKeptDay(props.store.retain_until)))
 
 watch(open, (value) => {
   if (!value) return
