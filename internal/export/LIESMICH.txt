@@ -23,9 +23,14 @@ closings/                die bei jedem Jahresabschluss gespeicherten Zahlen (JSO
                          nach Jahr und Nummer des Abschlusses. Die Zahlen der Anlage AVEÜR
                          stehen in der Datei mit der Endung -aveuer.json. Abschlüsse aus der
                          Zeit, bevor solobill sie gespeichert hat, haben keine
-bank-imports/            die importierten Dateien der Bank, wie sie hochgeladen wurden,
-                         benannt nach der Spalte id in bank_imports.csv
+bank-imports/            die importierten Dateien der Bank, wie sie hochgeladen wurden, und
+                         für die Bankanbindung je Abruf die Einträge, wie die Bank sie
+                         geliefert hat (JSON), benannt nach der Spalte id in bank_imports.csv
 SHA256SUMS               die SHA-256-Prüfsumme jeder Datei, prüfbar mit: sha256sum -c SHA256SUMS
+
+Nicht enthalten sind die Tabellen der Bankanbindung (bank_applications, bank_connections,
+bank_connection_accounts, bank_sync_runs). Sie sagen, wie solobill die Bank erreicht, und halten
+keine Buchführung.
 
 Format der CSV-Dateien
 

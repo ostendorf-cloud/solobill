@@ -280,8 +280,11 @@ func (s *Service) blobs(b uuid.UUID, k *books) []blob {
 	for _, i := range k.imports {
 		id := i.ID
 		extension := ".csv"
-		if i.Source == bank.SourceCAMT053 {
+		switch i.Source {
+		case bank.SourceCAMT053:
 			extension = ".xml"
+		case bank.SourceEnableBanking:
+			extension = ".json"
 		}
 		out = append(out, blob{path: "bank-imports/" + id.String() + extension, sum: i.ContentSha256, read: row(func(ctx context.Context, q *sqlcgen.Queries) ([]byte, error) {
 			return q.ExportBankFileContent(ctx, sqlcgen.ExportBankFileContentParams{BusinessID: b, ID: id})

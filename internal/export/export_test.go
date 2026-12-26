@@ -44,7 +44,16 @@ var exceptions = map[string]string{
 	"document_xmls.content":        "written as documents/<id>.xml",
 	"year_closings.figures":        "written as closings/<year>-<revision>.json",
 	"year_closings.asset_schedule": "written as closings/<year>-<revision>-aveuer.json",
-	"bank_imports.content":         "written as bank-imports/<id>.csv or .xml",
+	"bank_imports.content":         "written as bank-imports/<id>.csv, .xml or .json",
+}
+
+// internalTables have a business_id and are not exported: they hold how solobill reaches the bank,
+// not books.
+var internalTables = map[string]string{
+	"bank_applications":        "the application at Enable Banking with its sealed key",
+	"bank_connections":         "the consent with its sealed session",
+	"bank_connection_accounts": "which account of a consent is read",
+	"bank_sync_runs":           "when the bank was read",
 }
 
 // headerOf is the name a column of the database has in its CSV file.
@@ -171,6 +180,12 @@ func TestEveryColumnOfEveryTableIsExported(t *testing.T) {
 	headers := map[string][]string{}
 	for _, c := range columns {
 		content, ok := files[c.Table+".csv"]
+		if _, internal := internalTables[c.Table]; internal {
+			if ok {
+				t.Errorf("the table %s is exported", c.Table)
+			}
+			continue
+		}
 		if !ok {
 			t.Errorf("the table %s is not exported", c.Table)
 			continue
@@ -278,6 +293,33 @@ INSERT INTO bank_imports (id, business_id, money_account_id, source, original_na
 	}
 	if got := string(files["bank-imports/70000000-0000-7000-8000-00000000000a.xml"]); got != content {
 		t.Errorf("the file of the bank = %q", got)
+	}
+}
+
+func TestTheFetchedEntriesOfTheBankAreExportedAsStored(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	const content = `{"entries":[{"entry_reference":"r1"}]}`
+	sum := sha256.Sum256([]byte(content))
+	_, err := f.owner.Exec(t.Context(), `INSERT INTO money_accounts (id, business_id, type, name) VALUES ('30000000-0000-7000-8000-00000000000a', '`+bizA+`', 'bank', 'Bank');
+INSERT INTO bank_imports (id, business_id, money_account_id, source, original_name, content, content_sha256, account_identifier, added_count, known_count, skipped_count, created_by)
+    VALUES ('70000000-0000-7000-8000-00000000000a', '`+bizA+`', '30000000-0000-7000-8000-00000000000a', 'enable_banking', 'Bank', '`+content+`', '\x`+hex.EncodeToString(sum[:])+`', '', 0, 0, 0, '`+user+`');
+INSERT INTO bank_applications (id, business_id, application_id, private_key, key_id, created_by)
+    VALUES ('80000000-0000-7000-8000-00000000000a', '`+bizA+`', 'app', 'sealed', 'k', '`+user+`')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, names, err := f.export(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(files["bank-imports/70000000-0000-7000-8000-00000000000a.json"]); got != content {
+		t.Errorf("the fetched entries = %q", got)
+	}
+	for _, name := range names {
+		if table, ok := strings.CutSuffix(name, ".csv"); ok && internalTables[table] != "" {
+			t.Errorf("%s is in the archive", name)
+		}
 	}
 }
 
