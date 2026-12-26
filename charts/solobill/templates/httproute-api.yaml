@@ -12,10 +12,8 @@ metadata:
     {{- . | nindent 4 }}
   {{- end }}
 spec:
-  {{- with .Values.api.httpRouteParentRefs }}
   parentRefs:
-    {{- toYaml . | nindent 4 }}
-  {{- end }}
+    {{- include "solobill.parentRefs" (dict "component" "api" "values" .Values.api) | nindent 4 }}
   hostnames:
     - {{ required "set api.host" .Values.api.host | quote }}
   rules:

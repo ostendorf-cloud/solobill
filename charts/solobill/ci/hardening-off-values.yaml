@@ -23,5 +23,23 @@ app:
     runAsUser: 65532
   securityContext:
     readOnlyRootFilesystem: true
+landing:
+  enabled: true
+  host: "www.example.com"
+  hardeningEnabled: false
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+  securityContext:
+    readOnlyRootFilesystem: true
+docs:
+  enabled: true
+  host: "docs.example.com"
+  hardeningEnabled: false
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+  securityContext:
+    readOnlyRootFilesystem: true
 migrate:
   databaseUrlSecretName: "solobill-database-owner"

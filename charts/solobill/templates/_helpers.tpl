@@ -120,6 +120,74 @@ https://{{ required "set app.publicUrl or app.host" .Values.app.host }}
 {{- end -}}
 {{- end }}
 
+{{/* The address of the landing page, without a final slash. An install never takes the public address of the image. */}}
+{{- define "solobill.landingUrl" -}}
+{{- if .Values.landing.publicUrl -}}
+{{- trimSuffix "/" .Values.landing.publicUrl -}}
+{{- else -}}
+https://{{ required "set landing.publicUrl or landing.host" .Values.landing.host }}
+{{- end -}}
+{{- end }}
+
+{{/* The address of the documentation site, without a final slash. */}}
+{{- define "solobill.docsUrl" -}}
+{{- if .Values.docs.publicUrl -}}
+{{- trimSuffix "/" .Values.docs.publicUrl -}}
+{{- else -}}
+https://{{ required "set docs.publicUrl or docs.host" .Values.docs.host }}
+{{- end -}}
+{{- end }}
+
+{{/* The variables of the landing page. static-server reads any text as on, so a switch that is off sets no variable. */}}
+{{- define "solobill.landingEnv" -}}
+{{- $values := .Values.landing -}}
+- name: STATIC_SERVER_LISTEN_ADDR
+  value: ":8080"
+- name: STATIC_SERVER_PUBLIC_URL
+  value: {{ include "solobill.landingUrl" . | quote }}
+{{- range $key := list "docsUrl" "repositoryUrl" "imprintUrl" "privacyUrl" }}
+{{- with index $values $key }}
+- name: STATIC_SERVER_VAR_{{ $key | snakecase | upper }}
+  value: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- range $key := list "privacySelfHosting" "privacyHetznerHosting" "privacyCloudflare" "privacyHetznerMail" }}
+{{- if index $values $key }}
+- name: STATIC_SERVER_VAR_{{ $key | snakecase | upper }}
+  value: "true"
+{{- end }}
+{{- end }}
+{{- range $field := list "name" "street" "postalCode" "city" "email" "country" "phone" "representative" "register" "vatId" "contentResponsible" "dataProtection" }}
+{{- with index $values.operator $field }}
+- name: STATIC_SERVER_VAR_OPERATOR_{{ $field | snakecase | upper }}
+  value: {{ . | quote }}
+{{- end }}
+{{- end }}
+- name: STATIC_SERVER_BEHIND_TLS_PROXY
+  value: {{ $values.behindTlsProxy | quote }}
+{{- end }}
+
+{{/* The parents of an HTTPRoute. A route without one serves nothing. Argument: dict "component" "api" "values" .Values.api */}}
+{{- define "solobill.parentRefs" -}}
+{{- if not .values.httpRouteParentRefs -}}
+{{- fail (printf "set %s.httpRouteParentRefs" .component) -}}
+{{- end -}}
+{{- toYaml .values.httpRouteParentRefs -}}
+{{- end }}
+
+{{/* The landing page and the documentation serve `/`, so each needs a host no other component in use has. Argument: dict "root" . "component" "landing" */}}
+{{- define "solobill.checkHost" -}}
+{{- $component := .component -}}
+{{- $values := .root.Values -}}
+{{- $host := (index $values $component).host -}}
+{{- range $other := list "api" "app" "landing" "docs" -}}
+{{- $of := index $values $other -}}
+{{- if and $host (ne $other $component) (or (not (hasKey $of "enabled")) $of.enabled) (eq $of.host $host) -}}
+{{- fail (printf "set %s.host to a host of its own: %s uses %s" $component $other $host) -}}
+{{- end -}}
+{{- end -}}
+{{- end }}
+
 {{/* Seconds an API pod gets to stop: the drain delay, the 25 seconds of the server and a margin. */}}
 {{- define "solobill.terminationGracePeriod" -}}
 {{- add (int .Values.api.shutdownDrainSeconds) 30 -}}

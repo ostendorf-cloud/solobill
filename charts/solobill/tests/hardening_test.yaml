@@ -5,11 +5,19 @@ values:
 templates:
   - templates/deployment-api.yaml
   - templates/deployment-app.yaml
+  - templates/deployment-landing.yaml
+  - templates/deployment-docs.yaml
   - templates/job-migrate.yaml
   - templates/tests/test-health.yaml
 tests:
   - it: hardens every workload by default
-    templates: [templates/deployment-api.yaml, templates/deployment-app.yaml, templates/job-migrate.yaml]
+    set: { landing.enabled: true, landing.host: www.example.com, docs.enabled: true, docs.host: docs.example.com }
+    templates:
+      - templates/deployment-api.yaml
+      - templates/deployment-app.yaml
+      - templates/deployment-landing.yaml
+      - templates/deployment-docs.yaml
+      - templates/job-migrate.yaml
     asserts:
       - equal:
           path: spec.template.spec.securityContext
