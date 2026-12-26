@@ -17,7 +17,8 @@
     "otherIncome": "Sonstige Einnahmen",
     "expenses": "Ausgaben",
     "assets": "Anlagen",
-    "taxYears": "Steuerjahre"
+    "taxYears": "Steuerjahre",
+    "bank": "Bank"
   },
   "userMenu": {
     "label": "Dein Menü öffnen",
@@ -118,7 +119,14 @@
       "assetLimitReached": "Das Verzeichnis hat 5.000 Einträge, mehr nimmt solobill je Unternehmen nicht an.",
       "yearClosed": "Das Jahr {year} ist abgeschlossen. Bitte einen Inhaber, es unter Steuerjahre wieder zu öffnen, oder wähle ein Datum in einem offenen Jahr.",
       "yearNotClosable": "Dieses Jahr lässt sich noch nicht abschließen. Lade die Seite neu und lies, was fehlt.",
-      "figuresChanged": "Die Zahlen haben sich inzwischen geändert. Prüfe sie erneut und schließ das Jahr dann ab."
+      "figuresChanged": "Die Zahlen haben sich inzwischen geändert. Prüfe sie erneut und schließ das Jahr dann ab.",
+      "bankFileUnreadable": "solobill kann diese Datei nicht lesen. Wähle einen CSV-Export von N26 oder eine CAMT.053-Datei. Entpacke eine ZIP-Datei vorher.",
+      "bankFileRow": "Zeile {row} der Datei ist nicht lesbar. Exportiere die Umsätze erneut und importiere die neue Datei.",
+      "bankFileColumns": "Die Datei hat andere Spalten als ein CSV-Export von N26. Prüfe diese Spalten: {columns}",
+      "bankFileAccount": "Die Datei gehört zu einem anderen Konto als die früheren Dateien dieses Geldkontos. Wähle das passende Geldkonto.",
+      "bankFileCurrency": "Die Datei hat eine andere Währung als Euro. solobill importiert nur Konten in Euro.",
+      "alreadyImported": "Diese Datei ist schon importiert. Es wurde nichts hinzugefügt.",
+      "alreadyMatched": "Diese Buchung gehört schon zu einem Umsatz. Löse zuerst diese Zuordnung."
     }
   },
   "form": {
@@ -215,7 +223,9 @@
     "contactName": "Ansprechperson",
     "buyerReference": "Käuferreferenz",
     "taxCase": "Besteuerung",
-    "taxExemptionReason": "Grund der Steuerbefreiung"
+    "taxExemptionReason": "Grund der Steuerbefreiung",
+    "bankTransaction": "Umsatz",
+    "bankMark": "Markierung"
   },
   "role": {
     "owner": "Inhaber",
@@ -1020,5 +1030,108 @@
     "text": "Lade eine ZIP-Datei mit allen Daten und Dateien dieses Unternehmens herunter, für eine Betriebsprüfung oder als eigene Kopie. Sie ist keine Datensicherung: solobill kann sie nicht wieder einlesen.",
     "formulas": "Ein Tabellenprogramm kann eine Zelle, die mit = beginnt, als Formel ausführen. Öffne die CSV-Dateien über den Import und lies jede Spalte als Text ein.",
     "download": "Export herunterladen"
+  },
+  "bank": {
+    "title": "Bank",
+    "text": "Importiere die Datei deiner Bank und ordne jeden Umsatz zu. solobill bucht erst, wenn du bestätigst.",
+    "empty": {
+      "title": "Noch keine Bankdatei",
+      "text": "Importiere einen CSV-Export von N26 oder eine CAMT.053-Datei deiner Bank.",
+      "readOnly": "Umsätze erscheinen hier, sobald jemand mit der Rolle Inhaber oder Mitglied eine Datei importiert."
+    },
+    "transactions": "Umsätze",
+    "transaction": "Umsatz",
+    "noName": "Ohne Namen",
+    "filter": {
+      "label": "Anzeigen",
+      "open": "Offene Umsätze",
+      "settled": "Erledigte Umsätze",
+      "all": "Alle Umsätze"
+    },
+    "none": {
+      "open": "Kein offener Umsatz. Jeder Betrag ist gebucht oder markiert.",
+      "settled": "Noch kein erledigter Umsatz.",
+      "all": "Die importierten Dateien enthalten keinen Umsatz."
+    },
+    "state": {
+      "open": "Offen",
+      "settled": "Erledigt"
+    },
+    "mark": {
+      "transfer": "Umbuchung",
+      "private": "Privat"
+    },
+    "imports": "Importe",
+    "counts": {
+      "added": "{count} neu",
+      "known": "{count} schon vorhanden",
+      "skipped": "{count} übersprungen"
+    },
+    "balance": {
+      "none": "Die Datei enthält keinen Kontostand, es gibt nichts zu vergleichen.",
+      "unchecked": "Der Kontostand der Datei lässt sich nicht prüfen.",
+      "agrees": "Der Kontostand von {balance} am {date} passt zu den Umsätzen.",
+      "differs": "Der Kontostand von {balance} am {date} weicht um {difference} ab. Umsätze fehlen oder sind doppelt."
+    },
+    "import": {
+      "title": "Datei importieren",
+      "text": "Wähle einen CSV-Export von N26 oder eine CAMT.053-Datei. Eine CSV-Datei nennt keine IBAN, deshalb erkennt solobill nicht, ob sie zu einem anderen Konto gehört.",
+      "fileHint": "CSV oder XML, höchstens 5 MB.",
+      "tooLarge": "Diese Datei ist größer als 5 MB. Exportiere einen kürzeren Zeitraum.",
+      "added": "Kein neuer Umsatz | 1 Umsatz importiert | {count} Umsätze importiert"
+    },
+    "fields": {
+      "amount": "Betrag",
+      "rest": "Noch nicht gebucht",
+      "bookingDate": "Buchungstag",
+      "valueDate": "Wertstellung",
+      "name": "Name",
+      "identifier": "Konto der Gegenseite",
+      "purpose": "Verwendungszweck",
+      "reference": "Referenz der Bank",
+      "code": "Umsatzart"
+    },
+    "bookings": "Buchungen",
+    "noBookings": "Noch keine Buchung gehört zu diesem Umsatz.",
+    "kind": {
+      "payment": "Zahlung einer Rechnung",
+      "other_income": "Sonstige Einnahme",
+      "expense": "Ausgabe"
+    },
+    "removeMatch": "Zuordnung lösen",
+    "matched": "Zuordnung bestätigt",
+    "unmatched": "Zuordnung gelöst. Die Buchung bleibt.",
+    "confirmMatch": "Zuordnung bestätigen",
+    "suggestions": "Vorschläge",
+    "invoiceTitle": "Rechnung {number}, {customer}",
+    "openAmount": "Offen: {amount}",
+    "reason": {
+      "number": "Nummer passt",
+      "amount": "Betrag passt",
+      "name": "Name passt"
+    },
+    "restTitle": "Noch nicht gebucht: {amount}",
+    "payInvoice": "Andere Rechnung bezahlen",
+    "refundInvoice": "Rechnung erstatten",
+    "markTransfer": "Als Umbuchung markieren",
+    "markPrivate": "Als privat markieren",
+    "removeMark": "Markierung entfernen",
+    "marked": "Umsatz markiert",
+    "markRemoved": "Markierung entfernt",
+    "invoice": "Rechnung",
+    "chooseInvoice": "Rechnung wählen",
+    "chooseInvoiceText": "Wähle die Rechnung, zu der dieses Geld gehört.",
+    "useInvoice": "Rechnung übernehmen",
+    "invoiceOption": "{number}, {customer}, offen {amount}",
+    "noInvoice": "Keine Rechnung passt zu diesem Betrag.",
+    "receipt": {
+      "title": "Beleg wählen",
+      "text": "Eine Ausgabe braucht ihren Beleg. Wähle einen gespeicherten oder lade ihn hoch.",
+      "use": "Beleg verwenden",
+      "none": "Noch ist kein Beleg gespeichert. Lade ihn jetzt hoch.",
+      "open": "{name}, {date}, ohne Ausgabe",
+      "booked": "{name}, {date}, mit Ausgabe"
+    },
+    "later": "Später, zurück zum Umsatz"
   }
 }

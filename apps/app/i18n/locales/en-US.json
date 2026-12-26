@@ -17,7 +17,8 @@
     "otherIncome": "Other income",
     "expenses": "Expenses",
     "assets": "Assets",
-    "taxYears": "Tax years"
+    "taxYears": "Tax years",
+    "bank": "Bank"
   },
   "userMenu": {
     "label": "Open your menu",
@@ -118,7 +119,14 @@
       "assetLimitReached": "The register has 5,000 entries, which is the most solobill takes for one business.",
       "yearClosed": "The year {year} is closed. Ask an owner to open it again under Tax years, or use a date in an open year.",
       "yearNotClosable": "This year cannot be closed yet. Reload the page and read what is missing.",
-      "figuresChanged": "The figures have changed in the meantime. Check them again, then close the year."
+      "figuresChanged": "The figures have changed in the meantime. Check them again, then close the year.",
+      "bankFileUnreadable": "solobill cannot read this file. Choose a CSV export of N26 or a CAMT.053 file. Unpack a ZIP file first.",
+      "bankFileRow": "Row {row} of the file cannot be read. Export the transactions again and import the new file.",
+      "bankFileColumns": "The file has other columns than a CSV export of N26. Check these columns: {columns}",
+      "bankFileAccount": "The file belongs to another account than the earlier files of this money account. Choose the matching money account.",
+      "bankFileCurrency": "The file has another currency than euros. solobill imports accounts in euros only.",
+      "alreadyImported": "This file is imported already. Nothing was added.",
+      "alreadyMatched": "This booking belongs to a transaction already. Remove that match first."
     }
   },
   "form": {
@@ -215,7 +223,9 @@
     "contactName": "Contact person",
     "buyerReference": "Buyer reference",
     "taxCase": "Taxation",
-    "taxExemptionReason": "Reason for the exemption"
+    "taxExemptionReason": "Reason for the exemption",
+    "bankTransaction": "Bank transaction",
+    "bankMark": "Mark"
   },
   "role": {
     "owner": "Owner",
@@ -1020,5 +1030,108 @@
     "text": "Download a ZIP file with all data and files of this business, for a tax audit or to keep your own copy. It is not a backup: solobill cannot read it back.",
     "formulas": "A spreadsheet program can run a cell that starts with = as a formula. Open the CSV files with the import function and read every column as text.",
     "download": "Download export"
+  },
+  "bank": {
+    "title": "Bank",
+    "text": "Import the file of your bank and say what each transaction paid for. solobill books nothing until you confirm it.",
+    "empty": {
+      "title": "No bank file yet",
+      "text": "Import a CSV export of N26 or a CAMT.053 file of your bank.",
+      "readOnly": "Transactions appear here when an owner or a member imports a file."
+    },
+    "transactions": "Transactions",
+    "transaction": "Transaction",
+    "noName": "No name",
+    "filter": {
+      "label": "Show",
+      "open": "Open transactions",
+      "settled": "Settled transactions",
+      "all": "All transactions"
+    },
+    "none": {
+      "open": "No open transaction. Every amount is booked or marked.",
+      "settled": "No settled transaction yet.",
+      "all": "The imported files hold no transaction."
+    },
+    "state": {
+      "open": "Open",
+      "settled": "Settled"
+    },
+    "mark": {
+      "transfer": "Transfer",
+      "private": "Private"
+    },
+    "imports": "Imports",
+    "counts": {
+      "added": "{count} added",
+      "known": "{count} already there",
+      "skipped": "{count} skipped"
+    },
+    "balance": {
+      "none": "The file holds no balance, so there is nothing to compare.",
+      "unchecked": "The balance of the file cannot be checked.",
+      "agrees": "The balance of {balance} on {date} agrees with the transactions.",
+      "differs": "The balance of {balance} on {date} differs by {difference}. Transactions are missing or double."
+    },
+    "import": {
+      "title": "Import file",
+      "text": "Choose a CSV export of N26 or a CAMT.053 file. A CSV file names no IBAN, so solobill cannot tell if it belongs to another account.",
+      "fileHint": "CSV or XML, at most 5 MB.",
+      "tooLarge": "This file is larger than 5 MB. Export a shorter period.",
+      "added": "No new transaction | 1 transaction imported | {count} transactions imported"
+    },
+    "fields": {
+      "amount": "Amount",
+      "rest": "Not yet booked",
+      "bookingDate": "Booking date",
+      "valueDate": "Value date",
+      "name": "Name",
+      "identifier": "Account of the other side",
+      "purpose": "Purpose",
+      "reference": "Bank reference",
+      "code": "Transaction type"
+    },
+    "bookings": "Bookings",
+    "noBookings": "No booking belongs to this transaction yet.",
+    "kind": {
+      "payment": "Payment of an invoice",
+      "other_income": "Other income",
+      "expense": "Expense"
+    },
+    "removeMatch": "Remove match",
+    "matched": "Match confirmed",
+    "unmatched": "Match removed. The booking stays.",
+    "confirmMatch": "Confirm match",
+    "suggestions": "Suggestions",
+    "invoiceTitle": "Invoice {number}, {customer}",
+    "openAmount": "Open: {amount}",
+    "reason": {
+      "number": "Number matches",
+      "amount": "Amount matches",
+      "name": "Name matches"
+    },
+    "restTitle": "Not yet booked: {amount}",
+    "payInvoice": "Pay another invoice",
+    "refundInvoice": "Refund an invoice",
+    "markTransfer": "Mark as transfer",
+    "markPrivate": "Mark as private",
+    "removeMark": "Remove mark",
+    "marked": "Transaction marked",
+    "markRemoved": "Mark removed",
+    "invoice": "Invoice",
+    "chooseInvoice": "Choose invoice",
+    "chooseInvoiceText": "Choose the invoice that this money belongs to.",
+    "useInvoice": "Use invoice",
+    "invoiceOption": "{number}, {customer}, open {amount}",
+    "noInvoice": "No invoice fits this amount.",
+    "receipt": {
+      "title": "Choose receipt",
+      "text": "An expense needs its receipt. Choose a stored one or upload it.",
+      "use": "Use receipt",
+      "none": "No receipt is stored yet. Upload it now.",
+      "open": "{name}, {date}, without an expense",
+      "booked": "{name}, {date}, has an expense"
+    },
+    "later": "Later, back to the transaction"
   }
 }

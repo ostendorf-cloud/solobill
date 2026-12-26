@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import type { Business, IncomeCategory } from '@solobill/api-client'
+import type { BankTransaction, Business, IncomeCategory } from '@solobill/api-client'
 
 // Records income without an invoice. The categories and rates follow the VAT regime of the end of
 // the service period, or of the payment date without one.
-const props = defineProps<{ business: Business }>()
+const props = defineProps<{ business: Business; transaction?: BankTransaction }>()
 const open = defineModel<boolean>('open', { required: true })
 const { t, locale } = useI18n()
 const notify = useNotify()
@@ -50,17 +50,22 @@ watchEffect(() => {
   if (!rates.value.includes(Number(vatRate.value))) vatRate.value = String(rates.value[0] ?? '')
 })
 
-watch(open, (value) => {
-  if (!value) return
-  description.value = ''
-  amount.value = ''
-  date.value = todayInBerlin()
-  account.value = usable.value[0]?.id ?? ''
-  from.value = ''
-  to.value = ''
-  errors.value = {}
-  failure.value = null
-})
+watch(
+  open,
+  (value) => {
+    if (!value) return
+    const booked = props.transaction
+    description.value = booked ? bookingText(booked) : ''
+    amount.value = booked ? moneyInput(booked.rest_cents, locale.value) : ''
+    date.value = booked?.booking_date ?? todayInBerlin()
+    account.value = booked?.money_account_id ?? usable.value[0]?.id ?? ''
+    from.value = ''
+    to.value = ''
+    errors.value = {}
+    failure.value = null
+  },
+  { immediate: true },
+)
 // The accounts may arrive after the dialog opened.
 watch(usable, (items) => {
   if (!account.value) account.value = items[0]?.id ?? ''
@@ -84,6 +89,7 @@ async function submit() {
       gross_cents: cents,
       payment_date: date.value,
       money_account_id: account.value,
+      ...(props.transaction ? { bank_transaction_id: props.transaction.id } : {}),
       ...(from.value ? { service_date_from: from.value, service_date_to: to.value } : {}),
     }),
   )
@@ -100,11 +106,11 @@ async function submit() {
     :description="t('otherIncome.recordText')"
     :submit-label="t('otherIncome.record')"
     :failure="failure ?? accounts.error.value ?? periods.error.value"
-    :busy="busy || usable.length === 0 || !regime"
+    :busy="busy || !account || !regime"
     @submit="submit"
   >
     <NoMoneyAccount
-      v-if="accounts.status.value === 'success' && usable.length === 0"
+      v-if="!transaction && accounts.status.value === 'success' && usable.length === 0"
       :business-id="businessId"
       :manages="canManage(business.role)"
     />
@@ -144,7 +150,12 @@ async function submit() {
         />
         <SelectField v-model="vatRate" :label="t('fields.vatRate')" :options="rateOptions" />
       </template>
-      <SelectField v-model="account" :label="t('fields.moneyAccount')" :options="accountOptions" />
+      <FixedAccount
+        v-if="transaction"
+        :accounts="accounts.data.value ?? []"
+        :account-id="transaction.money_account_id"
+      />
+      <SelectField v-else v-model="account" :label="t('fields.moneyAccount')" :options="accountOptions" />
       <TextField
         v-model="from"
         type="date"

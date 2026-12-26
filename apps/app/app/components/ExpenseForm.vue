@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from '@lucide/vue'
 import {
   expenseCategories,
+  type BankTransaction,
   type Business,
   type ExpenseCategory,
   type ExpenseProposal,
@@ -12,7 +13,13 @@ import {
 // Books the money paid for a receipt. The rates follow the VAT regime of the end of the service
 // period, or of the payment date without one. The tax is computed until the person types another.
 // A received e-invoice proposes what it says. The person still chooses the category and the account.
-const props = defineProps<{ business: Business; receipt: Receipt; proposal?: ExpenseProposal }>()
+const props = defineProps<{
+  business: Business
+  receipt: Receipt
+  proposal?: ExpenseProposal
+  /** The bank transaction that paid. Its rest, day, text and account fill the form. */
+  transaction?: BankTransaction
+}>()
 const { t, locale } = useI18n()
 const notify = useNotify()
 const localePath = useLocalePath()
@@ -46,12 +53,15 @@ const proposedLines = proposed?.lines.map((entry): Line => ({
   gross: moneyInput(entry.gross_cents, locale.value),
   tax: entry.vat_rate_permyriad ? moneyInput(entry.vat_cents, locale.value) : null,
 }))
-const description = ref(proposed?.description.slice(0, 500) ?? '')
-const date = ref(todayInBerlin())
-const account = ref('')
+const paid = props.transaction
+// What an e-invoice says wins over the rest of the transaction.
+const firstLine = paid ? { ...line(), gross: moneyInput(Math.abs(paid.rest_cents), locale.value) } : line()
+const description = ref(proposed?.description.slice(0, 500) ?? (paid ? bookingText(paid) : ''))
+const date = ref(paid?.booking_date ?? todayInBerlin())
+const account = ref(paid?.money_account_id ?? '')
 const from = ref(proposed?.service_date_from ?? '')
 const to = ref(proposed?.service_date_to ?? '')
-const lines = ref<Line[]>(proposedLines ?? [line()])
+const lines = ref<Line[]>(proposedLines ?? [firstLine])
 const errors = ref<Record<string, string>>({})
 const form = useTemplateRef<HTMLFormElement>('form')
 
@@ -84,6 +94,8 @@ function computedTax(entry: Line): string {
 }
 const total = computed(() => lines.value.reduce((sum, entry) => sum + (grossOf(entry) ?? 0), 0))
 
+// Where the person came from: the transaction of the bank, or the list of expenses.
+const donePath = localePath(`/businesses/${businessId}/${paid ? `bank/${paid.id}` : 'expenses'}`)
 const saved = ref(false)
 // The lines of the booking that wait for an entry of the register.
 const toRegister = shallowRef<{ booking: string; position: number; gross: number }[]>([])
@@ -133,6 +145,7 @@ async function submit() {
       payment_date: date.value,
       money_account_id: account.value,
       receipt_id: props.receipt.id,
+      ...(paid ? { bank_transaction_id: paid.id } : {}),
       ...(from.value ? { service_date_from: from.value, service_date_to: to.value } : {}),
       lines: lines.value.map((entry) => ({
         category: entry.category as ExpenseCategory,
@@ -150,13 +163,13 @@ async function submit() {
   if (!done) return
   saved.value = true
   notify.success(t('expenses.saved'))
-  if (!toRegister.value.length) await navigateTo(localePath(`/businesses/${businessId}/expenses`))
+  if (!toRegister.value.length) await navigateTo(donePath)
 }
 </script>
 
 <template>
   <NoMoneyAccount
-    v-if="accounts.status.value === 'success' && usable.length === 0"
+    v-if="!transaction && accounts.status.value === 'success' && usable.length === 0"
     :business-id="businessId"
     :manages="canManage(business.role)"
   />
@@ -167,11 +180,8 @@ async function submit() {
         {{ t('expenses.register', { amount: money(entry.gross) }) }}
       </NuxtLink>
     </UiButton>
-    <NuxtLink
-      :to="localePath(`/businesses/${businessId}/expenses`)"
-      class="inline-flex min-h-11 items-center underline underline-offset-4"
-    >
-      {{ t('expenses.later') }}
+    <NuxtLink :to="donePath" class="inline-flex min-h-11 items-center underline underline-offset-4">
+      {{ transaction ? t('bank.later') : t('expenses.later') }}
     </NuxtLink>
   </div>
   <form v-else ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
@@ -191,7 +201,12 @@ async function submit() {
       :error="errors.date"
       required
     />
-    <SelectField v-model="account" :label="t('fields.moneyAccount')" :options="accountOptions" />
+    <FixedAccount
+      v-if="transaction"
+      :accounts="accounts.data.value ?? []"
+      :account-id="transaction.money_account_id"
+    />
+    <SelectField v-else v-model="account" :label="t('fields.moneyAccount')" :options="accountOptions" />
     <p v-if="periods.status.value === 'success' && !regime" class="text-sm">
       {{ t('errors.code.vatRegimeMissing') }}
     </p>

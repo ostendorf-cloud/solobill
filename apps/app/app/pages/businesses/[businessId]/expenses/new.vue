@@ -8,11 +8,17 @@ const businessId = useBusinessId().value
 useHead({ title: () => t('expenses.book') })
 
 const receiptId = computed(() => String(route.query.receipt ?? ''))
+// A bank transaction that paid is in the address too.
+const transactionId = computed(() => String(route.query.transaction ?? ''))
+const bank = useBankTransactionQuery(businessId, transactionId)
+const transaction = computed(() => bank.data.value?.transaction)
+const bankReady = computed(() => !transactionId.value || bank.status.value !== 'pending')
 const business = useBusinessQuery(businessId)
 const receipt = useReceiptQuery(businessId, receiptId)
 const { status, error, retry } = useCombinedState(business, receipt)
 // A file that cannot be read still becomes an expense, so its failure does not fail the page.
 const received = useReceivedEInvoiceQuery(businessId, receiptId)
+const failed = computed(() => (transactionId.value ? bank.error.value : null))
 const writes = computed(() => canWrite(business.data.value?.role))
 
 const download = useReceiptDownload()
@@ -39,10 +45,19 @@ const save = () => run(() => download(businessId, receiptId.value))
       </div>
       <ProblemAlert :error="failure" />
     </template>
+    <ProblemAlert :error="failed" />
     <ReceivedInvoice v-if="received.data.value" :received="received.data.value" />
     <ExpenseForm
-      v-if="writes && business.data.value && receipt.data.value && received.status.value !== 'pending'"
-      :key="receiptId"
+      v-if="
+        writes &&
+        business.data.value &&
+        receipt.data.value &&
+        received.status.value !== 'pending' &&
+        bankReady &&
+        !failed
+      "
+      :key="`${receiptId} ${transactionId}`"
+      :transaction="transaction"
       :proposal="received.data.value?.proposal"
       :business="business.data.value"
       :receipt="receipt.data.value"
