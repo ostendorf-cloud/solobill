@@ -133,6 +133,14 @@ func TestReadUnreadable(t *testing.T) {
 			strings.Replace(body, ">RE-20260001<", ">"+entity+"<", 1))
 	}
 	padding := "<!--" + strings.Repeat("x", einvoice.MaxXMLSize) + "-->"
+	// grown adds elements to a valid invoice, which alone makes it costly to read.
+	grown := func(elements string) []byte {
+		return []byte(strings.Replace(written(t), "</rsm:CrossIndustryInvoice>", elements+"</rsm:CrossIndustryInvoice>", 1))
+	}
+	var declared strings.Builder
+	for i := range 100 {
+		fmt.Fprintf(&declared, " xmlns:n%d=%q", i, "urn:x")
+	}
 	for name, content := range map[string][]byte{
 		"an external entity": doctype(`<!ENTITY e SYSTEM "file:///etc/passwd">`, "&e;"),
 		"nested entities":    doctype(`<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;">`, "&b;"),
@@ -142,12 +150,24 @@ func TestReadUnreadable(t *testing.T) {
 		"HTML":               []byte("<html><body>x</body></html>"),
 		"cut off":            []byte(written(t)[:400]),
 		"no XML":             []byte("text"),
+		"deep nesting":       grown(strings.Repeat("<a>", 20_000) + strings.Repeat("</a>", 20_000)),
+		"very many elements": grown(strings.Repeat("<a/>", 1_200_000)),
+		"many namespaces":    grown("<a" + declared.String() + "/>"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			if got := einvoice.Read(content); got.State != einvoice.StateUnreadable {
 				t.Errorf("state = %s", got.State)
 			}
 		})
+	}
+}
+
+// The check of the rules grows with the square of the number of allowances, so it is left out.
+func TestReadDoesNotCheckTheRulesOfARepetitiveInvoice(t *testing.T) {
+	const end = "</ram:ApplicableHeaderTradeSettlement>"
+	content := strings.Replace(written(t), end, strings.Repeat("<ram:SpecifiedTradeAllowanceCharge/>", 20_000)+end, 1)
+	if got := einvoice.Read([]byte(content)); got.State != einvoice.StateRead || got.RulesChecked {
+		t.Errorf("state %s, rules checked %v", got.State, got.RulesChecked)
 	}
 }
 

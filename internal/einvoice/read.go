@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
+	"io"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/shopspring/decimal"
 	lib "github.com/speedata/einvoice"
 	pdf "github.com/speedata/pdfdisassembler"
+	"golang.org/x/text/encoding/charmap"
 	"golang.org/x/text/encoding/unicode"
 )
 
@@ -26,6 +28,15 @@ const (
 	// because their check grows faster than the number of lines.
 	MaxLines = 500
 	maxNotes = 20
+	// The parser behind ParseReader slows down with the square of the depth, and copies the
+	// namespaces in scope to every element. An e-invoice is about ten elements deep, and one of
+	// some thousand lines stays far below the number of nodes.
+	maxDepth      = 32
+	maxNamespaces = 40
+	maxNodes      = 300_000
+	// The rules are not checked either when one element is repeated more often than this: the
+	// check also grows faster than the number of allowances and other groups.
+	maxRepeats = 10 * MaxLines
 	// maxCents keeps every amount inside what an expense takes and far from an overflow.
 	maxCents       = 1_000_000_000_000
 	maxDescription = 500
@@ -144,6 +155,10 @@ func Read(content []byte) (out Received) {
 	if err != nil || len(data) > MaxXMLSize {
 		return Received{State: StateUnreadable}
 	}
+	repeats, ok := measure(data)
+	if !ok {
+		return Received{State: StateUnreadable}
+	}
 	inv, err := lib.ParseReader(bytes.NewReader(data))
 	if err != nil || inv.InvoiceNumber == "" {
 		return Received{State: StateUnreadable}
@@ -153,7 +168,7 @@ func Read(content []byte) (out Received) {
 		return Received{State: StateUnreadable}
 	}
 	out = Received{State: StateRead, Invoice: c}
-	if len(inv.InvoiceLines) <= MaxLines && inv.CanValidate() {
+	if len(inv.InvoiceLines) <= MaxLines && repeats <= maxRepeats && inv.CanValidate() {
 		out.RulesChecked = true
 		out.ViolatedRules = violations(inv.Validate())
 	}
@@ -167,6 +182,62 @@ func (r Received) ForSmallBusiness() Received {
 		r.Proposal, r.Reason = propose(r.Invoice, true)
 	}
 	return r
+}
+
+// measure walks the XML once. ok says that it is small enough in its structure to be parsed: the
+// size alone does not bound what reading it costs. repeats is how often its most frequent element
+// occurs.
+func measure(data []byte) (repeats int, ok bool) {
+	dec := xml.NewDecoder(bytes.NewReader(data))
+	// The same encodings as the parser reads.
+	dec.CharsetReader = func(name string, input io.Reader) (io.Reader, error) {
+		switch strings.ToLower(name) {
+		case "iso-8859-1", "latin-1", "latin1":
+			return charmap.ISO8859_1.NewDecoder().Reader(input), nil
+		case "us-ascii", "ascii", "utf-8":
+			return input, nil
+		}
+		return nil, errors.New("einvoice: an unsupported encoding")
+	}
+	// inScope holds, for each open element, the namespace declarations of it and its parents.
+	var inScope []int
+	nodes := 0
+	names := map[xml.Name]int{}
+	for {
+		token, err := dec.Token()
+		if errors.Is(err, io.EOF) {
+			return repeats, true
+		}
+		if err != nil {
+			return 0, false
+		}
+		switch t := token.(type) {
+		case xml.StartElement:
+			declared := 0
+			if len(inScope) > 0 {
+				declared = inScope[len(inScope)-1]
+			}
+			for _, a := range t.Attr {
+				if a.Name.Space == "xmlns" || (a.Name.Space == "" && a.Name.Local == "xmlns") {
+					declared++
+				}
+			}
+			inScope = append(inScope, declared)
+			if len(inScope) > maxDepth || declared > maxNamespaces {
+				return 0, false
+			}
+			nodes += 1 + len(t.Attr)
+			names[t.Name]++
+			repeats = max(repeats, names[t.Name])
+		case xml.EndElement:
+			inScope = inScope[:len(inScope)-1]
+		default:
+			nodes++
+		}
+		if nodes > maxNodes {
+			return 0, false
+		}
+	}
 }
 
 // attached returns the XML of a PDF, or nil when it holds none.
