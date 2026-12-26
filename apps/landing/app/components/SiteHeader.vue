@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import { BookOpenText } from '@lucide/vue'
+import { storeLocale } from '#ui/locale'
 
 // The name on the left. On the right, in this order: the documentation as a text link, the
 // language control, the color mode control and the repository as an icon link. On a phone the
@@ -15,6 +16,7 @@ const languages = computed(() =>
 const language = computed({
   get: () => locale.value as string,
   set: (code: string) => {
+    storeLocale(code)
     void setLocale(code as typeof locale.value)
   },
 })

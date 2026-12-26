@@ -11,3 +11,8 @@ internal/export/gdpdu-01-09-2004.dtd
 
 internal/pdf/fonts
   The Go fonts. Their license is internal/pdf/fonts/LICENSE.
+
+The package @ostendorf-cloud/ui
+  The landing page builds its imprint and its privacy page from this package. The legal texts in
+  them are all rights reserved, see the file NOTICE of the package. The landing page and its image
+  contain them.

@@ -147,8 +147,18 @@
     "github": "GitHub",
     "licenseLink": "License",
     "imprint": "Imprint",
-    "privacy": "Privacy policy",
-    "newTab": "(opens in a new tab)"
+    "privacy": "Privacy policy"
+  },
+  "imprint": {
+    "title": "Imprint",
+    "description": "Who operates this website."
+  },
+  "privacy": {
+    "title": "Privacy",
+    "description": "Which data this website, the solobill app and its documentation process."
+  },
+  "legal": {
+    "missing": "No details about the operator are set for this website."
   },
   "error": {
     "title": "This page does not exist",
