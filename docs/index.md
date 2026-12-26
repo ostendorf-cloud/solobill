@@ -17,6 +17,7 @@ solobill writes invoices for a sole trader in Germany. You run it on your own se
 - [Record expenses](/guides/record-expenses) with their receipts.
 - [Import bank transactions](/guides/import-bank-transactions) and match them.
 - [Connect a bank](/guides/connect-a-bank), so that they arrive by themselves.
+- [Get notifications](/guides/get-notifications) when a bank consent ends or syncs keep failing.
 - [Keep the asset register](/guides/keep-the-asset-register) and see the depreciation of each year.
 - [Send and receive e-invoices](/guides/e-invoices) as ZUGFeRD and XRechnung.
 - [Close a year](/guides/close-a-year) with the figures of Anlage EÜR.
