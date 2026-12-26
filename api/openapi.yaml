@@ -22,6 +22,7 @@ tags:
   - { name: files, description: "Receipts, the logo and the store that keeps them." }
   - { name: bank, description: "Imports of the bank, their transactions and what they are matched with." }
   - { name: bankConnection, description: "The connection to a bank through Enable Banking. It is off unless the operator sets an encryption key." }
+  - { name: push, description: "Web push messages about the bank connection, on the devices of a person. They are off unless the operator sets a key pair." }
   - { name: taxYears, description: "The income surplus statement, closing a year and the export for a tax audit." }
 paths:
   /v1/auth/login:
@@ -1969,6 +1970,47 @@ paths:
       responses:
         "302": { description: To the web app. }
         "429": { $ref: "#/components/responses/Problem" }
+  /v1/push/config:
+    get:
+      operationId: getPushConfig
+      tags: [push]
+      summary: Read the settings of web push
+      description: The key a browser subscribes with, or null while push is off.
+      responses:
+        "200":
+          description: The settings.
+          content: { application/json: { schema: { $ref: "#/components/schemas/PushConfig" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/push/subscriptions:
+    post:
+      operationId: createPushSubscription
+      tags: [push]
+      summary: Switch notifications on for a device
+      description: Stores the subscription of a browser for the signed-in person. The same endpoint of the same person updates the stored one. A person keeps the 20 newest devices.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PushSubscriptionCreate" } } }
+      responses:
+        "201":
+          description: Stored.
+          content: { application/json: { schema: { $ref: "#/components/schemas/PushSubscription" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/push/subscriptions/{subscription_id}:
+    parameters:
+      - { $ref: "#/components/parameters/subscription_id" }
+    delete:
+      operationId: deletePushSubscription
+      tags: [push]
+      summary: Switch notifications off for a device
+      description: Removes a device of the signed-in person. It also works while push is off.
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
     session:
@@ -2054,6 +2096,13 @@ components:
       description: The entry of the register.
       example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
       schema: { type: string, format: uuid }
+    subscription_id:
+      name: subscription_id
+      in: path
+      required: true
+      description: The device that takes notifications.
+      example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+      schema: { type: string, format: uuid }
     write_off_id:
       name: write_off_id
       in: path
@@ -2094,6 +2143,29 @@ components:
       description: An error.
       content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } }
   schemas:
+    PushConfig:
+      type: object
+      properties:
+        public_key: { type: [string, "null"], description: The VAPID public key in base64url. Null while push is off., example: BBl2 }
+      required: [public_key]
+    PushSubscriptionCreate:
+      type: object
+      description: What the push manager of a browser hands over.
+      properties:
+        endpoint: { type: string, maxLength: 2000, description: The https address of the push service., example: "https://push.example.com/send/abc" }
+        keys:
+          type: object
+          properties:
+            p256dh: { type: string, maxLength: 200, description: The public key of the browser., example: BNcR }
+            auth: { type: string, maxLength: 100, description: The authentication secret of the browser., example: tBHI }
+          required: [p256dh, auth]
+        locale: { type: string, enum: [en-US, de-DE], description: The language of the messages., example: de-DE }
+      required: [endpoint, keys, locale]
+    PushSubscription:
+      type: object
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+      required: [id]
     Problem:
       type: object
       description: An error as in RFC 9457.
@@ -2160,6 +2232,7 @@ components:
             - bank_connection_not_active
             - bank_account_mismatch
             - bank_sync_limit
+            - push_off
           description: The stable name of the error.
           example: vat_regime_mismatch
         detail: { type: string, example: Save the draft again. }

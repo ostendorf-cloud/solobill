@@ -1607,6 +1607,7 @@ const (
 	NumberTaken               ProblemCode = "number_taken"
 	OpenAmountChanged         ProblemCode = "open_amount_changed"
 	PoolMixed                 ProblemCode = "pool_mixed"
+	PushOff                   ProblemCode = "push_off"
 	RateLimited               ProblemCode = "rate_limited"
 	RefundTooHigh             ProblemCode = "refund_too_high"
 	TooLarge                  ProblemCode = "too_large"
@@ -1716,6 +1717,8 @@ func (e ProblemCode) Valid() bool {
 		return true
 	case PoolMixed:
 		return true
+	case PushOff:
+		return true
 	case RateLimited:
 		return true
 	case RefundTooHigh:
@@ -1735,6 +1738,24 @@ func (e ProblemCode) Valid() bool {
 	case YearClosed:
 		return true
 	case YearNotClosable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PushSubscriptionCreateLocale.
+const (
+	PushSubscriptionCreateLocaleDeDE PushSubscriptionCreateLocale = "de-DE"
+	PushSubscriptionCreateLocaleEnUS PushSubscriptionCreateLocale = "en-US"
+)
+
+// Valid indicates whether the value is a known member of the PushSubscriptionCreateLocale enum.
+func (e PushSubscriptionCreateLocale) Valid() bool {
+	switch e {
+	case PushSubscriptionCreateLocaleDeDE:
+		return true
+	case PushSubscriptionCreateLocaleEnUS:
 		return true
 	default:
 		return false
@@ -4325,6 +4346,49 @@ type Problem struct {
 // Example: vat_regime_mismatch
 type ProblemCode string
 
+// PushConfig defines model for PushConfig.
+type PushConfig struct {
+	// PublicKey The VAPID public key in base64url. Null while push is off.
+	//
+	// Example: BBl2
+	PublicKey *string `json:"public_key"`
+}
+
+// PushSubscription defines model for PushSubscription.
+type PushSubscription struct {
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+}
+
+// PushSubscriptionCreate What the push manager of a browser hands over.
+type PushSubscriptionCreate struct {
+	// Endpoint The https address of the push service.
+	//
+	// Example: https://push.example.com/send/abc
+	Endpoint string `json:"endpoint"`
+	Keys     struct {
+		// Auth The authentication secret of the browser.
+		//
+		// Example: tBHI
+		Auth string `json:"auth"`
+
+		// P256dh The public key of the browser.
+		//
+		// Example: BNcR
+		P256dh string `json:"p256dh"`
+	} `json:"keys"`
+
+	// Locale The language of the messages.
+	//
+	// Example: de-DE
+	Locale PushSubscriptionCreateLocale `json:"locale"`
+}
+
+// PushSubscriptionCreateLocale The language of the messages.
+//
+// Example: de-DE
+type PushSubscriptionCreateLocale string
+
 // Quote A quote. An issued one shows what it was frozen with.
 type Quote struct {
 	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -5219,6 +5283,9 @@ type QuoteId = openapi_types.UUID
 // ReceiptId defines model for receipt_id.
 type ReceiptId = openapi_types.UUID
 
+// SubscriptionId defines model for subscription_id.
+type SubscriptionId = openapi_types.UUID
+
 // UserId defines model for user_id.
 type UserId = openapi_types.UUID
 
@@ -5585,6 +5652,9 @@ type ReopenTaxYearJSONRequestBody = ReopenTaxYearInput
 // CreateVatRegimePeriodJSONRequestBody defines body for CreateVatRegimePeriod for application/json ContentType.
 type CreateVatRegimePeriodJSONRequestBody = VatRegimePeriodInput
 
+// CreatePushSubscriptionJSONRequestBody defines body for CreatePushSubscription for application/json ContentType.
+type CreatePushSubscriptionJSONRequestBody = PushSubscriptionCreate
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// ListBusinesses List the businesses
@@ -5887,6 +5957,15 @@ type ServerInterface interface {
 	// GetMe The signed-in person
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// GetPushConfig Read the settings of web push
+	// (GET /v1/push/config)
+	GetPushConfig(w http.ResponseWriter, r *http.Request)
+	// CreatePushSubscription Switch notifications on for a device
+	// (POST /v1/push/subscriptions)
+	CreatePushSubscription(w http.ResponseWriter, r *http.Request)
+	// DeletePushSubscription Switch notifications off for a device
+	// (DELETE /v1/push/subscriptions/{subscription_id})
+	DeletePushSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -9745,6 +9824,60 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// GetPushConfig operation middleware
+func (siw *ServerInterfaceWrapper) GetPushConfig(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPushConfig(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreatePushSubscription operation middleware
+func (siw *ServerInterfaceWrapper) CreatePushSubscription(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreatePushSubscription(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeletePushSubscription operation middleware
+func (siw *ServerInterfaceWrapper) DeletePushSubscription(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "subscription_id" -------------
+	var subscriptionId SubscriptionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "subscription_id", r.PathValue("subscription_id"), &subscriptionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "subscription_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeletePushSubscription(w, r, subscriptionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -9965,6 +10098,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/authorize", wrapper.AuthorizeBankConnection)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/accounts", wrapper.AssignBankAccounts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/sync", wrapper.SyncBankConnection)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/push/config", wrapper.GetPushConfig)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/push/subscriptions", wrapper.CreatePushSubscription)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/push/subscriptions/{subscription_id}", wrapper.DeletePushSubscription)
 
 	return m
 }
@@ -18445,6 +18581,183 @@ func (response GetMe401ApplicationProblemPlusJSONResponse) VisitGetMeResponse(w 
 	return err
 }
 
+type GetPushConfigRequestObject struct {
+}
+
+type GetPushConfigResponseObject interface {
+	VisitGetPushConfigResponse(w http.ResponseWriter) error
+}
+
+type GetPushConfig200JSONResponse PushConfig
+
+func (response GetPushConfig200JSONResponse) VisitGetPushConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPushConfig401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetPushConfig401ApplicationProblemPlusJSONResponse) VisitGetPushConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePushSubscriptionRequestObject struct {
+	Body *CreatePushSubscriptionJSONRequestBody
+}
+
+type CreatePushSubscriptionResponseObject interface {
+	VisitCreatePushSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type CreatePushSubscription201JSONResponse PushSubscription
+
+func (response CreatePushSubscription201JSONResponse) VisitCreatePushSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePushSubscription400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreatePushSubscription400ApplicationProblemPlusJSONResponse) VisitCreatePushSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePushSubscription401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePushSubscription401ApplicationProblemPlusJSONResponse) VisitCreatePushSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePushSubscription403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePushSubscription403ApplicationProblemPlusJSONResponse) VisitCreatePushSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreatePushSubscription409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreatePushSubscription409ApplicationProblemPlusJSONResponse) VisitCreatePushSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePushSubscriptionRequestObject struct {
+	SubscriptionId SubscriptionId `json:"subscription_id"`
+}
+
+type DeletePushSubscriptionResponseObject interface {
+	VisitDeletePushSubscriptionResponse(w http.ResponseWriter) error
+}
+
+type DeletePushSubscription204Response struct {
+}
+
+func (response DeletePushSubscription204Response) VisitDeletePushSubscriptionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeletePushSubscription401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeletePushSubscription401ApplicationProblemPlusJSONResponse) VisitDeletePushSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePushSubscription403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeletePushSubscription403ApplicationProblemPlusJSONResponse) VisitDeletePushSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePushSubscription404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeletePushSubscription404ApplicationProblemPlusJSONResponse) VisitDeletePushSubscriptionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// ListBusinesses List the businesses
@@ -18747,6 +19060,15 @@ type StrictServerInterface interface {
 	// GetMe The signed-in person
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// GetPushConfig Read the settings of web push
+	// (GET /v1/push/config)
+	GetPushConfig(ctx context.Context, request GetPushConfigRequestObject) (GetPushConfigResponseObject, error)
+	// CreatePushSubscription Switch notifications on for a device
+	// (POST /v1/push/subscriptions)
+	CreatePushSubscription(ctx context.Context, request CreatePushSubscriptionRequestObject) (CreatePushSubscriptionResponseObject, error)
+	// DeletePushSubscription Switch notifications off for a device
+	// (DELETE /v1/push/subscriptions/{subscription_id})
+	DeletePushSubscription(ctx context.Context, request DeletePushSubscriptionRequestObject) (DeletePushSubscriptionResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -21705,6 +22027,87 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetMeResponseObject); ok {
 		if err := validResponse.VisitGetMeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPushConfig operation middleware
+func (sh *strictHandler) GetPushConfig(w http.ResponseWriter, r *http.Request) {
+	var request GetPushConfigRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPushConfig(ctx, request.(GetPushConfigRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPushConfig")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPushConfigResponseObject); ok {
+		if err := validResponse.VisitGetPushConfigResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreatePushSubscription operation middleware
+func (sh *strictHandler) CreatePushSubscription(w http.ResponseWriter, r *http.Request) {
+	var request CreatePushSubscriptionRequestObject
+
+	var body CreatePushSubscriptionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreatePushSubscription(ctx, request.(CreatePushSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreatePushSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreatePushSubscriptionResponseObject); ok {
+		if err := validResponse.VisitCreatePushSubscriptionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePushSubscription operation middleware
+func (sh *strictHandler) DeletePushSubscription(w http.ResponseWriter, r *http.Request, subscriptionId SubscriptionId) {
+	var request DeletePushSubscriptionRequestObject
+
+	request.SubscriptionId = subscriptionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeletePushSubscription(ctx, request.(DeletePushSubscriptionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePushSubscription")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeletePushSubscriptionResponseObject); ok {
+		if err := validResponse.VisitDeletePushSubscriptionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

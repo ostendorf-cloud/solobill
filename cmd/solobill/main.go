@@ -29,6 +29,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/httpserver"
 	"github.com/ostendorf-cloud/solobill/internal/metrics"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
+	"github.com/ostendorf-cloud/solobill/internal/push"
 	"github.com/ostendorf-cloud/solobill/internal/telemetry"
 	"github.com/ostendorf-cloud/solobill/internal/vault"
 	"github.com/ostendorf-cloud/solobill/internal/worker"
@@ -198,6 +199,17 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 		Pool: pool, Secrets: service.Secrets, Provider: enablebanking.New(service.EnableBankingURL, nil),
 		PublicURL: service.PublicURL, Counter: counters, Logger: logger,
 	}
+	// Every message is about the bank connection, so without it push is off.
+	pushOptions := push.Options{Pool: pool, Logger: logger}
+	if keys := service.VAPID; keys.Enabled() {
+		if connections.Enabled() {
+			pushOptions.PublicKey, pushOptions.PrivateKey, pushOptions.Subject = keys.PublicKey, keys.PrivateKey, keys.Subject
+		} else {
+			logger.WarnContext(ctx, "web push is off: it needs the bank connection", "setting", config.Prefix+"SECRETS_ENCRYPTION_KEY")
+		}
+	}
+	notifications := push.New(pushOptions)
+
 	// Without an encryption key the bank connection is off and nothing reads a bank.
 	if connections.Enabled() {
 		reader := &worker.Worker{Pool: pool, Connections: connections, Counter: counters, Logger: logger}
@@ -207,6 +219,7 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 		// This runs before the pool closes.
 		defer done.Wait()
 		defer stop()
+		done.Go(func() { notifications.Run(reading) })
 	}
 
 	lifecycle := httpserver.NewLifecycle()
@@ -214,7 +227,7 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 		Logger: logger, MeterProvider: tel.MeterProvider, Lifecycle: lifecycle,
 		Pool: pool, Auth: signIn, Renderer: renderer, Files: monitor, Counter: counters,
 		AppURL: service.AppURL, AllowedHosts: service.AllowedHosts, TrustedProxyHeader: service.TrustedProxyHeader,
-		Connections: connections,
+		Connections: connections, Push: notifications,
 	})
 
 	api, err := httpserver.Listen(ctx, httpserver.NewServer(cfg.ListenAddr, handler))

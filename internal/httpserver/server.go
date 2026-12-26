@@ -30,6 +30,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
 	"github.com/ostendorf-cloud/solobill/internal/logo"
+	"github.com/ostendorf-cloud/solobill/internal/push"
 	"github.com/ostendorf-cloud/solobill/internal/receipt"
 	"github.com/ostendorf-cloud/solobill/internal/vault"
 )
@@ -73,6 +74,8 @@ type Options struct {
 
 	// Connections is the bank connection. The default is one that is off.
 	Connections *connection.Service
+	// Push sends web push. The default is one that is off.
+	Push *push.Service
 }
 
 type server struct {
@@ -92,6 +95,7 @@ type server struct {
 	bank       *bank.Service
 	// connections is Options.Connections for the operations.
 	connections *connection.Service
+	push        *push.Service
 }
 
 // New builds the handler of the API with its middleware: telemetry, request ID, request log,
@@ -119,6 +123,9 @@ func New(opts Options) http.Handler {
 	if opts.Connections == nil {
 		opts.Connections = &connection.Service{Pool: opts.Pool, Now: opts.Now}
 	}
+	if opts.Push == nil {
+		opts.Push = push.New(push.Options{Pool: opts.Pool})
+	}
 	files := &vault.Vault{Pool: opts.Pool, Monitor: opts.Files, Logger: opts.Logger, Now: opts.Now}
 	// A renderer that cannot check a logo takes none.
 	printer, _ := opts.Renderer.(logo.Printer)
@@ -138,6 +145,7 @@ func New(opts Options) http.Handler {
 		bank:       &bank.Service{Pool: opts.Pool, Now: opts.Now},
 
 		connections: opts.Connections,
+		push:        opts.Push,
 	}
 
 	mux := http.NewServeMux()

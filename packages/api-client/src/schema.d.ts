@@ -2341,10 +2341,116 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/push/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the settings of web push
+         * @description The key a browser subscribes with, or null while push is off.
+         */
+        get: operations["getPushConfig"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch notifications on for a device
+         * @description Stores the subscription of a browser for the signed-in person. The same endpoint of the same person updates the stored one. A person keeps the 20 newest devices.
+         */
+        post: operations["createPushSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/push/subscriptions/{subscription_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The device that takes notifications.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                subscription_id: components["parameters"]["subscription_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Switch notifications off for a device
+         * @description Removes a device of the signed-in person. It also works while push is off.
+         */
+        delete: operations["deletePushSubscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PushConfig: {
+            /**
+             * @description The VAPID public key in base64url. Null while push is off.
+             * @example BBl2
+             */
+            public_key: string | null;
+        };
+        /** @description What the push manager of a browser hands over. */
+        PushSubscriptionCreate: {
+            /**
+             * @description The https address of the push service.
+             * @example https://push.example.com/send/abc
+             */
+            endpoint: string;
+            keys: {
+                /**
+                 * @description The public key of the browser.
+                 * @example BNcR
+                 */
+                p256dh: string;
+                /**
+                 * @description The authentication secret of the browser.
+                 * @example tBHI
+                 */
+                auth: string;
+            };
+            /**
+             * @description The language of the messages.
+             * @example de-DE
+             * @enum {string}
+             */
+            locale: "en-US" | "de-DE";
+        };
+        PushSubscription: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+        };
         /** @description An error as in RFC 9457. */
         Problem: {
             /** @example The draft has another VAT regime. */
@@ -2359,7 +2465,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed" | "bank_file_unreadable" | "bank_file_columns" | "bank_file_account" | "bank_file_currency" | "already_imported" | "already_matched" | "bank_connection_off" | "bank_application_missing" | "bank_application_exists" | "bank_application_in_use" | "bank_application_rejected" | "bank_application_unreadable" | "bank_unknown" | "bank_unavailable" | "bank_rate_limited" | "bank_connection_not_active" | "bank_account_mismatch" | "bank_sync_limit";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed" | "bank_file_unreadable" | "bank_file_columns" | "bank_file_account" | "bank_file_currency" | "already_imported" | "already_matched" | "bank_connection_off" | "bank_application_missing" | "bank_application_exists" | "bank_application_in_use" | "bank_application_rejected" | "bank_application_unreadable" | "bank_unknown" | "bank_unavailable" | "bank_rate_limited" | "bank_connection_not_active" | "bank_account_mismatch" | "bank_sync_limit" | "push_off";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -5418,6 +5524,11 @@ export interface components {
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
          */
         asset_id: string;
+        /**
+         * @description The device that takes notifications.
+         * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+         */
+        subscription_id: string;
         /**
          * @description The write-off.
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -9289,6 +9400,82 @@ export interface operations {
                 content?: never;
             };
             429: components["responses"]["Problem"];
+        };
+    };
+    getPushConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The settings. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushConfig"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    createPushSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionCreate"];
+            };
+        };
+        responses: {
+            /** @description Stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSubscription"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deletePushSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The device that takes notifications.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                subscription_id: components["parameters"]["subscription_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
 }
