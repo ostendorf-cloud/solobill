@@ -14,6 +14,8 @@ import (
 
 	// The retention ends with a calendar year in Germany, also in an image without time zones.
 	_ "time/tzdata"
+
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 )
 
 // MaxSize is the size of the largest file the store holds.
@@ -100,7 +102,8 @@ const (
 )
 
 // DetectType tells the type of a file from its content. A name or a type that a client sends
-// decides nothing. XML is not parsed.
+// decides nothing. XML without a declaration is one when its root element is the one of an
+// e-invoice.
 func DetectType(b []byte) (string, bool) {
 	switch {
 	case bytes.HasPrefix(b, []byte("%PDF-")):
@@ -109,7 +112,7 @@ func DetectType(b []byte) (string, bool) {
 		return TypePNG, true
 	case bytes.HasPrefix(b, []byte("\xff\xd8\xff")):
 		return TypeJPEG, true
-	case isXML(b):
+	case isXML(b), einvoice.IsInvoiceXML(b):
 		return TypeXML, true
 	}
 	return "", false

@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package einvoice_test
+
+import (
+	"bytes"
+	"compress/zlib"
+	"encoding/binary"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+	"unicode/utf16"
+
+	"github.com/google/go-cmp/cmp"
+
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice/sample"
+	"github.com/ostendorf-cloud/solobill/internal/pdf"
+)
+
+func written(t testing.TB) string {
+	t.Helper()
+	data, err := einvoice.Write(sample.Base(), docpayload.ProfileZUGFeRD)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile("testdata/" + name) //nolint:gosec // A file of the repository.
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func utf16With(order binary.AppendByteOrder, s string) []byte {
+	var out []byte
+	for _, u := range utf16.Encode([]rune("\ufeff" + s)) {
+		out = order.AppendUint16(out, u)
+	}
+	return out
+}
+
+func TestReadProposes(t *testing.T) {
+	zugferd := written(t)
+	renderer := pdf.New(pdf.Options{TempDir: t.TempDir()})
+	hybrid, err := renderer.RenderPayload(t.Context(), sample.Base(), false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, body, _ := strings.Cut(zugferd, "?>")
+	want := &einvoice.Proposal{
+		Description: "Erika Beispiel Design RE-20260001",
+		Lines: []einvoice.ProposalLine{
+			{RatePermyriad: 700, GrossCents: 6417, VATCents: 420},
+			{RatePermyriad: 1900, GrossCents: 26775, VATCents: 4275},
+		},
+	}
+	for name, content := range map[string][]byte{
+		"CII":               []byte(zugferd),
+		"PDF":               hybrid,
+		"no declaration":    []byte(strings.TrimSpace(body)),
+		"byte order mark":   []byte("\ufeff" + zugferd),
+		"UTF-16 big endian": utf16With(binary.BigEndian, zugferd),
+		"UTF-16 little":     utf16With(binary.LittleEndian, zugferd),
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := einvoice.Read(content, false)
+			if got.State != einvoice.StateRead || got.Proposal == nil {
+				t.Fatalf("state %s, reason %s", got.State, got.Reason)
+			}
+			got.Proposal.ServiceFrom, got.Proposal.ServiceTo = nil, nil
+			if diff := cmp.Diff(want, got.Proposal); diff != "" {
+				t.Errorf("proposal (-want +got):\n%s", diff)
+			}
+		})
+	}
+	small := einvoice.Read([]byte(zugferd), true)
+	if diff := cmp.Diff([]einvoice.ProposalLine{{GrossCents: 33192}}, small.Proposal.Lines); diff != "" {
+		t.Errorf("proposal of a Kleinunternehmer (-want +got):\n%s", diff)
+	}
+}
+
+func TestReadUBL(t *testing.T) {
+	got := einvoice.Read(fixture(t, "ubl-invoice.xml"), false)
+	if got.State != einvoice.StateRead || got.Proposal == nil {
+		t.Fatalf("state %s, reason %s", got.State, got.Reason)
+	}
+	if got.Proposal.Description != "Beispiel Lieferant UBL-1" || len(got.Proposal.Lines) != 1 || got.Proposal.Lines[0].GrossCents != 11900 {
+		t.Errorf("proposal = %+v", got.Proposal)
+	}
+}
+
+func TestReadWithoutProposal(t *testing.T) {
+	base := written(t)
+	replace := func(from, to string) []byte {
+		if !strings.Contains(base, from) {
+			t.Fatalf("the XML has no %s", from)
+		}
+		return []byte(strings.ReplaceAll(base, from, to))
+	}
+	for name, tt := range map[string]struct {
+		content []byte
+		want    string
+	}{
+		"reverse charge":  {replace("<ram:CategoryCode>S<", "<ram:CategoryCode>AE<"), einvoice.ReasonReverseCharge},
+		"intra community": {replace("<ram:CategoryCode>S<", "<ram:CategoryCode>K<"), einvoice.ReasonIntraCommunity},
+		"foreign VAT":     {replace("<ram:CountryID>DE<", "<ram:CountryID>AT<"), einvoice.ReasonForeignVAT},
+		"currency":        {replace(">EUR<", ">CHF<"), einvoice.ReasonCurrency},
+		"VAT rate":        {replace(">7</ram:RateApplicablePercent>", ">5</ram:RateApplicablePercent>"), einvoice.ReasonVATRate},
+		"credit note":     {replace("<ram:TypeCode>380<", "<ram:TypeCode>381<"), einvoice.ReasonCreditNote},
+		"self billed":     {replace("<ram:TypeCode>380<", "<ram:TypeCode>389<"), einvoice.ReasonSelfBilled},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := einvoice.Read(tt.content, false)
+			if got.State != einvoice.StateRead || got.Proposal != nil || got.Reason != tt.want {
+				t.Errorf("state %s, reason %q, want %q", got.State, got.Reason, tt.want)
+			}
+		})
+	}
+}
+
+// The attacks and accidents of an incoming file end as unreadable, never as a long or large read.
+func TestReadUnreadable(t *testing.T) {
+	_, body, _ := strings.Cut(written(t), "?>")
+	doctype := func(dtd, entity string) []byte {
+		return []byte(`<?xml version="1.0"?><!DOCTYPE x [` + dtd + `]>` +
+			strings.Replace(body, ">RE-20260001<", ">"+entity+"<", 1))
+	}
+	padding := "<!--" + strings.Repeat("x", einvoice.MaxXMLSize) + "-->"
+	for name, content := range map[string][]byte{
+		"an external entity": doctype(`<!ENTITY e SYSTEM "file:///etc/passwd">`, "&e;"),
+		"nested entities":    doctype(`<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;">`, "&b;"),
+		"more than 5 MiB":    []byte(written(t) + padding),
+		"a large attachment": pdfWith(t, []byte(written(t)+padding)),
+		"a broken PDF":       []byte("%PDF-1.7\nbroken"),
+		"HTML":               []byte("<html><body>x</body></html>"),
+		"cut off":            []byte(written(t)[:400]),
+		"no XML":             []byte("text"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if got := einvoice.Read(content, false); got.State != einvoice.StateUnreadable {
+				t.Errorf("state = %s", got.State)
+			}
+		})
+	}
+}
+
+// pdfWith is a small PDF with a compressed attachment, built by hand.
+func pdfWith(t *testing.T, content []byte) []byte {
+	t.Helper()
+	var compressed bytes.Buffer
+	w := zlib.NewWriter(&compressed)
+	if _, err := w.Write(content); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	objects := []string{
+		"<</Type/Catalog/Names<</EmbeddedFiles<</Names[(factur-x.xml) 2 0 R]>>>>>>",
+		"<</Type/Filespec/F(factur-x.xml)/EF<</F 3 0 R>>>>",
+		fmt.Sprintf("<</Type/EmbeddedFile/Filter/FlateDecode/Length %d>>\nstream\n%s\nendstream", compressed.Len(), compressed.String()),
+	}
+	var out bytes.Buffer
+	out.WriteString("%PDF-1.7\n")
+	var offsets []int
+	for i, o := range objects {
+		offsets = append(offsets, out.Len())
+		fmt.Fprintf(&out, "%d 0 obj\n%s\nendobj\n", i+1, o)
+	}
+	xref := out.Len()
+	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f\r\n", len(objects)+1)
+	for _, offset := range offsets {
+		fmt.Fprintf(&out, "%010d 00000 n\r\n", offset)
+	}
+	fmt.Fprintf(&out, "trailer\n<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n", len(objects)+1, xref)
+	return out.Bytes()
+}
+
+func TestReadFromAHandMadePDF(t *testing.T) {
+	if got := einvoice.Read(pdfWith(t, []byte(written(t))), false); got.State != einvoice.StateRead {
+		t.Errorf("state = %s", got.State)
+	}
+}
+
+func TestReadNone(t *testing.T) {
+	plain, err := pdf.New(pdf.Options{TempDir: t.TempDir()}).RenderPayload(t.Context(), docpayload.FromV1(sample.Base().FrozenPayloadV1), true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, content := range map[string][]byte{"a PDF without an attachment": plain, "an image": []byte("\x89PNG\r\n\x1a\n")} {
+		if got := einvoice.Read(content, false); got.State != einvoice.StateNone {
+			t.Errorf("%s: state = %s", name, got.State)
+		}
+	}
+}
+
+func TestIsInvoiceXML(t *testing.T) {
+	const ubl = `<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>`
+	for content, want := range map[string]bool{
+		ubl:                  true,
+		"  <!-- x -->" + ubl: true,
+		`<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"/>`: true,
+		`<Invoice/>`:         false,
+		`<html></html>`:      false,
+		`<!DOCTYPE html><a>`: false,
+		"text " + ubl:        false,
+		"":                   false,
+	} {
+		if got := einvoice.IsInvoiceXML([]byte(content)); got != want {
+			t.Errorf("IsInvoiceXML(%q) = %v", content, got)
+		}
+	}
+}
+
+// A seed run of the parser of untrusted files: no input panics or takes a state of its own.
+func FuzzRead(f *testing.F) {
+	f.Add([]byte(written(f)))
+	f.Add([]byte("%PDF-1.7\n"))
+	f.Add([]byte("\xff\xfe<\x00a\x00"))
+	f.Add([]byte(`<?xml version="1.0"?><a/>`))
+	f.Fuzz(func(t *testing.T, content []byte) {
+		switch got := einvoice.Read(content, false); got.State {
+		case einvoice.StateNone, einvoice.StateUnreadable, einvoice.StateRead:
+		default:
+			t.Errorf("state = %q", got.State)
+		}
+	})
+}

@@ -754,6 +754,33 @@ func (e InvoiceState) Valid() bool {
 	}
 }
 
+// Defines values for InvoiceTaxCase.
+const (
+	InvoiceTaxCaseDomestic            InvoiceTaxCase = "domestic"
+	InvoiceTaxCaseEuService           InvoiceTaxCase = "eu_service"
+	InvoiceTaxCaseExempt              InvoiceTaxCase = "exempt"
+	InvoiceTaxCaseReverseCharge       InvoiceTaxCase = "reverse_charge"
+	InvoiceTaxCaseThirdCountryService InvoiceTaxCase = "third_country_service"
+)
+
+// Valid indicates whether the value is a known member of the InvoiceTaxCase enum.
+func (e InvoiceTaxCase) Valid() bool {
+	switch e {
+	case InvoiceTaxCaseDomestic:
+		return true
+	case InvoiceTaxCaseEuService:
+		return true
+	case InvoiceTaxCaseExempt:
+		return true
+	case InvoiceTaxCaseReverseCharge:
+		return true
+	case InvoiceTaxCaseThirdCountryService:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvoiceType.
 const (
 	InvoiceTypeCorrection InvoiceType = "correction"
@@ -808,6 +835,33 @@ func (e InvoiceInputLanguage) Valid() bool {
 	}
 }
 
+// Defines values for InvoiceInputTaxCase.
+const (
+	InvoiceInputTaxCaseDomestic            InvoiceInputTaxCase = "domestic"
+	InvoiceInputTaxCaseEuService           InvoiceInputTaxCase = "eu_service"
+	InvoiceInputTaxCaseExempt              InvoiceInputTaxCase = "exempt"
+	InvoiceInputTaxCaseReverseCharge       InvoiceInputTaxCase = "reverse_charge"
+	InvoiceInputTaxCaseThirdCountryService InvoiceInputTaxCase = "third_country_service"
+)
+
+// Valid indicates whether the value is a known member of the InvoiceInputTaxCase enum.
+func (e InvoiceInputTaxCase) Valid() bool {
+	switch e {
+	case InvoiceInputTaxCaseDomestic:
+		return true
+	case InvoiceInputTaxCaseEuService:
+		return true
+	case InvoiceInputTaxCaseExempt:
+		return true
+	case InvoiceInputTaxCaseReverseCharge:
+		return true
+	case InvoiceInputTaxCaseThirdCountryService:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvoiceSummaryState.
 const (
 	InvoiceSummaryStateDraft  InvoiceSummaryState = "draft"
@@ -856,6 +910,33 @@ func (e InvoiceUpdateLanguage) Valid() bool {
 	case InvoiceUpdateLanguageDeDE:
 		return true
 	case InvoiceUpdateLanguageEnUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvoiceUpdateTaxCase.
+const (
+	InvoiceUpdateTaxCaseDomestic            InvoiceUpdateTaxCase = "domestic"
+	InvoiceUpdateTaxCaseEuService           InvoiceUpdateTaxCase = "eu_service"
+	InvoiceUpdateTaxCaseExempt              InvoiceUpdateTaxCase = "exempt"
+	InvoiceUpdateTaxCaseReverseCharge       InvoiceUpdateTaxCase = "reverse_charge"
+	InvoiceUpdateTaxCaseThirdCountryService InvoiceUpdateTaxCase = "third_country_service"
+)
+
+// Valid indicates whether the value is a known member of the InvoiceUpdateTaxCase enum.
+func (e InvoiceUpdateTaxCase) Valid() bool {
+	switch e {
+	case InvoiceUpdateTaxCaseDomestic:
+		return true
+	case InvoiceUpdateTaxCaseEuService:
+		return true
+	case InvoiceUpdateTaxCaseExempt:
+		return true
+	case InvoiceUpdateTaxCaseReverseCharge:
+		return true
+	case InvoiceUpdateTaxCaseThirdCountryService:
 		return true
 	default:
 		return false
@@ -1053,6 +1134,7 @@ const (
 	InvoiceCanceled       ProblemCode = "invoice_canceled"
 	LastOwner             ProblemCode = "last_owner"
 	MethodNotAllowed      ProblemCode = "method_not_allowed"
+	NotAnEInvoice         ProblemCode = "not_an_e_invoice"
 	NotDraft              ProblemCode = "not_draft"
 	NotFound              ProblemCode = "not_found"
 	NotIssued             ProblemCode = "not_issued"
@@ -1110,6 +1192,8 @@ func (e ProblemCode) Valid() bool {
 	case LastOwner:
 		return true
 	case MethodNotAllowed:
+		return true
+	case NotAnEInvoice:
 		return true
 	case NotDraft:
 		return true
@@ -1204,6 +1288,33 @@ func (e QuoteState) Valid() bool {
 	}
 }
 
+// Defines values for QuoteTaxCase.
+const (
+	QuoteTaxCaseDomestic            QuoteTaxCase = "domestic"
+	QuoteTaxCaseEuService           QuoteTaxCase = "eu_service"
+	QuoteTaxCaseExempt              QuoteTaxCase = "exempt"
+	QuoteTaxCaseReverseCharge       QuoteTaxCase = "reverse_charge"
+	QuoteTaxCaseThirdCountryService QuoteTaxCase = "third_country_service"
+)
+
+// Valid indicates whether the value is a known member of the QuoteTaxCase enum.
+func (e QuoteTaxCase) Valid() bool {
+	switch e {
+	case QuoteTaxCaseDomestic:
+		return true
+	case QuoteTaxCaseEuService:
+		return true
+	case QuoteTaxCaseExempt:
+		return true
+	case QuoteTaxCaseReverseCharge:
+		return true
+	case QuoteTaxCaseThirdCountryService:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QuoteVatRegime.
 const (
 	QuoteVatRegimeKleinunternehmer QuoteVatRegime = "kleinunternehmer"
@@ -1240,6 +1351,33 @@ func (e QuoteInputLanguage) Valid() bool {
 	}
 }
 
+// Defines values for QuoteInputTaxCase.
+const (
+	QuoteInputTaxCaseDomestic            QuoteInputTaxCase = "domestic"
+	QuoteInputTaxCaseEuService           QuoteInputTaxCase = "eu_service"
+	QuoteInputTaxCaseExempt              QuoteInputTaxCase = "exempt"
+	QuoteInputTaxCaseReverseCharge       QuoteInputTaxCase = "reverse_charge"
+	QuoteInputTaxCaseThirdCountryService QuoteInputTaxCase = "third_country_service"
+)
+
+// Valid indicates whether the value is a known member of the QuoteInputTaxCase enum.
+func (e QuoteInputTaxCase) Valid() bool {
+	switch e {
+	case QuoteInputTaxCaseDomestic:
+		return true
+	case QuoteInputTaxCaseEuService:
+		return true
+	case QuoteInputTaxCaseExempt:
+		return true
+	case QuoteInputTaxCaseReverseCharge:
+		return true
+	case QuoteInputTaxCaseThirdCountryService:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QuoteSummaryState.
 const (
 	QuoteSummaryStateDraft  QuoteSummaryState = "draft"
@@ -1270,6 +1408,33 @@ func (e QuoteUpdateLanguage) Valid() bool {
 	case QuoteUpdateLanguageDeDE:
 		return true
 	case QuoteUpdateLanguageEnUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteUpdateTaxCase.
+const (
+	QuoteUpdateTaxCaseDomestic            QuoteUpdateTaxCase = "domestic"
+	QuoteUpdateTaxCaseEuService           QuoteUpdateTaxCase = "eu_service"
+	QuoteUpdateTaxCaseExempt              QuoteUpdateTaxCase = "exempt"
+	QuoteUpdateTaxCaseReverseCharge       QuoteUpdateTaxCase = "reverse_charge"
+	QuoteUpdateTaxCaseThirdCountryService QuoteUpdateTaxCase = "third_country_service"
+)
+
+// Valid indicates whether the value is a known member of the QuoteUpdateTaxCase enum.
+func (e QuoteUpdateTaxCase) Valid() bool {
+	switch e {
+	case QuoteUpdateTaxCaseDomestic:
+		return true
+	case QuoteUpdateTaxCaseEuService:
+		return true
+	case QuoteUpdateTaxCaseExempt:
+		return true
+	case QuoteUpdateTaxCaseReverseCharge:
+		return true
+	case QuoteUpdateTaxCaseThirdCountryService:
 		return true
 	default:
 		return false
@@ -1315,6 +1480,60 @@ func (e ReceiptLock) Valid() bool {
 	case ReceiptLockGovernance:
 		return true
 	case ReceiptLockNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReceivedEInvoiceNoProposalReason.
+const (
+	ReceivedEInvoiceNoProposalReasonCreditNote     ReceivedEInvoiceNoProposalReason = "credit_note"
+	ReceivedEInvoiceNoProposalReasonCurrency       ReceivedEInvoiceNoProposalReason = "currency"
+	ReceivedEInvoiceNoProposalReasonForeignVat     ReceivedEInvoiceNoProposalReason = "foreign_vat"
+	ReceivedEInvoiceNoProposalReasonIntraCommunity ReceivedEInvoiceNoProposalReason = "intra_community"
+	ReceivedEInvoiceNoProposalReasonReverseCharge  ReceivedEInvoiceNoProposalReason = "reverse_charge"
+	ReceivedEInvoiceNoProposalReasonSelfBilled     ReceivedEInvoiceNoProposalReason = "self_billed"
+	ReceivedEInvoiceNoProposalReasonVatRate        ReceivedEInvoiceNoProposalReason = "vat_rate"
+)
+
+// Valid indicates whether the value is a known member of the ReceivedEInvoiceNoProposalReason enum.
+func (e ReceivedEInvoiceNoProposalReason) Valid() bool {
+	switch e {
+	case ReceivedEInvoiceNoProposalReasonCreditNote:
+		return true
+	case ReceivedEInvoiceNoProposalReasonCurrency:
+		return true
+	case ReceivedEInvoiceNoProposalReasonForeignVat:
+		return true
+	case ReceivedEInvoiceNoProposalReasonIntraCommunity:
+		return true
+	case ReceivedEInvoiceNoProposalReasonReverseCharge:
+		return true
+	case ReceivedEInvoiceNoProposalReasonSelfBilled:
+		return true
+	case ReceivedEInvoiceNoProposalReasonVatRate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReceivedEInvoiceState.
+const (
+	ReceivedEInvoiceStateNone       ReceivedEInvoiceState = "none"
+	ReceivedEInvoiceStateRead       ReceivedEInvoiceState = "read"
+	ReceivedEInvoiceStateUnreadable ReceivedEInvoiceState = "unreadable"
+)
+
+// Valid indicates whether the value is a known member of the ReceivedEInvoiceState enum.
+func (e ReceivedEInvoiceState) Valid() bool {
+	switch e {
+	case ReceivedEInvoiceStateNone:
+		return true
+	case ReceivedEInvoiceStateRead:
+		return true
+	case ReceivedEInvoiceStateUnreadable:
 		return true
 	default:
 		return false
@@ -1759,6 +1978,11 @@ type Business struct {
 	// City Example: Berlin
 	City string `json:"city"`
 
+	// ContactName The contact person of an e-invoice. Empty for the legal name.
+	//
+	// Example:
+	ContactName string `json:"contact_name"`
+
 	// CountryCode ISO 3166-1 alpha-2 code.
 	//
 	// Example: DE
@@ -1850,6 +2074,11 @@ type BusinessCreate struct {
 	// City Example: Berlin
 	City *string `json:"city,omitempty"`
 
+	// ContactName The contact person of an e-invoice. Empty for the legal name.
+	//
+	// Example:
+	ContactName *string `json:"contact_name,omitempty"`
+
 	// CountryCode ISO 3166-1 alpha-2 code.
 	//
 	// Example: DE
@@ -1919,6 +2148,11 @@ type BusinessInput struct {
 
 	// City Example: Berlin
 	City *string `json:"city,omitempty"`
+
+	// ContactName The contact person of an e-invoice. Empty for the legal name.
+	//
+	// Example:
+	ContactName *string `json:"contact_name,omitempty"`
 
 	// CountryCode ISO 3166-1 alpha-2 code.
 	//
@@ -1991,6 +2225,11 @@ type Customer struct {
 	// Archived Example: false
 	Archived bool `json:"archived"`
 
+	// BuyerReference The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer.
+	//
+	// Example:
+	BuyerReference string `json:"buyer_reference"`
+
 	// City Example: Hamburg
 	City string `json:"city"`
 
@@ -2029,6 +2268,11 @@ type CustomerLanguage string
 
 // CustomerInput The fields of a customer. A field that is left out is empty; the language is then the one of the business and the country DE.
 type CustomerInput struct {
+	// BuyerReference The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer.
+	//
+	// Example:
+	BuyerReference *string `json:"buyer_reference,omitempty"`
+
 	// City Example: Hamburg
 	City *string `json:"city,omitempty"`
 
@@ -2125,6 +2369,26 @@ type DocumentReference struct {
 	Number string `json:"number"`
 }
 
+// EInvoiceFormat One format of an e-invoice.
+type EInvoiceFormat struct {
+	// Available Example: false
+	Available bool `json:"available"`
+
+	// Missing Drafts only. The paths of the missing fields, or the codes of the rules that are broken.
+	//
+	// Example: ["seller.phone"]
+	Missing []string `json:"missing"`
+}
+
+// EInvoiceFormats For an issued document the formats it was issued in. For a draft the formats it would be issued in today. A document that was issued in a format stays in it, and no other one gets it later.
+type EInvoiceFormats struct {
+	// Xrechnung One format of an e-invoice.
+	Xrechnung EInvoiceFormat `json:"xrechnung"`
+
+	// Zugferd One format of an e-invoice.
+	Zugferd EInvoiceFormat `json:"zugferd"`
+}
+
 // ExpenseInput Money paid out, with its receipt.
 type ExpenseInput struct {
 	// Description Example: Paper
@@ -2172,6 +2436,31 @@ type ExpenseLineInput struct {
 
 // ExpenseLineInputCategory Example: goods
 type ExpenseLineInputCategory string
+
+// ExpenseProposal What a received invoice fills in of an expense. The person chooses the category, the account and the day of the payment.
+type ExpenseProposal struct {
+	// Description Example: Muster GmbH RE-20260001
+	Description string                `json:"description"`
+	Lines       []ExpenseProposalLine `json:"lines"`
+
+	// ServiceDateFrom Example: 2026-03-01
+	ServiceDateFrom *openapi_types.Date `json:"service_date_from,omitempty"`
+
+	// ServiceDateTo Example: 2026-03-01
+	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+}
+
+// ExpenseProposalLine The part of a proposed expense at one VAT rate.
+type ExpenseProposalLine struct {
+	// GrossCents Example: 11900
+	GrossCents int64 `json:"gross_cents"`
+
+	// VatCents Example: 1900
+	VatCents int64 `json:"vat_cents"`
+
+	// VatRatePermyriad Example: 1900
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
+}
 
 // FieldError One field that is missing or wrong.
 type FieldError struct {
@@ -2260,6 +2549,11 @@ type InvitationList struct {
 
 // Invoice An invoice. An issued one shows what it was frozen with.
 type Invoice struct {
+	// BuyerReference The reference of the buyer (BT-10).
+	//
+	// Example:
+	BuyerReference string `json:"buyer_reference"`
+
 	// Cancellation Example: false
 	Cancellation bool `json:"cancellation"`
 
@@ -2280,6 +2574,9 @@ type Invoice struct {
 
 	// DueDate Example: 2026-03-18
 	DueDate *openapi_types.Date `json:"due_date,omitempty"`
+
+	// EInvoice For an issued document the formats it was issued in. For a draft the formats it would be issued in today. A document that was issued in a format stays in it, and no other one gets it later.
+	EInvoice *EInvoiceFormats `json:"e_invoice,omitempty"`
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	Id openapi_types.UUID `json:"id"`
@@ -2328,6 +2625,16 @@ type Invoice struct {
 	// SupersededBy Another document of the business.
 	SupersededBy *DocumentReference `json:"superseded_by,omitempty"`
 
+	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+	//
+	// Example: domestic
+	TaxCase InvoiceTaxCase `json:"tax_case"`
+
+	// TaxExemptionReason The printed reason of the case exempt.
+	//
+	// Example:
+	TaxExemptionReason string `json:"tax_exemption_reason"`
+
 	// Totals The amounts the server computed.
 	Totals Totals `json:"totals"`
 
@@ -2349,6 +2656,11 @@ type InvoiceSaveVatRegime string
 // InvoiceState Example: draft
 type InvoiceState string
 
+// InvoiceTaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+//
+// Example: domestic
+type InvoiceTaxCase string
+
 // InvoiceType Example: invoice
 type InvoiceType string
 
@@ -2357,6 +2669,11 @@ type InvoiceVatRegime string
 
 // InvoiceInput A draft. The language is the one of the customer when it is left out.
 type InvoiceInput struct {
+	// BuyerReference The reference of the buyer (BT-10).
+	//
+	// Example:
+	BuyerReference *string `json:"buyer_reference,omitempty"`
+
 	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	CustomerId openapi_types.UUID `json:"customer_id"`
 
@@ -2384,10 +2701,25 @@ type InvoiceInput struct {
 
 	// ServiceDateTo Example: 2026-03-04
 	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+
+	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+	//
+	// Example: domestic
+	TaxCase *InvoiceInputTaxCase `json:"tax_case,omitempty"`
+
+	// TaxExemptionReason The printed reason of the case exempt.
+	//
+	// Example:
+	TaxExemptionReason *string `json:"tax_exemption_reason,omitempty"`
 }
 
 // InvoiceInputLanguage Example: de-DE
 type InvoiceInputLanguage string
+
+// InvoiceInputTaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+//
+// Example: domestic
+type InvoiceInputTaxCase string
 
 // InvoiceList One page of invoices, the newest first.
 type InvoiceList struct {
@@ -2452,6 +2784,11 @@ type InvoiceSummaryType string
 
 // InvoiceUpdate A draft and the revision the person saw.
 type InvoiceUpdate struct {
+	// BuyerReference The reference of the buyer (BT-10).
+	//
+	// Example:
+	BuyerReference *string `json:"buyer_reference,omitempty"`
+
 	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	CustomerId openapi_types.UUID `json:"customer_id"`
 
@@ -2482,10 +2819,25 @@ type InvoiceUpdate struct {
 
 	// ServiceDateTo Example: 2026-03-04
 	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+
+	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+	//
+	// Example: domestic
+	TaxCase *InvoiceUpdateTaxCase `json:"tax_case,omitempty"`
+
+	// TaxExemptionReason The printed reason of the case exempt.
+	//
+	// Example:
+	TaxExemptionReason *string `json:"tax_exemption_reason,omitempty"`
 }
 
 // InvoiceUpdateLanguage Example: de-DE
 type InvoiceUpdateLanguage string
+
+// InvoiceUpdateTaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+//
+// Example: domestic
+type InvoiceUpdateTaxCase string
 
 // IssueInput The revision the person saw.
 type IssueInput struct {
@@ -2819,6 +3171,16 @@ type Quote struct {
 	// State Example: draft
 	State QuoteState `json:"state"`
 
+	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+	//
+	// Example: domestic
+	TaxCase QuoteTaxCase `json:"tax_case"`
+
+	// TaxExemptionReason The printed reason of the case exempt.
+	//
+	// Example:
+	TaxExemptionReason string `json:"tax_exemption_reason"`
+
 	// Totals The amounts the server computed.
 	Totals Totals `json:"totals"`
 
@@ -2839,6 +3201,11 @@ type QuoteSaveVatRegime string
 
 // QuoteState Example: draft
 type QuoteState string
+
+// QuoteTaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+//
+// Example: domestic
+type QuoteTaxCase string
 
 // QuoteVatRegime Example: kleinunternehmer
 type QuoteVatRegime string
@@ -2861,6 +3228,16 @@ type QuoteInput struct {
 	// Notes Example:
 	Notes *string `json:"notes,omitempty"`
 
+	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+	//
+	// Example: domestic
+	TaxCase *QuoteInputTaxCase `json:"tax_case,omitempty"`
+
+	// TaxExemptionReason The printed reason of the case exempt.
+	//
+	// Example:
+	TaxExemptionReason *string `json:"tax_exemption_reason,omitempty"`
+
 	// ValidUntil Needed to issue the quote.
 	//
 	// Example: 2026-04-04
@@ -2869,6 +3246,11 @@ type QuoteInput struct {
 
 // QuoteInputLanguage Example: de-DE
 type QuoteInputLanguage string
+
+// QuoteInputTaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+//
+// Example: domestic
+type QuoteInputTaxCase string
 
 // QuoteList One page of quotes, the newest first.
 type QuoteList struct {
@@ -2936,6 +3318,16 @@ type QuoteUpdate struct {
 	// Revision Example: 1
 	Revision int64 `json:"revision"`
 
+	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+	//
+	// Example: domestic
+	TaxCase *QuoteUpdateTaxCase `json:"tax_case,omitempty"`
+
+	// TaxExemptionReason The printed reason of the case exempt.
+	//
+	// Example:
+	TaxExemptionReason *string `json:"tax_exemption_reason,omitempty"`
+
 	// ValidUntil Needed to issue the quote.
 	//
 	// Example: 2026-04-04
@@ -2944,6 +3336,11 @@ type QuoteUpdate struct {
 
 // QuoteUpdateLanguage Example: de-DE
 type QuoteUpdateLanguage string
+
+// QuoteUpdateTaxCase Left out it is domestic. Every other case has the rate 0 on every line.
+//
+// Example: domestic
+type QuoteUpdateTaxCase string
 
 // Receipt A stored file that expenses can name as their receipt.
 type Receipt struct {
@@ -2991,6 +3388,156 @@ type ReceiptList struct {
 	//
 	// Example:
 	NextCursor string `json:"next_cursor"`
+}
+
+// ReceivedContent A received invoice as it is shown. Every text is what the sender wrote.
+type ReceivedContent struct {
+	// Buyer The seller or the buyer of a received invoice.
+	Buyer ReceivedParty `json:"buyer"`
+
+	// Currency Example: EUR
+	Currency string `json:"currency"`
+
+	// DueDate Example: 2026-03-16
+	DueDate *openapi_types.Date `json:"due_date,omitempty"`
+
+	// GrossCents Example: 11900
+	GrossCents int64 `json:"gross_cents"`
+
+	// Iban Example: DE02120300000000202051
+	Iban string `json:"iban"`
+
+	// IssueDate Example: 2026-03-02
+	IssueDate *openapi_types.Date `json:"issue_date,omitempty"`
+
+	// LineCount The number of lines of the invoice, of which at most 500 are listed.
+	//
+	// Example: 1
+	LineCount int32          `json:"line_count"`
+	Lines     []ReceivedLine `json:"lines"`
+
+	// NetCents Example: 10000
+	NetCents int64 `json:"net_cents"`
+
+	// Notes Example: []
+	Notes []string `json:"notes"`
+
+	// Number Example: RE-20260001
+	Number string `json:"number"`
+
+	// PaymentTerms Example:
+	PaymentTerms string `json:"payment_terms"`
+
+	// Seller The seller or the buyer of a received invoice.
+	Seller ReceivedParty `json:"seller"`
+
+	// ServiceDateFrom Example: 2026-03-01
+	ServiceDateFrom *openapi_types.Date `json:"service_date_from,omitempty"`
+
+	// ServiceDateTo Example: 2026-03-01
+	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+
+	// TaxCents Example: 1900
+	TaxCents int64         `json:"tax_cents"`
+	Taxes    []ReceivedTax `json:"taxes"`
+
+	// TypeCode Example: 380
+	TypeCode string `json:"type_code"`
+}
+
+// ReceivedEInvoice The e-invoice that a receipt holds, read from the file at each call.
+type ReceivedEInvoice struct {
+	// Invoice A received invoice as it is shown. Every text is what the sender wrote.
+	Invoice *ReceivedContent `json:"invoice,omitempty"`
+
+	// NoProposalReason Example: currency
+	NoProposalReason *ReceivedEInvoiceNoProposalReason `json:"no_proposal_reason,omitempty"`
+
+	// Proposal What a received invoice fills in of an expense. The person chooses the category, the account and the day of the payment.
+	Proposal *ExpenseProposal `json:"proposal,omitempty"`
+
+	// RulesChecked False when the rules were not run
+	//
+	// Example: true
+	RulesChecked bool `json:"rules_checked"`
+
+	// State Example: read
+	State ReceivedEInvoiceState `json:"state"`
+
+	// ViolatedRules A hint. A broken rule never rejects an invoice.
+	//
+	// Example: ["BR-CO-25"]
+	ViolatedRules []string `json:"violated_rules"`
+}
+
+// ReceivedEInvoiceNoProposalReason Example: currency
+type ReceivedEInvoiceNoProposalReason string
+
+// ReceivedEInvoiceState Example: read
+type ReceivedEInvoiceState string
+
+// ReceivedLine One line of a received invoice.
+type ReceivedLine struct {
+	// Description Example:
+	Description string `json:"description"`
+
+	// Name Example: Consulting
+	Name string `json:"name"`
+
+	// NetCents Example: 10000
+	NetCents int64 `json:"net_cents"`
+
+	// Quantity A decimal number.
+	//
+	// Example: 2.5
+	Quantity string `json:"quantity"`
+
+	// Unit The UN/ECE code.
+	//
+	// Example: HUR
+	Unit string `json:"unit"`
+}
+
+// ReceivedParty The seller or the buyer of a received invoice.
+type ReceivedParty struct {
+	// City Example: Hamburg
+	City string `json:"city"`
+
+	// CountryCode Example: DE
+	CountryCode string `json:"country_code"`
+
+	// Name Example: Muster GmbH
+	Name string `json:"name"`
+
+	// PostalCode Example: 20095
+	PostalCode string `json:"postal_code"`
+
+	// Street Example: Weg 2
+	Street string `json:"street"`
+
+	// TaxNumber Example:
+	TaxNumber string `json:"tax_number"`
+
+	// VatId Example: DE987654321
+	VatId string `json:"vat_id"`
+}
+
+// ReceivedTax The VAT of one category and rate of a received invoice.
+type ReceivedTax struct {
+	// BasisCents Example: 10000
+	BasisCents int64 `json:"basis_cents"`
+
+	// Category Example: S
+	Category string `json:"category"`
+
+	// Reason Example:
+	Reason string `json:"reason"`
+
+	// TaxCents Example: 1900
+	TaxCents int64 `json:"tax_cents"`
+
+	// VatRatePermyriad Example: 1900
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
 }
 
 // ScheduleYear One year of a schedule.
@@ -3579,6 +4126,9 @@ type ServerInterface interface {
 	// WriteOffInvoice Write off the rest of an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs)
 	WriteOffInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
+	// GetInvoiceXrechnung Download the XRechnung
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/xrechnung)
+	GetInvoiceXrechnung(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
 	// DeleteLogo Take the logo off the documents
 	// (DELETE /v1/businesses/{business_id}/logo)
 	DeleteLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId)
@@ -3660,6 +4210,9 @@ type ServerInterface interface {
 	// GetReceiptContent Download a receipt
 	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/content)
 	GetReceiptContent(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId)
+	// GetReceiptEInvoice Read the e-invoice of a receipt
+	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice)
+	GetReceiptEInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId)
 	// ListVatRegimePeriods List the VAT periods
 	// (GET /v1/businesses/{business_id}/vat-regime-periods)
 	ListVatRegimePeriods(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListVatRegimePeriodsParams)
@@ -5099,6 +5652,41 @@ func (siw *ServerInterfaceWrapper) WriteOffInvoice(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetInvoiceXrechnung operation middleware
+func (siw *ServerInterfaceWrapper) GetInvoiceXrechnung(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInvoiceXrechnung(w, r, businessId, invoiceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteLogo operation middleware
 func (siw *ServerInterfaceWrapper) DeleteLogo(w http.ResponseWriter, r *http.Request) {
 
@@ -6114,6 +6702,41 @@ func (siw *ServerInterfaceWrapper) GetReceiptContent(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetReceiptEInvoice operation middleware
+func (siw *ServerInterfaceWrapper) GetReceiptEInvoice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "receipt_id" -------------
+	var receiptId ReceiptId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "receipt_id", r.PathValue("receipt_id"), &receiptId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "receipt_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReceiptEInvoice(w, r, businessId, receiptId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListVatRegimePeriods operation middleware
 func (siw *ServerInterfaceWrapper) ListVatRegimePeriods(w http.ResponseWriter, r *http.Request) {
 
@@ -6408,6 +7031,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/correct", wrapper.CorrectInvoice)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/cancel", wrapper.CancelInvoice)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/pdf", wrapper.GetInvoicePdf)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/xrechnung", wrapper.GetInvoiceXrechnung)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes", wrapper.ListQuotes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes", wrapper.CreateQuote)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}", wrapper.DeleteQuote)
@@ -6434,6 +7058,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts", wrapper.UploadReceipt)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts/{receipt_id}", wrapper.GetReceipt)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts/{receipt_id}/content", wrapper.GetReceiptContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice", wrapper.GetReceiptEInvoice)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/expenses", wrapper.ListExpenses)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/expenses", wrapper.RecordExpense)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/assets", wrapper.ListAssets)
@@ -9505,6 +10130,93 @@ func (response WriteOffInvoice409ApplicationProblemPlusJSONResponse) VisitWriteO
 	return err
 }
 
+type GetInvoiceXrechnungRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+}
+
+type GetInvoiceXrechnungResponseObject interface {
+	VisitGetInvoiceXrechnungResponse(w http.ResponseWriter) error
+}
+
+type GetInvoiceXrechnung200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type GetInvoiceXrechnung200ApplicationxmlResponse struct {
+	Body          io.Reader
+	Headers       GetInvoiceXrechnung200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetInvoiceXrechnung200ApplicationxmlResponse) VisitGetInvoiceXrechnungResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/xml")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetInvoiceXrechnung401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetInvoiceXrechnung401ApplicationProblemPlusJSONResponse) VisitGetInvoiceXrechnungResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInvoiceXrechnung404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetInvoiceXrechnung404ApplicationProblemPlusJSONResponse) VisitGetInvoiceXrechnungResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInvoiceXrechnung409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetInvoiceXrechnung409ApplicationProblemPlusJSONResponse) VisitGetInvoiceXrechnungResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteLogoRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 }
@@ -11921,6 +12633,87 @@ func (response GetReceiptContent503ApplicationProblemPlusJSONResponse) VisitGetR
 	return err
 }
 
+type GetReceiptEInvoiceRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	ReceiptId  ReceiptId  `json:"receipt_id"`
+}
+
+type GetReceiptEInvoiceResponseObject interface {
+	VisitGetReceiptEInvoiceResponse(w http.ResponseWriter) error
+}
+
+type GetReceiptEInvoice200JSONResponse ReceivedEInvoice
+
+func (response GetReceiptEInvoice200JSONResponse) VisitGetReceiptEInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptEInvoice401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReceiptEInvoice401ApplicationProblemPlusJSONResponse) VisitGetReceiptEInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptEInvoice404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptEInvoice404ApplicationProblemPlusJSONResponse) VisitGetReceiptEInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptEInvoice500ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptEInvoice500ApplicationProblemPlusJSONResponse) VisitGetReceiptEInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptEInvoice503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptEInvoice503ApplicationProblemPlusJSONResponse) VisitGetReceiptEInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListVatRegimePeriodsRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Params     ListVatRegimePeriodsParams
@@ -12365,6 +13158,9 @@ type StrictServerInterface interface {
 	// WriteOffInvoice Write off the rest of an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs)
 	WriteOffInvoice(ctx context.Context, request WriteOffInvoiceRequestObject) (WriteOffInvoiceResponseObject, error)
+	// GetInvoiceXrechnung Download the XRechnung
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/xrechnung)
+	GetInvoiceXrechnung(ctx context.Context, request GetInvoiceXrechnungRequestObject) (GetInvoiceXrechnungResponseObject, error)
 	// DeleteLogo Take the logo off the documents
 	// (DELETE /v1/businesses/{business_id}/logo)
 	DeleteLogo(ctx context.Context, request DeleteLogoRequestObject) (DeleteLogoResponseObject, error)
@@ -12446,6 +13242,9 @@ type StrictServerInterface interface {
 	// GetReceiptContent Download a receipt
 	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/content)
 	GetReceiptContent(ctx context.Context, request GetReceiptContentRequestObject) (GetReceiptContentResponseObject, error)
+	// GetReceiptEInvoice Read the e-invoice of a receipt
+	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice)
+	GetReceiptEInvoice(ctx context.Context, request GetReceiptEInvoiceRequestObject) (GetReceiptEInvoiceResponseObject, error)
 	// ListVatRegimePeriods List the VAT periods
 	// (GET /v1/businesses/{business_id}/vat-regime-periods)
 	ListVatRegimePeriods(ctx context.Context, request ListVatRegimePeriodsRequestObject) (ListVatRegimePeriodsResponseObject, error)
@@ -13586,6 +14385,33 @@ func (sh *strictHandler) WriteOffInvoice(w http.ResponseWriter, r *http.Request,
 	}
 }
 
+// GetInvoiceXrechnung operation middleware
+func (sh *strictHandler) GetInvoiceXrechnung(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
+	var request GetInvoiceXrechnungRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetInvoiceXrechnung(ctx, request.(GetInvoiceXrechnungRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInvoiceXrechnung")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetInvoiceXrechnungResponseObject); ok {
+		if err := validResponse.VisitGetInvoiceXrechnungResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteLogo operation middleware
 func (sh *strictHandler) DeleteLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
 	var request DeleteLogoRequestObject
@@ -14371,6 +15197,33 @@ func (sh *strictHandler) GetReceiptContent(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetReceiptContentResponseObject); ok {
 		if err := validResponse.VisitGetReceiptContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReceiptEInvoice operation middleware
+func (sh *strictHandler) GetReceiptEInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId) {
+	var request GetReceiptEInvoiceRequestObject
+
+	request.BusinessId = businessId
+	request.ReceiptId = receiptId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReceiptEInvoice(ctx, request.(GetReceiptEInvoiceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReceiptEInvoice")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReceiptEInvoiceResponseObject); ok {
+		if err := validResponse.VisitGetReceiptEInvoiceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

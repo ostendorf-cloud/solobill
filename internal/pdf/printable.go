@@ -100,6 +100,8 @@ var limitsByTemplate = map[string]Limits{
 	"document-v2": documentV1Limits,
 	// document-v3 adds the logo outside the flow and keeps them too.
 	"document-v3": documentV1Limits,
+	// document-v4 adds the attachment of an e-invoice, which prints nothing.
+	"document-v4": documentV1Limits,
 }
 
 // TemplateLimits returns the limits of a template version.

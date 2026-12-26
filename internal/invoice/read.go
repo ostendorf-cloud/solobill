@@ -16,6 +16,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/money"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
@@ -82,10 +83,10 @@ func (s *Service) Get(ctx context.Context, business, id uuid.UUID, allowed tenan
 }
 
 // Frozen reads the payload of an issued document and checks it against its hash.
-func Frozen(payload, hash []byte) (docpayload.FrozenPayloadV1, error) {
+func Frozen(payload, hash []byte) (docpayload.FrozenPayloadV2, error) {
 	sum := sha256.Sum256(payload)
 	if !bytes.Equal(sum[:], hash) {
-		return docpayload.FrozenPayloadV1{}, errors.New("the frozen payload does not match its hash")
+		return docpayload.FrozenPayloadV2{}, errors.New("the frozen payload does not match its hash")
 	}
 	return docpayload.Unmarshal(payload)
 }
@@ -140,6 +141,13 @@ func showFrozen(view *View, doc sqlcgen.GetDocumentRow) error {
 	}
 	view.Number, view.CustomerName, view.Totals = p.Number, p.Customer.Name, p.Totals
 	view.Draft.Discount = p.DocumentDiscount
+	view.Draft.TaxCase, view.Draft.TaxExemptionReason = p.TaxCase, p.TaxExemptionReason
+	view.Draft.BuyerReference = p.EInvoice.BuyerReference
+	if p.Type != docpayload.TypeOffer {
+		for _, profile := range []string{docpayload.ProfileZUGFeRD, docpayload.ProfileXRechnung} {
+			view.EInvoice = append(view.EInvoice, einvoice.Availability{Profile: profile, Available: p.EInvoice.Has(profile)})
+		}
+	}
 	view.LineNetCents = make([]int64, len(p.Lines))
 	for i, l := range p.Lines {
 		view.LineNetCents[i] = l.NetAfterLineDiscountCents
@@ -193,6 +201,28 @@ func (s *Service) showDraft(ctx context.Context, q *sqlcgen.Queries, business uu
 	if err != nil && !db.IsNoRows(err) {
 		return fmt.Errorf("read the VAT regime: %w", err)
 	}
+	return s.showFormats(ctx, q, business, view, doc)
+}
+
+// showFormats says in which formats a draft of an invoice would be issued today, and what is
+// missing for the others. A draft that no payload can be built from says nothing.
+func (s *Service) showFormats(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, view *View, doc sqlcgen.GetDocumentRow) error {
+	if doc.Type == docpayload.TypeOffer {
+		return nil
+	}
+	seller, err := q.GetBusiness(ctx, business)
+	if err != nil {
+		return fmt.Errorf("read the business: %w", err)
+	}
+	p, err := snapshot(ctx, q, seller, sqlcgen.LockDocumentRow(doc), Today(s.Now()))
+	var refused *problem.Error
+	if errors.As(err, &refused) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	view.EInvoice = availability(p)
 	return nil
 }
 

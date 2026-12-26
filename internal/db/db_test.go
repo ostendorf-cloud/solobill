@@ -55,6 +55,14 @@ INSERT INTO audit_events (id, business_id, actor_id, action, entity, entity_id, 
 `
 }
 
+// seedXML stores the XRechnung of the issued invoice of seedBusiness.
+func seedXML(business string) string {
+	n := business[len(business)-1:]
+	return "INSERT INTO document_xmls (id, business_id, document_id, specification, content, sha256) VALUES " +
+		"('50000000-0000-7000-8000-00000000000" + n + "', '" + business + "', '14000000-0000-7000-8000-00000000000" + n +
+		"', 's', 'xml', sha256('xml'));\n"
+}
+
 const seedUsers = `
 INSERT INTO users (id, email, name) VALUES ('` + userID + `', 'u@example.com', 'U');
 INSERT INTO user_identities (id, user_id, issuer, subject) VALUES ('00000000-0000-7000-8000-000000000002', '` + userID + `', 'i', 's');
@@ -64,7 +72,7 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 
 var tenantTables = []string{
 	"asset_disposals", "asset_reversals", "assets", "audit_events", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
-	"document_pdfs", "documents", "files", "invitations", "memberships", "money_accounts", "vat_regime_periods", "write_offs",
+	"document_pdfs", "document_xmls", "documents", "files", "invitations", "memberships", "money_accounts", "vat_regime_periods", "write_offs",
 }
 
 func connect(t *testing.T, url string) *pgx.Conn {
@@ -173,6 +181,7 @@ func seededAssets(t *testing.T) dbtest.Database {
 	conn := connect(t, database.Owner)
 	exec(t, conn, seedAssets(bizA))
 	exec(t, conn, seedAssets(bizB))
+	exec(t, conn, seedXML(bizA)+seedXML(bizB))
 	return database
 }
 
@@ -300,6 +309,9 @@ func TestWhatNeverChanges(t *testing.T) {
 			"VALUES ('98000000-0000-7000-8000-000000000001', '" + bizA + "', '" + issued + "', 2, 'd', 1, 'hour', 1, 0)",
 		"UPDATE document_pdfs SET template_version = 'x' WHERE id = '" + pdf + "'",
 		"DELETE FROM document_pdfs WHERE id = '" + pdf + "'",
+		"UPDATE document_xmls SET specification = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM document_xmls WHERE business_id = '" + bizA + "'",
+		"TRUNCATE document_xmls",
 		"UPDATE vat_regime_periods SET note = 'x' WHERE id = '" + period + "'",
 		"DELETE FROM vat_regime_periods WHERE id = '" + period + "'",
 		"UPDATE audit_events SET action = 'x' WHERE id = '" + event + "'",

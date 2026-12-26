@@ -1,0 +1,92 @@
+{
+  "version": 2,
+  "type": "invoice",
+  "language": "de-DE",
+  "vat_regime": "standard",
+  "template_version": "document-v4",
+  "currency": "EUR",
+  "number": "RE-20260001",
+  "number_value": 1,
+  "number_year": 2026,
+  "issue_date": "2026-03-02",
+  "service_period": {
+    "from": "2026-02-27",
+    "to": "2026-02-27"
+  },
+  "due_date": "2026-03-16",
+  "seller": {
+    "legal_name": "Erika Beispiel Design",
+    "address": {
+      "street": "Ring 1",
+      "postal_code": "10115",
+      "city": "Berlin",
+      "country_code": "DE"
+    },
+    "tax_number": "11/222/33333",
+    "vat_id": "DE123456789",
+    "iban": "DE02 1203 0000 0000 2020 51",
+    "email": "erika@example.com",
+    "phone": "+49 30 1234567"
+  },
+  "customer": {
+    "id": "",
+    "name": "Muster GmbH",
+    "address": {
+      "street": "Weg 2",
+      "postal_code": "20095",
+      "city": "Hamburg",
+      "country_code": "DE"
+    },
+    "vat_id": "DE987654321"
+  },
+  "customer_reference": "PO-7",
+  "lines": [
+    {
+      "position": 1,
+      "description": "Beratung",
+      "quantity_thousandths": 2000,
+      "unit": "hour",
+      "unit_price_cents": 9000,
+      "vat_rate_permyriad": 0,
+      "line_discount": {},
+      "net_after_line_discount_cents": 18000,
+      "document_discount_share_cents": 0,
+      "net_after_all_discounts_cents": 18000
+    }
+  ],
+  "document_discount": {},
+  "totals": {
+    "net_total_cents": 18000,
+    "document_discount_cents": 0,
+    "net_after_document_discount_cents": 18000,
+    "vat": [
+      {
+        "rate_permyriad": 0,
+        "net_cents": 18000,
+        "vat_cents": 0
+      }
+    ],
+    "vat_total_cents": 0,
+    "grand_total_cents": 18000
+  },
+  "tax_note": "Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG).",
+  "payment_terms": "Zahlbar ohne Abzug.",
+  "notes": "Vielen Dank.",
+  "tax_case": "reverse_charge",
+  "e_invoice": {
+    "profiles": [
+      "zugferd",
+      "xrechnung"
+    ],
+    "buyer_reference": "04011000-1234512345-06",
+    "seller_contact": "Erika Beispiel",
+    "seller_address": {
+      "scheme": "EM",
+      "address": "erika@example.com"
+    },
+    "buyer_address": {
+      "scheme": "0204",
+      "address": "04011000-1234512345-06"
+    }
+  }
+}

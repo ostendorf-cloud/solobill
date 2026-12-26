@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 )
 
 // The limits of a draft. With them no amount of an invoice leaves the range of its integers.
@@ -39,6 +40,37 @@ var taxNotes = map[string]string{
 	docpayload.LanguageEnglish: "No VAT is charged under section 19 of the German VAT Act (Kleinunternehmer).",
 }
 
+// caseNotes are the notes of the tax cases that print one of their own.
+var caseNotes = map[string]map[string]string{
+	docpayload.TaxCaseReverseCharge: {
+		docpayload.LanguageGerman:  "Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG).",
+		docpayload.LanguageEnglish: "Reverse charge: the customer is liable for the VAT (section 13b UStG).",
+	},
+	docpayload.TaxCaseEUService: {
+		docpayload.LanguageGerman:  "Steuerschuldnerschaft des Leistungsempfängers.",
+		docpayload.LanguageEnglish: "Reverse charge: the customer is liable for the VAT.",
+	},
+	docpayload.TaxCaseThirdCountryService: {
+		docpayload.LanguageGerman:  "Nicht im Inland steuerbare Leistung (§ 3a Abs. 2 UStG).",
+		docpayload.LanguageEnglish: "Not subject to German VAT (section 3a (2) UStG).",
+	},
+}
+
+// taxNote is the note a document prints and freezes. A tax case has its own note, also for a
+// Kleinunternehmer, and a tax-free supply names the reason that was entered.
+func taxNote(regime, taxCase, reason, language string) string {
+	if taxCase == docpayload.TaxCaseExempt {
+		return reason
+	}
+	if note, ok := caseNotes[taxCase]; ok {
+		return note[language]
+	}
+	if regime == docpayload.RegimeKleinunternehmer {
+		return taxNotes[language]
+	}
+	return ""
+}
+
 var berlin = func() *time.Location {
 	l, err := time.LoadLocation("Europe/Berlin")
 	if err != nil {
@@ -55,8 +87,8 @@ func Today(now time.Time) time.Time {
 
 // Renderer makes PDFs from payloads. *pdf.Renderer is one.
 type Renderer interface {
-	CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV1) (map[string]string, error)
-	RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV1, draft bool, logo []byte) ([]byte, error)
+	CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2) (map[string]string, error)
+	RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV2, draft bool, logo []byte) ([]byte, error)
 }
 
 // Logos reads the logo a payload names by its hash. *vault.Vault is one.
@@ -123,8 +155,12 @@ type Draft struct {
 	ServiceDateFrom, ServiceDateTo         *time.Time
 	DueDate, ValidUntil                    *time.Time
 	PaymentTerms, Notes, CustomerReference string
-	Lines                                  []Line
-	Discount                               docpayload.Discount
+	// TaxCase is empty for the domestic one. TaxExemptionReason belongs to the exempt case.
+	TaxCase, TaxExemptionReason string
+	// BuyerReference is the Leitweg-ID or another reference of the buyer (BT-10). A quote has none.
+	BuyerReference string
+	Lines          []Line
+	Discount       docpayload.Discount
 }
 
 // Reference names another document. A draft has no number and no issue date.
@@ -157,4 +193,7 @@ type View struct {
 	Invoices []Reference
 	// Settlement is set for the issued document of an invoice that counts.
 	Settlement *Settlement
+	// EInvoice says for every format whether the document is issued in it: what a draft would
+	// become, or what an issued document is. Empty for a quote.
+	EInvoice []einvoice.Availability
 }

@@ -1,0 +1,147 @@
+{
+  "template_version": "document-v4",
+  "lang": "de-DE",
+  "draft": false,
+  "attachment": "factur-x.xml",
+  "watermark": "Entwurf",
+  "document_title": "Rechnung RE-20260001",
+  "title": "Rechnung",
+  "sender_line": "Erika Beispiel Design · Ring 1 · 10115 Berlin",
+  "seller_name": "Erika Beispiel Design",
+  "recipient_lines": [
+    "Muster GmbH",
+    "Weg 2",
+    "20095 Hamburg"
+  ],
+  "recipient_paths": [
+    "customer.name",
+    "customer.address.street",
+    "customer.address.city"
+  ],
+  "meta": [
+    {
+      "label": "Rechnungsnummer",
+      "value": "RE-20260001",
+      "path": "number"
+    },
+    {
+      "label": "Datum",
+      "value": "02.03.2026",
+      "path": "issue_date"
+    },
+    {
+      "label": "Leistungsdatum",
+      "value": "27.02.2026",
+      "path": "service_period.from"
+    },
+    {
+      "label": "Ihre Referenz",
+      "value": "PO-7",
+      "path": "customer_reference"
+    },
+    {
+      "label": "Ihre USt-IdNr.",
+      "value": "DE987654321",
+      "path": "customer.vat_id"
+    },
+    {
+      "label": "Zahlbar bis",
+      "value": "16.03.2026",
+      "path": "due_date"
+    }
+  ],
+  "show_vat": false,
+  "columns": {
+    "position": "Pos.",
+    "description": "Beschreibung",
+    "quantity": "Menge",
+    "unit": "Einheit",
+    "unit_price": "Einzelpreis",
+    "vat_rate": "USt.",
+    "amount": "Betrag"
+  },
+  "lines": [
+    {
+      "position": "1",
+      "description": [
+        "Beratung"
+      ],
+      "discount": "",
+      "quantity": "2",
+      "unit": "Std.",
+      "unit_price": "90,00 EUR",
+      "vat_rate": "",
+      "amount": "180,00 EUR"
+    }
+  ],
+  "totals": [
+    {
+      "label": "Gesamtbetrag",
+      "value": "180,00 EUR",
+      "strong": true,
+      "path": "totals.grand_total_cents"
+    }
+  ],
+  "sections": [
+    {
+      "title": "",
+      "lines": [
+        "Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG)."
+      ],
+      "path": "tax_note"
+    },
+    {
+      "title": "Zahlungsbedingungen",
+      "lines": [
+        "Zahlbar ohne Abzug."
+      ],
+      "path": "payment_terms"
+    },
+    {
+      "title": "Hinweise",
+      "lines": [
+        "Vielen Dank."
+      ],
+      "path": "notes"
+    }
+  ],
+  "footer": [
+    [
+      "Erika Beispiel Design",
+      "Ring 1",
+      "10115 Berlin"
+    ],
+    [
+      "Tel. +49 30 1234567",
+      "E-Mail erika@example.com"
+    ],
+    [
+      "Steuernummer 11/222/33333",
+      "USt-IdNr. DE123456789"
+    ],
+    [
+      "IBAN DE02 1203 0000 0000 2020 51"
+    ]
+  ],
+  "footer_paths": [
+    [
+      "seller.legal_name",
+      "seller.address.street",
+      "seller.address.city"
+    ],
+    [
+      "seller.phone",
+      "seller.email"
+    ],
+    [
+      "seller.tax_number",
+      "seller.vat_id"
+    ],
+    [
+      "seller.iban"
+    ]
+  ],
+  "footer_text": [],
+  "page_label": "Seite",
+  "page_of_label": "von"
+}

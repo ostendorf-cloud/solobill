@@ -93,7 +93,7 @@ const getDocument = `-- name: GetDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents
+    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 `
 
@@ -131,6 +131,9 @@ type GetDocumentRow struct {
 	Cancellation             bool
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	BuyerReference           string
+	TaxCase                  string
+	TaxExemptionReason       string
 }
 
 func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDocumentRow, error) {
@@ -164,7 +167,32 @@ func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDo
 		&i.Cancellation,
 		&i.DiscountPercentPermyriad,
 		&i.DiscountAmountCents,
+		&i.BuyerReference,
+		&i.TaxCase,
+		&i.TaxExemptionReason,
 	)
+	return i, err
+}
+
+const getDocumentXML = `-- name: GetDocumentXML :one
+SELECT specification, content, sha256 FROM document_xmls WHERE business_id = $1 AND document_id = $2
+`
+
+type GetDocumentXMLParams struct {
+	BusinessID uuid.UUID
+	DocumentID uuid.UUID
+}
+
+type GetDocumentXMLRow struct {
+	Specification string
+	Content       []byte
+	Sha256        []byte
+}
+
+func (q *Queries) GetDocumentXML(ctx context.Context, arg GetDocumentXMLParams) (GetDocumentXMLRow, error) {
+	row := q.db.QueryRow(ctx, getDocumentXML, arg.BusinessID, arg.DocumentID)
+	var i GetDocumentXMLRow
+	err := row.Scan(&i.Specification, &i.Content, &i.Sha256)
 	return i, err
 }
 
@@ -208,10 +236,12 @@ func (q *Queries) HasIssuedDocument(ctx context.Context, arg HasIssuedDocumentPa
 const insertDocument = `-- name: InsertDocument :exec
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
     service_date_to, due_date, payment_terms, notes, customer_reference, revision, valid_until, source_quote_id,
-    corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents)
+    corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents,
+    buyer_reference, tax_case, tax_exemption_reason)
 VALUES ($1, $2, $12, 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $13,
     $14, $15, $16, $17,
-    $18, $19)
+    $18, $19, $20, $21,
+    $22)
 `
 
 type InsertDocumentParams struct {
@@ -234,6 +264,9 @@ type InsertDocumentParams struct {
 	Cancellation             bool
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	BuyerReference           string
+	TaxCase                  string
+	TaxExemptionReason       string
 }
 
 func (q *Queries) InsertDocument(ctx context.Context, arg InsertDocumentParams) error {
@@ -257,8 +290,41 @@ func (q *Queries) InsertDocument(ctx context.Context, arg InsertDocumentParams) 
 		arg.Cancellation,
 		arg.DiscountPercentPermyriad,
 		arg.DiscountAmountCents,
+		arg.BuyerReference,
+		arg.TaxCase,
+		arg.TaxExemptionReason,
 	)
 	return err
+}
+
+const insertDocumentXML = `-- name: InsertDocumentXML :execrows
+INSERT INTO document_xmls (id, business_id, document_id, specification, content, sha256)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (business_id, document_id) DO NOTHING
+`
+
+type InsertDocumentXMLParams struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	DocumentID    uuid.UUID
+	Specification string
+	Content       []byte
+	Sha256        []byte
+}
+
+func (q *Queries) InsertDocumentXML(ctx context.Context, arg InsertDocumentXMLParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertDocumentXML,
+		arg.ID,
+		arg.BusinessID,
+		arg.DocumentID,
+		arg.Specification,
+		arg.Content,
+		arg.Sha256,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const insertLine = `-- name: InsertLine :exec
@@ -648,7 +714,7 @@ const lockDocument = `-- name: LockDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents
+    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 FOR UPDATE
 `
@@ -687,6 +753,9 @@ type LockDocumentRow struct {
 	Cancellation             bool
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	BuyerReference           string
+	TaxCase                  string
+	TaxExemptionReason       string
 }
 
 func (q *Queries) LockDocument(ctx context.Context, arg LockDocumentParams) (LockDocumentRow, error) {
@@ -720,6 +789,9 @@ func (q *Queries) LockDocument(ctx context.Context, arg LockDocumentParams) (Loc
 		&i.Cancellation,
 		&i.DiscountPercentPermyriad,
 		&i.DiscountAmountCents,
+		&i.BuyerReference,
+		&i.TaxCase,
+		&i.TaxExemptionReason,
 	)
 	return i, err
 }
@@ -813,7 +885,8 @@ const updateDraft = `-- name: UpdateDraft :exec
 UPDATE documents SET customer_id = $3, vat_regime = $4, language = $5, service_date_from = $6, service_date_to = $7,
     due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, valid_until = $12,
     discount_percent_permyriad = $13,
-    discount_amount_cents = $14, revision = revision + 1, updated_at = now()
+    discount_amount_cents = $14, buyer_reference = $15,
+    tax_case = $16, tax_exemption_reason = $17, revision = revision + 1, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft'
 `
 
@@ -832,6 +905,9 @@ type UpdateDraftParams struct {
 	ValidUntil               *time.Time
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	BuyerReference           string
+	TaxCase                  string
+	TaxExemptionReason       string
 }
 
 func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) error {
@@ -850,6 +926,9 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) error 
 		arg.ValidUntil,
 		arg.DiscountPercentPermyriad,
 		arg.DiscountAmountCents,
+		arg.BuyerReference,
+		arg.TaxCase,
+		arg.TaxExemptionReason,
 	)
 	return err
 }

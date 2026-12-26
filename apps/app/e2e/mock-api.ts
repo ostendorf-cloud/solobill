@@ -89,6 +89,7 @@ function business(input: Schemas['BusinessCreate']): Business {
     phone: '',
     website: '',
     footer_text: '',
+    contact_name: '',
     default_language: 'de-DE' as const,
     invoice_number_format: 'RE-{year}{seq:4}',
     quote_number_format: 'AN-{year}{seq:4}',
@@ -143,6 +144,9 @@ function invoice(input: Schemas['InvoiceInput'], company: Business, previous?: I
     payment_terms: '',
     notes: '',
     customer_reference: '',
+    tax_case: 'domestic',
+    tax_exemption_reason: '',
+    buyer_reference: '',
     language: customer.language,
     ...(previous?.corrects ? { corrects: previous.corrects } : {}),
     ...(previous?.source_quote ? { source_quote: previous.source_quote } : {}),
@@ -166,6 +170,8 @@ function quote(input: Schemas['QuoteInput'], company: Business, previous?: Quote
   return {
     notes: '',
     customer_reference: '',
+    tax_case: 'domestic',
+    tax_exemption_reason: '',
     language: customer.language,
     ...input,
     ...amounts(input),
@@ -280,6 +286,7 @@ function seed() {
     country_code: 'DE',
     email: '',
     vat_id: '',
+    buyer_reference: '',
     language: 'de-DE',
   })
   state.invoices.push(
@@ -326,6 +333,7 @@ function example() {
     country_code: 'DE',
     email: '',
     vat_id: '',
+    buyer_reference: '',
     language: 'de-DE',
   }))
   state.customers.push(...customers)

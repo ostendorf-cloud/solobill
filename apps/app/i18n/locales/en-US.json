@@ -103,6 +103,7 @@
       "numberTaken": "The next number is already used. Change the number format or the counter in the settings.",
       "archived": "The customer or the money account is archived. Restore it or choose another one.",
       "notIssued": "This is still a draft. Issue it first.",
+      "notAnEInvoice": "This document was not issued as an XRechnung.",
       "invoiceCanceled": "This invoice is canceled. It cannot be corrected or canceled again. Write a new invoice instead.",
       "correctionBaseChanged": "A newer correction of this invoice was issued in the meantime. Delete this draft and start again from the newest document.",
       "alreadyReversed": "This entry is already reversed. Reload the page to see the reversal.",

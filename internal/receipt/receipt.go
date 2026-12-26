@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -15,6 +16,8 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 	"github.com/ostendorf-cloud/solobill/internal/vault"
@@ -32,6 +35,28 @@ type Receipt struct {
 
 // Service works on receipts.
 type Service struct{ Vault *vault.Vault }
+
+// EInvoice reads the e-invoice that a receipt holds. It is read again at each call: the file is
+// the record, and nothing read from it is stored. today decides the VAT regime of the business.
+func (s *Service) EInvoice(ctx context.Context, businessID, user, id uuid.UUID, today time.Time) (einvoice.Received, error) {
+	_, content, err := s.Content(ctx, businessID, user, id)
+	if err != nil {
+		return einvoice.Received{}, err
+	}
+	var regime string
+	err = db.InBusinessTx(ctx, s.Vault.Pool, businessID, func(q *sqlcgen.Queries) error {
+		var err error
+		regime, err = q.RegimeOn(ctx, sqlcgen.RegimeOnParams{BusinessID: businessID, Day: today})
+		if db.IsNoRows(err) {
+			return nil
+		}
+		return err
+	})
+	if err != nil {
+		return einvoice.Received{}, fmt.Errorf("read the VAT regime: %w", err)
+	}
+	return einvoice.Read(content, regime == docpayload.RegimeKleinunternehmer), nil
+}
 
 // TooLarge is the answer for a receipt above MaxSize.
 func TooLarge() error {

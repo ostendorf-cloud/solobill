@@ -121,23 +121,25 @@ type Business struct {
 	UpdatedAt           time.Time
 	QuoteNumberFormat   string
 	LogoFileID          *uuid.UUID
+	ContactName         string
 }
 
 type Customer struct {
-	ID          uuid.UUID
-	BusinessID  uuid.UUID
-	Name        string
-	NameLine2   string
-	Street      string
-	PostalCode  string
-	City        string
-	CountryCode string
-	Email       string
-	VatID       string
-	Language    string
-	ArchivedAt  *time.Time
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ID             uuid.UUID
+	BusinessID     uuid.UUID
+	Name           string
+	NameLine2      string
+	Street         string
+	PostalCode     string
+	City           string
+	CountryCode    string
+	Email          string
+	VatID          string
+	Language       string
+	ArchivedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	BuyerReference string
 }
 
 type Document struct {
@@ -173,6 +175,9 @@ type Document struct {
 	Cancellation             bool
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	BuyerReference           string
+	TaxCase                  string
+	TaxExemptionReason       string
 }
 
 type DocumentLine struct {
@@ -211,6 +216,17 @@ type DocumentPdf struct {
 	TypstVersion    string
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+}
+
+type DocumentXml struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	DocumentID    uuid.UUID
+	Specification string
+	Content       []byte
+	Sha256        []byte
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type File struct {

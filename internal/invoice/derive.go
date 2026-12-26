@@ -52,6 +52,7 @@ func (s *Service) FromQuote(ctx context.Context, business, actor, quoteID uuid.U
 		d = Draft{
 			CustomerID: from.CustomerID, Language: from.Language, CustomerReference: from.CustomerReference,
 			Lines: from.Lines, Discount: from.Discount,
+			TaxCase: from.TaxCase, TaxExemptionReason: from.TaxExemptionReason, BuyerReference: customer.BuyerReference,
 		}
 		// The regime of the quote, whose rates the lines hold. When today's differs, the draft has to
 		// be saved again before it is issued.
@@ -108,17 +109,23 @@ func (s *Service) follow(ctx context.Context, business, actor, id uuid.UUID, can
 		if !cancel {
 			return d, with, nil
 		}
-		// Without lines no rate has to match: the cancellation takes the regime that a save applies.
+		// Without lines no rate has to match: the cancellation takes the regime that a save applies,
+		// unless that one does not know the tax case of the invoice.
 		day, err := s.regimeDay(ctx, q, business, &root)
 		if err != nil {
 			return d, with, err
 		}
-		if with.VatRegime, err = regimeOn(ctx, q, business, day); err != nil {
+		regime, err := regimeOn(ctx, q, business, day)
+		if err != nil {
 			return d, with, err
+		}
+		if docpayload.TaxCaseAllowed(regime, base.TaxCase) {
+			with.VatRegime = regime
 		}
 		return Draft{
 			CustomerID: d.CustomerID, Language: d.Language, CustomerReference: d.CustomerReference,
 			ServiceDateFrom: d.ServiceDateFrom, ServiceDateTo: d.ServiceDateTo,
+			TaxCase: d.TaxCase, TaxExemptionReason: d.TaxExemptionReason, BuyerReference: d.BuyerReference,
 		}, with, nil
 	})
 }

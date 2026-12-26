@@ -30,6 +30,7 @@ const byCode: Record<ErrorCode, string> = {
   number_taken: messageKey('errors.code.numberTaken'),
   archived: messageKey('errors.code.archived'),
   not_issued: messageKey('errors.code.notIssued'),
+  not_an_e_invoice: messageKey('errors.code.notAnEInvoice'),
   invoice_canceled: messageKey('errors.code.invoiceCanceled'),
   correction_base_changed: messageKey('errors.code.correctionBaseChanged'),
   already_reversed: messageKey('errors.code.alreadyReversed'),

@@ -103,6 +103,7 @@
       "numberTaken": "Die nächste Nummer ist schon vergeben. Ändere in den Einstellungen das Nummernformat oder den Zähler.",
       "archived": "Der Kunde oder das Geldkonto ist archiviert. Stelle den Eintrag wieder her oder wähle einen anderen.",
       "notIssued": "Das ist noch ein Entwurf. Stelle ihn zuerst aus.",
+      "notAnEInvoice": "Dieser Beleg wurde nicht als XRechnung ausgestellt.",
       "invoiceCanceled": "Diese Rechnung ist storniert. Sie lässt sich weder korrigieren noch erneut stornieren. Schreib stattdessen eine neue Rechnung.",
       "correctionBaseChanged": "Inzwischen wurde eine neuere Korrektur dieser Rechnung ausgestellt. Lösche diesen Entwurf und beginne beim neuesten Dokument erneut.",
       "alreadyReversed": "Dieser Eintrag ist schon storniert. Lade die Seite neu, dann siehst du die Stornobuchung.",

@@ -25,7 +25,10 @@ type Input struct {
 	Draft           bool   `json:"draft"`
 	// Logo is the name of the image file next to the template, empty without one. document-v1
 	// and document-v2 have none.
-	Logo          string `json:"logo,omitempty"`
+	Logo string `json:"logo,omitempty"`
+	// Attachment is the name of the XML of a ZUGFeRD invoice next to the template, empty without
+	// one. The templates before document-v4 have none.
+	Attachment    string `json:"attachment,omitempty"`
 	Watermark     string `json:"watermark"`
 	DocumentTitle string `json:"document_title"`
 	Title         string `json:"title"`
@@ -153,7 +156,7 @@ var draftExempt = map[string]bool{
 // for an unknown language. The issuing code must call it before it
 // freezes a payload, so an issued document can never become
 // unrenderable.
-func CheckPrintable(p docpayload.FrozenPayloadV1) error {
+func CheckPrintable(p docpayload.FrozenPayloadV2) error {
 	if p.Imported {
 		return nil
 	}
@@ -180,14 +183,14 @@ func CheckPrintable(p docpayload.FrozenPayloadV1) error {
 
 // BuildInput turns a payload into the template's data. It formats and
 // never computes. draft prints the watermark and no number.
-func BuildInput(p docpayload.FrozenPayloadV1, draft bool) (Input, error) {
+func BuildInput(p docpayload.FrozenPayloadV2, draft bool) (Input, error) {
 	in, _, err := buildData(p, draft)
 
 	return in, err
 }
 
 // buildData is BuildInput plus the encoded data file.
-func buildData(p docpayload.FrozenPayloadV1, draft bool) (Input, []byte, error) {
+func buildData(p docpayload.FrozenPayloadV2, draft bool) (Input, []byte, error) {
 	if p.Imported {
 		return Input{}, nil, ErrImported
 	}
@@ -222,6 +225,7 @@ func buildData(p docpayload.FrozenPayloadV1, draft bool) (Input, []byte, error) 
 const (
 	templateV1 = "document-v1"
 	templateV2 = "document-v2"
+	templateV4 = "document-v4"
 )
 
 // logoFile is the name of the logo next to the template. Typst reads its format from the bytes.
@@ -230,8 +234,8 @@ const logoFile = "logo"
 // supported returns the labels of p's language, or ErrUnsupported for a
 // version, language, type, regime or currency the templates cannot
 // print.
-func supported(p docpayload.FrozenPayloadV1) (labels, error) {
-	if p.Version != docpayload.Version1 {
+func supported(p docpayload.FrozenPayloadV2) (labels, error) {
+	if p.Version != docpayload.Version1 && p.Version != docpayload.Version2 {
 		return labels{}, fmt.Errorf("%w: version %d", ErrUnsupported, p.Version)
 	}
 	l, ok := labelsByLanguage[p.Language]
@@ -263,7 +267,7 @@ func supported(p docpayload.FrozenPayloadV1) (labels, error) {
 
 // finish builds the template data, applies the version's limits and
 // checks the data as printed. Every problem is reported at once.
-func finish(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, pr *printer) (Input, []byte, error) {
+func finish(p docpayload.FrozenPayloadV2, l labels, draft bool, version string, pr *printer) (Input, []byte, error) {
 	in := build(p, l, draft, version, pr)
 	if len(p.Lines) > pr.lim.Lines {
 		pr.add("lines", fmt.Sprintf("at most %d lines can be printed", pr.lim.Lines))
@@ -299,7 +303,7 @@ func finish(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, 
 // build formats p. Every payload string passes through pr, which records
 // what cannot be printed under the payload's field path. Nothing here
 // returns early, so every field is checked.
-func build(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, pr *printer) Input {
+func build(p docpayload.FrozenPayloadV2, l labels, draft bool, version string, pr *printer) Input {
 	lang := p.Language
 	money := func(c int64) string { return formatCents(c, p.Currency, lang) }
 	// A date is checked as entered and fitted as printed.
@@ -309,7 +313,8 @@ func build(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, p
 
 		return v
 	}
-	showVAT := p.VATRegime == docpayload.RegimeStandard
+	// Only a domestic supply charges VAT: every other tax case prints its note instead.
+	showVAT := p.VATRegime == docpayload.RegimeStandard && p.TaxCase == docpayload.TaxCaseDomestic
 	pr.showVAT = showVAT
 	title, numberLabel := l.Title, l.Number
 	switch {
@@ -357,6 +362,9 @@ func build(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, p
 	}
 	if p.Seller.LogoSHA256 != "" {
 		in.Logo = logoFile
+	}
+	if attaches(p, draft, version) {
+		in.Attachment = attachmentFile
 	}
 	in.RecipientLines, in.RecipientPaths = recipientLines(customer, seller.Address.CountryCode, l, pr)
 	in.Footer, in.FooterPaths = footerColumns(seller, l, pr)
@@ -431,7 +439,7 @@ func build(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, p
 		in.Lines = append(in.Lines, row)
 	}
 
-	in.Totals = totalRows(p, l, showVAT)
+	in.Totals = totalRows(p.FrozenPayloadV1, l, showVAT)
 	for _, t := range in.Totals {
 		label, value := cellTotalLabel, cellTotalValue
 		if t.Strong {

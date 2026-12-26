@@ -104,6 +104,7 @@ func businessOf(v business.View) gen.Business {
 		InvoiceNumberFormat: f.InvoiceNumberFormat,
 		QuoteNumberFormat:   f.QuoteNumberFormat,
 		LogoSha256:          v.LogoSHA256,
+		ContactName:         f.ContactName,
 	}
 }
 
@@ -114,7 +115,7 @@ func businessFields(b gen.BusinessInput) business.Fields {
 		KleinunternehmerID: value(b.KleinunternehmerId), BankName: value(b.BankName), IBAN: value(b.Iban),
 		BIC: value(b.Bic), Email: value(b.Email), Phone: value(b.Phone), Website: value(b.Website),
 		FooterText: value(b.FooterText), InvoiceNumberFormat: value(b.InvoiceNumberFormat),
-		QuoteNumberFormat: value(b.QuoteNumberFormat),
+		QuoteNumberFormat: value(b.QuoteNumberFormat), ContactName: value(b.ContactName),
 	}
 	if b.DefaultLanguage != nil {
 		f.DefaultLanguage = string(*b.DefaultLanguage)
@@ -155,8 +156,8 @@ func (a *api) CreateBusiness(ctx context.Context, req gen.CreateBusinessRequestO
 		CountryCode: b.CountryCode, TaxNumber: b.TaxNumber, VatId: b.VatId, KleinunternehmerId: b.KleinunternehmerId,
 		BankName: b.BankName, Iban: b.Iban, Bic: b.Bic, Email: b.Email, Phone: b.Phone, Website: b.Website,
 		FooterText: b.FooterText, InvoiceNumberFormat: b.InvoiceNumberFormat,
-		QuoteNumberFormat: b.QuoteNumberFormat,
-		DefaultLanguage:   (*gen.BusinessInputDefaultLanguage)(b.DefaultLanguage),
+		QuoteNumberFormat: b.QuoteNumberFormat, ContactName: b.ContactName,
+		DefaultLanguage: (*gen.BusinessInputDefaultLanguage)(b.DefaultLanguage),
 	}
 	var period *business.Period
 	if b.VatRegimePeriod != nil {
@@ -368,6 +369,7 @@ func customerOf(v customer.View) gen.Customer {
 	return gen.Customer{
 		Id: v.ID, Archived: v.Archived, Name: f.Name, NameLine2: f.NameLine2, Street: f.Street, PostalCode: f.PostalCode,
 		City: f.City, CountryCode: f.CountryCode, Email: f.Email, VatId: f.VATID, Language: gen.CustomerLanguage(f.Language),
+		BuyerReference: f.BuyerReference,
 	}
 }
 
@@ -375,6 +377,7 @@ func customerFields(b gen.CustomerInput) customer.Fields {
 	f := customer.Fields{
 		Name: b.Name, NameLine2: value(b.NameLine2), Street: value(b.Street), PostalCode: value(b.PostalCode),
 		City: value(b.City), CountryCode: value(b.CountryCode), Email: value(b.Email), VATID: value(b.VatId),
+		BuyerReference: value(b.BuyerReference),
 	}
 	if b.Language != nil {
 		f.Language = string(*b.Language)
@@ -526,7 +529,8 @@ func invoiceOf(v invoice.View) gen.Invoice {
 		PaymentTerms: d.PaymentTerms, Notes: d.Notes, CustomerReference: d.CustomerReference, Lines: linesOf(v),
 		Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals), Corrects: optionalReference(v.Corrects),
 		SupersededBy: optionalReference(v.SupersededBy), SourceQuote: optionalReference(v.SourceQuote),
-		Settlement: settlementOf(v.Settlement),
+		Settlement: settlementOf(v.Settlement), EInvoice: formatsOf(v.EInvoice),
+		TaxCase: gen.InvoiceTaxCase(d.TaxCase), TaxExemptionReason: d.TaxExemptionReason, BuyerReference: d.BuyerReference,
 	}
 	if v.SaveRegime != "" {
 		out.SaveVatRegime = (*gen.InvoiceSaveVatRegime)(&v.SaveRegime)
@@ -545,7 +549,7 @@ func quoteOf(v invoice.View) gen.Quote {
 		Number: v.Number, IssueDate: dateOf(v.IssueDate), ValidUntil: dateOf(d.ValidUntil), CustomerId: d.CustomerID,
 		CustomerName: v.CustomerName, Language: gen.QuoteLanguage(d.Language), Notes: d.Notes,
 		CustomerReference: d.CustomerReference, Lines: linesOf(v), Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals),
-		Invoices: invoices,
+		Invoices: invoices, TaxCase: gen.QuoteTaxCase(d.TaxCase), TaxExemptionReason: d.TaxExemptionReason,
 	}
 	if v.SaveRegime != "" {
 		out.SaveVatRegime = (*gen.QuoteSaveVatRegime)(&v.SaveRegime)
@@ -573,6 +577,7 @@ func draftOf(b gen.InvoiceInput) invoice.Draft {
 	if b.Language != nil {
 		d.Language = string(*b.Language)
 	}
+	taxFields(&d, b.TaxCase, b.TaxExemptionReason, b.BuyerReference)
 	return d
 }
 
@@ -584,6 +589,7 @@ func quoteDraftOf(b gen.QuoteInput) invoice.Draft {
 	if b.Language != nil {
 		d.Language = string(*b.Language)
 	}
+	taxFields(&d, b.TaxCase, b.TaxExemptionReason, nil)
 	return d
 }
 
@@ -642,6 +648,8 @@ func (a *api) UpdateInvoice(ctx context.Context, req gen.UpdateInvoiceRequestObj
 		PaymentTerms: b.PaymentTerms, Notes: b.Notes, CustomerReference: b.CustomerReference, Lines: b.Lines,
 		Discount: b.Discount,
 		Language: (*gen.InvoiceInputLanguage)(b.Language),
+		TaxCase:  (*gen.InvoiceInputTaxCase)(b.TaxCase), TaxExemptionReason: b.TaxExemptionReason,
+		BuyerReference: b.BuyerReference,
 	})
 	v, err := a.invoices.Update(ctx, req.BusinessId, userFrom(ctx).ID, req.InvoiceId, b.Revision, d, may(ctx, req.BusinessId, business.Member))
 	if err != nil {

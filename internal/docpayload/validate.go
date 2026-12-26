@@ -4,6 +4,7 @@ package docpayload
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -23,11 +24,13 @@ import (
 // section 34a UStDV under the Kleinunternehmer regime. A correction without lines is a
 // cancellation: every total is 0. A quote is no invoice: it asks for no tax number and no date of
 // supply.
-func Validate(p FrozenPayloadV1) map[string]string {
+func Validate(p FrozenPayloadV2) map[string]string {
 	v := validator{problems: map[string]string{}}
 
-	if p.Version != Version1 {
-		v.add("version", fmt.Sprintf("must be %d", Version1))
+	// A version 1 payload has no other tax case than the domestic one and no e-invoice.
+	old := p.Version == Version1 && p.TaxCase == TaxCaseDomestic && len(p.EInvoice.Profiles) == 0
+	if p.Version != Version2 && !old {
+		v.add("version", fmt.Sprintf("must be %d", Version2))
 	}
 	if p.Currency != CurrencyEUR {
 		v.add("currency", "must be "+CurrencyEUR)
@@ -44,7 +47,7 @@ func Validate(p FrozenPayloadV1) map[string]string {
 
 	// Numbers 2, 3 and 4.
 	if p.Type != TypeOffer {
-		v.taxIdentity(p)
+		v.taxIdentity(p.FrozenPayloadV1)
 	}
 	v.date("issue_date", p.IssueDate)
 	v.required("number", p.Number)
@@ -61,7 +64,7 @@ func Validate(p FrozenPayloadV1) map[string]string {
 	}
 	v.required("template_version", p.TemplateVersion)
 	v.optionalDate("due_date", p.DueDate)
-	v.byType(p)
+	v.byType(p.FrozenPayloadV1)
 
 	// Number 6: the date of the supply. Section 34a UStDV does not ask for it, and a quote and a
 	// cancellation have none to name.
@@ -102,11 +105,55 @@ func Validate(p FrozenPayloadV1) map[string]string {
 	}
 
 	if cancellation {
-		v.nothingCharged(p)
+		v.nothingCharged(p.FrozenPayloadV1)
 	}
-	v.recompute(p)
+	v.recompute(p.FrozenPayloadV1)
+	v.taxCase(p)
 
 	return v.problems
+}
+
+// taxCase checks what the tax case of a document asks for. A quote is no invoice: it asks for no
+// VAT ID.
+func (v validator) taxCase(p FrozenPayloadV2) {
+	v.oneOf("tax_case", p.TaxCase, TaxCases...)
+	if p.TaxCase != TaxCaseExempt && p.TaxExemptionReason != "" {
+		v.add("tax_exemption_reason", "only a tax-free supply has one")
+	}
+	if p.TaxCase == TaxCaseDomestic || !slices.Contains(TaxCases, p.TaxCase) {
+		return
+	}
+	if !TaxCaseAllowed(p.VATRegime, p.TaxCase) {
+		v.add("tax_case", "not a case of the VAT regime "+p.VATRegime)
+	}
+	for i, l := range p.Lines {
+		if l.VATRatePermyriad != 0 {
+			v.add(fmt.Sprintf("lines[%d].vat_rate_permyriad", i), "must be 0 in this tax case")
+		}
+	}
+	v.required("tax_note", p.TaxNote)
+
+	country := p.Customer.Address.CountryCode
+	switch p.TaxCase {
+	case TaxCaseReverseCharge:
+		if country != "DE" {
+			v.add("customer.address.country_code", "reverse charge of section 13b UStG is for a customer in Germany")
+		}
+	case TaxCaseEUService:
+		if country == "DE" || !InEU(country) {
+			v.add("customer.address.country_code", "must be another member state of the EU")
+		}
+		if p.Type != TypeOffer {
+			v.required("seller.vat_id", p.Seller.VATID)
+			v.required("customer.vat_id", p.Customer.VATID)
+		}
+	case TaxCaseThirdCountryService:
+		if InEU(country) {
+			v.add("customer.address.country_code", "must be a country outside the EU")
+		}
+	case TaxCaseExempt:
+		v.required("tax_exemption_reason", p.TaxExemptionReason)
+	}
 }
 
 // byType checks the fields that belong to one type of document.

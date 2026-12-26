@@ -13,7 +13,7 @@ import (
 )
 
 const getCustomer = `-- name: GetCustomer :one
-SELECT id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language, archived_at
+SELECT id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language, archived_at, buyer_reference
 FROM customers WHERE business_id = $1 AND id = $2
 `
 
@@ -23,17 +23,18 @@ type GetCustomerParams struct {
 }
 
 type GetCustomerRow struct {
-	ID          uuid.UUID
-	Name        string
-	NameLine2   string
-	Street      string
-	PostalCode  string
-	City        string
-	CountryCode string
-	Email       string
-	VatID       string
-	Language    string
-	ArchivedAt  *time.Time
+	ID             uuid.UUID
+	Name           string
+	NameLine2      string
+	Street         string
+	PostalCode     string
+	City           string
+	CountryCode    string
+	Email          string
+	VatID          string
+	Language       string
+	ArchivedAt     *time.Time
+	BuyerReference string
 }
 
 func (q *Queries) GetCustomer(ctx context.Context, arg GetCustomerParams) (GetCustomerRow, error) {
@@ -51,27 +52,29 @@ func (q *Queries) GetCustomer(ctx context.Context, arg GetCustomerParams) (GetCu
 		&i.VatID,
 		&i.Language,
 		&i.ArchivedAt,
+		&i.BuyerReference,
 	)
 	return i, err
 }
 
 const insertCustomer = `-- name: InsertCustomer :exec
-INSERT INTO customers (id, business_id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+INSERT INTO customers (id, business_id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language, buyer_reference)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 `
 
 type InsertCustomerParams struct {
-	ID          uuid.UUID
-	BusinessID  uuid.UUID
-	Name        string
-	NameLine2   string
-	Street      string
-	PostalCode  string
-	City        string
-	CountryCode string
-	Email       string
-	VatID       string
-	Language    string
+	ID             uuid.UUID
+	BusinessID     uuid.UUID
+	Name           string
+	NameLine2      string
+	Street         string
+	PostalCode     string
+	City           string
+	CountryCode    string
+	Email          string
+	VatID          string
+	Language       string
+	BuyerReference string
 }
 
 func (q *Queries) InsertCustomer(ctx context.Context, arg InsertCustomerParams) error {
@@ -87,13 +90,14 @@ func (q *Queries) InsertCustomer(ctx context.Context, arg InsertCustomerParams) 
 		arg.Email,
 		arg.VatID,
 		arg.Language,
+		arg.BuyerReference,
 	)
 	return err
 }
 
 const listCustomers = `-- name: ListCustomers :many
 
-SELECT id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language, archived_at
+SELECT id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language, archived_at, buyer_reference
 FROM customers
 WHERE business_id = $1 AND id < $2::uuid
 ORDER BY id DESC
@@ -107,17 +111,18 @@ type ListCustomersParams struct {
 }
 
 type ListCustomersRow struct {
-	ID          uuid.UUID
-	Name        string
-	NameLine2   string
-	Street      string
-	PostalCode  string
-	City        string
-	CountryCode string
-	Email       string
-	VatID       string
-	Language    string
-	ArchivedAt  *time.Time
+	ID             uuid.UUID
+	Name           string
+	NameLine2      string
+	Street         string
+	PostalCode     string
+	City           string
+	CountryCode    string
+	Email          string
+	VatID          string
+	Language       string
+	ArchivedAt     *time.Time
+	BuyerReference string
 }
 
 // SPDX-License-Identifier: Elastic-2.0
@@ -142,6 +147,7 @@ func (q *Queries) ListCustomers(ctx context.Context, arg ListCustomersParams) ([
 			&i.VatID,
 			&i.Language,
 			&i.ArchivedAt,
+			&i.BuyerReference,
 		); err != nil {
 			return nil, err
 		}
@@ -171,22 +177,23 @@ func (q *Queries) SetCustomerArchived(ctx context.Context, arg SetCustomerArchiv
 
 const updateCustomer = `-- name: UpdateCustomer :exec
 UPDATE customers SET name = $3, name_line2 = $4, street = $5, postal_code = $6, city = $7, country_code = $8,
-    email = $9, vat_id = $10, language = $11, updated_at = now()
+    email = $9, vat_id = $10, language = $11, buyer_reference = $12, updated_at = now()
 WHERE business_id = $1 AND id = $2
 `
 
 type UpdateCustomerParams struct {
-	BusinessID  uuid.UUID
-	ID          uuid.UUID
-	Name        string
-	NameLine2   string
-	Street      string
-	PostalCode  string
-	City        string
-	CountryCode string
-	Email       string
-	VatID       string
-	Language    string
+	BusinessID     uuid.UUID
+	ID             uuid.UUID
+	Name           string
+	NameLine2      string
+	Street         string
+	PostalCode     string
+	City           string
+	CountryCode    string
+	Email          string
+	VatID          string
+	Language       string
+	BuyerReference string
 }
 
 func (q *Queries) UpdateCustomer(ctx context.Context, arg UpdateCustomerParams) error {
@@ -202,6 +209,7 @@ func (q *Queries) UpdateCustomer(ctx context.Context, arg UpdateCustomerParams) 
 		arg.Email,
 		arg.VatID,
 		arg.Language,
+		arg.BuyerReference,
 	)
 	return err
 }
