@@ -16,6 +16,7 @@ solobill writes invoices for a sole trader in Germany. You run it on your own se
 - [Record other income](/guides/record-other-income).
 - [Record expenses](/guides/record-expenses) with their receipts.
 - [Keep the asset register](/guides/keep-the-asset-register) and see the depreciation of each year.
+- [Send and receive e-invoices](/guides/e-invoices) as ZUGFeRD and XRechnung.
 - [What a tax advisor must check](/concepts/what-a-tax-advisor-must-check) before you rely on it.
 
 solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.
