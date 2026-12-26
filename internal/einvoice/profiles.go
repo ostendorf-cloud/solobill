@@ -41,8 +41,66 @@ func Profiles(p docpayload.FrozenPayloadV2) []Availability {
 	return out
 }
 
-// countryPrefix is the start of a VAT ID (BR-CO-09).
-var countryPrefix = regexp.MustCompile(`^[A-Z]{2}`)
+// vatPrefixes are the country codes a VAT ID may start with (BR-CO-09), as the validator lists
+// them: ISO 3166-1 alpha-2 with 1A and XI, and EL for Greece.
+var vatPrefixes = strings.Fields(`
+	1A AD AE AF AG AI AL AM AN AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BL BJ BM BN BO BQ
+	BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ
+	EC EE EG EH EL ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW
+	GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ
+	LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX
+	MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO
+	RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM
+	TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XI YE YT ZA ZM ZW`)
+
+func hasCountryPrefix(vatID string) bool {
+	return len(vatID) >= 2 && slices.Contains(vatPrefixes, vatID[:2])
+}
+
+// The form XRechnung asks of a line of the payment terms that grants a cash discount (BR-DE-18).
+var (
+	discountLine   = regexp.MustCompile(`^#SKONTO#TAGE=[0-9]+#PROZENT=[0-9]+\.[0-9]{2}(#BASISBETRAG=-?[0-9]+\.[0-9]{2})?#$`)
+	betweenHashes  = regexp.MustCompile(`#.+#`)
+	lineBreakFirst = regexp.MustCompile(`^\s*\n`)
+)
+
+func xmlSpace(r rune) bool { return r == ' ' || r == '\t' || r == '\r' || r == '\n' }
+
+// discountLines returns the lines of the terms that start with "#", with their space normalized.
+func discountLines(terms string) []string {
+	var out []string
+	for _, l := range strings.Split(terms, "\n") {
+		if l = strings.Join(strings.FieldsFunc(l, xmlSpace), " "); strings.HasPrefix(l, "#") {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// paymentTerms are the terms as they go into the XML. A discount line ends with a line break there,
+// also the last one, whose break a form trims.
+func paymentTerms(terms string) string {
+	if len(discountLines(terms)) > 0 && !strings.HasSuffix(terms, "\n") {
+		return terms + "\n"
+	}
+	return terms
+}
+
+// discountLinesValid is the check of BR-DE-18, which the library does not make.
+func discountLinesValid(terms string) bool {
+	terms = paymentTerms(terms)
+	lines := discountLines(terms)
+	if len(lines) == 0 {
+		return true
+	}
+	for _, l := range lines {
+		if !discountLine.MatchString(l) {
+			return false
+		}
+	}
+	rest := betweenHashes.Split(terms, -1)
+	return lineBreakFirst.MatchString(rest[len(rest)-1])
+}
 
 func missingFields(p docpayload.FrozenPayloadV2, profile string) []string {
 	var missing []string
@@ -59,10 +117,10 @@ func missingFields(p docpayload.FrozenPayloadV2, profile string) []string {
 	}
 	if code != categoryOutside {
 		if v := p.Seller.VATID; v != "" {
-			need("seller.vat_id", countryPrefix.MatchString(v))
+			need("seller.vat_id", hasCountryPrefix(v))
 		}
 		if v := p.Customer.VATID; v != "" {
-			need("customer.vat_id", countryPrefix.MatchString(v))
+			need("customer.vat_id", hasCountryPrefix(v))
 		}
 	}
 	// An amount that is due needs a day or terms (BR-CO-25).
@@ -73,6 +131,7 @@ func missingFields(p docpayload.FrozenPayloadV2, profile string) []string {
 		need("customer.email", p.EInvoice.BuyerAddress.Address != "")
 		filled("buyer_reference", p.EInvoice.BuyerReference)
 		filled("seller.iban", p.Seller.IBAN)
+		need("payment_terms", discountLinesValid(p.PaymentTerms))
 	}
 	return slices.Compact(missing)
 }

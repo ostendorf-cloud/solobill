@@ -165,6 +165,8 @@ func All(logo []byte) []Sample {
 	}
 	period := Base()
 	period.ServicePeriod = &docpayload.ServicePeriod{From: "2026-02-01", To: "2026-02-28"}
+	// Its last line ends without a line break, as a form sends it.
+	period.PaymentTerms = "Zahlbar in 14 Tagen.\n#SKONTO#TAGE=7#PROZENT=2.00#"
 	texts := Base()
 	texts.Customer.Name = "Müller & Söhne <Holding>"
 	texts.Notes = "Grüße & <viel> Erfolg\nZweite Zeile"

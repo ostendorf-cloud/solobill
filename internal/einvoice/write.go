@@ -143,7 +143,7 @@ func build(p docpayload.FrozenPayloadV2, profile string) (*lib.Invoice, error) {
 		return nil, err
 	}
 	if p.PaymentTerms != "" || !due.IsZero() {
-		inv.SpecifiedTradePaymentTerms = []lib.SpecifiedTradePaymentTerms{{Description: p.PaymentTerms, DueDate: due}}
+		inv.SpecifiedTradePaymentTerms = []lib.SpecifiedTradePaymentTerms{{Description: paymentTerms(p.PaymentTerms), DueDate: due}}
 	}
 
 	tax := func(rate int32, basis, vat int64) lib.TradeTax {

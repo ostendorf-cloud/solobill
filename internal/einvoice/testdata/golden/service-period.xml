@@ -153,7 +153,9 @@
         </ram:EndDateTime>
       </ram:BillingSpecifiedPeriod>
       <ram:SpecifiedTradePaymentTerms>
-        <ram:Description>Zahlbar ohne Abzug.</ram:Description>
+        <ram:Description>Zahlbar in 14 Tagen.
+#SKONTO#TAGE=7#PROZENT=2.00#
+</ram:Description>
         <ram:DueDateDateTime>
           <udt:DateTimeString format="102">20260316</udt:DateTimeString>
         </ram:DueDateDateTime>
