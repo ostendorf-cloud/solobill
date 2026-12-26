@@ -23,9 +23,12 @@ type Input struct {
 	TemplateVersion string `json:"template_version"`
 	Lang            string `json:"lang"`
 	Draft           bool   `json:"draft"`
-	Watermark       string `json:"watermark"`
-	DocumentTitle   string `json:"document_title"`
-	Title           string `json:"title"`
+	// Logo is the name of the image file next to the template, empty without one. document-v1
+	// and document-v2 have none.
+	Logo          string `json:"logo,omitempty"`
+	Watermark     string `json:"watermark"`
+	DocumentTitle string `json:"document_title"`
+	Title         string `json:"title"`
 	// Intro is the sentence of a correction or a cancellation. document-v1 has none.
 	Intro string `json:"intro,omitempty"`
 
@@ -215,8 +218,14 @@ func buildData(p docpayload.FrozenPayloadV1, draft bool) (Input, []byte, error) 
 	return finish(p, l, draft, version, pr)
 }
 
-// templateV1 prints invoices only.
-const templateV1 = "document-v1"
+// templateV1 prints invoices only, and neither it nor templateV2 prints a logo.
+const (
+	templateV1 = "document-v1"
+	templateV2 = "document-v2"
+)
+
+// logoFile is the name of the logo next to the template. Typst reads its format from the bytes.
+const logoFile = "logo"
 
 // supported returns the labels of p's language, or ErrUnsupported for a
 // version, language, type, regime or currency the templates cannot
@@ -243,6 +252,10 @@ func supported(p docpayload.FrozenPayloadV1) (labels, error) {
 	}
 	if p.Currency != docpayload.CurrencyEUR {
 		return labels{}, fmt.Errorf("%w: currency %q", ErrUnsupported, p.Currency)
+	}
+
+	if p.Seller.LogoSHA256 != "" && (p.TemplateVersion == templateV1 || p.TemplateVersion == templateV2) {
+		return labels{}, fmt.Errorf("%w: %s prints no logo", ErrUnsupported, p.TemplateVersion)
 	}
 
 	return l, nil
@@ -341,6 +354,9 @@ func build(p docpayload.FrozenPayloadV1, l labels, draft bool, version string, p
 		PageLabel:   l.Page,
 		PageOfLabel: l.PageOf,
 		FooterText:  pr.footerText("seller.footer_text", p.Seller.FooterText),
+	}
+	if p.Seller.LogoSHA256 != "" {
+		in.Logo = logoFile
 	}
 	in.RecipientLines, in.RecipientPaths = recipientLines(customer, seller.Address.CountryCode, l, pr)
 	in.Footer, in.FooterPaths = footerColumns(seller, l, pr)

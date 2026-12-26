@@ -18,14 +18,6 @@ export function usePdfDownload(kind: 'invoices' | 'quotes' = 'invoices') {
             params: { path: { business_id: businessId, quote_id: documentId } },
             parseAs: 'blob',
           })
-    const url = URL.createObjectURL(data as unknown as Blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = pdfFileName(response.headers.get('Content-Disposition'), fallbackName)
-    document.body.append(link)
-    link.click()
-    link.remove()
-    // The download starts after the click returns.
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    saveFile(data as unknown as Blob, pdfFileName(response.headers.get('Content-Disposition'), fallbackName))
   }
 }

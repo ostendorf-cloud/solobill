@@ -67,8 +67,15 @@ func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allo
 	if err != nil || file.Content != nil {
 		return file, err
 	}
+	// Only a render needs the logo, and with it the file store.
+	var logo []byte
+	if hash := payload.Seller.LogoSHA256; hash != "" {
+		if logo, err = s.Logos.Logo(ctx, businessID, hash); err != nil {
+			return File{}, err
+		}
+	}
 	// Outside a transaction: a render takes a while and needs no row.
-	content, err := s.Renderer.RenderPayload(ctx, payload, isDraft)
+	content, err := s.Renderer.RenderPayload(ctx, payload, isDraft, logo)
 	if err != nil {
 		var invalid *pdf.InvalidPayloadError
 		if isDraft && errors.As(err, &invalid) {

@@ -43,7 +43,7 @@
   "features": {
     "eyebrow": "Funktionen",
     "title": "Eine Rechnung bleibt, wie du sie verschickt hast",
-    "intro": "Mit solobill schreibst du Rechnungen und hältst fest, was dafür bezahlt wurde.",
+    "intro": "Mit solobill schreibst du Rechnungen und hältst fest, was du bekommen und was du bezahlt hast.",
     "numbers": {
       "title": "Lückenlose Nummern",
       "text": "Die Rechnung bekommt die nächste Nummer des Jahres in derselben Transaktion, in der sie ausgestellt wird. Deshalb ist keine Nummer verbraucht, wenn das Ausstellen fehlschlägt."
@@ -77,8 +77,8 @@
       "text": "Alle Beträge rechnet der Server in Cent, sodass der Browser keine eigene Summe schicken kann."
     },
     "payments": {
-      "title": "Zahlungen",
-      "text": "Du erfasst Zahlungen, auch in Teilen, und Erstattungen und siehst, was offen und überfällig ist. Einnahmen ohne Rechnung stehen in einer eigenen Liste."
+      "title": "Zahlungen und Ausgaben",
+      "text": "Du erfasst Zahlungen und Erstattungen und siehst, was offen ist. Ausgaben buchst du nach Kategorie und Steuersatz, jede mit Beleg, der in deinem Speicher gesperrt bleibt."
     }
   },
   "how": {
@@ -102,7 +102,7 @@
     "eyebrow": "Grenzen",
     "title": "Was solobill nicht kann",
     "hosted": "Es gibt keinen gehosteten Dienst, du betreibst solobill selbst.",
-    "bookkeeping": "Ausgaben erfasst solobill nicht, und eine Einnahmenüberschussrechnung erstellt es nicht.",
+    "bookkeeping": "Eine Einnahmenüberschussrechnung erstellt solobill noch nicht.",
     "currency": "Andere Währungen als den Euro gibt es nicht.",
     "mail": "Mails verschickt solobill nicht.",
     "advice": "solobill ist keine Steuerberatung. Für Software dieser Art gibt es kein Zertifikat einer Behörde, und geprüft hat solobill auch niemand.",
@@ -111,7 +111,7 @@
   "hosting": {
     "eyebrow": "Selbsthosting",
     "title": "Auf deinem eigenen Server",
-    "intro": "Du kannst solobill mit Compose auf deinem Rechner oder mit Helm auf Kubernetes starten. Die Rechnungen bleiben dabei in deiner PostgreSQL-Datenbank.",
+    "intro": "Du kannst solobill mit Compose auf deinem Rechner oder mit Helm auf Kubernetes starten. Die Rechnungen bleiben in deiner PostgreSQL-Datenbank, Belege und Logos in deinem eigenen S3-Speicher mit Objektsperre.",
     "security": "Die Anmeldung läuft über deinen eigenen OpenID-Connect-Anbieter. Zugang hat nur, wer auf deiner Liste steht oder eingeladen ist. In der Datenbank trennt Row-Level Security die Unternehmen voneinander.",
     "license": "Der Quellcode von solobill ist verfügbar und steht unter der Elastic License 2.0"
   },

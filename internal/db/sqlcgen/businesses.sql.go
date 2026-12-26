@@ -62,7 +62,7 @@ func (q *Queries) FindMemberByEmail(ctx context.Context, arg FindMemberByEmailPa
 const getBusiness = `-- name: GetBusiness :one
 SELECT id, legal_name, street, line2, postal_code, city, country_code, tax_number, vat_id, kleinunternehmer_id,
     bank_name, iban, bic, email, phone, website, footer_text, default_language, invoice_number_format,
-    created_at, updated_at, quote_number_format
+    created_at, updated_at, quote_number_format, logo_file_id
 FROM businesses WHERE id = $1
 `
 
@@ -92,6 +92,7 @@ func (q *Queries) GetBusiness(ctx context.Context, id uuid.UUID) (Business, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.QuoteNumberFormat,
+		&i.LogoFileID,
 	)
 	return i, err
 }
@@ -552,6 +553,20 @@ func (q *Queries) RevokeInvitation(ctx context.Context, arg RevokeInvitationPara
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const setLogo = `-- name: SetLogo :exec
+UPDATE businesses SET logo_file_id = $2, updated_at = now() WHERE id = $1
+`
+
+type SetLogoParams struct {
+	ID         uuid.UUID
+	LogoFileID *uuid.UUID
+}
+
+func (q *Queries) SetLogo(ctx context.Context, arg SetLogoParams) error {
+	_, err := q.db.Exec(ctx, setLogo, arg.ID, arg.LogoFileID)
+	return err
 }
 
 const updateBusiness = `-- name: UpdateBusiness :exec

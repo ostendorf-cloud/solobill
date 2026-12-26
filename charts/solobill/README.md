@@ -46,6 +46,13 @@ Kubernetes: `>=1.30.0-0`
 | api.ingressTlsSecret | string | `""` | Name of the Secret with the TLS certificate. Empty creates no TLS section. |
 | api.logLevel | string | `"info"` | Log level of the server and the migration: `debug`, `info`, `warn` or `error` (`SOLOBILL_LOG_LEVEL`). |
 | api.nodeSelector | object | `{}` | Node selector of the pod and of the migration Job. |
+| api.objectStoreAccessKeySecretKey | string | `"accessKey"` | Key of the access key in that Secret. |
+| api.objectStoreBucket | string | `""` | Name of the bucket, which needs versioning and object lock (`SOLOBILL_OBJECT_STORE_BUCKET`). Required with an endpoint. |
+| api.objectStoreEndpoint | string | `""` | Address of the S3 store for receipts and logos (`SOLOBILL_OBJECT_STORE_ENDPOINT`), for example `https://s3.example.com`. Empty runs without a file store: uploads and logos are then off. |
+| api.objectStoreLockMode | string | `"governance"` | Object lock of a stored file (`SOLOBILL_OBJECT_STORE_LOCK_MODE`): `governance` or `compliance`. In compliance mode nobody can delete a file before its date. A change affects new files only. |
+| api.objectStoreRegion | string | `""` | Region of the bucket (`SOLOBILL_OBJECT_STORE_REGION`). Empty uses `us-east-1`. |
+| api.objectStoreSecretKeySecretKey | string | `"secretKey"` | Key of the secret key in that Secret. |
+| api.objectStoreSecretName | string | `""` | Name of the existing Secret that holds the access key and the secret key of the store. Required with an endpoint. |
 | api.oidcClientId | string | `""` | Client ID at the provider (`SOLOBILL_OIDC_CLIENT_ID`). Required. Its redirect address is `publicUrl` plus `/v1/auth/callback`. |
 | api.oidcClientSecretKey | string | `"clientSecret"` | Key in that Secret. |
 | api.oidcClientSecretName | string | `""` | Name of the existing Secret that holds the client secret of the provider. Required. |

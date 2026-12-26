@@ -268,3 +268,89 @@ export function useOtherIncomeQuery(businessId: string) {
       ),
   })
 }
+
+export function useExpensesQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['expenses', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/expenses', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useFileStoreQuery() {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['fileStore'],
+    query: async ({ signal }) => body(await $api.GET('/v1/file-store', { signal })),
+  })
+}
+
+/** The receipts without an expense. They are read only while the file store is ready. */
+export function useOpenReceiptsQuery(businessId: string, ready: MaybeRefOrGetter<boolean>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['receipts', businessId, 'open'],
+    enabled: () => toValue(ready),
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/receipts', {
+            params: { path: { business_id: businessId }, query: { ...query(cursor), booked: false } },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useReceiptQuery(businessId: string, receiptId: MaybeRefOrGetter<string>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['receipts', businessId, toValue(receiptId)],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/receipts/{receipt_id}', {
+          params: { path: { business_id: businessId, receipt_id: toValue(receiptId) } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/**
+ * The logo as a data URL, which the Content-Security-Policy lets an image show. It is read while
+ * the business has one and the file store is ready.
+ */
+export function useLogoQuery(
+  businessId: string,
+  hash: MaybeRefOrGetter<string>,
+  ready: MaybeRefOrGetter<boolean>,
+) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['logo', businessId, toValue(hash)],
+    enabled: () => toValue(ready) && toValue(hash) !== '',
+    query: async ({ signal }) => {
+      const { data } = await $api.GET('/v1/businesses/{business_id}/logo', {
+        params: { path: { business_id: businessId } },
+        parseAs: 'blob',
+        signal,
+      })
+      const content = data as unknown as Blob
+      return new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsDataURL(content)
+      })
+    },
+  })
+}

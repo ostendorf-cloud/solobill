@@ -308,7 +308,7 @@ func validDate(s string) bool {
 
 // TemplateCurrent is the template version issuing writes into a payload. internal/pdf keeps every
 // version it ever shipped.
-const TemplateCurrent = "document-v2"
+const TemplateCurrent = "document-v3"
 
 // The units of a line. An e-invoice needs their UN/ECE codes.
 const (

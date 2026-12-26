@@ -38,6 +38,7 @@ type Booking struct {
 	CreatedBy       uuid.UUID
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	ReceiptID       *uuid.UUID
 }
 
 type BookingLine struct {
@@ -77,6 +78,7 @@ type Business struct {
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
 	QuoteNumberFormat   string
+	LogoFileID          *uuid.UUID
 }
 
 type Customer struct {
@@ -167,6 +169,23 @@ type DocumentPdf struct {
 	TypstVersion    string
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+}
+
+type File struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	Purpose       string
+	ObjectKey     string
+	ObjectVersion string
+	Sha256        []byte
+	SizeBytes     int64
+	ContentType   string
+	OriginalName  string
+	LockMode      string
+	RetainUntil   time.Time
+	UploadedBy    uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type Invitation struct {

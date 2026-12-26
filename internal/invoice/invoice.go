@@ -56,7 +56,12 @@ func Today(now time.Time) time.Time {
 // Renderer makes PDFs from payloads. *pdf.Renderer is one.
 type Renderer interface {
 	CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV1) (map[string]string, error)
-	RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV1, draft bool) ([]byte, error)
+	RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV1, draft bool, logo []byte) ([]byte, error)
+}
+
+// Logos reads the logo a payload names by its hash. *vault.Vault is one.
+type Logos interface {
+	Logo(ctx context.Context, businessID uuid.UUID, hash string) ([]byte, error)
 }
 
 // Counter counts what happens to invoices.
@@ -94,6 +99,7 @@ type Service struct {
 	Kind     Kind
 	Pool     *pgxpool.Pool
 	Renderer Renderer
+	Logos    Logos
 	Counter  Counter
 	Now      func() time.Time
 }

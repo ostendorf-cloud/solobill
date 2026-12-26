@@ -63,10 +63,10 @@ func TestBookingChecks(t *testing.T) {
 		"income of an invoice":     {"bookings_document", []string{booking("other_income", document, "100", "1", "x", "NULL"), goodLine}},
 		"income without a text":    {"bookings_other_income", []string{booking("other_income", "NULL", "100", "1", "", "NULL"), goodLine}},
 		"negative income":          {"bookings_other_income", []string{booking("other_income", "NULL", "-100", "1", "x", "NULL"), line(lineID, nextID, "1", "vat_refund", "0", "-100", "0", "-100")}},
-		"an unknown kind":          {"bookings_kind_check", []string{booking("expense", "NULL", "100", "1", "x", "NULL"), goodLine}},
+		"an unknown kind":          {"bookings_kind_check", []string{booking("transfer", "NULL", "100", "1", "x", "NULL"), goodLine}},
 		"a reversal of itself":     {"bookings_check", []string{booking("payment", document, "100", "1", "", "'"+nextID+"'"), goodLine}},
 		"half a service period":    {"bookings_service_dates", []string{strings.Replace(strings.Replace(good, "gross_cents,", "gross_cents, service_date_from,", 1), "100, 1", "100, '2026-01-01', 1", 1), goodLine}},
-		"an expense category":      {"booking_lines_category_check", []string{good, line(lineID, nextID, "1", "goods", "0", "100", "0", "100")}},
+		"a derived category":       {"booking_lines_category_check", []string{good, line(lineID, nextID, "1", "input_vat", "0", "100", "0", "100")}},
 		"tax without a rate":       {"booking_lines_no_vat", []string{good, line(lineID, nextID, "1", "taxable_income", "0", "84", "16", "100")}},
 		"parts that do not add up": {"booking_lines_check", []string{good, line(lineID, nextID, "1", "taxable_income", "1900", "84", "15", "100")}},
 		"a write-off of nothing": {"write_offs_amount_cents_check", []string{`INSERT INTO write_offs (id, business_id, document_id, amount_cents, reason, created_by)
@@ -107,7 +107,8 @@ func older(t *testing.T, conn *pgx.Conn) []string {
 	t.Helper()
 	var out []string
 	for _, table := range []string{"businesses", "customers", "documents", "document_lines", "document_numbers", "users"} {
-		out = append(out, column(t, conn, "SELECT to_jsonb(r)::text FROM "+table+" r ORDER BY id")...)
+		// The logo is a column of a later migration, so it is not there on the older schema.
+		out = append(out, column(t, conn, "SELECT (to_jsonb(r) - 'logo_file_id')::text FROM "+table+" r ORDER BY id")...)
 	}
 	return out
 }

@@ -19,7 +19,9 @@ package pdf
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -69,6 +71,7 @@ var assets embed.FS
 var templates = map[string]string{
 	"document-v1": "templates/document-v1.typ",
 	"document-v2": "templates/document-v2.typ",
+	"document-v3": "templates/document-v3.typ",
 }
 
 // Errors of Render.
@@ -81,6 +84,8 @@ var (
 	ErrBusy = errors.New("pdf: renderer busy")
 	// ErrOutputTooLarge is a PDF larger than Options.MaxOutputBytes.
 	ErrOutputTooLarge = errors.New("pdf: output too large")
+	// ErrLogo is a logo whose bytes are not the ones the payload names.
+	ErrLogo = errors.New("pdf: the logo is not the one of the document")
 	// ErrCompile is a Typst run that failed. The wrapped message carries
 	// Typst's diagnostics.
 	ErrCompile = errors.New("pdf: typst compile failed")
@@ -160,24 +165,60 @@ func (r *Renderer) acquire(ctx context.Context) (func(), error) {
 }
 
 // Render decodes a stored docpayload.FrozenPayloadV1 and renders it with the template version it
-// names. draft prints the watermark and no number.
-func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool) ([]byte, error) {
+// names. draft prints the watermark and no number. logo is the image the payload names, nil
+// without one.
+func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool, logo []byte) ([]byte, error) {
 	p, err := docpayload.Unmarshal(payload)
 	if err != nil {
 		return nil, fmt.Errorf("pdf: %w", err)
 	}
 
-	return r.RenderPayload(ctx, p, draft)
+	return r.RenderPayload(ctx, p, draft, logo)
 }
 
 // RenderPayload renders a decoded payload.
-func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV1, draft bool) ([]byte, error) {
+func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV1, draft bool, logo []byte) ([]byte, error) {
 	src, err := BuildSource(p, draft)
 	if err != nil {
 		return nil, err
 	}
+	if p.Seller.LogoSHA256 != "" || logo != nil {
+		sum := sha256.Sum256(logo)
+		if hex.EncodeToString(sum[:]) != p.Seller.LogoSHA256 {
+			return nil, ErrLogo
+		}
+		src.Logo = logo
+	}
 
 	return r.compile(ctx, src)
+}
+
+// CheckLogo renders a sample document with the logo, so that no logo gets in that Typst cannot
+// print as PDF/A.
+func (r *Renderer) CheckLogo(ctx context.Context, logo []byte) error {
+	sum := sha256.Sum256(logo)
+	p := samplePayload()
+	p.Seller.LogoSHA256 = hex.EncodeToString(sum[:])
+	_, err := r.RenderPayload(ctx, p, false, logo)
+
+	return err
+}
+
+// samplePayload is a small invoice that holds made up data only.
+func samplePayload() docpayload.FrozenPayloadV1 {
+	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
+
+	return docpayload.FrozenPayloadV1{
+		Version: docpayload.Version1, Type: docpayload.TypeInvoice, Language: docpayload.LanguageGerman,
+		VATRegime: docpayload.RegimeKleinunternehmer, TemplateVersion: docpayload.TemplateCurrent,
+		Currency: docpayload.CurrencyEUR, Number: "RE-20260001", NumberValue: 1, NumberYear: 2026, IssueDate: "2026-01-01",
+		Seller:   docpayload.SellerSnapshot{LegalName: "Sample", Address: address, TaxNumber: "1/2/3"},
+		Customer: docpayload.CustomerSnapshot{Name: "Sample", Address: address},
+		Lines: []docpayload.Line{{
+			Position: 1, Description: "Sample", QuantityThousandths: 1000, Unit: "hour",
+		}},
+		Totals: docpayload.Totals{VAT: []docpayload.VATBucket{{}}},
+	}
 }
 
 // CheckPayload is called before a payload is frozen, so an issued document can always be rendered
@@ -188,7 +229,10 @@ func (r *Renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV
 	if details != nil || err != nil {
 		return details, err
 	}
-	_, err = r.RenderPayload(ctx, p, false)
+	// The logo lies outside the flow and was printed once at its upload, so the layout is checked
+	// without it: issuing never needs the file store.
+	p.Seller.LogoSHA256 = ""
+	_, err = r.RenderPayload(ctx, p, false, nil)
 
 	return checkDetails(err)
 }
@@ -222,6 +266,8 @@ type Source struct {
 	CreationTime time.Time
 	// MaxPages is the template version's page limit, checked in the PDF.
 	MaxPages int
+	// Logo is the image of the logo, nil without one.
+	Logo []byte
 }
 
 // BuildSource resolves the template and formats the payload into the data file, without running
@@ -457,6 +503,9 @@ func writeProject(dir string, src Source) error {
 	files := map[string][]byte{
 		"main.typ":  src.Template,
 		"data.json": src.Data,
+	}
+	if src.Logo != nil {
+		files[logoFile] = src.Logo
 	}
 	fonts, err := fs.Glob(assets, "fonts/*.ttf")
 	if err != nil {

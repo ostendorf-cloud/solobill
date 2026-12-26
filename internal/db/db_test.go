@@ -64,7 +64,7 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 
 var tenantTables = []string{
 	"audit_events", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
-	"document_pdfs", "documents", "invitations", "memberships", "money_accounts", "vat_regime_periods", "write_offs",
+	"document_pdfs", "documents", "files", "invitations", "memberships", "money_accounts", "vat_regime_periods", "write_offs",
 }
 
 func connect(t *testing.T, url string) *pgx.Conn {
@@ -118,6 +118,34 @@ func seededBooks(t *testing.T) dbtest.Database {
 	conn := connect(t, database.Owner)
 	exec(t, conn, seedBookkeeping(bizA))
 	exec(t, conn, seedBookkeeping(bizB))
+	return database
+}
+
+// seedFiles adds a receipt, its expense and nothing else. It is apart from seedBookkeeping, so the
+// test of the way down of the payments migration still meets that migration.
+func seedFiles(business string) string {
+	n := business[len(business)-1:]
+	id := func(kind string) string { return "'" + kind + "000000-0000-7000-8000-00000000000" + n + "'" }
+	b := "'" + business + "'"
+	return `
+BEGIN;
+INSERT INTO files (id, business_id, purpose, object_key, object_version, sha256, size_bytes, content_type, original_name, lock_mode, retain_until, uploaded_by)
+    VALUES (` + id("40") + `, ` + b + `, 'receipt', ` + b + ` || '/' || ` + id("40") + `, 'v1', sha256('r'), 1, 'application/pdf', 'r.pdf', 'governance', '2035-01-01', '` + userID + `');
+INSERT INTO bookings (id, business_id, kind, money_account_id, payment_date, gross_cents, line_count, description, receipt_id, created_by)
+    VALUES (` + id("41") + `, ` + b + `, 'expense', ` + id("30") + `, '2026-01-03', -100, 1, 'paper', ` + id("40") + `, '` + userID + `');
+INSERT INTO booking_lines (id, business_id, booking_id, position, category, vat_rate_permyriad, net_cents, vat_cents, gross_cents)
+    VALUES (` + id("42") + `, ` + b + `, ` + id("41") + `, 1, 'goods', 0, -100, 0, -100);
+COMMIT;
+`
+}
+
+// seededFiles is seededBooks with a file and an expense.
+func seededFiles(t *testing.T) dbtest.Database {
+	t.Helper()
+	database := seededBooks(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, seedFiles(bizA))
+	exec(t, conn, seedFiles(bizB))
 	return database
 }
 
@@ -182,7 +210,7 @@ func TestSchemaRules(t *testing.T) {
 
 func TestRowLevelSecurity(t *testing.T) {
 	t.Parallel()
-	database := seededBooks(t)
+	database := seededFiles(t)
 	conn := connect(t, database.App)
 
 	for _, table := range tenantTables {
@@ -231,7 +259,7 @@ func TestRowLevelSecurity(t *testing.T) {
 
 func TestWhatNeverChanges(t *testing.T) {
 	t.Parallel()
-	database := seededBooks(t)
+	database := seededFiles(t)
 	const issued, pdf, period, event = "14000000-0000-7000-8000-00000000000a", "19000000-0000-7000-8000-00000000000a",
 		"12000000-0000-7000-8000-00000000000a", "20000000-0000-7000-8000-00000000000a"
 	statements := []string{
@@ -266,6 +294,9 @@ func TestWhatNeverChanges(t *testing.T) {
 		"TRUNCATE bookings CASCADE",
 		"TRUNCATE booking_lines",
 		"TRUNCATE write_offs",
+		"UPDATE files SET original_name = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM files WHERE business_id = '" + bizA + "'",
+		"TRUNCATE files CASCADE",
 	}
 	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
 		t.Run(name, func(t *testing.T) {

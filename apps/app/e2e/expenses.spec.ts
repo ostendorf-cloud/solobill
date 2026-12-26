@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
+
+const receipt = { name: 'paper.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\n') }
+
+let business: string
+test.beforeEach(async ({ page, context, request }) => {
+  void page
+  business = (await (await request.post(`${apiOrigin}/__mock/seed`)).json()).business
+  await signIn(context)
+})
+
+test('a receipt is uploaded, booked and reversed', async ({ page, request }) => {
+  await request.post(`${apiOrigin}/v1/businesses/${business}/money-accounts`, {
+    headers: { cookie: 'mock_session=1' },
+    data: { name: 'Business account', type: 'bank' },
+  })
+  await page.goto(`/en-US/businesses/${business}/expenses`)
+  await expect(page.getByText('No expenses yet')).toBeVisible()
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: 'Upload receipt' }).first().click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('File', { exact: true }).setInputFiles(receipt)
+  await dialog.getByRole('button', { name: 'Upload receipt' }).click()
+  await expect(dialog).toContainText('Confirm this before you upload.')
+  await expect(dialog).toContainText('until Dec 31, 2034')
+  await expectAccessible(page)
+  await dialog.getByRole('checkbox', { name: 'I know that I cannot remove this file.' }).check()
+  await dialog.getByRole('button', { name: 'Upload receipt' }).click()
+
+  await expect(page).toHaveURL(/expenses\/new\?receipt=/)
+  await page.reload()
+  await expect(page.getByRole('main')).toContainText('paper.pdf')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Printer paper')
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
+  await page.getByRole('textbox', { name: 'Amount' }).fill('119.00')
+  await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('19.00')
+  // An emptied field stays empty while the person is in it and shows the computed tax afterwards.
+  await page.getByRole('textbox', { name: 'VAT on the receipt' }).fill('')
+  await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('')
+  await page.getByRole('textbox', { name: 'VAT on the receipt' }).blur()
+  await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('19.00')
+  await page.getByRole('textbox', { name: 'VAT on the receipt' }).fill('19.10')
+  await page.getByRole('button', { name: 'Book expense' }).click()
+  await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toBeFocused()
+  await page.getByRole('textbox', { name: 'VAT on the receipt' }).fill('19.03')
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Book expense' }).click()
+
+  await expect(page).toHaveURL(/expenses$/)
+  const booked = page.getByRole('listitem').filter({ hasText: 'Printer paper' })
+  await expect(booked).toContainText('-€119.00')
+  await expect(page.getByText('Receipts without an expense')).toBeHidden()
+  const download = page.waitForEvent('download')
+  await booked.getByRole('button', { name: 'Receipt Printer paper' }).click()
+  expect((await download).suggestedFilename()).toBe('paper.pdf')
+
+  await booked.getByRole('button', { name: 'Reverse Printer paper' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Reverse' }).click()
+  await expect(page.getByRole('heading', { name: 'Receipts without an expense' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Use the receipt again Printer paper' })).toBeVisible()
+  await expectAccessible(page)
+})
+
+test('a store that is not ready is explained', async ({ page, request }) => {
+  await request.post(`${apiOrigin}/__mock/file-store?state=no_object_lock`)
+  await page.goto(`/en-US/businesses/${business}/expenses`)
+  await expect(page.getByRole('main')).toContainText('has no object lock')
+  await expect(page.getByRole('button', { name: 'Upload receipt' })).toBeDisabled()
+  await expectAccessible(page)
+  await page.goto(`/en-US/businesses/${business}/settings?tab=business`)
+  await expect(page.getByRole('main')).toContainText('has no object lock')
+  await expect(page.getByLabel('Choose logo')).toBeDisabled()
+  await expectAccessible(page)
+})
+
+test('an owner sets and removes the logo', async ({ page }) => {
+  const sent: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PUT' && request.url().endsWith('/logo')) sent.push(request.url())
+  })
+  await page.goto(`/en-US/businesses/${business}/settings?tab=business`)
+  await expect(page.getByText('Your documents have no logo.')).toBeVisible()
+  const logo = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('png') }
+  const input = page.getByLabel('Choose logo')
+  const dialog = page.getByRole('alertdialog')
+  await input.setInputFiles(logo)
+  await expect(dialog).toContainText('until Dec 31, 2034')
+  await expect(dialog).toContainText('Nobody can remove or change it in the app.')
+  await expectAccessible(page)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(input).toHaveValue('')
+  expect(sent).toEqual([])
+
+  // The same file can be chosen again.
+  await input.setInputFiles(logo)
+  await expect(dialog).toBeVisible()
+  expect(sent).toEqual([])
+  await dialog.getByRole('button', { name: 'Upload logo' }).click()
+  await expect(page.getByRole('img', { name: 'Logo of Erika Muster IT' })).toBeVisible()
+  expect(sent).toHaveLength(1)
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Remove logo' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove logo' }).click()
+  await expect(page.getByText('Your documents have no logo.')).toBeVisible()
+})

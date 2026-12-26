@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath \
     -ldflags="-s -w -X main.version=${VERSION} -X main.revision=${REVISION}" \
     -o /out/solobill ./cmd/solobill
-RUN mkdir -p /out/tmp
+RUN mkdir -p /out/tmp /out/files
 
 # Typst renders the PDFs. It is a static binary, checked by its SHA-256. The version matches
 # mise.toml and pdf.TypstVersion.
@@ -67,6 +67,9 @@ COPY --from=build /out/solobill /solobill
 # The only folder the server writes to, for one render at a time. The rest can be read-only.
 COPY --from=build --chown=65532:65532 /out/tmp /tmp
 VOLUME ["/tmp"]
+# Empty. `compose.yaml` mounts a volume here for the folder store, which locks nothing and is for one
+# machine. A cluster uses an object store.
+COPY --from=build --chown=65532:65532 /out/files /files
 
 ENV PATH=/usr/local/bin
 USER 65532:65532

@@ -30,6 +30,7 @@ A feature changes what it needs of:
 ## Constraints
 
 - An issued document never changes, and neither does its PDF.
+- A stored file never changes, and the storage interface has no delete.
 - Frozen payload version 1 never changes shape.
 - Every table with `business_id` has a row-level policy. Only `db.InBusinessTx` sets the business.
 - Amounts are integers in cents, computed by `internal/money`.

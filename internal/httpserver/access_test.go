@@ -73,6 +73,16 @@ var operations = map[string]operation{
 	"ListOtherIncome":       {"GET", "/v1/businesses/{b}/other-income", "read_only", nil},
 	"RecordOtherIncome":     {"POST", "/v1/businesses/{b}/other-income", "member", object{"description": "d", "category": "vat_refund", "vat_rate_permyriad": 0, "gross_cents": 1, "payment_date": "2026-01-02", "money_account_id": uuid.Nil}},
 	"ReverseBooking":        {"POST", "/v1/businesses/{b}/bookings/{x}/reverse", "member", nil},
+	"GetFileStore":          {"GET", "/v1/file-store", "", nil},
+	"ListReceipts":          {"GET", "/v1/businesses/{b}/receipts", "read_only", nil},
+	"UploadReceipt":         {"POST", "/v1/businesses/{b}/receipts", "member", upload{name: "r.pdf", content: []byte("%PDF-1.7")}},
+	"GetReceipt":            {"GET", "/v1/businesses/{b}/receipts/{x}", "read_only", nil},
+	"GetReceiptContent":     {"GET", "/v1/businesses/{b}/receipts/{x}/content", "read_only", nil},
+	"ListExpenses":          {"GET", "/v1/businesses/{b}/expenses", "read_only", nil},
+	"RecordExpense":         {"POST", "/v1/businesses/{b}/expenses", "member", object{"description": "d", "payment_date": "2026-01-02", "money_account_id": uuid.Nil, "receipt_id": uuid.Nil, "lines": []object{{"category": "goods", "vat_rate_permyriad": 0, "gross_cents": 1}}}},
+	"GetLogo":               {"GET", "/v1/businesses/{b}/logo", "read_only", nil},
+	"SetLogo":               {"PUT", "/v1/businesses/{b}/logo", "owner", upload{name: "l.png", content: []byte("no image")}},
+	"DeleteLogo":            {"DELETE", "/v1/businesses/{b}/logo", "owner", nil},
 }
 
 func TestEveryOperationIsListed(t *testing.T) {

@@ -36,7 +36,7 @@ func TestTheSet(t *testing.T) {
 }
 
 // The database takes exactly the categories that can be booked.
-func TestIncomeKeysAreTheOnesOfTheDatabase(t *testing.T) {
+func TestBookableKeysAreTheOnesOfTheDatabase(t *testing.T) {
 	t.Parallel()
 	files, err := filepath.Glob("../db/migrations/*.sql")
 	if err != nil {
@@ -57,15 +57,15 @@ func TestIncomeKeysAreTheOnesOfTheDatabase(t *testing.T) {
 			}
 		}
 	}
-	var income []string
+	var bookable []string
 	for _, c := range category.All() {
-		if c.Kind == category.Income {
-			income = append(income, c.Key)
+		if c.Kind != category.Derived {
+			bookable = append(bookable, c.Key)
 		}
 	}
 	slices.Sort(taken)
-	slices.Sort(income)
-	if diff := cmp.Diff(taken, income); diff != "" {
-		t.Errorf("income categories (-database +code):\n%s", diff)
+	slices.Sort(bookable)
+	if diff := cmp.Diff(taken, bookable); diff != "" {
+		t.Errorf("categories (-database +code):\n%s", diff)
 	}
 }

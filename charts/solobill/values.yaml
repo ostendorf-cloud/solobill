@@ -64,6 +64,20 @@ api:
   databaseUrlSecretName: ""
   # -- Key in that Secret.
   databaseUrlSecretKey: "url"
+  # -- Address of the S3 store for receipts and logos (`SOLOBILL_OBJECT_STORE_ENDPOINT`), for example `https://s3.example.com`. Empty runs without a file store: uploads and logos are then off.
+  objectStoreEndpoint: ""
+  # -- Region of the bucket (`SOLOBILL_OBJECT_STORE_REGION`). Empty uses `us-east-1`.
+  objectStoreRegion: ""
+  # -- Name of the bucket, which needs versioning and object lock (`SOLOBILL_OBJECT_STORE_BUCKET`). Required with an endpoint.
+  objectStoreBucket: ""
+  # -- Object lock of a stored file (`SOLOBILL_OBJECT_STORE_LOCK_MODE`): `governance` or `compliance`. In compliance mode nobody can delete a file before its date. A change affects new files only.
+  objectStoreLockMode: "governance"
+  # -- Name of the existing Secret that holds the access key and the secret key of the store. Required with an endpoint.
+  objectStoreSecretName: ""
+  # -- Key of the access key in that Secret.
+  objectStoreAccessKeySecretKey: "accessKey"
+  # -- Key of the secret key in that Secret.
+  objectStoreSecretKeySecretKey: "secretKey"
   # -- How long a sign-in lasts, for example `24h` (`SOLOBILL_SESSION_TTL`). Empty uses the default of the server, 7 days.
   sessionTtl: ""
   # -- Header in which a trusted proxy puts the client address, for example `CF-Connecting-IP` (`SOLOBILL_TRUSTED_PROXY_HEADER`). Empty uses the address of the connection.

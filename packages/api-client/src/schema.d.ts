@@ -1102,10 +1102,186 @@ export interface paths {
         put?: never;
         /**
          * Reverse a booking
-         * @description Owners and members. A new booking negates a payment, a refund or other income, with the same date. A booking can be reversed once.
+         * @description Owners and members. A new booking negates a payment, a refund, other income or an expense, with the same date. A booking can be reversed once.
          */
         post: operations["reverseBooking"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/file-store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Say whether files can be stored
+         * @description Signed in people. The state of the file store, its lock and until when a file that is stored today is kept.
+         */
+        get: operations["getFileStore"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the receipts
+         * @description The uploaded receipts, newest first. A receipt is booked while an expense of it is not reversed.
+         */
+        get: operations["listReceipts"];
+        put?: never;
+        /**
+         * Upload a receipt
+         * @description Owners and members. The file is stored as it is, locked in an object store, and can never be removed or changed. PDF, JPEG, PNG or XML, told by the content.
+         */
+        post: operations["uploadReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/receipts/{receipt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The receipt.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                receipt_id: components["parameters"]["receipt_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a receipt
+         * @description What is recorded about one receipt.
+         */
+        get: operations["getReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/receipts/{receipt_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The receipt.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                receipt_id: components["parameters"]["receipt_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download a receipt
+         * @description The bytes as they were uploaded, sent only when size and hash still match, as an attachment with the detected type.
+         */
+        get: operations["getReceiptContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the expenses
+         * @description Expenses and their reversals, newest first.
+         */
+        get: operations["listExpenses"];
+        put?: never;
+        /**
+         * Book an expense
+         * @description Owners and members. The amounts are entered positive and booked negative. A reversal of the booking corrects it.
+         */
+        post: operations["recordExpense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download the logo
+         * @description The image that new documents print.
+         */
+        get: operations["getLogo"];
+        /**
+         * Set the logo
+         * @description Owners. PNG or JPEG, at most 4096 pixels a side and 4194304 in total. The image is stored like a receipt and never removed. Issued documents keep the logo they have.
+         */
+        put: operations["setLogo"];
+        post?: never;
+        /**
+         * Take the logo off the documents
+         * @description Owners. New documents have no logo. The file stays in the store.
+         */
+        delete: operations["deleteLogo"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1129,7 +1305,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -1327,6 +1503,11 @@ export interface components {
              * @enum {string}
              */
             role: "owner" | "member" | "read_only";
+            /**
+             * @description The SHA-256 of the logo that new documents print. Empty without a logo.
+             * @example
+             */
+            logo_sha256: string;
             /**
              * @description The regime of today. Empty without a VAT period.
              * @example kleinunternehmer
@@ -1929,7 +2110,7 @@ export interface components {
              * @example taxable_income
              * @enum {string}
              */
-            category: "small_business_income" | "taxable_income" | "tax_free_income" | "vat_refund" | "asset_sale";
+            category: "small_business_income" | "taxable_income" | "tax_free_income" | "vat_refund" | "asset_sale" | "goods" | "external_services" | "staff" | "rent" | "double_household" | "other_property_costs" | "telecommunication" | "travel" | "training" | "legal_and_tax_advice" | "equipment_leasing" | "maintenance" | "fees_and_insurance" | "it_costs" | "work_equipment" | "waste_disposal" | "packaging_and_transport" | "advertising" | "interest_on_assets" | "other_interest" | "vat_payment" | "other_expenses" | "gifts_non_deductible" | "gifts_deductible" | "meals_non_deductible" | "meals_deductible" | "home_office_non_deductible" | "home_office_deductible" | "other_limited_non_deductible" | "other_limited_deductible" | "car_leasing" | "car_taxes_and_insurance" | "other_travel_costs";
             /**
              * Format: int32
              * @example 1900
@@ -1962,7 +2143,13 @@ export interface components {
              * @example payment
              * @enum {string}
              */
-            kind: "payment" | "other_income";
+            kind: "payment" | "other_income" | "expense";
+            /**
+             * Format: uuid
+             * @description The receipt of an expense.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            receipt_id?: string;
             /**
              * Format: uuid
              * @description The original invoice of a payment.
@@ -1991,12 +2178,12 @@ export interface components {
             service_date_to?: string;
             /**
              * Format: int64
-             * @description Negative for a refund and for the reversal of money that came in.
+             * @description Negative for money that goes out
              * @example 11900
              */
             gross_cents: number;
             /**
-             * @description The note of a payment or the text of other income.
+             * @description The note of a payment
              * @example
              */
             description: string;
@@ -2018,6 +2205,135 @@ export interface components {
         /** @description One page of bookings, the newest first. */
         BookingList: {
             items: components["schemas"]["Booking"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description The part of an expense in one category at one VAT rate. There is one line for each category and rate. */
+        ExpenseLineInput: {
+            /**
+             * @example goods
+             * @enum {string}
+             */
+            category: "goods" | "external_services" | "staff" | "rent" | "double_household" | "other_property_costs" | "telecommunication" | "travel" | "training" | "legal_and_tax_advice" | "equipment_leasing" | "maintenance" | "fees_and_insurance" | "it_costs" | "work_equipment" | "waste_disposal" | "packaging_and_transport" | "advertising" | "interest_on_assets" | "other_interest" | "vat_payment" | "other_expenses" | "gifts_non_deductible" | "gifts_deductible" | "meals_non_deductible" | "meals_deductible" | "home_office_non_deductible" | "home_office_deductible" | "other_limited_non_deductible" | "other_limited_deductible" | "car_leasing" | "car_taxes_and_insurance" | "other_travel_costs";
+            /**
+             * Format: int32
+             * @description 1900 is 19 %. It depends on the category and the VAT regime.
+             * @example 1900
+             */
+            vat_rate_permyriad: number;
+            /**
+             * Format: int64
+             * @example 11900
+             */
+            gross_cents: number;
+            /**
+             * Format: int64
+             * @description The tax as the receipt shows it, at most 5 cents from the computed one. Absent for the computed one.
+             * @example 1900
+             */
+            vat_cents?: number;
+        };
+        /** @description Money paid out, with its receipt. */
+        ExpenseInput: {
+            /** @example Paper */
+            description: string;
+            /**
+             * Format: date
+             * @description Not after today in Germany.
+             * @example 2026-03-04
+             */
+            payment_date: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            money_account_id: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            receipt_id: string;
+            /**
+             * Format: date
+             * @description With service_date_to or not at all.
+             * @example 2026-03-01
+             */
+            service_date_from?: string;
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            service_date_to?: string;
+            lines: components["schemas"]["ExpenseLineInput"][];
+        };
+        /** @description Whether files can be stored. */
+        FileStore: {
+            /**
+             * @example ready
+             * @enum {string}
+             */
+            state: "ready" | "not_configured" | "unreachable" | "no_versioning" | "no_object_lock";
+            /**
+             * @description What keeps a stored file from being removed.
+             * @example governance
+             * @enum {string}
+             */
+            lock: "none" | "governance" | "compliance";
+            /**
+             * Format: date-time
+             * @description Until when a file that is stored today is kept.
+             * @example 2034-12-31T23:00:00Z
+             */
+            retain_until: string;
+        };
+        /** @description A stored file that expenses can name as their receipt. */
+        Receipt: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * @description The name it was uploaded with. It can be empty.
+             * @example invoice.pdf
+             */
+            name: string;
+            /**
+             * @example application/pdf
+             * @enum {string}
+             */
+            content_type: "application/pdf" | "image/jpeg" | "image/png" | "application/xml";
+            /**
+             * Format: int64
+             * @example 48213
+             */
+            size_bytes: number;
+            /** @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 */
+            sha256: string;
+            /**
+             * @example governance
+             * @enum {string}
+             */
+            lock: "none" | "governance" | "compliance";
+            /**
+             * Format: date-time
+             * @example 2034-12-31T23:00:00Z
+             */
+            retain_until: string;
+            /** @example false */
+            booked: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-03-04T09:15:00Z
+             */
+            created_at: string;
+        };
+        /** @description One page of receipts, the newest first. */
+        ReceiptList: {
+            items: components["schemas"]["Receipt"][];
             /**
              * @description Empty on the last page.
              * @example
@@ -2498,6 +2814,11 @@ export interface components {
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
          */
         write_off_id: string;
+        /**
+         * @description The receipt.
+         * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+         */
+        receipt_id: string;
         /**
          * @description The year of the numbers.
          * @example 2026
@@ -4468,6 +4789,365 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    getFileStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The store. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileStore"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    listReceipts: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Only the booked receipts, or only the others.
+                 * @example false
+                 */
+                booked?: boolean;
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    uploadReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The receipt
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The receipt.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                receipt_id: components["parameters"]["receipt_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The receipt. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Receipt"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getReceiptContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The receipt.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                receipt_id: components["parameters"]["receipt_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    /** @description The file name. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listExpenses: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    recordExpense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseInput"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image. */
+            200: {
+                headers: {
+                    /** @description The file name. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    setLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The image
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The business with the new logo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Business"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            415: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    deleteLogo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
 }

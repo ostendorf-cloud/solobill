@@ -6,7 +6,9 @@
  */
 export function pdfFileName(disposition: string | null, fallback: string): string {
   const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition ?? '')?.[1]
-  const plain = /filename="?([^";]+)"?/i.exec(disposition ?? '')?.[1]
+  // A quoted name runs to its closing quote and may hold `;` and escaped quotes.
+  const [, quoted, token] = /filename=(?:"((?:\\.|[^"\\])*)"|([^;]+))/i.exec(disposition ?? '') ?? []
+  const plain = quoted?.replace(/\\(.)/g, '$1') ?? token
   let name = plain
   if (encoded) {
     try {

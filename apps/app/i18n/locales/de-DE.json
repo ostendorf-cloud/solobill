@@ -14,7 +14,8 @@
     "settings": "Einstellungen",
     "businesses": "Unternehmen wechseln",
     "quotes": "Angebote",
-    "otherIncome": "Sonstige Einnahmen"
+    "otherIncome": "Sonstige Einnahmen",
+    "expenses": "Ausgaben"
   },
   "userMenu": {
     "label": "Dein Menü öffnen",
@@ -105,7 +106,9 @@
       "correctionBaseChanged": "Inzwischen wurde eine neuere Korrektur dieser Rechnung ausgestellt. Lösche diesen Entwurf und beginne beim neuesten Dokument erneut.",
       "alreadyReversed": "Dieser Eintrag ist schon storniert. Lade die Seite neu, dann siehst du die Stornobuchung.",
       "refundTooHigh": "Dann wäre weniger als nichts bezahlt. Gib eine kleinere Erstattung ein oder storniere zuerst die Erstattung.",
-      "openAmountChanged": "Der offene Betrag hat sich inzwischen geändert. Schließe den Dialog, prüfe den Betrag und buche ihn erneut aus."
+      "openAmountChanged": "Der offene Betrag hat sich inzwischen geändert. Schließe den Dialog, prüfe den Betrag und buche ihn erneut aus.",
+      "fileStoreUnavailable": "solobill kann gerade keine Dateien speichern oder lesen. Bitte den Betreiber dieser Installation, den Dateispeicher zu prüfen.",
+      "fileTypeNotAllowed": "Diese Art von Datei wird nicht angenommen. Wähle eine Datei in einem der genannten Formate."
     }
   },
   "form": {
@@ -185,7 +188,10 @@
     "note": "Notiz",
     "reason": "Grund",
     "category": "Kategorie",
-    "accountType": "Art des Kontos"
+    "accountType": "Art des Kontos",
+    "tax": "Umsatzsteuer laut Beleg",
+    "receipt": "Beleg",
+    "file": "Datei"
   },
   "role": {
     "owner": "Inhaber",
@@ -583,5 +589,100 @@
     "missingOwner": "Bevor du Geld erfassen kannst, brauchst du ein Geldkonto.",
     "missingMember": "Zuerst muss ein Inhaber ein Geldkonto anlegen.",
     "toSettings": "Geldkonten öffnen"
+  },
+  "fileStore": {
+    "title": "Dateien lassen sich nicht speichern oder lesen",
+    "notConfigured": "Diese Installation hat keinen Dateispeicher. Der Betreiber muss einen einrichten, bevor du Dateien hochladen kannst.",
+    "unreachable": "solobill erreicht den Dateispeicher nicht. Versuche es später erneut oder sag dem Betreiber Bescheid.",
+    "noVersioning": "Im Bucket des Dateispeichers ist die Versionierung aus, deshalb ließe sich eine Datei überschreiben. Der Betreiber muss sie einschalten.",
+    "noObjectLock": "Der Bucket des Dateispeichers hat keine Objektsperre, deshalb ließe sich eine Datei löschen. Der Betreiber muss einen Bucket mit Objektsperre verwenden."
+  },
+  "expenses": {
+    "title": "Ausgaben",
+    "text": "Geld, das du bezahlt hast, jeweils mit Beleg.",
+    "book": "Ausgabe buchen",
+    "again": "Beleg erneut verwenden",
+    "saved": "Ausgabe gebucht",
+    "chooseCategory": "Kategorie wählen",
+    "categoryHint": "Wähle, wofür du bezahlt hast. Welcher Teil eines Geschenks oder einer Bewirtung abziehbar ist, weiß eine Steuerberatung.",
+    "descriptionHint": "Wofür du bezahlt hast, zum Beispiel „Druckerpapier“.",
+    "amountHint": "Der Betrag, den du für diese Position bezahlt hast, mit Umsatzsteuer.",
+    "taxHint": "solobill rechnet den Betrag aus. Steht auf dem Beleg ein anderer, höchstens 5 Cent daneben, trag diesen ein.",
+    "taxOff": "Das sind mehr als 5 Cent Abweichung von der berechneten Umsatzsteuer. Prüfe Betrag und Steuersatz.",
+    "twice": "Eine andere Position hat diese Kategorie und diesen Steuersatz. Fasse die Beträge in einer Position zusammen.",
+    "total": "Summe: {amount}",
+    "periodHint": "Der Zeitraum der Lieferung oder Leistung. Entspricht er dem Zahlungsdatum, lass beide Daten leer.",
+    "empty": {
+      "title": "Noch keine Ausgaben",
+      "text": "Lade den Beleg zu etwas hoch, das du bezahlt hast.",
+      "readOnly": "Hier erscheinen Ausgaben, sobald ein Inhaber oder Mitglied sie bucht."
+    }
+  },
+  "receipts": {
+    "upload": "Beleg hochladen",
+    "uploadText": "Wähle die Rechnung oder Quittung und buche danach, was du bezahlt hast.",
+    "fileHint": "PDF, JPEG, PNG oder XML, höchstens 10 MB.",
+    "kept": "solobill bewahrt diese Datei bis zum {date} auf. In der App kann sie niemand entfernen oder ändern.",
+    "unlocked": "Diese Installation speichert Dateien in einem Ordner. Dort sperrt nichts die Datei, der Betreiber kann sie ändern oder löschen.",
+    "confirm": "Ich weiß, dass ich diese Datei nicht entfernen kann.",
+    "confirmRequired": "Bestätige das, bevor du hochlädst.",
+    "tooLarge": "Die Datei ist größer als 10 MB. Wähle eine kleinere.",
+    "open": "Belege ohne Ausgabe",
+    "unnamed": "Datei ohne Namen",
+    "uploadedOn": "Hochgeladen am {date}",
+    "download": "Herunterladen",
+    "receipt": "Beleg"
+  },
+  "logo": {
+    "title": "Logo",
+    "text": "Das Logo steht oben auf Rechnungen und Angeboten, die du ab jetzt ausstellst. Ausgestellte Dokumente ändern sich nicht.",
+    "alt": "Logo von {name}",
+    "none": "Deine Dokumente haben kein Logo.",
+    "choose": "Logo wählen",
+    "replace": "Logo ersetzen",
+    "hint": "PNG oder JPEG, höchstens 512 KB und 4096 Pixel je Seite. solobill bewahrt jedes hochgeladene Logo auf und kann es nicht löschen.",
+    "confirmTitle": "{name} als Logo hochladen?",
+    "upload": "Logo hochladen",
+    "tooLarge": "Die Datei ist größer als 512 KB. Wähle eine kleinere.",
+    "remove": "Logo entfernen",
+    "removeTitle": "Logo entfernen?",
+    "removeText": "Dokumente, die du ab jetzt ausstellst, haben kein Logo. Die Datei bleibt im Speicher, und ausgestellte Dokumente behalten sie.",
+    "saved": "Logo gespeichert",
+    "removed": "Logo entfernt"
+  },
+  "expenseCategory": {
+    "goods": "Waren, Rohstoffe und Hilfsstoffe",
+    "external_services": "Fremdleistungen",
+    "staff": "Personal",
+    "rent": "Miete für Geschäftsräume",
+    "double_household": "Doppelte Haushaltsführung",
+    "other_property_costs": "Sonstige Grundstückskosten",
+    "telecommunication": "Telefon und Internet",
+    "travel": "Geschäftsreisen mit Übernachtung",
+    "training": "Fortbildung",
+    "legal_and_tax_advice": "Rechts- und Steuerberatung",
+    "equipment_leasing": "Miete und Leasing von Geräten",
+    "maintenance": "Erhaltung und Reparatur",
+    "fees_and_insurance": "Beiträge, Gebühren und Versicherungen",
+    "it_costs": "Laufende EDV-Kosten",
+    "work_equipment": "Arbeitsmittel und Bürobedarf",
+    "waste_disposal": "Abfallentsorgung",
+    "packaging_and_transport": "Verpackung und Transport",
+    "advertising": "Werbung",
+    "interest_on_assets": "Schuldzinsen für Anlagegüter",
+    "other_interest": "Übrige Schuldzinsen",
+    "vat_payment": "An das Finanzamt gezahlte Umsatzsteuer",
+    "other_expenses": "Übrige Ausgaben",
+    "gifts_non_deductible": "Geschenke, nicht abziehbarer Teil",
+    "gifts_deductible": "Geschenke, abziehbarer Teil",
+    "meals_non_deductible": "Bewirtung, nicht abziehbarer Teil",
+    "meals_deductible": "Bewirtung, abziehbarer Teil",
+    "home_office_non_deductible": "Arbeitszimmer, nicht abziehbarer Teil",
+    "home_office_deductible": "Arbeitszimmer, abziehbarer Teil",
+    "other_limited_non_deductible": "Sonstige beschränkt abziehbare Ausgaben, nicht abziehbarer Teil",
+    "other_limited_deductible": "Sonstige beschränkt abziehbare Ausgaben, abziehbarer Teil",
+    "car_leasing": "Kfz-Leasing",
+    "car_taxes_and_insurance": "Kfz-Steuer und Versicherung",
+    "other_travel_costs": "Sonstige Fahrtkosten"
   }
 }

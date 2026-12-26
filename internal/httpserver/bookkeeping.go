@@ -46,7 +46,7 @@ func bookingOf(b bookkeeping.Booking) gen.Booking {
 		Id: b.ID, Kind: gen.BookingKind(b.Kind), DocumentId: b.DocumentID, MoneyAccountId: b.MoneyAccountID,
 		PaymentDate: *dateOf(&b.PaymentDate), ServiceDateFrom: dateOf(b.ServiceFrom), ServiceDateTo: dateOf(b.ServiceTo),
 		GrossCents: b.GrossCents, Description: b.Description, Lines: lines, ReversesId: b.ReversesID, Reversed: b.Reversed,
-		CreatedAt: b.CreatedAt.UTC(),
+		CreatedAt: b.CreatedAt.UTC(), ReceiptId: b.ReceiptID,
 	}
 }
 

@@ -14,7 +14,8 @@
     "settings": "Settings",
     "businesses": "Switch business",
     "quotes": "Quotes",
-    "otherIncome": "Other income"
+    "otherIncome": "Other income",
+    "expenses": "Expenses"
   },
   "userMenu": {
     "label": "Open your menu",
@@ -105,7 +106,9 @@
       "correctionBaseChanged": "A newer correction of this invoice was issued in the meantime. Delete this draft and start again from the newest document.",
       "alreadyReversed": "This entry is already reversed. Reload the page to see the reversal.",
       "refundTooHigh": "This would leave less than nothing paid. Enter a smaller refund, or reverse the refund first.",
-      "openAmountChanged": "The open amount has changed in the meantime. Close this dialog, check the amount and write it off again."
+      "openAmountChanged": "The open amount has changed in the meantime. Close this dialog, check the amount and write it off again.",
+      "fileStoreUnavailable": "solobill cannot store or read files right now. Ask the operator of this installation to check the file store.",
+      "fileTypeNotAllowed": "This kind of file is not accepted. Choose a file in one of the named formats."
     }
   },
   "form": {
@@ -185,7 +188,10 @@
     "note": "Note",
     "reason": "Reason",
     "category": "Category",
-    "accountType": "Kind of account"
+    "accountType": "Kind of account",
+    "tax": "VAT on the receipt",
+    "receipt": "Receipt",
+    "file": "File"
   },
   "role": {
     "owner": "Owner",
@@ -583,5 +589,100 @@
     "missingOwner": "You need a money account before you can record money.",
     "missingMember": "An owner has to create a money account first.",
     "toSettings": "Open the money accounts"
+  },
+  "fileStore": {
+    "title": "Files cannot be stored or read",
+    "notConfigured": "This installation has no file store. The operator has to set one up before you can upload files.",
+    "unreachable": "solobill cannot reach the file store. Try again later or tell the operator.",
+    "noVersioning": "The bucket of the file store has no versioning, so a file could be overwritten. The operator has to switch it on.",
+    "noObjectLock": "The bucket of the file store has no object lock, so a file could be removed. The operator has to use a bucket with object lock."
+  },
+  "expenses": {
+    "title": "Expenses",
+    "text": "Money you paid, each with its receipt.",
+    "book": "Book expense",
+    "again": "Use the receipt again",
+    "saved": "Expense booked",
+    "chooseCategory": "Choose a category",
+    "categoryHint": "Choose what you paid for. A tax advisor can tell you which part of a gift or a meal is deductible.",
+    "descriptionHint": "What you paid for, for example “Printer paper”.",
+    "amountHint": "The amount you paid for this line, including VAT.",
+    "taxHint": "solobill computes it. If the receipt shows another amount, up to 5 cents apart, enter that one.",
+    "taxOff": "This is more than 5 cents from the computed VAT. Check the amount and the rate.",
+    "twice": "Another line has this category and rate. Add the amounts in one line.",
+    "total": "Total: {amount}",
+    "periodHint": "The period of the delivery or service. Leave both dates empty if it is the payment date.",
+    "empty": {
+      "title": "No expenses yet",
+      "text": "Upload the receipt of something you paid for.",
+      "readOnly": "Expenses appear here when an owner or a member books them."
+    }
+  },
+  "receipts": {
+    "upload": "Upload receipt",
+    "uploadText": "Choose the invoice or receipt, then book what you paid.",
+    "fileHint": "PDF, JPEG, PNG or XML, at most 10 MB.",
+    "kept": "solobill keeps this file until {date}. Nobody can remove or change it in the app.",
+    "unlocked": "This installation keeps files in a folder. Nothing locks the file there, so the operator can change or remove it.",
+    "confirm": "I know that I cannot remove this file.",
+    "confirmRequired": "Confirm this before you upload.",
+    "tooLarge": "This file is larger than 10 MB. Choose a smaller one.",
+    "open": "Receipts without an expense",
+    "unnamed": "File without a name",
+    "uploadedOn": "Uploaded {date}",
+    "download": "Download",
+    "receipt": "Receipt"
+  },
+  "logo": {
+    "title": "Logo",
+    "text": "The logo prints at the top of invoices and quotes that you issue from now on. Issued documents do not change.",
+    "alt": "Logo of {name}",
+    "none": "Your documents have no logo.",
+    "choose": "Choose logo",
+    "replace": "Replace logo",
+    "hint": "PNG or JPEG, at most 512 KB and 4096 pixels on each side. solobill keeps every logo you upload and cannot delete it.",
+    "confirmTitle": "Upload {name} as your logo?",
+    "upload": "Upload logo",
+    "tooLarge": "This file is larger than 512 KB. Choose a smaller one.",
+    "remove": "Remove logo",
+    "removeTitle": "Remove the logo?",
+    "removeText": "Documents you issue from now on have no logo. The file stays in the store, and issued documents keep it.",
+    "saved": "Logo saved",
+    "removed": "Logo removed"
+  },
+  "expenseCategory": {
+    "goods": "Goods and materials",
+    "external_services": "Services of others",
+    "staff": "Staff",
+    "rent": "Rent for business premises",
+    "double_household": "Second household for work",
+    "other_property_costs": "Other costs of premises",
+    "telecommunication": "Telephone and internet",
+    "travel": "Travel with overnight stay",
+    "training": "Training",
+    "legal_and_tax_advice": "Legal and tax advice",
+    "equipment_leasing": "Rented and leased equipment",
+    "maintenance": "Maintenance and repairs",
+    "fees_and_insurance": "Fees, contributions and insurance",
+    "it_costs": "Computers and software running costs",
+    "work_equipment": "Office supplies and tools",
+    "waste_disposal": "Waste disposal",
+    "packaging_and_transport": "Packaging and transport",
+    "advertising": "Advertising",
+    "interest_on_assets": "Interest on loans for assets",
+    "other_interest": "Other interest on debt",
+    "vat_payment": "VAT paid to the tax office",
+    "other_expenses": "Other expenses",
+    "gifts_non_deductible": "Gifts, not deductible part",
+    "gifts_deductible": "Gifts, deductible part",
+    "meals_non_deductible": "Business meals, not deductible part",
+    "meals_deductible": "Business meals, deductible part",
+    "home_office_non_deductible": "Home office, not deductible part",
+    "home_office_deductible": "Home office, deductible part",
+    "other_limited_non_deductible": "Other limited expenses, not deductible part",
+    "other_limited_deductible": "Other limited expenses, deductible part",
+    "car_leasing": "Car leasing",
+    "car_taxes_and_insurance": "Car tax and insurance",
+    "other_travel_costs": "Other car and travel costs"
   }
 }

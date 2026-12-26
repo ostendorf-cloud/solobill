@@ -43,6 +43,12 @@ export type PaymentInput = Schemas['PaymentInput']
 export type OtherIncomeInput = Schemas['OtherIncomeInput']
 export type IncomeCategory = OtherIncomeInput['category']
 export type WriteOff = Schemas['WriteOff']
+export type Receipt = Schemas['Receipt']
+export type FileStore = Schemas['FileStore']
+export type FileStoreState = FileStore['state']
+export type ExpenseInput = Schemas['ExpenseInput']
+export type ExpenseLineInput = Schemas['ExpenseLineInput']
+export type ExpenseCategory = ExpenseLineInput['category']
 export type Unit = LineInput['unit']
 export type Language = Customer['language']
 
@@ -81,6 +87,49 @@ export const incomeCategories = [
   'vat_refund',
   'asset_sale',
 ] as const satisfies readonly IncomeCategory[]
+
+export const expenseCategories = [
+  'goods',
+  'external_services',
+  'staff',
+  'rent',
+  'double_household',
+  'other_property_costs',
+  'telecommunication',
+  'travel',
+  'training',
+  'legal_and_tax_advice',
+  'equipment_leasing',
+  'maintenance',
+  'fees_and_insurance',
+  'it_costs',
+  'work_equipment',
+  'waste_disposal',
+  'packaging_and_transport',
+  'advertising',
+  'interest_on_assets',
+  'other_interest',
+  'vat_payment',
+  'other_expenses',
+  'gifts_non_deductible',
+  'gifts_deductible',
+  'meals_non_deductible',
+  'meals_deductible',
+  'home_office_non_deductible',
+  'home_office_deductible',
+  'other_limited_non_deductible',
+  'other_limited_deductible',
+  'car_leasing',
+  'car_taxes_and_insurance',
+  'other_travel_costs',
+] as const satisfies readonly ExpenseCategory[]
+export const fileStoreStates = [
+  'ready',
+  'not_configured',
+  'unreachable',
+  'no_versioning',
+  'no_object_lock',
+] as const satisfies readonly FileStoreState[]
 
 /** Error thrown for every answer that is not successful. Carries the status and, when the API sent one, the problem. */
 export class ApiError extends Error {

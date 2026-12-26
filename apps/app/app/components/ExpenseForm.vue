@@ -1,0 +1,247 @@
+<!-- SPDX-License-Identifier: Elastic-2.0 -->
+<script setup lang="ts">
+import { Plus, Trash2 } from '@lucide/vue'
+import { expenseCategories, type Business, type ExpenseCategory, type Receipt } from '@solobill/api-client'
+
+// Books the money paid for a receipt. The rates follow the VAT regime of the end of the service
+// period, or of the payment date without one. The tax is computed until the person types another.
+const props = defineProps<{ business: Business; receipt: Receipt }>()
+const { t, locale } = useI18n()
+const notify = useNotify()
+const localePath = useLocalePath()
+const { rate: percent, money } = useFormat()
+const { recordExpense } = useMutations()
+const { busy, failure, run } = useAction()
+const businessId = props.business.id!
+
+const accounts = useMoneyAccountsQuery(businessId)
+const periods = useVatPeriodsQuery(businessId)
+const usable = computed(() => (accounts.data.value ?? []).filter((account) => !account.archived))
+const accountOptions = computed(() =>
+  usable.value.map((account) => ({ value: account.id, label: account.name })),
+)
+
+interface Line {
+  key: number
+  category: string
+  rate: string
+  gross: string
+  /** Null while the person has not typed one. Without a value the computed tax applies. */
+  tax: string | null
+}
+let keys = 0
+const line = (): Line => ({ key: ++keys, category: '', rate: '', gross: '', tax: null })
+
+const description = ref('')
+const date = ref(todayInBerlin())
+const account = ref('')
+const from = ref('')
+const to = ref('')
+const lines = ref<Line[]>([line()])
+const errors = ref<Record<string, string>>({})
+const form = useTemplateRef<HTMLFormElement>('form')
+
+const regime = computed(() => regimeOn(periods.data.value ?? [], to.value || date.value))
+const categoryOptions = computed(() => [
+  { value: '', label: t('expenses.chooseCategory') },
+  ...expenseCategories
+    .map((value) => ({ value, label: t(`expenseCategory.${value}`) }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale.value)),
+])
+const ratesOf = (entry: Line) =>
+  regime.value && entry.category ? expenseRates(regime.value, entry.category as ExpenseCategory) : []
+const rateOptions = (entry: Line) =>
+  ratesOf(entry).map((value) => ({ value: String(value), label: percent(value) }))
+// A rate that the day or the category no longer allows gives way to the first one that they do.
+watchEffect(() => {
+  for (const entry of lines.value) {
+    const rates = ratesOf(entry)
+    if (rates.length && (entry.rate === '' || !rates.includes(Number(entry.rate))))
+      entry.rate = String(rates[0])
+  }
+})
+// The accounts may arrive after the form opened.
+watch(usable, (items) => (account.value ||= items[0]?.id ?? ''), { immediate: true })
+
+const grossOf = (entry: Line) => parseDecimal(entry.gross, locale.value, 2)
+function computedTax(entry: Line): string {
+  const gross = grossOf(entry)
+  return gross ? moneyInput(taxInGross(gross, Number(entry.rate)), locale.value) : ''
+}
+const total = computed(() => lines.value.reduce((sum, entry) => sum + (grossOf(entry) ?? 0), 0))
+
+const saved = ref(false)
+const dirty = computed(
+  () =>
+    !saved.value &&
+    (description.value !== '' || lines.value.some((entry) => entry.category !== '' || entry.gross !== '')),
+)
+const { open: leaving, leave } = useUnsavedGuard(dirty)
+
+function check() {
+  const found: Record<string, string> = {}
+  if (!description.value.trim()) found.description = messageKey('form.required')
+  if (!date.value) found.date = messageKey('form.required')
+  if (!from.value !== !to.value) found[from.value ? 'to' : 'from'] = messageKey('form.period')
+  lines.value.forEach((entry, index) => {
+    const gross = grossOf(entry)
+    if (!entry.category) found[`${index}.category`] = messageKey('form.required')
+    else if (
+      lines.value.findIndex((other) => other.category === entry.category && other.rate === entry.rate) < index
+    )
+      found[`${index}.category`] = messageKey('expenses.twice')
+    if (!gross) found[`${index}.gross`] = messageKey('form.amount')
+    if (gross && entry.tax && Number(entry.rate) > 0) {
+      const tax = parseDecimal(entry.tax, locale.value, 2)
+      if (tax === null || !taxFits(gross, Number(entry.rate), tax))
+        found[`${index}.tax`] = messageKey('expenses.taxOff')
+    }
+  })
+  errors.value = found
+  return Object.keys(found).length === 0
+}
+
+async function submit() {
+  if (!check()) {
+    await nextTick()
+    form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    return
+  }
+  const done = await run(() =>
+    recordExpense(businessId, {
+      description: description.value.trim(),
+      payment_date: date.value,
+      money_account_id: account.value,
+      receipt_id: props.receipt.id,
+      ...(from.value ? { service_date_from: from.value, service_date_to: to.value } : {}),
+      lines: lines.value.map((entry) => ({
+        category: entry.category as ExpenseCategory,
+        vat_rate_permyriad: Number(entry.rate),
+        gross_cents: grossOf(entry)!,
+        ...(entry.tax && Number(entry.rate) > 0
+          ? { vat_cents: parseDecimal(entry.tax, locale.value, 2)! }
+          : {}),
+      })),
+    }),
+  )
+  if (!done) return
+  saved.value = true
+  notify.success(t('expenses.saved'))
+  await navigateTo(localePath(`/businesses/${businessId}/expenses`))
+}
+</script>
+
+<template>
+  <NoMoneyAccount
+    v-if="accounts.status.value === 'success' && usable.length === 0"
+    :business-id="businessId"
+    :manages="canManage(business.role)"
+  />
+  <form v-else ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
+    <TextField
+      v-model="description"
+      :label="t('fields.description')"
+      :hint="t('expenses.descriptionHint')"
+      :error="errors.description"
+      :maxlength="500"
+      required
+    />
+    <TextField
+      v-model="date"
+      type="date"
+      :label="t('fields.paymentDate')"
+      :hint="t('payments.dateHint')"
+      :error="errors.date"
+      required
+    />
+    <SelectField v-model="account" :label="t('fields.moneyAccount')" :options="accountOptions" />
+    <p v-if="periods.status.value === 'success' && !regime" class="text-sm">
+      {{ t('errors.code.vatRegimeMissing') }}
+    </p>
+
+    <fieldset
+      v-for="(entry, index) in lines"
+      :key="entry.key"
+      class="flex flex-col gap-4 rounded-lg border p-4"
+    >
+      <legend class="px-1 text-sm font-semibold">{{ t('invoices.line', { number: index + 1 }) }}</legend>
+      <SelectField
+        v-model="entry.category"
+        :label="t('fields.category')"
+        :hint="t('expenses.categoryHint')"
+        :options="categoryOptions"
+        :error="errors[`${index}.category`]"
+      />
+      <SelectField
+        v-if="ratesOf(entry).length"
+        v-model="entry.rate"
+        :label="t('fields.vatRate')"
+        :options="rateOptions(entry)"
+      />
+      <TextField
+        v-model="entry.gross"
+        inputmode="decimal"
+        :label="t('fields.amount')"
+        :hint="t('expenses.amountHint')"
+        :error="errors[`${index}.gross`]"
+        required
+      />
+      <TextField
+        v-if="Number(entry.rate) > 0"
+        :model-value="entry.tax ?? computedTax(entry)"
+        inputmode="decimal"
+        :label="t('fields.tax')"
+        :hint="t('expenses.taxHint')"
+        :error="errors[`${index}.tax`]"
+        @update:model-value="entry.tax = $event"
+        @focusout="entry.tax ||= null"
+      />
+      <UiButton
+        v-if="lines.length > 1"
+        type="button"
+        variant="outline"
+        class="self-start max-md:h-11"
+        @click="lines.splice(index, 1)"
+      >
+        <Trash2 aria-hidden="true" />
+        {{ t('invoices.removeLine') }} <span class="sr-only">{{ index + 1 }}</span>
+      </UiButton>
+    </fieldset>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <UiButton
+        v-if="lines.length < 50"
+        type="button"
+        variant="outline"
+        class="max-md:h-11"
+        @click="lines.push(line())"
+      >
+        <Plus aria-hidden="true" />
+        {{ t('invoices.addLine') }}
+      </UiButton>
+      <p class="font-medium tabular-nums">{{ t('expenses.total', { amount: money(total) }) }}</p>
+    </div>
+
+    <TextField
+      v-model="from"
+      type="date"
+      :label="t('fields.serviceFrom')"
+      :hint="t('expenses.periodHint')"
+      :error="errors.from"
+    />
+    <TextField v-model="to" type="date" :label="t('fields.serviceTo')" :error="errors.to" />
+
+    <ProblemAlert :error="failure ?? accounts.error.value ?? periods.error.value" />
+    <div>
+      <UiButton type="submit" class="max-md:h-11" :disabled="busy || !account || !regime">
+        {{ t('expenses.book') }}
+      </UiButton>
+    </div>
+    <ConfirmDialog
+      v-model:open="leaving"
+      :title="t('unsaved.title')"
+      :description="t('unsaved.text')"
+      :confirm-label="t('unsaved.leave')"
+      @confirm="leave"
+    />
+  </form>
+</template>

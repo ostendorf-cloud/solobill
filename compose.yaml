@@ -87,6 +87,10 @@ services:
       SOLOBILL_OIDC_CLIENT_ID: solobill-local
       SOLOBILL_OIDC_CLIENT_SECRET: solobill-local-secret
       SOLOBILL_ALLOWED_EMAILS: user@example.com
+      # Receipts and logos go into a folder, which locks nothing.
+      SOLOBILL_FILE_FOLDER: /files
+    volumes:
+      - files:/files
     ports:
       - "127.0.0.1:${HTTP_PORT:-8080}:8080"
       - "127.0.0.1:${METRICS_PORT:-9090}:9090"
@@ -168,3 +172,4 @@ services:
 
 volumes:
   postgres-data:
+  files:

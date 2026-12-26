@@ -88,6 +88,7 @@ func (s *server) guard(pattern string, next http.HandlerFunc) http.HandlerFunc {
 		if raw := r.PathValue("business_id"); raw != "" && !s.belongs(w, r, raw, user.ID) {
 			return
 		}
+		extendDeadlines(w, r, pattern)
 		next(w, r.WithContext(context.WithValue(r.Context(), userKey{}, user)))
 	}
 }

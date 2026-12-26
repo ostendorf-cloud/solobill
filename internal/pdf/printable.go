@@ -98,6 +98,8 @@ var limitsByTemplate = map[string]Limits{
 	"document-v1": documentV1Limits,
 	// document-v2 adds types of documents and keeps the limits of document-v1.
 	"document-v2": documentV1Limits,
+	// document-v3 adds the logo outside the flow and keeps them too.
+	"document-v3": documentV1Limits,
 }
 
 // TemplateLimits returns the limits of a template version.

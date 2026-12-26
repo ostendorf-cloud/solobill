@@ -121,6 +121,12 @@ describe('pdfFileName', () => {
     expect(pdfFileName("attachment; filename*=UTF-8''R%C3%A9.pdf", 'x')).toBe('Ré.pdf')
   })
 
+  it('reads a quoted name to its closing quote', () => {
+    expect(pdfFileName('attachment; filename="Rechnung; Mai.pdf"', 'x')).toBe('Rechnung; Mai.pdf')
+    expect(pdfFileName('attachment; filename="a \\"b\\".pdf"', 'x')).toBe('a "b".pdf')
+    expect(pdfFileName('attachment; filename=invoice.pdf', 'x')).toBe('invoice.pdf')
+  })
+
   it('builds a name when the header is not readable', () => {
     expect(pdfFileName(null, 'RE/2026/1')).toBe('RE-2026-1.pdf')
   })

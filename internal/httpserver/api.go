@@ -103,6 +103,7 @@ func businessOf(v business.View) gen.Business {
 		FooterText: f.FooterText, DefaultLanguage: gen.BusinessDefaultLanguage(f.DefaultLanguage),
 		InvoiceNumberFormat: f.InvoiceNumberFormat,
 		QuoteNumberFormat:   f.QuoteNumberFormat,
+		LogoSha256:          v.LogoSHA256,
 	}
 }
 

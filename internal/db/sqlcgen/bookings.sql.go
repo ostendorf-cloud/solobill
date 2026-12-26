@@ -14,7 +14,7 @@ import (
 
 const getBooking = `-- name: GetBooking :one
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b WHERE b.business_id = $1 AND b.id = $2
 `
@@ -36,6 +36,7 @@ type GetBookingRow struct {
 	Description     string
 	ReversesID      *uuid.UUID
 	CreatedAt       time.Time
+	ReceiptID       *uuid.UUID
 	Reversed        bool
 }
 
@@ -54,6 +55,7 @@ func (q *Queries) GetBooking(ctx context.Context, arg GetBookingParams) (GetBook
 		&i.Description,
 		&i.ReversesID,
 		&i.CreatedAt,
+		&i.ReceiptID,
 		&i.Reversed,
 	)
 	return i, err
@@ -125,9 +127,9 @@ func (q *Queries) GetWriteOff(ctx context.Context, arg GetWriteOffParams) (GetWr
 
 const insertBooking = `-- name: InsertBooking :execrows
 INSERT INTO bookings (id, business_id, kind, document_id, money_account_id, payment_date, service_date_from,
-    service_date_to, gross_cents, line_count, description, reverses_id, created_by)
+    service_date_to, gross_cents, line_count, description, reverses_id, created_by, receipt_id)
 VALUES ($1, $2, $3, $10, $4, $5, $11, $12, $6, $7, $8,
-    $13, $9)
+    $13, $9, $14)
 ON CONFLICT (business_id, reverses_id) DO NOTHING
 `
 
@@ -145,6 +147,7 @@ type InsertBookingParams struct {
 	ServiceDateFrom *time.Time
 	ServiceDateTo   *time.Time
 	ReversesID      *uuid.UUID
+	ReceiptID       *uuid.UUID
 }
 
 // A booking that is reversed already gets no second reversal: then no row is written.
@@ -163,6 +166,7 @@ func (q *Queries) InsertBooking(ctx context.Context, arg InsertBookingParams) (i
 		arg.ServiceDateFrom,
 		arg.ServiceDateTo,
 		arg.ReversesID,
+		arg.ReceiptID,
 	)
 	if err != nil {
 		return 0, err
@@ -347,6 +351,72 @@ func (q *Queries) InvoiceSums(ctx context.Context, arg InvoiceSumsParams) ([]Inv
 	return items, nil
 }
 
+const listExpenses = `-- name: ListExpenses :many
+SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
+    EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
+FROM bookings b
+WHERE b.business_id = $1 AND b.kind = 'expense' AND b.id < $2::uuid
+ORDER BY b.id DESC
+LIMIT $3
+`
+
+type ListExpensesParams struct {
+	BusinessID uuid.UUID
+	Before     uuid.UUID
+	MaxRows    int32
+}
+
+type ListExpensesRow struct {
+	ID              uuid.UUID
+	Kind            string
+	DocumentID      *uuid.UUID
+	MoneyAccountID  uuid.UUID
+	PaymentDate     time.Time
+	ServiceDateFrom *time.Time
+	ServiceDateTo   *time.Time
+	GrossCents      int64
+	Description     string
+	ReversesID      *uuid.UUID
+	CreatedAt       time.Time
+	ReceiptID       *uuid.UUID
+	Reversed        bool
+}
+
+func (q *Queries) ListExpenses(ctx context.Context, arg ListExpensesParams) ([]ListExpensesRow, error) {
+	rows, err := q.db.Query(ctx, listExpenses, arg.BusinessID, arg.Before, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListExpensesRow{}
+	for rows.Next() {
+		var i ListExpensesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Kind,
+			&i.DocumentID,
+			&i.MoneyAccountID,
+			&i.PaymentDate,
+			&i.ServiceDateFrom,
+			&i.ServiceDateTo,
+			&i.GrossCents,
+			&i.Description,
+			&i.ReversesID,
+			&i.CreatedAt,
+			&i.ReceiptID,
+			&i.Reversed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listIssuedOfInvoice = `-- name: ListIssuedOfInvoice :many
 SELECT id, correction_seq, cancellation, issue_date, due_date, frozen_payload, frozen_payload_sha256
 FROM documents
@@ -500,7 +570,7 @@ func (q *Queries) ListMoneyAccounts(ctx context.Context, arg ListMoneyAccountsPa
 
 const listOtherIncome = `-- name: ListOtherIncome :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 WHERE b.business_id = $1 AND b.kind = 'other_income' AND b.id < $2::uuid
@@ -526,6 +596,7 @@ type ListOtherIncomeRow struct {
 	Description     string
 	ReversesID      *uuid.UUID
 	CreatedAt       time.Time
+	ReceiptID       *uuid.UUID
 	Reversed        bool
 }
 
@@ -550,6 +621,7 @@ func (q *Queries) ListOtherIncome(ctx context.Context, arg ListOtherIncomeParams
 			&i.Description,
 			&i.ReversesID,
 			&i.CreatedAt,
+			&i.ReceiptID,
 			&i.Reversed,
 		); err != nil {
 			return nil, err
@@ -564,7 +636,7 @@ func (q *Queries) ListOtherIncome(ctx context.Context, arg ListOtherIncomeParams
 
 const listPayments = `-- name: ListPayments :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 WHERE b.business_id = $1 AND b.document_id = $2::uuid AND b.id < $3::uuid
@@ -591,6 +663,7 @@ type ListPaymentsRow struct {
 	Description     string
 	ReversesID      *uuid.UUID
 	CreatedAt       time.Time
+	ReceiptID       *uuid.UUID
 	Reversed        bool
 }
 
@@ -620,6 +693,7 @@ func (q *Queries) ListPayments(ctx context.Context, arg ListPaymentsParams) ([]L
 			&i.Description,
 			&i.ReversesID,
 			&i.CreatedAt,
+			&i.ReceiptID,
 			&i.Reversed,
 		); err != nil {
 			return nil, err

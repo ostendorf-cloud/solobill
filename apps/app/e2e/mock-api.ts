@@ -40,6 +40,8 @@ interface State {
   accounts: Schemas['MoneyAccount'][]
   bookings: Schemas['Booking'][]
   writeOffs: Schemas['WriteOff'][]
+  receipts: Schemas['Receipt'][]
+  store: Schemas['FileStore']['state']
 }
 const empty = (): State => ({
   me: { ...me },
@@ -53,6 +55,8 @@ const empty = (): State => ({
   accounts: [],
   bookings: [],
   writeOffs: [],
+  receipts: [],
+  store: 'ready',
 })
 let state = empty()
 
@@ -95,6 +99,7 @@ function business(input: Schemas['BusinessCreate']): Business {
     id: id(),
     role: 'owner',
     current_vat_regime: period?.regime ?? '',
+    logo_sha256: '',
   }
 }
 
@@ -361,6 +366,22 @@ function send(response: ServerResponse, status: number, body?: unknown) {
 const problem = (response: ServerResponse, status: number, code: string, errors?: Schemas['FieldError'][]) =>
   send(response, status, { title: code, status, code, errors })
 
+// A picture of one pixel, what the logo of the mock is.
+const pixel = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+/** The name of the file of an upload. The body is read to its end. */
+async function uploaded(request: IncomingMessage): Promise<string> {
+  let text = ''
+  for await (const chunk of request) text += chunk
+  return /filename="([^"]*)"/.exec(text)?.[1] ?? ''
+}
+
+const booked = (receipt: string) =>
+  state.bookings.some((b) => b.receipt_id === receipt && !b.reversed && !b.reverses_id)
+
 async function read(request: IncomingMessage) {
   let text = ''
   for await (const chunk of request) text += chunk
@@ -405,6 +426,10 @@ createServer(async (request, response) => {
     state.businesses[0]!.current_vat_regime = ''
     return send(response, 200, {})
   }
+  if (path === '/__mock/file-store') {
+    state.store = url.searchParams.get('state') as State['store']
+    return send(response, 200, {})
+  }
   if (path === '/__mock/outsider') return ((state.me.can_create_businesses = false), send(response, 200, {}))
 
   if (path === '/v1/auth/login') {
@@ -420,6 +445,13 @@ createServer(async (request, response) => {
     return void response.end()
   }
   if (path === '/v1/me') return send(response, 200, state.me)
+
+  if (path === '/v1/file-store')
+    return send(response, 200, {
+      state: state.store,
+      lock: 'governance',
+      retain_until: '2034-12-31T23:00:00Z',
+    })
 
   const [, , root, businessId, resource, itemId, action] = path.split('/')
   if (root !== 'businesses') return problem(response, 404, 'not_found')
@@ -447,6 +479,73 @@ createServer(async (request, response) => {
     return send(response, 200, company)
   }
 
+  if ((resource === 'receipts' || resource === 'logo') && state.store !== 'ready')
+    return problem(response, 503, 'file_store_unavailable')
+  const sendFile = (type: string, name: string, content: Buffer | string) => {
+    response.writeHead(200, { 'Content-Type': type, 'Content-Disposition': `attachment; filename="${name}"` })
+    response.end(content)
+  }
+  if (resource === 'logo') {
+    if (method === 'GET') return sendFile('image/png', 'logo.png', pixel)
+    if (method === 'DELETE') {
+      company.logo_sha256 = ''
+      return send(response, 204)
+    }
+    await uploaded(request)
+    company.logo_sha256 = 'a'.repeat(64)
+    return send(response, 200, company)
+  }
+  if (resource === 'receipts') {
+    const view = (r: Schemas['Receipt']) => ({ ...r, booked: booked(r.id) })
+    if (!itemId) {
+      if (method === 'GET')
+        return send(response, 200, page(state.receipts.map(view).filter((r) => !r.booked)))
+      const created: Schemas['Receipt'] = {
+        id: id(),
+        name: await uploaded(request),
+        content_type: 'application/pdf',
+        size_bytes: 17,
+        sha256: 'b'.repeat(64),
+        lock: 'governance',
+        retain_until: '2034-12-31T23:00:00Z',
+        booked: false,
+        created_at: '2026-03-04T09:15:00Z',
+      }
+      state.receipts.unshift(created)
+      return send(response, 201, created)
+    }
+    const receipt = state.receipts.find((item) => item.id === itemId)
+    if (!receipt) return problem(response, 404, 'not_found')
+    if (action === 'content') return sendFile(receipt.content_type, receipt.name, '%PDF-1.7\n% mock\n')
+    return send(response, 200, view(receipt))
+  }
+  if (resource === 'expenses') {
+    if (method === 'GET')
+      return send(response, 200, page(state.bookings.filter((item) => item.kind === 'expense')))
+    const input = (await read(request)) as Schemas['ExpenseInput']
+    const lines = input.lines.map((line) => {
+      const vat =
+        line.vat_cents ??
+        Math.round((line.gross_cents * line.vat_rate_permyriad) / (10_000 + line.vat_rate_permyriad))
+      return {
+        category: line.category,
+        vat_rate_permyriad: line.vat_rate_permyriad,
+        net_cents: vat - line.gross_cents,
+        vat_cents: -vat,
+        gross_cents: -line.gross_cents,
+      }
+    })
+    return send(
+      response,
+      201,
+      booking({
+        ...input,
+        kind: 'expense',
+        gross_cents: lines.reduce((sum, line) => sum + line.gross_cents, 0),
+        lines,
+      }),
+    )
+  }
   if (resource === 'money-accounts') {
     if (!itemId) {
       if (method === 'GET') return send(response, 200, page(state.accounts))

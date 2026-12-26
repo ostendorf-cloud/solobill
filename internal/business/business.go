@@ -6,6 +6,7 @@ package business
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -78,6 +79,8 @@ type View struct {
 	Role          Role
 	CurrentRegime string
 	Fields        Fields
+	// LogoSHA256 is the hash of the logo that new documents print, empty without one.
+	LogoSHA256 string
 }
 
 var countryCode = regexp.MustCompile(`^[A-Z]{2}$`)
@@ -207,7 +210,15 @@ func (s *Service) view(ctx context.Context, q *sqlcgen.Queries, id uuid.UUID, ro
 	if err != nil && !db.IsNoRows(err) {
 		return View{}, fmt.Errorf("read the VAT regime: %w", err)
 	}
-	return View{ID: id, Role: role, CurrentRegime: regime, Fields: fields(b)}, nil
+	var logo string
+	if b.LogoFileID != nil {
+		file, err := q.GetFile(ctx, sqlcgen.GetFileParams{BusinessID: id, ID: *b.LogoFileID})
+		if err != nil {
+			return View{}, fmt.Errorf("read the logo: %w", err)
+		}
+		logo = hex.EncodeToString(file.Sha256)
+	}
+	return View{ID: id, Role: role, CurrentRegime: regime, Fields: fields(b), LogoSHA256: logo}, nil
 }
 
 // List returns up to limit businesses of the user after the given one.
