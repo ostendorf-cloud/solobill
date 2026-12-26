@@ -9,7 +9,7 @@ const props = defineProps<{
   accounts: MoneyAccount[]
   refund: boolean
   openCents: number
-  /** The bank transaction that paid. Its rest, day and account fill the form. */
+  /** The bank transaction that paid. Its rest, day and account fill the form, the amount at most what is due. */
   transaction?: BankTransaction
 }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -33,7 +33,9 @@ watch(
     if (!value) return
     const from = props.transaction
     const open = !props.refund && props.openCents > 0 ? moneyInput(props.openCents, locale.value) : ''
-    amount.value = from ? moneyInput(Math.abs(from.rest_cents), locale.value) : open
+    amount.value = from
+      ? moneyInput(proposedCents(props.openCents, from.rest_cents, props.refund), locale.value)
+      : open
     date.value = from?.booking_date ?? todayInBerlin()
     account.value = from?.money_account_id ?? usable.value[0]?.id ?? ''
     note.value = from ? bookingText(from) : ''

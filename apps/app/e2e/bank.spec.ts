@@ -56,7 +56,7 @@ test('a file is imported and its transactions are matched, split and marked', as
   await expect(rows).toHaveCount(2)
   await rows.filter({ hasText: 'Muster & Partner' }).getByRole('link').click()
   await page.getByRole('button', { name: 'Record payment RE-20260003' }).click()
-  await dialog.getByRole('textbox', { name: 'Amount (EUR)' }).fill('2430.58')
+  await expect(dialog.getByRole('textbox', { name: 'Amount (EUR)' })).toHaveValue('2430.58')
   await dialog.getByRole('button', { name: 'Record payment' }).click()
   await expect(main).toContainText('Not yet booked: €285.60')
   await page.getByRole('button', { name: 'Record payment RE-20260004' }).click()

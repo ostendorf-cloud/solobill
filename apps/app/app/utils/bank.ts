@@ -30,6 +30,16 @@ export function bookingText(item: BankTransaction): string {
   return [...text].slice(0, 500).join('')
 }
 
+/**
+ * What to book for an invoice with a transaction: what is due on the invoice, at most the rest. Without
+ * anything due, as for a refund of a paid invoice, the whole rest.
+ */
+export function proposedCents(openCents: number, restCents: number, refund: boolean): number {
+  const due = refund ? -openCents : openCents
+  const rest = Math.abs(restCents)
+  return due > 0 ? Math.min(due, rest) : rest
+}
+
 /** The invoices that money received can pay, or that money paid back can refund. */
 export function invoicesFor(items: InvoiceSummary[], restCents: number): InvoiceSummary[] {
   return items.filter((item) => {

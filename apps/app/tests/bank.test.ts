@@ -2,7 +2,14 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BankImport, BankTransaction, InvoiceSummary } from '../../../packages/api-client/src/index'
-import { balanceState, bookingText, invoicesFor, parseBankFilter, shownTransactions } from '../app/utils/bank'
+import {
+  balanceState,
+  bookingText,
+  invoicesFor,
+  parseBankFilter,
+  proposedCents,
+  shownTransactions,
+} from '../app/utils/bank'
 
 const transaction = (id: string, booking_date: string, state: BankTransaction['state']) =>
   ({ id, booking_date, state, counterparty_name: '', purpose: '' }) as BankTransaction
@@ -40,6 +47,19 @@ describe('balance of an import', () => {
     [100, -5, 'differs'],
   ] as const)('closing %s, difference %s', (closing_balance_cents, difference_cents, expected) => {
     expect(balanceState({ closing_balance_cents, difference_cents } as BankImport)).toBe(expected)
+  })
+})
+
+describe('the proposed amount of a payment', () => {
+  it.each([
+    ['open below the rest', 243058, 271618, false, 243058],
+    ['open above the rest', 243058, 28560, false, 28560],
+    ['refund due below the rest', -500, -2000, true, 500],
+    ['refund due above the rest', -5000, -2000, true, 2000],
+    ['refund of a paid invoice', 0, -2000, true, 2000],
+    ['refund of a partly paid invoice', 700, -2000, true, 2000],
+  ])('%s', (_, open, rest, refund, expected) => {
+    expect(proposedCents(open, rest, refund)).toBe(expected)
   })
 })
 

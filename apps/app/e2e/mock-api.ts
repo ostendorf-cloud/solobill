@@ -462,7 +462,7 @@ function suggestions(item: Schemas['BankTransaction']): Schemas['BankSuggestion'
       customer_name: item.counterparty_name,
       open_cents: open,
     }
-    return [{ kind: 'invoice', reasons: ['number'], amount_cents: open, invoice }]
+    return [{ kind: 'invoice', reasons: ['number'], amount_cents: Math.min(open, item.rest_cents), invoice }]
   })
   const bookings = state.bookings
     .filter((entry) => !state.matches[entry.id] && !entry.reversed && entry.gross_cents === item.rest_cents)
