@@ -62,6 +62,18 @@ export type TaxCase = Invoice['tax_case']
 export type EInvoiceFormats = NonNullable<Invoice['e_invoice']>
 export type ReceivedEInvoice = Schemas['ReceivedEInvoice']
 export type ExpenseProposal = Schemas['ExpenseProposal']
+export type TaxYearRow = Schemas['TaxYearRow']
+export type TaxYearFigures = Schemas['TaxYearFigures']
+export type IncomeSurplusStatement = Schemas['IncomeSurplusStatement']
+export type TaxYearEntry = Schemas['TaxYearEntry']
+export type TurnOfYearEntry = Schemas['TurnOfYearEntry']
+export type ManualAmount = Schemas['ManualAmount']
+export type ManualAmountInput = Schemas['ManualAmountInput']
+export type ManualAmountKey = ManualAmount['key']
+export type ClosingCheck = Schemas['ClosingCheck']
+export type ClosingBlocker = ClosingCheck['blockers'][number]
+export type ClosingWarning = ClosingCheck['warnings'][number]
+export type TaxYearClosing = Schemas['TaxYearClosing']
 export type Unit = LineInput['unit']
 export type Language = Customer['language']
 
@@ -165,6 +177,18 @@ export const fileStoreStates = [
   'no_versioning',
   'no_object_lock',
 ] as const satisfies readonly FileStoreState[]
+
+export const manualAmountKeys = [
+  'private_car_use',
+  'other_withdrawals',
+  'withdrawal_vat',
+  'meal_allowances',
+  'home_office_lump_sum',
+  'home_office_day_rate',
+  'private_vehicle_trips',
+  'commute_costs',
+  'commute_allowance',
+] as const satisfies readonly ManualAmountKey[]
 
 /** Error thrown for every answer that is not successful. Carries the status and, when the API sent one, the problem. */
 export class ApiError extends Error {

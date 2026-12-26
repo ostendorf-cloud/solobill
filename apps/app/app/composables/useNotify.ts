@@ -10,7 +10,7 @@ export function useNotify() {
       toast.success(text)
     },
     failure(error: unknown) {
-      toast.error(t(errorMessageKey(error)))
+      toast.error(t(errorMessageKey(error), errorMessageParams(error)))
     },
   }
 }

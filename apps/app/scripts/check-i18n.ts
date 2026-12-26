@@ -10,6 +10,7 @@ import {
   fieldErrorCodes,
   incomeCategories,
   invoiceStates,
+  manualAmountKeys,
   moneyAccountTypes,
   roles,
   settlementStatuses,
@@ -76,6 +77,8 @@ const findings: Finding[] = [
     { prefix: 'settlementStatus', values: settlementStatuses },
     { prefix: 'accountType', values: moneyAccountTypes },
     { prefix: 'incomeCategory', values: incomeCategories },
+    { prefix: 'manualKey', values: manualAmountKeys },
+    { prefix: 'manualHint', values: manualAmountKeys },
   ]),
 ]
 const defined = new Set(sourceKeys)

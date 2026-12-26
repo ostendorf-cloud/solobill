@@ -20,7 +20,7 @@ const props = withDefaults(
 const emit = defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 
-const errorText = computed(() => t(errorMessageKey(props.error)))
+const errorText = computed(() => t(errorMessageKey(props.error), errorMessageParams(props.error)))
 </script>
 
 <template>

@@ -1,6 +1,16 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { ArrowLeftRight, Boxes, ClipboardList, Coins, FileText, Receipt, Settings, Users } from '@lucide/vue'
+import {
+  ArrowLeftRight,
+  Boxes,
+  CalendarCheck,
+  ClipboardList,
+  Coins,
+  FileText,
+  Receipt,
+  Settings,
+  Users,
+} from '@lucide/vue'
 import { useSidebar } from '#ui/components/ui/sidebar'
 
 const { t } = useI18n()
@@ -15,6 +25,7 @@ const items = [
   { path: 'other-income', icon: Coins, labelKey: 'nav.otherIncome' },
   { path: 'expenses', icon: Receipt, labelKey: 'nav.expenses' },
   { path: 'assets', icon: Boxes, labelKey: 'nav.assets' },
+  { path: 'tax-years', icon: CalendarCheck, labelKey: 'nav.taxYears' },
   { path: 'customers', icon: Users, labelKey: 'nav.customers' },
   { path: 'settings', icon: Settings, labelKey: 'nav.settings' },
 ]
