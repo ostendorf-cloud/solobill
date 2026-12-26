@@ -2305,7 +2305,7 @@ components:
       description: "One year of a schedule."
       properties:
         year: { type: integer, format: int32, example: 2026 }
-        category: { type: string, enum: [asset_sale, depreciation_intangible, depreciation_movable, low_value_assets, pool_release, asset_remaining_value], example: depreciation_movable }
+        category: { type: string, enum: [depreciation_intangible, depreciation_movable, low_value_assets, pool_release], example: depreciation_movable }
         opening_cents: { type: integer, format: int64, example: 100000 }
         depreciation_cents: { type: integer, format: int64, example: 33333 }
         remaining_value_cents: { type: integer, format: int64, example: 0, description: What a disposal leaves. It is an expense of the year. }

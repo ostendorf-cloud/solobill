@@ -1323,8 +1323,6 @@ func (e ReceiptLock) Valid() bool {
 
 // Defines values for ScheduleYearCategory.
 const (
-	ScheduleYearCategoryAssetRemainingValue    ScheduleYearCategory = "asset_remaining_value"
-	ScheduleYearCategoryAssetSale              ScheduleYearCategory = "asset_sale"
 	ScheduleYearCategoryDepreciationIntangible ScheduleYearCategory = "depreciation_intangible"
 	ScheduleYearCategoryDepreciationMovable    ScheduleYearCategory = "depreciation_movable"
 	ScheduleYearCategoryLowValueAssets         ScheduleYearCategory = "low_value_assets"
@@ -1334,10 +1332,6 @@ const (
 // Valid indicates whether the value is a known member of the ScheduleYearCategory enum.
 func (e ScheduleYearCategory) Valid() bool {
 	switch e {
-	case ScheduleYearCategoryAssetRemainingValue:
-		return true
-	case ScheduleYearCategoryAssetSale:
-		return true
 	case ScheduleYearCategoryDepreciationIntangible:
 		return true
 	case ScheduleYearCategoryDepreciationMovable:

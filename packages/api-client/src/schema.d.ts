@@ -3189,7 +3189,7 @@ export interface components {
              * @example depreciation_movable
              * @enum {string}
              */
-            category: "asset_sale" | "depreciation_intangible" | "depreciation_movable" | "low_value_assets" | "pool_release" | "asset_remaining_value";
+            category: "depreciation_intangible" | "depreciation_movable" | "low_value_assets" | "pool_release";
             /**
              * Format: int64
              * @example 100000
