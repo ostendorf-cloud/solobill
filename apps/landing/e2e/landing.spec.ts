@@ -147,7 +147,7 @@ const legalPages = [
   {
     locale: 'en-US',
     missing: 'No details about the operator are set for this website.',
-    titles: ['Imprint', 'Privacy'],
+    titles: ['Imprint', 'Privacy policy'],
   },
   {
     locale: 'de-DE',
