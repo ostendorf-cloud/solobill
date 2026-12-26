@@ -646,6 +646,12 @@ const page = <T>(items: T[]) => ({ items, next_cursor: '' })
 // The statement of 2025: a payment of 119.00 around the turn of the year and what was entered by hand.
 const isClosed = () => state.closings.some((closing) => !closing.reopening)
 
+// As long as the real sources in internal/euer/mapping: the address has to wrap on a phone.
+const formSource =
+  'BMF, Anlage EÜR 2025, 29 August 2025: https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-08-29-anlage-EUER-2025.pdf?__blob=publicationFile'
+const copySource =
+  'Copy of the BMF letter of 2 September 2024 (not from the BMF site): https://www.steuerrat24.de/images/bestand-pdf/EUER-2024-BMF-Schreiben-gesamt.pdf'
+
 function figures(year: number): Schemas['TaxYearFigures'] {
   const counts = year === (state.assigned ?? 2026)
   const entered = state.manual.filter((item) => item.key === 'commute_allowance').at(-1)?.amount_cents ?? 0
@@ -672,7 +678,7 @@ function figures(year: number): Schemas['TaxYearFigures'] {
   return {
     version: 1,
     year,
-    source: 'BMF, Anlage EÜR 2025',
+    source: formSource,
     checked: true,
     income_total: { line: 23, code: '159' },
     expense_total: { line: 75, code: '199' },
@@ -703,7 +709,7 @@ function assetSchedule(year: number): Schemas['AssetScheduleFigures'] {
   return {
     version: 1,
     year,
-    source: year === 2024 ? 'Copy of the BMF letter' : 'BMF, Anlage EÜR 2025',
+    source: year === 2024 ? copySource : formSource,
     checked: year !== 2024,
     rows: [
       row('intangible', 'cost', 34, '320', 0),

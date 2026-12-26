@@ -32,7 +32,7 @@ const place = (line: number, code: string) =>
     <UiAlert role="note">
       <UiAlertTitle>{{ t('taxYear.notices.title') }}</UiAlertTitle>
       <UiAlertDescription>
-        <ul class="flex list-disc flex-col gap-1 pl-4 break-words">
+        <ul class="flex list-disc flex-col gap-1 pl-4 wrap-anywhere">
           <li v-if="figures.checked">{{ t('taxYear.notices.checked', { source: figures.source }) }}</li>
           <li v-else>{{ t('taxYear.notices.unchecked') }}</li>
           <li v-if="figures.checked">
