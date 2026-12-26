@@ -206,8 +206,8 @@
     }
   },
   "business": {
-    "invoiceNumberFormatRefused": "is not valid. Its beginning must differ from the one of the quote numbers, and neither may begin with the other. The year and the counter must appear once each.",
-    "quoteNumberFormatRefused": "is not valid. Its beginning must differ from the one of the invoice numbers, and neither may begin with the other. The year and the counter must appear once each.",
+    "invoiceNumberFormatRefused": "is not valid. Begin with fixed text such as RE-, and make its first character a letter, a digit or _. Use only the letters A to Z, digits, hyphens, underscores, dots and slashes, without spaces, .. or //. Put in the year once, as {'{year}'} or {'{yy}'}, and the counter once, as {'{seq}'} or, with at least four digits, {'{seq:4}'}. With a nine-digit counter the number may have at most 36 characters.",
+    "quoteNumberFormatRefused": "is not valid. Begin with fixed text such as RE-, and make its first character a letter, a digit or _. Use only the letters A to Z, digits, hyphens, underscores, dots and slashes, without spaces, .. or //. Put in the year once, as {'{year}'} or {'{yy}'}, and the counter once, as {'{seq}'} or, with at least four digits, {'{seq:4}'}. With a nine-digit counter the number may have at most 36 characters. Its beginning must also differ from the one of the invoice numbers, and neither may begin with the other.",
     "section": {
       "address": "Name and address",
       "tax": "Tax numbers",

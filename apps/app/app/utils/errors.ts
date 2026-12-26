@@ -108,7 +108,8 @@ const codeKeys: Record<FieldError['code'], string> = {
   not_printable: messageKey('fieldError.not_printable'),
 }
 
-// The API says only that a number format is invalid, so the text names every rule it may break.
+// The API says only that a number format is invalid, so the text states the rules of a format. An overlap
+// with the other format is always reported on the quote format.
 const formatKeys: Record<string, string> = {
   invoice_number_format: messageKey('business.invoiceNumberFormatRefused'),
   quote_number_format: messageKey('business.quoteNumberFormatRefused'),

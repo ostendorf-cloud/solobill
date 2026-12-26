@@ -396,6 +396,10 @@ createServer(async (request, response) => {
       const input = await read(request)
       const prefix = (format = '') => format.split('{')[0]!
       const [invoices, quotes] = [prefix(input.invoice_number_format), prefix(input.quote_number_format)]
+      // Like the server, a format begins with fixed text.
+      for (const field of ['invoice_number_format', 'quote_number_format'])
+        if (String(input[field]).startsWith('{'))
+          return problem(response, 400, 'invalid_request', [{ field, code: 'invalid' }])
       if (invoices.startsWith(quotes) || quotes.startsWith(invoices))
         return problem(response, 400, 'invalid_request', [{ field: 'quote_number_format', code: 'invalid' }])
       Object.assign(company, input)

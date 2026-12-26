@@ -206,8 +206,8 @@
     }
   },
   "business": {
-    "invoiceNumberFormatRefused": "ist ungültig. Der Anfang muss sich von dem der Angebotsnummern unterscheiden, und keiner darf mit dem anderen beginnen. Jahr und Zähler müssen je einmal vorkommen.",
-    "quoteNumberFormatRefused": "ist ungültig. Der Anfang muss sich von dem der Rechnungsnummern unterscheiden, und keiner darf mit dem anderen beginnen. Jahr und Zähler müssen je einmal vorkommen.",
+    "invoiceNumberFormatRefused": "ist ungültig. Beginne mit festem Text wie RE-. Sein erstes Zeichen ist ein Buchstabe, eine Ziffer oder _. Verwende nur die Buchstaben A bis Z, Ziffern, Bindestriche, Unterstriche, Punkte und Schrägstriche, ohne Leerzeichen, .. oder //. Setze das Jahr einmal ein, als {'{year}'} oder {'{yy}'}, und den Zähler einmal, als {'{seq}'} oder mit mindestens vier Stellen als {'{seq:4}'}. Mit einem neunstelligen Zähler darf die Nummer höchstens 36 Zeichen haben.",
+    "quoteNumberFormatRefused": "ist ungültig. Beginne mit festem Text wie RE-. Sein erstes Zeichen ist ein Buchstabe, eine Ziffer oder _. Verwende nur die Buchstaben A bis Z, Ziffern, Bindestriche, Unterstriche, Punkte und Schrägstriche, ohne Leerzeichen, .. oder //. Setze das Jahr einmal ein, als {'{year}'} oder {'{yy}'}, und den Zähler einmal, als {'{seq}'} oder mit mindestens vier Stellen als {'{seq:4}'}. Mit einem neunstelligen Zähler darf die Nummer höchstens 36 Zeichen haben. Außerdem muss sich der Anfang von dem der Rechnungsnummern unterscheiden, und keiner darf mit dem anderen beginnen.",
     "section": {
       "address": "Name und Anschrift",
       "tax": "Steuerliche Angaben",
