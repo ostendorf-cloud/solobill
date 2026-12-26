@@ -8,6 +8,7 @@ import type {
   LineInput,
   Quote,
   QuoteInput,
+  TaxCase,
   Unit,
   VatRegime,
 } from '@solobill/api-client'
@@ -16,6 +17,21 @@ import { messageKey } from './message-key'
 
 /** The VAT rates a line can have under the standard regime, in permyriad. */
 export const standardRates = [1900, 700] as const
+
+// Without the standard regime nothing is exempt and a reverse charge in Germany needs no case.
+const smallBusinessTaxCases: TaxCase[] = ['domestic', 'eu_service', 'third_country_service']
+
+/** The tax cases a document can have under a regime. */
+export function taxCasesFor(regime: VatRegime | null): readonly TaxCase[] {
+  return regime === 'kleinunternehmer'
+    ? smallBusinessTaxCases
+    : ['domestic', 'reverse_charge', 'eu_service', 'third_country_service', 'exempt']
+}
+
+/** The case that applies: a stored one that the regime no longer allows counts as domestic. */
+export function taxCaseUnder(regime: VatRegime | null, taxCase: TaxCase): TaxCase {
+  return taxCasesFor(regime).includes(taxCase) ? taxCase : 'domestic'
+}
 
 /** The kinds of discount a line or a whole document can have. */
 export const discountKinds = ['none', 'percent', 'amount'] as const
@@ -42,6 +58,8 @@ interface DocumentValues extends DiscountValues {
   language: Language
   notes: string
   customerReference: string
+  taxCase: TaxCase
+  taxExemptionReason: string
   lines: LineValues[]
 }
 
@@ -50,6 +68,7 @@ export interface InvoiceValues extends DocumentValues {
   serviceTo: string
   dueDate: string
   paymentTerms: string
+  buyerReference: string
 }
 
 export interface QuoteValues extends DocumentValues {
@@ -78,13 +97,22 @@ function emptyDocument(language: Language): DocumentValues {
     language,
     notes: '',
     customerReference: '',
+    taxCase: 'domestic',
+    taxExemptionReason: '',
     lines: [emptyLine()],
     ...noDiscount(),
   }
 }
 
 export function emptyInvoice(language: Language): InvoiceValues {
-  return { ...emptyDocument(language), serviceFrom: '', serviceTo: '', dueDate: '', paymentTerms: '' }
+  return {
+    ...emptyDocument(language),
+    serviceFrom: '',
+    serviceTo: '',
+    dueDate: '',
+    paymentTerms: '',
+    buyerReference: '',
+  }
 }
 
 export function emptyQuote(language: Language): QuoteValues {
@@ -108,6 +136,8 @@ function documentValues(document: Invoice | Quote, locale: string): DocumentValu
     language: document.language ?? 'de-DE',
     notes: document.notes,
     customerReference: document.customer_reference,
+    taxCase: document.tax_case,
+    taxExemptionReason: document.tax_exemption_reason,
     ...discountValues(document.discount, locale),
     lines: document.lines.map((line) => ({
       key: ++nextKey,
@@ -129,6 +159,7 @@ export function invoiceValues(invoice: Invoice, locale: string): InvoiceValues {
     serviceTo: invoice.service_date_to ?? '',
     dueDate: invoice.due_date ?? '',
     paymentTerms: invoice.payment_terms,
+    buyerReference: invoice.buyer_reference,
   }
 }
 
@@ -163,6 +194,7 @@ function readDocument(
   errors: Record<string, string>,
 ) {
   if (!values.customerId) errors.customer_id = messageKey('form.required')
+  const taxCase = taxCaseUnder(regime, values.taxCase)
 
   const lines = values.lines.map((line, index): LineInput => {
     const quantity = parseDecimal(line.quantity, locale, 3)
@@ -178,7 +210,7 @@ function readDocument(
       quantity_thousandths: quantity ?? 0,
       unit: line.unit,
       unit_price_cents: price ?? 0,
-      vat_rate_permyriad: regime === 'kleinunternehmer' ? 0 : Number(line.rate),
+      vat_rate_permyriad: regime === 'standard' && taxCase === 'domestic' ? Number(line.rate) : 0,
       ...readDiscount(line, `lines[${index}].discount`, locale, errors),
     }
   })
@@ -188,6 +220,8 @@ function readDocument(
     language: values.language,
     notes: values.notes.trim(),
     customer_reference: values.customerReference.trim(),
+    tax_case: taxCase,
+    ...(taxCase === 'exempt' ? { tax_exemption_reason: values.taxExemptionReason.trim() } : {}),
     lines,
     ...readDiscount(values, 'discount', locale, errors),
   }
@@ -212,6 +246,7 @@ export function toInvoiceInput(
       : {}),
     ...(values.dueDate ? { due_date: values.dueDate } : {}),
     payment_terms: values.paymentTerms.trim(),
+    buyer_reference: values.buyerReference.trim(),
   }
   return result(input, errors)
 }

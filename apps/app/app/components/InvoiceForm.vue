@@ -32,6 +32,14 @@ const form = useDraftForm({
     draftFileName: t('invoices.draftFileName'),
   }),
 })
+// A new draft takes the reference of its customer.
+watch(
+  () => form.values.customerId,
+  (id) => {
+    const customer = props.customers.find((item) => item.id === id)
+    if (customer && !form.saved) form.values.buyerReference = customer.buyer_reference
+  },
+)
 const { customerOptions, languageOptions } = useDocumentOptions({
   customers: () => props.customers,
   values: () => form.values,
@@ -111,12 +119,28 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
         :maxlength="200"
         :error="form.errorOf('customer_reference')"
       />
+      <TextField
+        v-model="form.values.buyerReference"
+        :label="t('fields.buyerReference')"
+        :hint="t('invoices.buyerReferenceHint')"
+        :maxlength="200"
+        :error="form.errorOf('buyer_reference')"
+      />
     </div>
+
+    <TaxCaseFields
+      v-if="!cancellation"
+      v-model:tax-case="form.values.taxCase"
+      v-model:reason="form.values.taxExemptionReason"
+      :regime="form.regime"
+      :error-of="form.errorOf"
+    />
 
     <template v-if="!cancellation">
       <LineFields
         v-model:lines="form.values.lines"
         :regime="form.regime"
+        :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
         :amounts="amounts"
         :error-of="form.errorOf"
         @removed="form.clearErrors"
@@ -159,6 +183,8 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
       :customer-id="form.values.customerId"
       :totals="form.saved?.totals"
       :totals-regime="form.saved?.vat_regime"
+      :tax-case="form.saved?.tax_case"
+      :formats="form.saved?.e_invoice"
       :issue-label="t(issueTexts[kind].action)"
       :issue-title="t(issueTexts[kind].title)"
       :issue-text="t(issueTexts[kind].text)"

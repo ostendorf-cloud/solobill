@@ -1,11 +1,18 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import { Plus, Trash2 } from '@lucide/vue'
-import { expenseCategories, type Business, type ExpenseCategory, type Receipt } from '@solobill/api-client'
+import {
+  expenseCategories,
+  type Business,
+  type ExpenseCategory,
+  type ExpenseProposal,
+  type Receipt,
+} from '@solobill/api-client'
 
 // Books the money paid for a receipt. The rates follow the VAT regime of the end of the service
 // period, or of the payment date without one. The tax is computed until the person types another.
-const props = defineProps<{ business: Business; receipt: Receipt }>()
+// A received e-invoice proposes what it says. The person still chooses the category and the account.
+const props = defineProps<{ business: Business; receipt: Receipt; proposal?: ExpenseProposal }>()
 const { t, locale } = useI18n()
 const notify = useNotify()
 const localePath = useLocalePath()
@@ -32,12 +39,19 @@ interface Line {
 let keys = 0
 const line = (): Line => ({ key: ++keys, category: '', rate: '', gross: '', tax: null })
 
-const description = ref('')
+const proposed = props.proposal
+const proposedLines = proposed?.lines.map((entry): Line => ({
+  ...line(),
+  rate: String(entry.vat_rate_permyriad),
+  gross: moneyInput(entry.gross_cents, locale.value),
+  tax: entry.vat_rate_permyriad ? moneyInput(entry.vat_cents, locale.value) : null,
+}))
+const description = ref(proposed?.description.slice(0, 500) ?? '')
 const date = ref(todayInBerlin())
 const account = ref('')
-const from = ref('')
-const to = ref('')
-const lines = ref<Line[]>([line()])
+const from = ref(proposed?.service_date_from ?? '')
+const to = ref(proposed?.service_date_to ?? '')
+const lines = ref<Line[]>(proposedLines ?? [line()])
 const errors = ref<Record<string, string>>({})
 const form = useTemplateRef<HTMLFormElement>('form')
 
@@ -77,11 +91,11 @@ const registerPath = (entry: { booking: string; position: number }) => ({
   path: localePath(`/businesses/${businessId}/assets/new`),
   query: { booking: entry.booking, position: String(entry.position) },
 })
-const dirty = computed(
-  () =>
-    !saved.value &&
-    (description.value !== '' || lines.value.some((entry) => entry.category !== '' || entry.gross !== '')),
-)
+// Leaving asks only about what the person typed, not about what a proposal filled in.
+const typed = () =>
+  JSON.stringify([description.value, lines.value.map((entry) => [entry.category, entry.gross])])
+const untouched = typed()
+const dirty = computed(() => !saved.value && typed() !== untouched)
 const { open: leaving, leave } = useUnsavedGuard(dirty)
 
 function check() {

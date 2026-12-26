@@ -207,7 +207,11 @@
     "openingValue": "Value left on January 1 (EUR)",
     "disposedOn": "Date of the disposal",
     "value": "Value at the withdrawal (EUR)",
-    "disposalKind": "What happened"
+    "disposalKind": "What happened",
+    "contactName": "Contact person",
+    "buyerReference": "Buyer reference",
+    "taxCase": "Taxation",
+    "taxExemptionReason": "Reason for the exemption"
   },
   "role": {
     "owner": "Owner",
@@ -258,7 +262,8 @@
     "footerHint": "Appears at the bottom of every invoice and quote. Empty means no extra text.",
     "save": "Save business data",
     "saved": "Business data saved",
-    "quoteNumberFormatHint": "Set how quote numbers look. They need another beginning than invoice numbers, for example AN- for quotes and RE- for invoices. Empty means AN-, year and counter, or Q- if your invoice numbers begin like that."
+    "quoteNumberFormatHint": "Set how quote numbers look. They need another beginning than invoice numbers, for example AN- for quotes and RE- for invoices. Empty means AN-, year and counter, or Q- if your invoice numbers begin like that.",
+    "contactNameHint": "Name whom your customer reaches with questions about an e-invoice. If you leave it empty, it names your business."
   },
   "settings": {
     "sections": "Settings sections",
@@ -368,7 +373,8 @@
     "restore": {
       "action": "Restore customer",
       "done": "Customer restored"
-    }
+    },
+    "buyerReferenceHint": "Enter the reference that new documents of this customer get, for an authority its Leitweg-ID such as 04011000-1234512345-06. You can change it per document."
   },
   "invoices": {
     "title": "Invoices",
@@ -423,7 +429,8 @@
     "supersededBy": "Replaced by {number}. Open the newest document",
     "fromQuote": "Made from quote {number}",
     "open": "Open: {amount}",
-    "toRefund": "To refund: {amount}"
+    "toRefund": "To refund: {amount}",
+    "buyerReferenceHint": "Enter the reference your customer asks for on an e-invoice, for an authority its Leitweg-ID. Without it there is no XRechnung."
   },
   "totals": {
     "title": "Totals",
@@ -789,5 +796,65 @@
     "reverseDisposal": "Reverse disposal",
     "reverseDisposalTitle": "Reverse this disposal?",
     "reverseDisposalText": "The asset is in the business again and its old schedule applies."
+  },
+  "taxCase": {
+    "domestic": {
+      "label": "Domestic",
+      "hint": "Choose how the document is taxed. A domestic one follows your VAT regime."
+    },
+    "reverse_charge": {
+      "label": "Reverse charge (section 13b UStG)",
+      "hint": "For services where your customer in Germany owes the VAT, such as construction work for a construction company. The document shows no tax.",
+      "note": "No VAT: the recipient owes it (section 13b UStG)."
+    },
+    "eu_service": {
+      "label": "Service to a business in the EU",
+      "hint": "For services to businesses in another EU state. Both VAT IDs are needed, and you report the sale in the recapitulative statement.",
+      "note": "No VAT: the recipient owes it in their state."
+    },
+    "third_country_service": {
+      "label": "Service to a non-EU country",
+      "hint": "For services to businesses outside the EU that are taxed there.",
+      "note": "No VAT: the service is not taxable in Germany."
+    },
+    "exempt": {
+      "label": "Exempt",
+      "hint": "For services that the law exempts from VAT, such as certain courses.",
+      "note": "No VAT: the service is exempt."
+    },
+    "reasonHint": "Name the rule that exempts the sale, for example “Exempt under section 4 no. 21 UStG”. The text is printed on the document."
+  },
+  "eInvoice": {
+    "asZugferd": "The invoice is issued as a ZUGFeRD e-invoice: a PDF with the data inside.",
+    "plain": "The invoice is issued as a PDF only, not as an e-invoice. It lacks:",
+    "notLater": "The e-invoice cannot be added after issuing.",
+    "alsoXrechnung": "You can then also download an XRechnung.",
+    "noXrechnung": "An XRechnung, which authorities ask for, also lacks:",
+    "rule": "Rule {rule} of the format is not met",
+    "download": "Download XRechnung",
+    "place": {
+      "seller": "{field} in the settings",
+      "customer": "{field} of the customer"
+    }
+  },
+  "received": {
+    "title": "From the e-invoice",
+    "seller": "Seller",
+    "buyer": "Buyer",
+    "proposed": "The expense is filled in. Check the values and choose the category, the account and the day of payment.",
+    "unreadable": "The e-invoice in this file cannot be read. Enter the expense yourself.",
+    "violated": "The e-invoice breaks rules of the format ({rules}). Ask the sender for a corrected invoice before you deduct input VAT.",
+    "unchecked": "The rules of the format were not checked.",
+    "moreLines": "Further lines: {count}",
+    "tax": "{rate}: net {basis}, tax {tax}",
+    "reason": {
+      "reverse_charge": "You owe the VAT yourself (reverse charge). So nothing is filled in.",
+      "intra_community": "This is an intra-Community supply that you tax yourself. So nothing is filled in.",
+      "foreign_vat": "The invoice shows foreign tax, which is not input VAT. So nothing is filled in.",
+      "currency": "The invoice is not in euros. Enter the amount you paid in euros yourself.",
+      "vat_rate": "The invoice names a VAT rate that solobill does not book. Enter the expense yourself.",
+      "credit_note": "This is a credit note, not an expense. So nothing is filled in.",
+      "self_billed": "This is a self-billed invoice, which your customer writes about your service. So nothing is filled in."
+    }
   }
 }

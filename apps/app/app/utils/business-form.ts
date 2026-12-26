@@ -18,6 +18,7 @@ export const businessFields = [
   'email',
   'phone',
   'website',
+  'contact_name',
   'footer_text',
   'invoice_number_format',
   'quote_number_format',
@@ -62,6 +63,7 @@ export const customerFields = [
   'country_code',
   'email',
   'vat_id',
+  'buyer_reference',
 ] as const
 
 export type CustomerValues = Record<(typeof customerFields)[number], string> & { language: Language }

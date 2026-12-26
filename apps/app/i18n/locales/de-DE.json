@@ -207,7 +207,11 @@
     "openingValue": "Restwert am 1. Januar (EUR)",
     "disposedOn": "Datum des Abgangs",
     "value": "Wert bei der Entnahme (EUR)",
-    "disposalKind": "Was ist passiert"
+    "disposalKind": "Was ist passiert",
+    "contactName": "Ansprechperson",
+    "buyerReference": "Käuferreferenz",
+    "taxCase": "Besteuerung",
+    "taxExemptionReason": "Grund der Steuerbefreiung"
   },
   "role": {
     "owner": "Inhaber",
@@ -258,7 +262,8 @@
     "footerHint": "Steht unten auf jeder Rechnung und jedem Angebot. Ohne Eingabe steht dort kein zusätzlicher Text.",
     "save": "Unternehmensdaten speichern",
     "saved": "Unternehmensdaten gespeichert",
-    "quoteNumberFormatHint": "Lege fest, wie Angebotsnummern aussehen. Sie brauchen einen anderen Anfang als Rechnungsnummern, zum Beispiel AN- für Angebote und RE- für Rechnungen. Ohne Eingabe gilt AN-, Jahr und Zähler, oder Q-, wenn deine Rechnungsnummern schon so anfangen."
+    "quoteNumberFormatHint": "Lege fest, wie Angebotsnummern aussehen. Sie brauchen einen anderen Anfang als Rechnungsnummern, zum Beispiel AN- für Angebote und RE- für Rechnungen. Ohne Eingabe gilt AN-, Jahr und Zähler, oder Q-, wenn deine Rechnungsnummern schon so anfangen.",
+    "contactNameHint": "Nenne, wen dein Kunde bei Fragen zu einer E-Rechnung erreicht. Bleibt das Feld leer, steht dort der Name deines Unternehmens."
   },
   "settings": {
     "sections": "Bereiche der Einstellungen",
@@ -368,7 +373,8 @@
     "restore": {
       "action": "Kunde wiederherstellen",
       "done": "Kunde wiederhergestellt"
-    }
+    },
+    "buyerReferenceHint": "Trage das Zeichen ein, das neue Belege dieses Kunden bekommen, bei Behörden die Leitweg-ID, etwa 04011000-1234512345-06. Du kannst es je Beleg ändern."
   },
   "invoices": {
     "title": "Rechnungen",
@@ -423,7 +429,8 @@
     "supersededBy": "Ersetzt durch {number}. Neuestes Dokument öffnen",
     "fromQuote": "Aus Angebot {number}",
     "open": "Offen: {amount}",
-    "toRefund": "Zu erstatten: {amount}"
+    "toRefund": "Zu erstatten: {amount}",
+    "buyerReferenceHint": "Gib das Zeichen an, das dein Kunde auf der E-Rechnung verlangt, bei Behörden die Leitweg-ID. Ohne das Feld gibt es keine XRechnung."
   },
   "totals": {
     "title": "Summen",
@@ -789,5 +796,65 @@
     "reverseDisposal": "Abgang stornieren",
     "reverseDisposalTitle": "Diesen Abgang stornieren?",
     "reverseDisposalText": "Das Gut ist wieder im Unternehmen, und der alte Plan gilt."
+  },
+  "taxCase": {
+    "domestic": {
+      "label": "Inland",
+      "hint": "Wähle, wie der Beleg besteuert wird. Im Inland gilt deine Regelung zur Umsatzsteuer."
+    },
+    "reverse_charge": {
+      "label": "Reverse Charge (§ 13b UStG)",
+      "hint": "Für Leistungen, bei denen dein Kunde in Deutschland die Umsatzsteuer schuldet, etwa Bauleistungen an Bauunternehmen. Der Beleg weist keine Steuer aus.",
+      "note": "Keine Umsatzsteuer: Der Leistungsempfänger schuldet sie (§ 13b UStG)."
+    },
+    "eu_service": {
+      "label": "Leistung an ein Unternehmen in der EU",
+      "hint": "Für Leistungen an Unternehmen in einem anderen EU-Staat. Beide USt-IdNrn. sind nötig, und du meldest den Umsatz in der Zusammenfassenden Meldung.",
+      "note": "Keine Umsatzsteuer: Der Leistungsempfänger schuldet sie in seinem Staat."
+    },
+    "third_country_service": {
+      "label": "Leistung in ein Drittland",
+      "hint": "Für Leistungen an Unternehmen außerhalb der EU, die dort besteuert werden.",
+      "note": "Keine Umsatzsteuer: Die Leistung ist in Deutschland nicht steuerbar."
+    },
+    "exempt": {
+      "label": "Steuerbefreit",
+      "hint": "Für Leistungen, die das Gesetz von der Umsatzsteuer befreit, etwa bestimmte Kurse.",
+      "note": "Keine Umsatzsteuer: Die Leistung ist steuerbefreit."
+    },
+    "reasonHint": "Nenne die Vorschrift, die den Umsatz befreit, etwa „Steuerfrei nach § 4 Nr. 21 UStG“. Der Text steht auf dem Beleg."
+  },
+  "eInvoice": {
+    "asZugferd": "Die Rechnung wird als ZUGFeRD-E-Rechnung ausgestellt: ein PDF mit den Daten darin.",
+    "plain": "Die Rechnung wird nur als PDF ausgestellt, nicht als E-Rechnung. Dafür fehlt:",
+    "notLater": "Nach dem Ausstellen lässt sich die E-Rechnung nicht mehr ergänzen.",
+    "alsoXrechnung": "Eine XRechnung kannst du danach auch herunterladen.",
+    "noXrechnung": "Für eine XRechnung, wie Behörden sie verlangen, fehlt außerdem:",
+    "rule": "Regel {rule} des Formats ist nicht erfüllt",
+    "download": "XRechnung herunterladen",
+    "place": {
+      "seller": "{field} in den Einstellungen",
+      "customer": "{field} beim Kunden"
+    }
+  },
+  "received": {
+    "title": "Aus der E-Rechnung",
+    "seller": "Verkäufer",
+    "buyer": "Käufer",
+    "proposed": "Die Ausgabe ist vorausgefüllt. Prüfe die Werte und wähle Kategorie, Konto und Zahltag.",
+    "unreadable": "Die E-Rechnung in dieser Datei lässt sich nicht lesen. Trage die Ausgabe selbst ein.",
+    "violated": "Die E-Rechnung verletzt Regeln des Formats ({rules}). Bitte den Absender um eine berichtigte Rechnung, bevor du Vorsteuer abziehst.",
+    "unchecked": "Die Regeln des Formats wurden nicht geprüft.",
+    "moreLines": "Weitere Positionen: {count}",
+    "tax": "{rate}: Netto {basis}, Steuer {tax}",
+    "reason": {
+      "reverse_charge": "Du schuldest die Umsatzsteuer selbst (Reverse Charge). Deshalb ist nichts vorausgefüllt.",
+      "intra_community": "Das ist eine innergemeinschaftliche Lieferung, die du selbst versteuerst. Deshalb ist nichts vorausgefüllt.",
+      "foreign_vat": "Die Rechnung weist ausländische Steuer aus, die keine Vorsteuer ist. Deshalb ist nichts vorausgefüllt.",
+      "currency": "Die Rechnung lautet nicht auf Euro. Trage den bezahlten Betrag in Euro selbst ein.",
+      "vat_rate": "Die Rechnung nennt einen Steuersatz, den solobill nicht bucht. Trage die Ausgabe selbst ein.",
+      "credit_note": "Das ist eine Gutschrift, keine Ausgabe. Deshalb ist nichts vorausgefüllt.",
+      "self_billed": "Das ist eine Gutschrift im Sinne des Umsatzsteuerrechts, die dein Kunde über deine Leistung ausstellt. Deshalb ist nichts vorausgefüllt."
+    }
   }
 }

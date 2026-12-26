@@ -8,6 +8,7 @@ import {
   invoiceValues,
   toInvoiceInput,
   toQuoteInput,
+  taxCasesFor,
   type InvoiceValues,
 } from '../app/utils/invoice-form'
 import { pdfFileName } from '../app/utils/pdf-name'
@@ -60,6 +61,26 @@ describe('toInvoiceInput', () => {
       'lines[0].quantity_thousandths',
       'lines[0].unit_price_cents',
     ])
+  })
+})
+
+describe('tax cases', () => {
+  it('sends no rate outside the domestic case, and the reason only when exempt', () => {
+    const values = filled()
+    Object.assign(values, { taxCase: 'reverse_charge', taxExemptionReason: 'x', buyerReference: ' PO-7 ' })
+    const { input } = toInvoiceInput(values, 'standard', 'de-DE')
+    expect(input).toMatchObject({ tax_case: 'reverse_charge', buyer_reference: 'PO-7' })
+    expect(input?.lines[0]?.vat_rate_permyriad).toBe(0)
+    expect(input).not.toHaveProperty('tax_exemption_reason')
+    values.taxCase = 'exempt'
+    expect(toInvoiceInput(values, 'standard', 'de-DE').input?.tax_exemption_reason).toBe('x')
+  })
+
+  it('leaves a case that the regime does not allow', () => {
+    const values = filled()
+    values.taxCase = 'reverse_charge'
+    expect(toInvoiceInput(values, 'kleinunternehmer', 'de-DE').input?.tax_case).toBe('domestic')
+    expect(taxCasesFor('kleinunternehmer')).toEqual(['domestic', 'eu_service', 'third_country_service'])
   })
 })
 

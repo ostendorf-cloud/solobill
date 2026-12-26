@@ -106,6 +106,20 @@ function business(input: Schemas['BusinessCreate']): Business {
   }
 }
 
+/** What the mock says an invoice can be issued as, from a few of the fields the server checks. */
+function formats(company: Business, buyerReference: string): Schemas['EInvoiceFormats'] {
+  const zugferd = company.tax_number || company.vat_id ? [] : ['seller.tax_number']
+  const xrechnung = [
+    ...zugferd,
+    ...(company.phone ? [] : ['seller.phone']),
+    ...(buyerReference ? [] : ['buyer_reference']),
+  ]
+  return {
+    zugferd: { available: zugferd.length === 0, missing: zugferd },
+    xrechnung: { available: xrechnung.length === 0, missing: xrechnung },
+  }
+}
+
 const discounted = (amount: number, discount?: Discount) =>
   discount?.percent_permyriad
     ? Math.round((amount * discount.percent_permyriad) / 10_000)
@@ -161,6 +175,7 @@ function invoice(input: Schemas['InvoiceInput'], company: Business, previous?: I
     save_vat_regime: regime,
     number: '',
     customer_name: customer.name,
+    e_invoice: formats(company, input.buyer_reference ?? ''),
   }
 }
 
@@ -479,6 +494,46 @@ function depreciation(year: number): Schemas['DepreciationYear'] {
   }
 }
 
+/** A receipt whose name ends in .xml is an e-invoice with one line at 19 %. */
+function received(name: string): Schemas['ReceivedEInvoice'] {
+  if (!name.endsWith('.xml')) return { state: 'none', rules_checked: false, violated_rules: [] }
+  const party = {
+    name: 'Muster <b>Supplier</b>',
+    street: 'Ring 1',
+    postal_code: '10115',
+    city: 'Berlin',
+    country_code: 'DE',
+    vat_id: '',
+    tax_number: '',
+  }
+  return {
+    state: 'read',
+    rules_checked: true,
+    violated_rules: [],
+    invoice: {
+      number: 'S-7',
+      type_code: '380',
+      currency: 'EUR',
+      issue_date: '2026-03-02',
+      seller: party,
+      buyer: { ...party, name: 'Erika Muster IT' },
+      lines: [{ name: 'Paper', description: '', quantity: '1', unit: 'C62', net_cents: 10000 }],
+      line_count: 1,
+      taxes: [{ category: 'S', vat_rate_permyriad: 1900, basis_cents: 10000, tax_cents: 1900, reason: '' }],
+      net_cents: 10000,
+      tax_cents: 1900,
+      gross_cents: 11900,
+      notes: [],
+      payment_terms: '',
+      iban: '',
+    },
+    proposal: {
+      description: 'Muster Supplier S-7',
+      lines: [{ vat_rate_permyriad: 1900, gross_cents: 11900, vat_cents: 1900 }],
+    },
+  }
+}
+
 const booked = (receipt: string) =>
   state.bookings.some((b) => b.receipt_id === receipt && !b.reversed && !b.reverses_id)
 
@@ -617,6 +672,7 @@ createServer(async (request, response) => {
     const receipt = state.receipts.find((item) => item.id === itemId)
     if (!receipt) return problem(response, 404, 'not_found')
     if (action === 'content') return sendFile(receipt.content_type, receipt.name, '%PDF-1.7\n% mock\n')
+    if (action === 'e-invoice') return send(response, 200, received(receipt.name))
     return send(response, 200, view(receipt))
   }
   if (resource === 'expenses') {
@@ -870,6 +926,7 @@ createServer(async (request, response) => {
       return send(response, 201, created)
     }
     if (action === 'pdf') return sendPdf(current.number)
+    if (action === 'xrechnung') return sendFile('application/xml', `${current.number}.xml`, '<Invoice/>')
     if (action === 'correct' || action === 'cancel') {
       const created = follow(current, action === 'cancel')
       state.invoices.unshift(created)

@@ -12,6 +12,8 @@ export interface DraftControls {
   leaving: boolean
   leave: () => Promise<void>
   save: () => Promise<void>
+  /** Saves unsaved changes and says whether the draft can now be issued. */
+  prepare: () => Promise<boolean>
   preview: () => Promise<void>
   issue: () => Promise<void>
   remove: () => Promise<void>
@@ -149,6 +151,15 @@ export function useDraftForm<Values, Input, Document extends Draft>(
     if (!done || Object.keys(errors.value).length > 0) await focusProblem()
   }
 
+  async function prepare() {
+    let ready = false
+    const done = await run(async () => {
+      ready = !!(await current())
+    })
+    if (!done || !ready) await focusProblem()
+    return done && ready
+  }
+
   async function issue() {
     let issued = false
     const done = await run(async () => {
@@ -186,6 +197,7 @@ export function useDraftForm<Values, Input, Document extends Draft>(
     errorOf,
     clearErrors,
     save,
+    prepare,
     preview,
     issue,
     remove,

@@ -20,6 +20,10 @@ const facts = computed(() => {
       value: languages.value.find((item) => item.code === invoice.language)?.name ?? '',
     },
     { label: t('vat.regime'), value: t(`vatRegime.${invoice.vat_regime}`) },
+    { label: t('fields.taxCase'), value: t(`taxCase.${invoice.tax_case}.label`) },
+    ...(invoice.tax_case === 'exempt'
+      ? [{ label: t('fields.taxExemptionReason'), value: invoice.tax_exemption_reason }]
+      : []),
     ...(invoice.cancellation
       ? []
       : [
@@ -28,6 +32,7 @@ const facts = computed(() => {
           { label: t('fields.dueDate'), value: date(invoice.due_date) },
         ]),
     { label: t('fields.customerReference'), value: invoice.customer_reference },
+    { label: t('fields.buyerReference'), value: invoice.buyer_reference },
     ...(invoice.cancellation ? [] : [{ label: t('fields.paymentTerms'), value: invoice.payment_terms }]),
     { label: t('fields.notes'), value: invoice.notes },
   ]
@@ -35,5 +40,11 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <DocumentView :facts="facts" :lines="invoice.lines" :totals="invoice.totals" :regime="invoice.vat_regime" />
+  <DocumentView
+    :facts="facts"
+    :lines="invoice.lines"
+    :totals="invoice.totals"
+    :regime="invoice.vat_regime"
+    :tax-case="invoice.tax_case"
+  />
 </template>
