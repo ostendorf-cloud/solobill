@@ -82,6 +82,14 @@ api:
   encryptionKeySecretName: ""
   # -- Key in that Secret.
   encryptionKeySecretKey: "key"
+  # -- Public key of the VAPID pair for notifications (`SOLOBILL_VAPID_PUBLIC_KEY`), in base64url. Empty keeps notifications off. They also need `encryptionKeySecretName`.
+  vapidPublicKey: ""
+  # -- Sender of the notifications (`SOLOBILL_VAPID_SUBJECT`), a `mailto:` or `https://` address. Required with a public key.
+  vapidSubject: ""
+  # -- Name of the existing Secret that holds the private key of the pair. Required with a public key.
+  vapidPrivateKeySecretName: ""
+  # -- Key in that Secret.
+  vapidPrivateKeySecretKey: "privateKey"
   # -- How long a sign-in lasts, for example `24h` (`SOLOBILL_SESSION_TTL`). Empty uses the default of the server, 7 days.
   sessionTtl: ""
   # -- Header in which a trusted proxy puts the client address, for example `CF-Connecting-IP` (`SOLOBILL_TRUSTED_PROXY_HEADER`). Empty uses the address of the connection.

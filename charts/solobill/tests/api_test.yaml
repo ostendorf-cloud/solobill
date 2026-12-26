@@ -87,6 +87,30 @@ tests:
           path: "spec.template.spec.volumes"
           content: { name: encryption, secret: { secretName: solobill-encryption, items: [{ key: secretsKey, path: key }] } }
 
+  - it: sends no notifications by default
+    template: templates/deployment-api.yaml
+    asserts:
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_VAPID_PRIVATE_KEY_FILE, value: /run/secrets/solobill/vapid/privateKey } }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_VAPID_PUBLIC_KEY }, any: true }
+      - notContains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: vapid }, any: true }
+      - notContains: { path: "spec.template.spec.volumes", content: { name: vapid }, any: true }
+
+  - it: passes the VAPID pair with the private key as a file
+    template: templates/deployment-api.yaml
+    set:
+      api.vapidPublicKey: BExample
+      api.vapidSubject: "mailto:admin@example.com"
+      api.vapidPrivateKeySecretName: solobill-vapid
+      api.vapidPrivateKeySecretKey: vapidKey
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_VAPID_PUBLIC_KEY, value: BExample } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_VAPID_SUBJECT, value: "mailto:admin@example.com" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_VAPID_PRIVATE_KEY_FILE, value: /run/secrets/solobill/vapid/privateKey } }
+      - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: vapid, mountPath: /run/secrets/solobill/vapid, readOnly: true } }
+      - contains:
+          path: "spec.template.spec.volumes"
+          content: { name: vapid, secret: { secretName: solobill-vapid, items: [{ key: vapidKey, path: privateKey }] } }
+
   - it: keeps /tmp writable with the hardening off
     template: templates/deployment-api.yaml
     set: { api.hardeningEnabled: false }

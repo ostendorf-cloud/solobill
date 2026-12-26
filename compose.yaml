@@ -109,6 +109,10 @@ services:
       # A key for this machine only, so that the bank connection is on.
       SOLOBILL_SECRETS_ENCRYPTION_KEY: bG9jYWwtb25seS1ub3QtYS1zZWNyZXQtMzJieXRlcyE=
       SOLOBILL_ENABLEBANKING_URL: http://bank-stub:8091
+      # Notifications are off unless the shell has a VAPID pair.
+      SOLOBILL_VAPID_PUBLIC_KEY: ${SOLOBILL_VAPID_PUBLIC_KEY:-}
+      SOLOBILL_VAPID_PRIVATE_KEY: ${SOLOBILL_VAPID_PRIVATE_KEY:-}
+      SOLOBILL_VAPID_SUBJECT: ${SOLOBILL_VAPID_SUBJECT:-}
     volumes:
       - files:/files
     ports:
