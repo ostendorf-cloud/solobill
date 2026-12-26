@@ -98,7 +98,7 @@
     },
     "bank": {
       "title": "Import from your bank",
-      "text": "Import a CSV export of N26 or a CAMT.053 file. solobill suggests the invoice or expense of each amount and books only what you confirm."
+      "text": "Import a CSV export of N26 or a CAMT.053 file. solobill suggests the invoice or booking of each amount and books only what you confirm."
     }
   },
   "how": {
