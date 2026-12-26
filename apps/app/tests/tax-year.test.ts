@@ -15,6 +15,8 @@ import {
   assetLinesNotFilled,
   assetSectionKey,
   assetSections,
+  comparedRows,
+  filedAmounts,
   hasEntries,
   linesNotCovered,
   newestAmounts,
@@ -169,5 +171,45 @@ describe('a closed year', () => {
     expect(errorMessageKey(error)).toBe('errors.code.yearClosed')
     expect(errorMessageParams(error)).toEqual({ year: '2025' })
     expect(errorMessageParams(new Error('x'))).toEqual({})
+  })
+})
+
+describe('filedAmounts', () => {
+  it('reads what is entered and leaves out what is empty', () => {
+    const entries = [
+      { code: '112', amount: '1.234,50' },
+      { code: '159', amount: ' ' },
+      { code: '', amount: '' },
+    ]
+    expect(filedAmounts(entries, 'de-DE')).toEqual({
+      amounts: [{ code: '112', amount_cents: 123450 }],
+      errors: {},
+    })
+  })
+
+  it('says what is wrong by input', () => {
+    const entries = [
+      { code: '12', amount: '1' },
+      { code: '112', amount: 'x' },
+      { code: '112', amount: '2' },
+    ]
+    expect(filedAmounts(entries, 'en-US').errors).toEqual({
+      0: 'taxYear.filed.codeInvalid',
+      1: 'form.price',
+      2: 'taxYear.filed.codeTwice',
+    })
+  })
+})
+
+describe('comparedRows', () => {
+  it('keeps the totals and the rows with an amount on one side', () => {
+    const row = { code: '112', line: 15, label: '', amount_cents: 0, difference_cents: 0 }
+    const rows = [
+      row,
+      { ...row, amount_cents: 1 },
+      { ...row, filed_cents: 0 },
+      { ...row, total: 'income' as const },
+    ]
+    expect(comparedRows(rows)).toEqual(rows.slice(1))
   })
 })

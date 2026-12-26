@@ -13,6 +13,7 @@ import type {
   BusinessInput,
   CustomerInput,
   ExpenseInput,
+  FiledFiguresInput,
   Invoice,
   InvoiceInput,
   ManualAmountInput,
@@ -451,6 +452,39 @@ export function useMutations() {
     )
   }
 
+  function recordFiledFigures(businessId: string, year: number, input: FiledFiguresInput) {
+    return changeTaxYear(() =>
+      $api.POST('/v1/businesses/{business_id}/tax-years/{year}/filed-figures', {
+        params: { path: { business_id: businessId, year } },
+        body: input,
+      }),
+    )
+  }
+
+  async function checkDataImport(businessId: string, file: File) {
+    return body(
+      await $api.POST('/v1/businesses/{business_id}/data-imports/check', {
+        params: { path: { business_id: businessId } },
+        ...upload(file),
+      }),
+    )
+  }
+
+  // An import writes into nearly everything. The lists are read again also after a failure: a lost
+  // connection does not say whether the import is there.
+  async function importData(businessId: string, file: File) {
+    try {
+      return body(
+        await $api.POST('/v1/businesses/{business_id}/data-imports', {
+          params: { path: { business_id: businessId } },
+          ...upload(file),
+        }),
+      )
+    } finally {
+      await cache.invalidateQueries()
+    }
+  }
+
   async function importBankFile(businessId: string, accountId: string, file: File) {
     const created = body(
       await $api.POST('/v1/businesses/{business_id}/money-accounts/{money_account_id}/bank-imports', {
@@ -589,6 +623,9 @@ export function useMutations() {
     assignTaxYear,
     closeTaxYear,
     reopenTaxYear,
+    recordFiledFigures,
+    checkDataImport,
+    importData,
     uploadReceipt,
     recordExpense,
     createAsset,

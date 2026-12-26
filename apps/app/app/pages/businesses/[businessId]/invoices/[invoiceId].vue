@@ -94,6 +94,9 @@ async function reload() {
       </template>
     </template>
     <template v-if="invoice && business.data.value">
+      <UiBadge v-if="invoice.imported" variant="outline" class="self-start">{{
+        t('badge.imported')
+      }}</UiBadge>
       <div v-if="invoice.corrects || invoice.superseded_by || invoice.source_quote">
         <DocumentLink
           v-if="invoice.superseded_by"
@@ -122,7 +125,7 @@ async function reload() {
       <template v-else>
         <ProblemAlert :error="failure" />
         <p v-if="invoice.state === 'issued'" class="text-sm text-muted-foreground">
-          {{ t('invoices.frozen') }}
+          {{ invoice.imported ? t('invoices.imported') : t('invoices.frozen') }}
         </p>
         <InvoiceView :invoice="invoice" />
         <InvoicePayments

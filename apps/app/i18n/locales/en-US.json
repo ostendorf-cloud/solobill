@@ -141,7 +141,10 @@
       "bankConnectionNotActive": "This connection has no valid consent. An owner has to renew it.",
       "bankAccountMismatch": "This money account belongs to another account at a bank, or this bank account is assigned already. Choose another one.",
       "bankSyncLimit": "This bank was read often enough for now. Try again later.",
-      "pushOff": "This installation sends no notifications. Whoever runs it has to set them up."
+      "pushOff": "This installation sends no notifications. Whoever runs it has to set them up.",
+      "importRefused": "The file has errors, so nothing was imported. Check it again and correct the named rows.",
+      "importUnreadable": "solobill cannot read this file. Choose a ZIP file with the tables of the template, in one folder, with at most 2,000 files and 400 MiB unpacked.",
+      "filedFiguresDiffer": "The filed figures differ from those of solobill. Say in the note why, then close the year."
     }
   },
   "form": {
@@ -304,7 +307,8 @@
       "appearance": "Appearance",
       "accounts": "Money accounts",
       "export": "Export",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "import": "Import"
     },
     "appearance": {
       "title": "Appearance",
@@ -471,7 +475,8 @@
     "fromQuote": "Made from quote {number}",
     "open": "Open: {amount}",
     "toRefund": "To refund: {amount}",
-    "buyerReferenceHint": "Enter the reference your customer asks for on an e-invoice, for an authority its Leitweg-ID. Without it there is no XRechnung."
+    "buyerReferenceHint": "Enter the reference your customer asks for on an e-invoice, for an authority its Leitweg-ID. Without it there is no XRechnung.",
+    "imported": "This document was imported from an earlier year and cannot be changed. Its PDF is the original, so solobill has no lines of it."
   },
   "totals": {
     "title": "Totals",
@@ -487,7 +492,8 @@
   "badge": {
     "correction": "Correction",
     "cancellation": "Cancellation",
-    "superseded": "Superseded"
+    "superseded": "Superseded",
+    "imported": "Imported"
   },
   "discount": {
     "line": "Line discount",
@@ -969,7 +975,9 @@
       "reopenText": "The year can change again until you close it. solobill keeps the figures of the earlier close.",
       "reason": "Reason",
       "reasonHint": "Say why the year has to change, for example \"A receipt was missing\".",
-      "reopened": "Year opened again"
+      "reopened": "Year opened again",
+      "dialogTextDiffers": "The filed figures differ from those of solobill. solobill keeps both and locks {year}. Say in the note why they differ.",
+      "noteHintDiffers": "Say why the figures differ, for example \"A receipt was added after filing\"."
     },
     "history": {
       "title": "History",
@@ -979,7 +987,34 @@
       },
       "closed": "Close {revision}: {name}, {date}",
       "reopened": "Opened again by {name}, {date}: {reason}",
-      "figures": "Income {income}, expenses {expense}"
+      "figures": "Income {income}, expenses {expense}",
+      "filedEqual": "Same as the filed figures.",
+      "filedDifferent": "Differed from the filed figures:",
+      "difference": "Kennzahl {code}: {difference}"
+    },
+    "filed": {
+      "title": "Filed figures",
+      "text": "If you filed this year with another program, enter the amounts of that statement. solobill compares them with its own.",
+      "none": "No filed figures entered.",
+      "enter": "Enter filed figures",
+      "change": "Change filed figures",
+      "equal": "The filed figures and those of solobill are the same.",
+      "different": "The filed figures differ from those of solobill.",
+      "solobill": "solobill",
+      "filed": "Filed",
+      "difference": "Difference",
+      "same": "Same",
+      "notEntered": "Not entered",
+      "unknownCode": "solobill fills no line with this Kennzahl",
+      "emptyHint": "Leave a field empty if your statement has no amount there. Save with all fields empty to remove the figures.",
+      "codeLabel": "Kennzahl",
+      "amount": "Filed amount",
+      "amountOf": "Kennzahl {code}: {name}",
+      "add": "Add another Kennzahl",
+      "save": "Save filed figures",
+      "saved": "Filed figures saved",
+      "codeInvalid": "A Kennzahl has three digits.",
+      "codeTwice": "This Kennzahl is entered twice."
     }
   },
   "assetSchedule": {
@@ -1023,7 +1058,8 @@
   "warning": {
     "turn_of_year_unreviewed": "Payments around the turn of the year are not checked yet.",
     "earlier_year_open": "An earlier year is still open.",
-    "receipts_without_expense": "Some receipts have no expense. Book them under Expenses if they count."
+    "receipts_without_expense": "Some receipts have no expense. Book them under Expenses if they count.",
+    "filed_figures_missing": "This year has imported bookings and no filed figures. Enter them under Filed figures to compare before you close."
   },
   "taxRow": {
     "vat_received": "VAT received",
@@ -1290,6 +1326,80 @@
       "failed": "The last sync of {bank} failed.",
       "endingCard": "The consent ends soon. Renew it to keep reading.",
       "goneCard": "The person who gave this consent is no longer a member. An owner has to renew it."
+    }
+  },
+  "dataImport": {
+    "title": "Import earlier years",
+    "text": "Bring in customers, invoices, payments, other income, expenses, assets and disposals from one ZIP file with CSV tables and the original files. Check the file first. An import writes all of it or nothing.",
+    "template": "Download the empty tables",
+    "file": "ZIP file",
+    "fileHint": "At most 90 MiB. Split a larger stock over several files.",
+    "tooLarge": "The file is larger than 90 MiB. Split it into several.",
+    "check": "Check file",
+    "import": "Import",
+    "working": "solobill is reading the file. This can take some minutes.",
+    "lookAtList": "If the connection was lost, look at the list of imports before you try again.",
+    "ownerOnly": "Only an owner of the business can import. The list shows what was imported.",
+    "report": "Check result",
+    "errors": "{n} error stands against the import. | {n} errors stand against the import.",
+    "ready": "No errors. You can import this file.",
+    "nothingNew": "Everything in this file is already imported.",
+    "counts": "Rows: {rows}, new: {added}, already imported: {known}",
+    "more": "Showing {shown} of {count} problems. Correct these and check again.",
+    "done": "{n} row imported | {n} rows imported",
+    "confirm": {
+      "title": "Import this file?",
+      "text": "Imported invoices can never be changed or deleted. You can only correct or cancel them."
+    },
+    "list": {
+      "title": "Imports",
+      "entry": "{name}, {date}: {added} added, {known} already there",
+      "empty": {
+        "title": "Nothing imported yet",
+        "text": "Each import appears here."
+      }
+    },
+    "table": {
+      "customers": "Customers",
+      "invoices": "Invoices",
+      "payments": "Payments",
+      "other_income": "Other income",
+      "expenses": "Expenses",
+      "assets": "Assets",
+      "disposals": "Disposals"
+    },
+    "severity": {
+      "error": "Error",
+      "warning": "Warning"
+    },
+    "place": {
+      "file": "{file}",
+      "row": "{file}, row {row}",
+      "cell": "{file}, row {row}, column {column}"
+    },
+    "problem": {
+      "columnMissing": "The header lacks this column. Add it, also if you leave it empty.",
+      "columnUnknown": "The format has no such column. Remove it or correct its name.",
+      "tableUnknown": "The format has no table with this name. Remove the file or correct its name.",
+      "valueMissing": "Enter a value.",
+      "valueInvalid": "solobill cannot read this value. {detail}",
+      "referenceDuplicate": "An earlier row has the same reference or number. Give each one its own.",
+      "referenceUnknown": "Nothing has the reference {detail}. Correct it, or add the row it means.",
+      "dependsOnError": "This row needs {detail}, which has an error. Correct that one first.",
+      "contentChanged": "An earlier import brought in this reference with other values or another file. Restore them, or use a new reference.",
+      "numberTaken": "solobill has already issued a document with the number {detail}.",
+      "sequenceMissing": "solobill cannot read the counter from the number. Enter sequence and sequence_year.",
+      "totalsDiffer": "Net and tax of the rates do not add up to the gross amount.",
+      "vatPeriodMissing": "No VAT period applies on {detail}. Add one under Settings, VAT periods.",
+      "accountUnknown": "There is no money account with the name {detail}. Create it under Settings, Money accounts, or correct the name.",
+      "yearTooEarly": "The booking would count before 2024, the first year of the books.",
+      "yearClosed": "The year {detail} is closed. Open it again, or leave the row out.",
+      "fileMissing": "The ZIP file has no file with this name.",
+      "fileType": "This kind of file is not accepted. Use {detail}.",
+      "fileTooLarge": "The file is too large: {detail}.",
+      "ruleRefused": "solobill refuses this row: {detail}",
+      "vatDeviates": "The tax differs by more than one cent from net times rate, which gives {detail} cents. solobill keeps the printed amount.",
+      "fileUnused": "No row names this file: {detail}"
     }
   },
   "push": {

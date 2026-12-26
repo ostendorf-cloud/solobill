@@ -57,6 +57,9 @@ interface State {
   matches: Record<string, string>
   manual: Schemas['ManualAmount'][]
   closings: Schemas['TaxYearClosing'][]
+  dataImports: Schemas['DataImport'][]
+  /** What a person entered of the filed statement of 2025. */
+  filed: Schemas['FiledFiguresInput']['amounts']
   /** The year the one payment around the turn of 2025 counts in, once a person has chosen. */
   assigned?: number
   pushKey: string | null
@@ -85,6 +88,8 @@ const empty = (): State => ({
   closings: [],
   pushKey: null,
   devices: [],
+  dataImports: [],
+  filed: [],
 })
 let state = empty()
 
@@ -195,6 +200,7 @@ function invoice(input: Schemas['InvoiceInput'], company: Business, previous?: I
     id: previous?.id ?? id(),
     type: previous?.type ?? 'invoice',
     cancellation: previous?.cancellation ?? false,
+    imported: false,
     state: 'draft',
     revision: (previous?.revision ?? 0) + 1,
     vat_regime: regime,
@@ -878,6 +884,66 @@ function assetSchedule(year: number): Schemas['AssetScheduleFigures'] {
   }
 }
 
+// The check of a ZIP: a file named "errors" has one, every other one can be imported.
+function importReport(name: string): Schemas['DataImportReport'] {
+  const failed = name.includes('errors')
+  const table = (table: Schemas['DataImportTable']['table'], rows: number, cents: number) => ({
+    table,
+    rows,
+    new: failed ? 0 : rows,
+    known: 0,
+    sum_cents: cents,
+  })
+  return {
+    tables: [table('customers', 1, 0), table('invoices', 2, 23800), table('payments', 0, 0)],
+    problems: failed
+      ? [
+          {
+            severity: 'error',
+            table: 'invoices',
+            row: 3,
+            column: 'gross',
+            code: 'totals_differ',
+            detail: '',
+          },
+          { severity: 'warning', table: '', row: 0, column: 'file', code: 'file_unused', detail: 'old.pdf' },
+        ]
+      : [],
+    problem_count: failed ? 2 : 0,
+    error_count: failed ? 1 : 0,
+  }
+}
+
+function comparison(year: number): Schemas['FiledComparisonRow'][] {
+  const computed = figures(year)
+  const filed = new Map(state.filed.map((item) => [item.code, item.amount_cents]))
+  const row = (
+    code: string,
+    line: number,
+    label: string,
+    cents: number,
+    total?: Schemas['FiledComparisonRow']['total'],
+  ): Schemas['FiledComparisonRow'] => ({
+    code,
+    line,
+    label,
+    amount_cents: cents,
+    ...(total ? { total } : {}),
+    ...(filed.has(code) ? { filed_cents: filed.get(code)! } : {}),
+    difference_cents: (filed.get(code) ?? 0) - cents,
+  })
+  return [
+    ...computed.rows.map((item) => row(item.code, item.line, item.label, item.amount_cents)),
+    row('159', 23, '', computed.income_cents, 'income'),
+    row('199', 75, '', computed.expense_cents, 'expense'),
+  ]
+}
+
+const filedState = (year: number): Schemas['FiledFigures']['state'] => {
+  if (year !== 2025 || state.filed.length === 0) return 'none'
+  return comparison(year).every((row) => row.difference_cents === 0) ? 'equal' : 'different'
+}
+
 async function taxYears(
   request: IncomingMessage,
   response: ServerResponse,
@@ -950,17 +1016,29 @@ async function taxYears(
     state.manual.push(created)
     return send(response, 201, created)
   }
+  if (action === 'filed-figures') {
+    if (request.method === 'POST') {
+      if (open) return problem(response, 409, 'year_closed')
+      state.filed = ((await read(request)) as Schemas['FiledFiguresInput']).amounts
+    }
+    return send(response, request.method === 'POST' ? 201 : 200, {
+      state: filedState(year),
+      rows: comparison(year),
+    })
+  }
   if (action === 'closing-check')
     return send(response, 200, {
       closed: !!open,
       blockers: !open && year >= 2026 ? ['too_early'] : [],
       warnings: !open && year === 2025 && state.assigned === undefined ? ['turn_of_year_unreviewed'] : [],
+      filed_figures: open ? 'none' : filedState(year),
       figures_sha256: 'c'.repeat(64),
     })
   if (action === 'closings')
     return send(response, 200, page(state.closings.filter((closing) => closing.figures.year === year)))
   if (action === 'close') {
     const input = (await read(request)) as Schemas['CloseTaxYearInput']
+    if (filedState(year) === 'different' && !input.note) return problem(response, 409, 'filed_figures_differ')
     const created: Schemas['TaxYearClosing'] = {
       id: id(),
       revision: state.closings.length + 1,
@@ -971,6 +1049,7 @@ async function taxYears(
       figures_sha256: input.figures_sha256,
       asset_schedule: assetSchedule(year),
       asset_schedule_sha256: 'a'.repeat(64),
+      ...(filedState(year) === 'none' ? {} : { filed_figures: comparison(year) }),
     }
     state.closings.unshift(created)
     return send(response, 201, created)
@@ -1261,6 +1340,20 @@ createServer(async (request, response) => {
   }
   if (resource === 'bank-application' || resource === 'banks' || resource === 'bank-connections')
     return bankConnection(request, response, [resource, itemId, action], url)
+  if (resource === 'data-imports') {
+    if (itemId === 'check') return send(response, 200, importReport(await uploaded(request)))
+    if (method === 'GET') return send(response, 200, page(state.dataImports))
+    const created = {
+      id: id(),
+      name: await uploaded(request),
+      added: 3,
+      known: 0,
+      created_at: '2026-03-04T09:15:00Z',
+      created_by: 'Erika Muster',
+    }
+    state.dataImports.unshift(created)
+    return send(response, 201, created)
+  }
   if (resource === 'bank-imports') return send(response, 200, page(state.imports))
   if (resource === 'bank-transactions') {
     if (!itemId) return send(response, 200, page(state.transactions.map(bankView)))
