@@ -322,6 +322,8 @@
     "cmd/**",
     "internal/**",
     "apps/app/**",
+    "apps/landing/**",
+    "apps/docs/**",
     "packages/**",
     "go.mod",
     "go.sum",

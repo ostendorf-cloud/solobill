@@ -11,11 +11,13 @@ The check loads the images that the task built and starts a PostgreSQL and the s
 admits only the namespace of the chart, and the check proves that a pod of a third namespace is
 blocked. PostgreSQL starts with its superuser and nothing else: the check creates the two roles and
 the database with the statements of the documentation and passwords it makes up. Then it creates
-the three Secrets and installs the chart with the NetworkPolicy, both Ingresses and two API pods.
+the three Secrets and installs the chart with the NetworkPolicy, the landing page, the documentation
+site, all four Ingresses and two API pods.
 The install runs with `--wait`, `--wait-for-jobs` and `--rollback-on-failure`, so a failed
 migration fails it. The check proves that a pod of the namespace of the chart reaches the API and a
-pod of another namespace does not, runs `helm test`, loads the probes of the API and the settings
-of the web app through the Services, starts a sign-in, and upgrades twice, with a changed log level
+pod of another namespace does not, runs `helm test`, loads the probes of the API, the settings
+of the web app, the imprint of the landing page and a page of the documentation through the
+Services, starts a sign-in, and upgrades twice, with a changed log level
 and with the container hardening switched off. `helm test` runs after each upgrade. A test that did
 not run, or did not pass, fails the check. The cluster is deleted at the end, also after a failure.
 A failure prints the pods, the events and the logs.
@@ -53,6 +55,8 @@ DATABASE_NAMESPACE = "solobill-db"
 RELEASE = "solobill"
 API = f"{RELEASE}-api"
 APP = f"{RELEASE}-app"
+LANDING = f"{RELEASE}-landing"
+DOCS = f"{RELEASE}-docs"
 DATABASE_HOST = f"postgres.{DATABASE_NAMESPACE}"
 # The page of the documentation with the statements an operator runs.
 ROLES_PAGE = ROOT / "docs" / "05.operations" / "1.database-roles.md"
@@ -65,8 +69,16 @@ K3S_IMAGE = (
 )
 # Compose builds these images. The engines name them differently (Podman adds localhost/), so the
 # check tags each as localhost/<name>:local and loads that name into the cluster.
-BUILT_IMAGES = ("solobill-api:local", "solobill-app:local", "solobill-oidc-stub:local")
-IMAGE, APP_IMAGE, STUB_IMAGE = (f"localhost/{built}" for built in BUILT_IMAGES)
+BUILT_IMAGES = (
+    "solobill-api:local",
+    "solobill-app:local",
+    "solobill-landing:local",
+    "solobill-docs:local",
+    "solobill-oidc-stub:local",
+)
+IMAGE, APP_IMAGE, LANDING_IMAGE, DOCS_IMAGE, STUB_IMAGE = (
+    f"localhost/{built}" for built in BUILT_IMAGES
+)
 # The other images of the cluster, pinned: the database of compose.yaml and a client with curl.
 POSTGRES_SOURCE = (
     "docker.io/library/postgres:18.7-alpine3.25@sha256:"
@@ -83,6 +95,14 @@ PUBLIC_HOST = "localhost:8080"
 APP_URL = "http://localhost:3000"
 IMPRINT_URL = "https://example.com/imprint"
 PRIVACY_URL = "https://example.com/privacy"
+# An invented operator of the landing page. Its imprint shows the name.
+OPERATOR = {
+    "name": "Erika Beispiel",
+    "street": "Beispielweg 1",
+    "postalCode": "12345",
+    "city": "Beispielstadt",
+    "email": "mail@example.com",
+}
 
 Runner = Callable[[Sequence[str], str | None], int]
 Capture = Callable[[Sequence[str]], tuple[int, str]]
@@ -114,6 +134,9 @@ ADDRESSES = (
     (APP, "/config.json", f"http://{PUBLIC_HOST}"),
     (APP, "/config.json", IMPRINT_URL),
     (APP, "/config.json", PRIVACY_URL),
+    (LANDING, "/de-DE/imprint/", OPERATOR["name"]),
+    # The root of the documentation only redirects, so the check loads the first page.
+    (DOCS, "/getting-started/run-solobill/", IMPRINT_URL),
 )
 
 
@@ -190,8 +213,8 @@ def free_port() -> int:
 
 def install_arguments() -> list[str]:
     """The values that point the chart at the local images, and switch on what production has: the
-    NetworkPolicy, which admits the pods of the own namespace only, both Ingresses and two API
-    pods."""
+    NetworkPolicy, which admits the pods of the own namespace only, the landing page, the
+    documentation site, all four Ingresses and two API pods."""
     values = {
         "api.imageRepository": IMAGE.rsplit(":", 1)[0],
         "api.imageTag": "local",
@@ -210,6 +233,20 @@ def install_arguments() -> list[str]:
         "app.publicUrl": APP_URL,
         "app.imprintUrl": IMPRINT_URL,
         "app.privacyUrl": PRIVACY_URL,
+        "landing.enabled": "true",
+        "landing.imageRepository": LANDING_IMAGE.rsplit(":", 1)[0],
+        "landing.imageTag": "local",
+        "landing.imagePullPolicy": "Never",
+        "landing.ingressEnabled": "true",
+        "landing.host": "www.example.test",
+        "docs.enabled": "true",
+        "docs.imageRepository": DOCS_IMAGE.rsplit(":", 1)[0],
+        "docs.imageTag": "local",
+        "docs.imagePullPolicy": "Never",
+        "docs.ingressEnabled": "true",
+        "docs.host": "docs.example.test",
+        "docs.imprintUrl": IMPRINT_URL,
+        "docs.privacyUrl": PRIVACY_URL,
         "api.oidcIssuer": "http://oidc-stub:8090",
         "api.oidcClientId": "solobill-local",
         "api.allowedEmails[0]": "user@example.com",
@@ -220,14 +257,17 @@ def install_arguments() -> list[str]:
     arguments: list[str] = []
     for key, value in values.items():
         arguments += ["--set", f"{key}={value}"]
+    # As text: the schema refuses a postal code that is a number.
+    for key, value in OPERATOR.items():
+        arguments += ["--set-string", f"landing.operator.{key}={value}"]
     # A pod selector without a namespace selector means the namespace of the policy.
     return [*arguments, "--set-json", 'networkPolicyIngressFrom=[{"podSelector":{}}]']
 
 
 def hardening_off_arguments() -> list[str]:
-    """The hardening of both components off, with contexts of the operator."""
+    """The hardening of every component off, with contexts of the operator."""
     arguments: list[str] = []
-    for component in ("api", "app"):
+    for component in ("api", "app", "landing", "docs"):
         arguments += [
             "--set",
             f"{component}.hardeningEnabled=false",
@@ -312,7 +352,15 @@ def setup_steps(
         Step("pull curl", [engine, "pull", CURL_SOURCE]),
         Step("tag curl", [engine, "tag", CURL_SOURCE, CURL_IMAGE]),
     ]
-    for image in (IMAGE, APP_IMAGE, STUB_IMAGE, POSTGRES_IMAGE, CURL_IMAGE):
+    for image in (
+        IMAGE,
+        APP_IMAGE,
+        LANDING_IMAGE,
+        DOCS_IMAGE,
+        STUB_IMAGE,
+        POSTGRES_IMAGE,
+        CURL_IMAGE,
+    ):
         images += image_steps(engine, name, archive_dir, image)
     chart_secrets = {
         "solobill-database": {"url": database_url("solobill_app", passwords.app)},
@@ -400,7 +448,8 @@ def sign_in_step(kubeconfig: str) -> Step:
 
 
 def address_steps(kubeconfig: str) -> list[Step]:
-    """Loads the probes and the settings of the web app through the Services."""
+    """Loads the probes, the settings of the web app and the pages of the two sites through the
+    Services."""
     steps_: list[Step] = []
     for service, path, text in ADDRESSES:
         raw = f"/api/v1/namespaces/{NAMESPACE}/services/{service}:http/proxy{path}"
@@ -489,7 +538,7 @@ def diagnose_commands(engine: str, name: str, archive_dir: str) -> list[list[str
         [*kubectl, "get", "events", "--all-namespaces", "--sort-by", ".lastTimestamp"],
         *(
             [*mine, "logs", "--selector", f"app.kubernetes.io/component={component}", *logs]
-            for component in ("migrate", "api", "app", "test")
+            for component in ("migrate", "api", "app", "landing", "docs", "test")
         ),
         [*kubectl, "--namespace", DATABASE_NAMESPACE, "logs", "postgres", "--tail=50"],
         [*mine, "describe", "pods"],
