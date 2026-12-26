@@ -7,9 +7,11 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -94,11 +96,15 @@ func (b books) state() map[string]int {
 		}
 		out[table] = n
 	}
-	entries, err := os.ReadDir(b.folder)
+	err := filepath.WalkDir(b.folder, func(_ string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			out["objects"]++
+		}
+		return err
+	})
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	out["objects"] = len(entries)
 	return out
 }
 
@@ -249,9 +255,9 @@ func TestImportingThreeYears(t *testing.T) {
 	// r.pdf serves two expenses and is stored once.
 	for table, n := range map[string]int{
 		"customers": 1, "documents": 5, "document_pdfs": 5, "bookings": 6, "assets": 2, "asset_disposals": 1, "files": 2,
-		"data_imports": 1, "data_import_rows": 15, "objects": 1,
+		"data_imports": 1, "data_import_rows": 15, "objects": 2,
 	} {
-		if table != "objects" && after[table] != n {
+		if after[table] != n {
 			t.Errorf("%s: %d rows, want %d", table, after[table], n)
 		}
 	}
