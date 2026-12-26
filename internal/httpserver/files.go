@@ -28,23 +28,30 @@ import (
 
 // The operations on the file store, on receipts, expenses and the logo.
 
-// The route of the receipt upload, the only one whose body is larger than maxBodyBytes and whose
-// deadlines are longer: a large file takes a while on a slow line.
+// The routes that move a receipt. A large file takes a while on a slow line, so their deadlines
+// are longer. The upload is also the only route whose body is larger than maxBodyBytes.
 const (
-	receiptUpload = "POST /v1/businesses/{business_id}/receipts"
+	receiptUpload   = "POST /v1/businesses/{business_id}/receipts"
+	receiptDownload = "GET /v1/businesses/{business_id}/receipts/{receipt_id}/content"
 	// maxUploadBytes is the largest receipt with the frame of the multipart body around it.
-	maxUploadBytes = receipt.MaxSize + 64<<10
-	uploadTimeout  = 5 * time.Minute
+	maxUploadBytes  = receipt.MaxSize + 64<<10
+	transferTimeout = 5 * time.Minute
 )
 
-// extendUploadDeadlines gives the upload of a receipt its time. It runs after the check of the
-// session, so nobody else can hold a connection that long.
-func extendUploadDeadlines(w http.ResponseWriter, r *http.Request) {
+// extendDeadlines gives a transfer of a receipt its time. It runs after the check of the session,
+// so nobody else can hold a connection that long.
+func extendDeadlines(w http.ResponseWriter, r *http.Request, pattern string) {
 	control := http.NewResponseController(w)
-	deadline := time.Now().Add(uploadTimeout)
-	if err := errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline)); err != nil &&
-		!errors.Is(err, http.ErrNotSupported) {
-		loggerFrom(r.Context()).WarnContext(r.Context(), "the deadlines of an upload could not be extended", "error", err)
+	deadline := time.Now().Add(transferTimeout)
+	var err error
+	switch pattern {
+	case receiptUpload:
+		err = errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline))
+	case receiptDownload:
+		err = control.SetWriteDeadline(deadline)
+	}
+	if err != nil && !errors.Is(err, http.ErrNotSupported) {
+		loggerFrom(r.Context()).WarnContext(r.Context(), "the deadlines of a transfer could not be extended", "error", err)
 	}
 }
 

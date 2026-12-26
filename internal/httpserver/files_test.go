@@ -237,6 +237,35 @@ func TestASlowUploadOfAReceipt(t *testing.T) {
 	}
 }
 
+// The download of a receipt may take longer than the write deadline of the server too.
+func TestASlowDownloadOfAReceipt(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	// Larger than the buffers of the connection, so the server is still writing after its deadline.
+	content := append([]byte("%PDF-1.7\n"), make([]byte, receipt.MaxSize-9)...)
+	id := s.receipt("r.pdf", content).Id.String()
+	server := httptest.NewUnstartedServer(f.handler)
+	server.Config.WriteTimeout = time.Second
+	server.Start()
+	t.Cleanup(server.Close)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server.URL+s.base+"/receipts/"+id+"/content", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Host = "api.example.com"
+	req.AddCookie(s.cookie)
+	res, err := server.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	<-time.After(1500 * time.Millisecond)
+	got, err := io.ReadAll(res.Body)
+	if err != nil || !bytes.Equal(got, content) {
+		t.Errorf("download = %d bytes of %d, %v", len(got), len(content), err)
+	}
+}
+
 func (b books) expense(receiptID string, lines ...object) object {
 	return object{
 		"description": "Paper", "payment_date": b.f.today(), "money_account_id": b.account, "receipt_id": receiptID, "lines": lines,
