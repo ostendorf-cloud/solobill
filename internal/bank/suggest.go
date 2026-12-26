@@ -5,7 +5,6 @@ package bank
 import (
 	"cmp"
 	"context"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -85,13 +84,13 @@ func rank(t Row, open []invoice.OpenInvoice, bookings []bookkeeping.Booking) []S
 	if rest < 0 {
 		rest, sign = -rest, -1
 	}
-	other := plain(t.CounterpartyName)
+	other, purpose := plain(t.CounterpartyName), letters(t.Purpose)
 	for i := range open {
 		amount := sign * open[i].OpenCents
 		if amount <= 0 {
 			continue
 		}
-		number := slices.ContainsFunc(open[i].Numbers, func(n string) bool { return names(t.Purpose, n) })
+		number := slices.ContainsFunc(open[i].Numbers, func(n string) bool { return names(purpose, n) })
 		exact := amount == rest
 		name := sameName(plain(open[i].CustomerName), other)
 		reasons := []string{}
@@ -129,21 +128,50 @@ func rank(t Row, open []invoice.OpenInvoice, bookings []bookkeeping.Booking) []S
 	return out
 }
 
+// letter is a letter or digit of a text in one case, with how many other characters are before it.
+type letter struct {
+	r   rune
+	gap int
+}
+
+// letters prepares a text once for all the numbers that are searched in it.
+func letters(text string) []letter {
+	out, gap := []letter{}, 0
+	for _, r := range text {
+		if !unicode.IsLetter(r) && !unicode.IsNumber(r) {
+			gap++
+			continue
+		}
+		out = append(out, letter{r: unicode.ToLower(unicode.ToUpper(r)), gap: gap})
+		gap = 0
+	}
+	return out
+}
+
 // names reports whether the number of a document is in a text: without case, with separators
 // between its characters, and with no letter or digit right before or after it.
-func names(text, number string) bool {
-	parts := []string{}
-	for _, r := range number {
-		if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			parts = append(parts, regexp.QuoteMeta(string(r)))
-		}
-	}
-	if len(parts) == 0 {
+func names(text []letter, number string) bool {
+	want := slices.DeleteFunc(letters(number), func(l letter) bool { return !unicode.IsLetter(l.r) && !unicode.IsDigit(l.r) })
+	if len(want) == 0 {
 		return false
 	}
-	pattern := `(?i)(^|[^\p{L}\p{N}])` + strings.Join(parts, `[^\p{L}\p{N}]{0,3}`) + `($|[^\p{L}\p{N}])`
-	found, err := regexp.MatchString(pattern, text)
-	return err == nil && found
+	apart := func(i int) bool { return i == 0 || i == len(text) || text[i].gap > 0 }
+	for start := 0; start+len(want) <= len(text); start++ {
+		if apart(start) && apart(start+len(want)) && spells(text[start:start+len(want)], want) {
+			return true
+		}
+	}
+	return false
+}
+
+// spells reports whether the letters are the wanted ones, at most 3 separators between two.
+func spells(text, want []letter) bool {
+	for i := range want {
+		if text[i].r != want[i].r || (i > 0 && text[i].gap > 3) {
+			return false
+		}
+	}
+	return true
 }
 
 // plain is a name in small letters without punctuation, its words separated by one space.

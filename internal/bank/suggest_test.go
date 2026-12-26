@@ -49,6 +49,10 @@ func TestNumbersInThePurpose(t *testing.T) {
 		"RE-2026":                false,
 		"20260001":               false,
 		"R E - 2 0 2 6 0 0 0 1 ": true,
+		"RE   20260001":          true,
+		"RE    20260001":         false,
+		"RE-20260001²":           false,
+		"ARE 1, RE-20260001":     true,
 	} {
 		got := bank.Rank(transaction(1, "", purpose), []invoice.OpenInvoice{open("RE-20260001", "", 999, "RE-20260007")}, nil)
 		if (len(got) == 1) != want {
