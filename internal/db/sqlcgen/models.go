@@ -76,24 +76,27 @@ type BankApplication struct {
 }
 
 type BankConnection struct {
-	ID                 uuid.UUID
-	BusinessID         uuid.UUID
-	BankApplicationID  *uuid.UUID
-	BankName           string
-	BankCountry        string
-	PsuType            string
-	State              string
-	SessionID          []byte
-	KeyID              *string
-	ConsentBy          *uuid.UUID
-	ConsentExpiresAt   *time.Time
-	LastSyncedAt       *time.Time
-	AuthStateHash      []byte
-	AuthStateUserID    *uuid.UUID
-	AuthStateExpiresAt *time.Time
-	DeletedAt          *time.Time
-	CreatedAt          time.Time
-	UpdatedAt          time.Time
+	ID                      uuid.UUID
+	BusinessID              uuid.UUID
+	BankApplicationID       *uuid.UUID
+	BankName                string
+	BankCountry             string
+	PsuType                 string
+	State                   string
+	SessionID               []byte
+	KeyID                   *string
+	ConsentBy               *uuid.UUID
+	ConsentExpiresAt        *time.Time
+	LastSyncedAt            *time.Time
+	AuthStateHash           []byte
+	AuthStateUserID         *uuid.UUID
+	AuthStateExpiresAt      *time.Time
+	DeletedAt               *time.Time
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	ConsentEndingNotifiedAt *time.Time
+	ConsentEndedNotifiedAt  *time.Time
+	SyncFailingNotifiedAt   *time.Time
 }
 
 type BankConnectionAccount struct {
@@ -423,6 +426,17 @@ type MoneyAccount struct {
 	ArchivedAt *time.Time
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type PushSubscription struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	Endpoint  string
+	P256dh    string
+	Auth      string
+	Locale    string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type TaxYearAssignment struct {

@@ -49,14 +49,19 @@ RETURNING b.id, found.auth_state_expires_at;
 
 -- name: ActivateBankConnection :exec
 UPDATE bank_connections SET state = 'active', session_id = sqlc.arg(session_id), key_id = sqlc.arg(key_id),
-    consent_by = sqlc.arg(consent_by), consent_expires_at = sqlc.arg(consent_expires_at), updated_at = now()
+    consent_by = sqlc.arg(consent_by), consent_expires_at = sqlc.arg(consent_expires_at),
+    consent_ending_notified_at = NULL, consent_ended_notified_at = NULL, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND deleted_at IS NULL;
 
 -- name: SetBankConnectionState :exec
 UPDATE bank_connections SET state = $3, updated_at = now() WHERE business_id = $1 AND id = $2;
 
 -- name: SetBankConnectionSynced :exec
-UPDATE bank_connections SET last_synced_at = sqlc.arg(last_synced_at), updated_at = now() WHERE business_id = $1 AND id = $2;
+-- A sync also runs again when the person of the consent left and came back, so a later end of the
+-- consent is announced again.
+UPDATE bank_connections SET last_synced_at = sqlc.arg(last_synced_at), consent_ended_notified_at = NULL,
+    sync_failing_notified_at = NULL, updated_at = now()
+WHERE business_id = $1 AND id = $2;
 
 -- name: RemoveBankConnection :exec
 UPDATE bank_connections SET state = 'revoked', session_id = NULL, key_id = NULL, auth_state_hash = NULL,

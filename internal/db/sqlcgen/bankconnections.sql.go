@@ -14,7 +14,8 @@ import (
 
 const activateBankConnection = `-- name: ActivateBankConnection :exec
 UPDATE bank_connections SET state = 'active', session_id = $3, key_id = $4,
-    consent_by = $5, consent_expires_at = $6, updated_at = now()
+    consent_by = $5, consent_expires_at = $6,
+    consent_ending_notified_at = NULL, consent_ended_notified_at = NULL, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
@@ -658,7 +659,9 @@ func (q *Queries) SetBankConnectionState(ctx context.Context, arg SetBankConnect
 }
 
 const setBankConnectionSynced = `-- name: SetBankConnectionSynced :exec
-UPDATE bank_connections SET last_synced_at = $3, updated_at = now() WHERE business_id = $1 AND id = $2
+UPDATE bank_connections SET last_synced_at = $3, consent_ended_notified_at = NULL,
+    sync_failing_notified_at = NULL, updated_at = now()
+WHERE business_id = $1 AND id = $2
 `
 
 type SetBankConnectionSyncedParams struct {
@@ -667,6 +670,8 @@ type SetBankConnectionSyncedParams struct {
 	LastSyncedAt *time.Time
 }
 
+// A sync also runs again when the person of the consent left and came back, so a later end of the
+// consent is announced again.
 func (q *Queries) SetBankConnectionSynced(ctx context.Context, arg SetBankConnectionSyncedParams) error {
 	_, err := q.db.Exec(ctx, setBankConnectionSynced, arg.BusinessID, arg.ID, arg.LastSyncedAt)
 	return err
