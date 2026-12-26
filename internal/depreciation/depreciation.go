@@ -162,7 +162,9 @@ func Schedule(a Asset) []Year {
 // PoolSchedule returns the years of a pool: all entries of one year of purchase whose schedule
 // starts in the same year, on the sum of them. A disposal does not change it.
 func PoolSchedule(acquiredYear, fromYear int, sumCents int64) []Year {
-	years := PoolYears - (fromYear - acquiredYear)
+	// Without a row there are no years, so nothing is released.
+	r, _ := poolOf(acquiredYear)
+	years := r.years - (fromYear - acquiredYear)
 	out := []Year{}
 	if sumCents <= 0 || years <= 0 {
 		return out

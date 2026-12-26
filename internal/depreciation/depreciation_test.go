@@ -174,6 +174,17 @@ func TestPool(t *testing.T) {
 	}
 }
 
+// The law of the package has no pool before 2018.
+func TestNoPoolBeforeItsFirstRow(t *testing.T) {
+	t.Parallel()
+	if years := depreciation.PoolSchedule(2017, 2019, 10000); len(years) != 0 {
+		t.Errorf("years = %+v", years)
+	}
+	if _, ok := depreciation.PoolAboveNet(on(2017, time.December, 31)); ok {
+		t.Error("a pool before 2018")
+	}
+}
+
 // refusedField is the field Validate names, or "".
 func refusedField(t *testing.T, in depreciation.Input) string {
 	t.Helper()
@@ -288,6 +299,8 @@ func TestWhatIsRefused(t *testing.T) {
 		"left after the pool":            {opening(depreciation.Pool, day, 0, 2031, 1), depreciation.FieldOpeningValue},
 		"an old pool above the limit":    {opening(depreciation.Pool, day, 0, 2027, 100000), ""},
 		"an old degressive out of it":    {opening(depreciation.Degressive, on(2023, time.May, 1), 84, 2025, 1), depreciation.FieldMethod},
+		"left of a pool before 2018":     {opening(depreciation.Pool, on(2017, time.May, 1), 0, 2019, 1), depreciation.FieldOpeningValue},
+		"a pool before 2018, none left":  {opening(depreciation.Pool, on(2017, time.May, 1), 0, 2019, 0), ""},
 		"an old low value, nothing left": {opening(depreciation.LowValue, on(2015, time.May, 1), 0, 2025, 0), ""},
 	} {
 		if got := refusedField(t, tt.in); got != tt.want {

@@ -35,7 +35,8 @@ func refuse(field, format string, args ...any) error {
 
 // Validate returns an *Error for the first wrong field. The limits and dates of a method are
 // checked for a purchase. For an opening entry only the degressive window is checked: the method
-// was chosen in an earlier year.
+// was chosen in an earlier year. A pool of
+// a year without a row of the law has nothing left.
 func Validate(in Input) error {
 	switch in.Method {
 	case Linear, Degressive, LowValue, Pool, OneYear:
@@ -66,15 +67,16 @@ func Validate(in Input) error {
 		return validateOpening(in)
 	}
 	if in.Method == LowValue || in.Method == Pool || in.Method == OneYear {
-		if _, ok := ruleOn(in.Method, in.Acquired); !ok {
+		r, ok := ruleOn(in.Method, in.Acquired)
+		if !ok {
 			return refuse(FieldMethod, "not for this day of purchase")
 		}
-	}
-	if in.Method == LowValue && in.NetCents > LowValueMaxNet {
-		return refuse(FieldMethod, "a low-value asset costs at most 800 EUR without VAT")
-	}
-	if in.Method == Pool && (in.NetCents <= PoolAboveNet || in.NetCents > PoolMaxNet) {
-		return refuse(FieldMethod, "a pool takes assets above 250 up to 1,000 EUR without VAT")
+		if in.Method == LowValue && in.NetCents > r.maxNet {
+			return refuse(FieldMethod, "a low-value asset costs at most %d EUR without VAT", r.maxNet/100)
+		}
+		if in.Method == Pool && (in.NetCents <= r.aboveNet || in.NetCents > r.maxNet) {
+			return refuse(FieldMethod, "a pool takes assets above %d up to %d EUR without VAT", r.aboveNet/100, r.maxNet/100)
+		}
 	}
 	return nil
 }
@@ -92,7 +94,8 @@ func validateOpening(in Input) error {
 	case LowValue, OneYear:
 		nothingLeft = true
 	case Pool:
-		nothingLeft = o.Year-in.Acquired.Year() >= PoolYears
+		r, _ := poolOf(in.Acquired.Year())
+		nothingLeft = o.Year-in.Acquired.Year() >= r.years
 	case Linear, Degressive:
 		nothingLeft = in.lifeLeft() <= 0
 	}

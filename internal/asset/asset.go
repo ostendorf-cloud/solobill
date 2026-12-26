@@ -259,12 +259,16 @@ func (s *Service) validate(in Input, a amounts) error {
 // poolMix refuses a pool and a low-value asset above the limit of the pool in one year of
 // purchase: the choice is made once for a year (section 6 (2a) EStG).
 func poolMix(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, in Input, net int64) error {
+	poolAbove, ok := depreciation.PoolAboveNet(in.AcquiredOn)
+	if !ok {
+		return nil
+	}
 	var other depreciation.Method
 	var above int64
 	switch {
 	case in.Method == depreciation.Pool:
-		other, above = depreciation.LowValue, depreciation.PoolAboveNet
-	case in.Method == depreciation.LowValue && net > depreciation.PoolAboveNet:
+		other, above = depreciation.LowValue, poolAbove
+	case in.Method == depreciation.LowValue && net > poolAbove:
 		other = depreciation.Pool
 	default:
 		return nil
