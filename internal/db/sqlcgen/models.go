@@ -362,16 +362,18 @@ type WriteOff struct {
 }
 
 type YearClosing struct {
-	ID            uuid.UUID
-	BusinessID    uuid.UUID
-	TaxYear       int32
-	Revision      int32
-	Figures       []byte
-	FiguresSha256 []byte
-	Note          string
-	CreatedBy     uuid.UUID
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID                  uuid.UUID
+	BusinessID          uuid.UUID
+	TaxYear             int32
+	Revision            int32
+	Figures             []byte
+	FiguresSha256       []byte
+	Note                string
+	CreatedBy           uuid.UUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	AssetSchedule       []byte
+	AssetScheduleSha256 []byte
 }
 
 type YearReopening struct {

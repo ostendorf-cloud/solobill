@@ -138,7 +138,7 @@ ORDER BY id
 LIMIT sqlc.arg(max_rows);
 
 -- name: ExportYearClosings :many
-SELECT id, business_id, tax_year, revision, figures_sha256, note, created_by, created_at, updated_at
+SELECT id, business_id, tax_year, revision, figures_sha256, asset_schedule_sha256, note, created_by, created_at, updated_at
 FROM year_closings WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
@@ -186,6 +186,9 @@ SELECT frozen_payload FROM documents WHERE business_id = $1 AND id = $2;
 
 -- name: ExportClosingFigures :one
 SELECT figures FROM year_closings WHERE business_id = $1 AND id = $2;
+
+-- name: ExportClosingAssetSchedule :one
+SELECT asset_schedule FROM year_closings WHERE business_id = $1 AND id = $2;
 
 -- name: ExportTaxYears :many
 -- The year each booking counts in.
