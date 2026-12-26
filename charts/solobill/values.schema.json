@@ -300,6 +300,19 @@
           "type": "string",
           "minLength": 1
         },
+        "vapidPublicKey": {
+          "type": "string"
+        },
+        "vapidSubject": {
+          "type": "string"
+        },
+        "vapidPrivateKeySecretName": {
+          "type": "string"
+        },
+        "vapidPrivateKeySecretKey": {
+          "type": "string",
+          "minLength": 1
+        },
         "sessionTtl": {
           "type": "string"
         },

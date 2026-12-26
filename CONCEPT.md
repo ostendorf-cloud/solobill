@@ -18,7 +18,7 @@ A person records payments and refunds of an invoice on a money account, also in 
 
 A person uploads a receipt and books the expense by category and VAT rate. Every expense has a receipt.
 
-A person imports a CSV export of N26 or a CAMT.053 file, or an owner connects a bank through Enable Banking. solobill suggests the invoice or booking of each transaction, and the person confirms it, splits it or marks it as transfer or private.
+A person imports a CSV export of N26 or a CAMT.053 file, or an owner connects a bank through Enable Banking. solobill suggests the invoice or booking of each transaction, and the person confirms it, splits it or marks it as transfer or private. An owner can get a push message when a bank consent ends or syncs keep failing.
 
 The purchase of an asset is booked as an expense that is not deducted. The person enters it in a register of assets, or enters an older asset with its remaining value. solobill computes for each year the linear, degressive, low-value, pool or one-year depreciation, the value left at a disposal and the value of a private withdrawal. An entry is never edited: a reversal undoes it.
 
@@ -30,17 +30,17 @@ An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers a
 
 ## What it does not do
 
-- No hosted service: whoever uses solobill runs it.
+- No hosted service.
 - No double-entry bookkeeping: an income surplus statement needs none. See [decisions/0003](decisions/0003-single-entry-bookkeeping.md).
 - No booking without a confirmation: a suggestion can be wrong.
 - No CSV file of a bank other than N26.
 - No unpaid expenses, money back from a supplier, reverse charge on purchases or foreign VAT.
 - No invoice with several tax cases, no export or intra-Community supply of goods, no recapitulative statement, and no sending or receiving by mail or Peppol.
 - No annex of the EÜR besides Anlage AVEÜR, and in it no land, buildings, financial or current assets and no special depreciation. No lines below the sum of expenses and so no taxable profit, and no transfer to ELSTER.
-- No deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property, no buildings or land.
+- No deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property.
 - No removal of a stored file: a receipt has to be kept unchanged.
 - No tax advice: it cannot judge the case of a person.
-- No change of an issued invoice: the recipient has that document. A correction or a cancellation is a new document.
+- No change of an issued invoice: the recipient has that document.
 - No currency but the euro: amounts and tax notes are made for Germany.
 
 ## Basics

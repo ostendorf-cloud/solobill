@@ -122,6 +122,9 @@ var operations = map[string]operation{
 	"AuthorizeBankConnection":   {"POST", "/v1/businesses/{b}/bank-connections/{x}/authorize", "owner", object{"locale": "en-US"}},
 	"AssignBankAccounts":        {"PUT", "/v1/businesses/{b}/bank-connections/{x}/accounts", "owner", object{"accounts": []object{}}},
 	"SyncBankConnection":        {"POST", "/v1/businesses/{b}/bank-connections/{x}/sync", "member", nil},
+	"GetPushConfig":             {"GET", "/v1/push/config", "", nil},
+	"CreatePushSubscription":    {"POST", "/v1/push/subscriptions", "", object{"endpoint": "https://push.example.com/1", "keys": object{"p256dh": "p", "auth": "a"}, "locale": "de-DE"}},
+	"DeletePushSubscription":    {"DELETE", "/v1/push/subscriptions/{x}", "", nil},
 }
 
 func TestEveryOperationIsListed(t *testing.T) {

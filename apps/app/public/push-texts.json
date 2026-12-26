@@ -1,0 +1,12 @@
+{
+  "de-DE": {
+    "consent_ending": "Eine Bank-Zustimmung endet bald. Erneuere sie in solobill.",
+    "consent_ended": "solobill kann eine Bank nicht mehr lesen. Erneuere die Zustimmung.",
+    "sync_failing": "Ein Bankabruf schlägt wiederholt fehl. Sieh in solobill nach."
+  },
+  "en-US": {
+    "consent_ending": "A bank consent ends soon. Renew it in solobill.",
+    "consent_ended": "solobill can no longer read a bank. Renew the consent.",
+    "sync_failing": "A bank sync keeps failing. See what is wrong in solobill."
+  }
+}

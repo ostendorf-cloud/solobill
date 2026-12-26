@@ -61,12 +61,17 @@ const sourceKeys = Object.keys(source.messages)
 const codeFiles = (await walk(join(root, 'app'))).filter((file) => /\.(vue|ts)$/.test(file))
 const sources = await Promise.all(codeFiles.map((file) => readFile(file, 'utf8')))
 
+const usage = findUsage(sources, sourceKeys)
+
+// The service worker reads these texts from push-texts.json, which scripts/push-texts.ts writes.
+usage.prefixes.add('push.message.')
+
 const findings: Finding[] = [
   ...compareLocales(
     source,
     locales.filter((locale) => locale !== source),
   ),
-  ...findUnused(sourceKeys, findUsage(sources, sourceKeys)),
+  ...findUnused(sourceKeys, usage),
   // Every value of an enum of the contract has a text.
   ...checkFamilies(sourceKeys, [
     { prefix: 'role', values: roles },

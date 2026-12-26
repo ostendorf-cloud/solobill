@@ -98,7 +98,7 @@
     },
     "bank": {
       "title": "Import from your bank",
-      "text": "Import a CSV export of N26 or a CAMT.053 file, or connect your bank through Enable Banking, for which you need your own access there. solobill suggests the invoice or booking of each amount and books only what you confirm."
+      "text": "Import a CSV export of N26 or a CAMT.053 file, or connect your bank through Enable Banking, for which you need your own access there. solobill suggests the invoice or booking of each amount and books only what you confirm. An owner can get a push message when a consent ends or syncs keep failing."
     }
   },
   "how": {

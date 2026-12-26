@@ -63,6 +63,7 @@ const byCode: Record<ErrorCode, string> = {
   bank_connection_not_active: messageKey('errors.code.bankConnectionNotActive'),
   bank_account_mismatch: messageKey('errors.code.bankAccountMismatch'),
   bank_sync_limit: messageKey('errors.code.bankSyncLimit'),
+  push_off: messageKey('errors.code.pushOff'),
 }
 
 /** The line of a file of the bank that the API could not read, or empty when it named none. */

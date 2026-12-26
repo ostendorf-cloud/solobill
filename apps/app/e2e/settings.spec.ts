@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import type { Page } from '@playwright/test'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 
 test.describe('settings and roles', () => {
@@ -145,5 +146,86 @@ test.describe('settings and roles', () => {
     await expect(page.getByText('has to invite the address erika@example.com')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create business' })).toHaveCount(0)
     await expectAccessible(page)
+  })
+})
+
+test.describe('notifications', () => {
+  let business: string
+
+  // The browser of the test has no push service, so the push manager is a stand-in that keeps the
+  // subscription across a reload.
+  test.beforeEach(async ({ page, context, request }) => {
+    void page
+    business = (await (await request.post(`${apiOrigin}/__mock/seed`)).json()).business
+    await signIn(context)
+    await context.grantPermissions(['notifications'])
+    await context.addInitScript(() => {
+      const current = () => {
+        const stored = localStorage.getItem('e2e-push')
+        if (!stored) return null
+        return {
+          options: { applicationServerKey: new Uint8Array(JSON.parse(stored) as number[]).buffer },
+          toJSON: () => ({ endpoint: 'https://push.example.com/a', keys: { p256dh: 'p', auth: 'a' } }),
+          unsubscribe: async () => localStorage.removeItem('e2e-push') === undefined,
+        }
+      }
+      PushManager.prototype.getSubscription = async () => current() as unknown as PushSubscription
+      PushManager.prototype.subscribe = async (options) => {
+        const key = options!.applicationServerKey as Uint8Array
+        localStorage.setItem('e2e-push', JSON.stringify([...key]))
+        return current() as unknown as PushSubscription
+      }
+      Object.defineProperty(Notification, 'permission', { get: () => 'granted' })
+      Notification.requestPermission = async () => 'granted'
+    })
+  })
+
+  const device = (page: Page) => page.evaluate(() => localStorage.getItem('solobill-push-subscription'))
+  const settings = () => `/en-US/businesses/${business}/settings?tab=notifications`
+
+  test('switches on and off for this device', async ({ page, request }) => {
+    await request.post(`${apiOrigin}/__mock/push`)
+    await page.goto(settings())
+    const toggle = page.getByRole('switch', { name: 'Notify me on this device' })
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    expect(await device(page)).toContain('en-US')
+    await page.reload()
+    await expect(toggle).toBeChecked()
+    await expectAccessible(page)
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    expect(await device(page)).toBeNull()
+  })
+
+  test('ends on the device with the sign-out', async ({ page, request }) => {
+    await request.post(`${apiOrigin}/__mock/push`)
+    await page.goto(settings())
+    const toggle = page.getByRole('switch', { name: 'Notify me on this device' })
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    await page.goto('/en-US/')
+    const deleted = page.waitForRequest(
+      (sent) => sent.method() === 'DELETE' && sent.url().includes('/v1/push/subscriptions/'),
+    )
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await deleted
+    await expect(page).toHaveURL(/sign-in/)
+    expect(await device(page)).toBeNull()
+  })
+
+  test('has no tab without a key of the server', async ({ page }) => {
+    await page.goto(settings())
+    await expect(page.getByRole('textbox', { name: 'Legal name' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Notifications' })).toHaveCount(0)
+  })
+
+  test('has no tab for a member', async ({ page, request }) => {
+    await request.post(`${apiOrigin}/__mock/push`)
+    await request.post(`${apiOrigin}/__mock/role?role=member`)
+    await page.goto(settings())
+    await expect(page.getByRole('link', { name: 'Business data' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('link', { name: 'Notifications' })).toHaveCount(0)
   })
 })

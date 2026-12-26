@@ -79,6 +79,10 @@ Kubernetes: `>=1.30.0-0`
 | api.tolerations | list | `[]` | Tolerations of the pod and of the migration Job. |
 | api.topologySpreadConstraints | list | `[]` | Topology spread constraints of the pod. |
 | api.trustedProxyHeader | string | `""` | Header in which a trusted proxy puts the client address, for example `CF-Connecting-IP` (`SOLOBILL_TRUSTED_PROXY_HEADER`). Empty uses the address of the connection. |
+| api.vapidPrivateKeySecretKey | string | `"privateKey"` | Key in that Secret. |
+| api.vapidPrivateKeySecretName | string | `""` | Name of the existing Secret that holds the private key of the pair. Required with a public key. |
+| api.vapidPublicKey | string | `""` | Public key of the VAPID pair for notifications (`SOLOBILL_VAPID_PUBLIC_KEY`), in base64url. Empty keeps notifications off. They also need `encryptionKeySecretName`. |
+| api.vapidSubject | string | `""` | Sender of the notifications (`SOLOBILL_VAPID_SUBJECT`), a `mailto:` or `https://` address. Required with a public key. |
 | app.affinity | object | `{}` | Affinity of the pod. |
 | app.behindTlsProxy | bool | `true` | A proxy in front of the web app ends TLS (`STATIC_SERVER_BEHIND_TLS_PROXY`). |
 | app.extraEnv | list | `[]` | More environment variables of the web app, in the form of a container `env` list. |

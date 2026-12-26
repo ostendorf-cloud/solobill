@@ -1,11 +1,27 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
+import type { Language } from '@solobill/api-client'
+
 const { t } = useI18n()
 
 useFocusMainHeading()
 
 const route = useRoute()
 const businessId = computed(() => ('businessId' in route.params ? String(route.params.businessId) : ''))
+
+// A notification subscription of this device that is somebody else's is removed, and the own one
+// follows the language.
+const { $api } = useNuxtApp()
+const { locale } = useI18n()
+const session = useSessionStore()
+const base = useRuntimeConfig().app.baseURL
+watch(
+  [() => session.me?.id, locale],
+  ([user, language]) => {
+    if (user) void reconcileSubscription($api, base, user, language as Language)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>

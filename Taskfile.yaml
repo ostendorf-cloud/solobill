@@ -257,6 +257,7 @@ tasks:
       - task: generate:sqlc
       - task: generate:chart
       - task: generate:web-client
+      - task: generate:web-push
 
   generate:api:
     desc: Generate the Go server code from api/openapi.yaml into internal/api/gen
@@ -508,6 +509,12 @@ tasks:
     cmds:
       - pnpm --filter @solobill/api-client exec node scripts/generate.ts
 
+  generate:web-push:
+    desc: Write the texts of the notifications for the service worker from the message files of the web app
+    deps: [install:web]
+    cmds:
+      - pnpm --filter @solobill/app exec node scripts/push-texts.ts
+
   image:app:
     desc: Build the image of the web app through Compose
     vars:
@@ -631,10 +638,11 @@ tasks:
       - pnpm --filter @solobill/app exec prettier --check ../../apps ../../packages --ignore-path ../../.prettierignore
 
   check:web-generate:
-    desc: Fails when the generated TypeScript client is stale
+    desc: Fails when the generated TypeScript client or the texts of the notifications are stale
     deps: [install:web]
     cmds:
       - pnpm --filter @solobill/api-client exec node scripts/generate.ts --check
+      - pnpm --filter @solobill/app exec node scripts/push-texts.ts --check
 
   check:web-i18n:
     desc: Both languages have the same message keys and placeholders

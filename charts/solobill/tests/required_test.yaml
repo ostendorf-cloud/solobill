@@ -39,6 +39,16 @@ tests:
     asserts:
       - failedTemplate: { errorMessage: "set api.objectStoreSecretName" }
 
+  - it: fails with a VAPID key without a subject
+    set: { api.vapidPublicKey: k, api.vapidPrivateKeySecretName: s }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.vapidSubject" }
+
+  - it: fails with a VAPID key without the Secret of the private key
+    set: { api.vapidPublicKey: k, api.vapidSubject: "mailto:admin@example.com" }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.vapidPrivateKeySecretName" }
+
   - it: fails without an allowed email address
     set: { api.allowedEmails: [] }
     asserts:

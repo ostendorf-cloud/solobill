@@ -109,6 +109,14 @@ spec:
             - name: SOLOBILL_SECRETS_ENCRYPTION_KEY_FILE
               value: /run/secrets/solobill/encryption/key
             {{- end }}
+            {{- if .Values.api.vapidPublicKey }}
+            - name: SOLOBILL_VAPID_PUBLIC_KEY
+              value: {{ .Values.api.vapidPublicKey | quote }}
+            - name: SOLOBILL_VAPID_PRIVATE_KEY_FILE
+              value: /run/secrets/solobill/vapid/privateKey
+            - name: SOLOBILL_VAPID_SUBJECT
+              value: {{ required "set api.vapidSubject" .Values.api.vapidSubject | quote }}
+            {{- end }}
             {{- with .Values.api.sessionTtl }}
             - name: SOLOBILL_SESSION_TTL
               value: {{ . | quote }}
@@ -167,6 +175,11 @@ spec:
               mountPath: /run/secrets/solobill/encryption
               readOnly: true
             {{- end }}
+            {{- if .Values.api.vapidPublicKey }}
+            - name: vapid
+              mountPath: /run/secrets/solobill/vapid
+              readOnly: true
+            {{- end }}
             {{- with .Values.api.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -202,6 +215,14 @@ spec:
             items:
               - key: {{ $.Values.api.encryptionKeySecretKey | quote }}
                 path: key
+        {{- end }}
+        {{- if .Values.api.vapidPublicKey }}
+        - name: vapid
+          secret:
+            secretName: {{ required "set api.vapidPrivateKeySecretName" .Values.api.vapidPrivateKeySecretName | quote }}
+            items:
+              - key: {{ .Values.api.vapidPrivateKeySecretKey | quote }}
+                path: privateKey
         {{- end }}
         {{- with .Values.api.extraVolumes }}
         {{- toYaml . | nindent 8 }}

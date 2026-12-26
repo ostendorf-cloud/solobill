@@ -682,3 +682,12 @@ export function useBanksQuery(businessId: string, country: MaybeRefOrGetter<stri
       ),
   })
 }
+
+/** Whether this installation sends notifications: its key, or null. */
+export function usePushConfigQuery() {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['push', 'config'],
+    query: async ({ signal }) => body(await $api.GET('/v1/push/config', { signal })),
+  })
+}
