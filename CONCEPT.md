@@ -18,6 +18,8 @@ A person records payments and refunds of an invoice on a money account, also in 
 
 A person uploads a receipt and books the expense by category and VAT rate. Every expense has a receipt.
 
+A person imports a CSV export of N26 or a CAMT.053 file of a bank. solobill suggests the invoice or booking of each transaction, and the person confirms it, splits it over several bookings or marks it as a transfer or private.
+
 The purchase of an asset is booked as an expense that is not deducted. The person enters it in a register of assets, or enters an older asset with its remaining value. solobill computes for each year the linear, degressive, low-value, pool or one-year depreciation, the value left at a disposal and the value of a private withdrawal. An entry is never edited: a reversal undoes it.
 
 Receipts and logos are kept in a store of the user that locks each file for years.
@@ -30,6 +32,8 @@ An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers a
 
 - No hosted service: whoever uses solobill runs it.
 - No double-entry bookkeeping: an income surplus statement needs none. See [decisions/0003](decisions/0003-single-entry-bookkeeping.md).
+- No booking without a confirmation: a suggestion can be wrong.
+- No CSV file of a bank other than N26, and no connection to a bank: the person brings the file.
 - No unpaid expenses, money back from a supplier, reverse charge on purchases or foreign VAT.
 - No invoice with several tax cases, no export or intra-Community supply of goods, no recapitulative statement, and no sending or receiving by mail or Peppol.
 - No annex of the EÜR besides Anlage AVEÜR, and in it no land, buildings, financial or current assets and no special depreciation. No lines below the sum of expenses and so no taxable profit, and no transfer to ELSTER.
@@ -42,6 +46,7 @@ An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers a
 ## Basics
 
 - An e-invoice is made at most once, and solobill writes it itself. See [decisions/0006](decisions/0006-e-invoices-are-written-by-solobill.md).
+- A transaction of a bank file is recognized when it is imported again. See [decisions/0008](decisions/0008-how-a-bank-transaction-is-recognized-again.md).
 - A business is the unit of separation. Row-level security in the database enforces it.
 - A stored file never changes, and solobill cannot delete it. See [decisions/0004](decisions/0004-receipts-are-locked-in-an-object-store.md).
 - A draft can change, an issued document never does. See [decisions/0001](decisions/0001-issued-documents-are-frozen.md).

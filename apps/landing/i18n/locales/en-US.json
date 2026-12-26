@@ -95,6 +95,10 @@
     "received": {
       "title": "Read what you receive",
       "text": "Upload an XML or ZUGFeRD e-invoice. You see what it says, and in most domestic cases the expense is filled in."
+    },
+    "bank": {
+      "title": "Import from your bank",
+      "text": "Import a CSV export of N26 or a CAMT.053 file. solobill suggests the invoice or expense of each amount and books only what you confirm."
     }
   },
   "how": {
