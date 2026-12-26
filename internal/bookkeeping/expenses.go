@@ -49,6 +49,8 @@ type Expense struct {
 	ReceiptID              uuid.UUID
 	ServiceFrom, ServiceTo *time.Time
 	Lines                  []ExpenseLine
+	// BankTransactionID, when set, is the transaction the booking is matched with.
+	BankTransactionID *uuid.UUID
 }
 
 // noInputVAT are the categories whose input VAT cannot be deducted (section 15 (1a) UStG), so the
@@ -166,7 +168,10 @@ func (s *Service) RecordExpense(ctx context.Context, businessID, user uuid.UUID,
 			Kind: KindExpense, MoneyAccountID: e.MoneyAccountID, ReceiptID: &e.ReceiptID, PaymentDate: e.PaymentDate,
 			ServiceFrom: e.ServiceFrom, ServiceTo: e.ServiceTo, GrossCents: gross, Description: e.Description, Lines: lines,
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		return matchNew(ctx, q, businessID, user, out, e.BankTransactionID)
 	})
 	return out, err
 }

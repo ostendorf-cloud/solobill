@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/ostendorf-cloud/solobill/internal/bank"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/euer"
@@ -69,6 +70,7 @@ type books struct {
 	manual     []sqlcgen.ManualAmount
 	closings   []sqlcgen.ExportYearClosingsRow
 	reopenings []sqlcgen.YearReopening
+	imports    []sqlcgen.ExportBankImportsRow
 }
 
 func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, a *Archive) error {
@@ -167,6 +169,22 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			func(after uuid.UUID) ([]sqlcgen.YearReopening, error) {
 				return q.ExportYearReopenings(ctx, sqlcgen.ExportYearReopeningsParams{BusinessID: b, After: after, MaxRows: page})
 			}),
+		tableFrom("bank_imports", "Imported files of the bank", func(r sqlcgen.ExportBankImportsRow) uuid.UUID { return r.ID }, &k.imports,
+			func(after uuid.UUID) ([]sqlcgen.ExportBankImportsRow, error) {
+				return q.ExportBankImports(ctx, sqlcgen.ExportBankImportsParams{BusinessID: b, After: after, MaxRows: page})
+			}),
+		tableFrom("bank_transactions", "Transactions of the bank", func(r sqlcgen.BankTransaction) uuid.UUID { return r.ID }, nil,
+			func(after uuid.UUID) ([]sqlcgen.BankTransaction, error) {
+				return q.ExportBankTransactions(ctx, sqlcgen.ExportBankTransactionsParams{BusinessID: b, After: after, MaxRows: page})
+			}),
+		tableFrom("bank_matches", "Which transaction a booking belongs to, the newest revision counts", func(r sqlcgen.BankMatch) uuid.UUID { return r.ID }, nil,
+			func(after uuid.UUID) ([]sqlcgen.BankMatch, error) {
+				return q.ExportBankMatches(ctx, sqlcgen.ExportBankMatchesParams{BusinessID: b, After: after, MaxRows: page})
+			}),
+		tableFrom("bank_transaction_marks", "Transfers and private money, the newest revision counts", func(r sqlcgen.BankTransactionMark) uuid.UUID { return r.ID }, nil,
+			func(after uuid.UUID) ([]sqlcgen.BankTransactionMark, error) {
+				return q.ExportBankTransactionMarks(ctx, sqlcgen.ExportBankTransactionMarksParams{BusinessID: b, After: after, MaxRows: page})
+			}),
 		tableFrom("audit_events", "The log of changes", func(r sqlcgen.AuditEvent) uuid.UUID { return r.ID }, nil,
 			func(after uuid.UUID) ([]sqlcgen.AuditEvent, error) {
 				return q.ExportAuditEvents(ctx, sqlcgen.ExportAuditEventsParams{BusinessID: b, After: after, MaxRows: page})
@@ -258,6 +276,16 @@ func (s *Service) blobs(b uuid.UUID, k *books) []blob {
 		out = append(out, blob{path: filePath(f.ID, f.ContentType), sum: f.Sha256, read: func(ctx context.Context) ([]byte, error) {
 			return s.Vault.Read(ctx, file)
 		}})
+	}
+	for _, i := range k.imports {
+		id := i.ID
+		extension := ".csv"
+		if i.Source == bank.SourceCAMT053 {
+			extension = ".xml"
+		}
+		out = append(out, blob{path: "bank-imports/" + id.String() + extension, sum: i.ContentSha256, read: row(func(ctx context.Context, q *sqlcgen.Queries) ([]byte, error) {
+			return q.ExportBankFileContent(ctx, sqlcgen.ExportBankFileContentParams{BusinessID: b, ID: id})
+		})})
 	}
 	return out
 }

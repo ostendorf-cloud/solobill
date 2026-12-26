@@ -64,6 +64,68 @@ type AuditEvent struct {
 	UpdatedAt  time.Time
 }
 
+type BankImport struct {
+	ID                  uuid.UUID
+	BusinessID          uuid.UUID
+	MoneyAccountID      uuid.UUID
+	Source              string
+	OriginalName        string
+	Content             []byte
+	ContentSha256       []byte
+	AccountIdentifier   string
+	AddedCount          int32
+	KnownCount          int32
+	SkippedCount        int32
+	FirstBookingDate    *time.Time
+	OpeningBalanceCents *int64
+	ClosingBalanceCents *int64
+	ClosingDate         *time.Time
+	CreatedBy           uuid.UUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+type BankMatch struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	BookingID     uuid.UUID
+	Revision      int32
+	TransactionID *uuid.UUID
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+type BankTransaction struct {
+	ID                     uuid.UUID
+	BusinessID             uuid.UUID
+	ImportID               uuid.UUID
+	MoneyAccountID         uuid.UUID
+	Source                 string
+	SourceKey              []byte
+	BookingDate            time.Time
+	ValueDate              *time.Time
+	AmountCents            int64
+	CounterpartyName       string
+	CounterpartyIdentifier string
+	Purpose                string
+	BankReference          string
+	BankCode               string
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+}
+
+type BankTransactionMark struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	TransactionID uuid.UUID
+	Revision      int32
+	Mark          string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
 type Booking struct {
 	ID              uuid.UUID
 	BusinessID      uuid.UUID

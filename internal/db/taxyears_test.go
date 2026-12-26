@@ -222,7 +222,7 @@ func TestTaxYearsDownRefusesToLoseRows(t *testing.T) {
 	const before = 20261226060000
 	logger := slog.New(slog.DiscardHandler)
 
-	full := seededAssets(t)
+	full := seededTaxYears(t)
 	if err := db.MigrateDown(t.Context(), full.Owner, before); err == nil {
 		t.Error("the way down lost closed years")
 	}

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 // Package bookkeeping holds the rules of the money accounts, of payments, refunds, other income
-// and expenses, and of write-offs. It is single entry on a cash basis: the payment date decides the tax
-// year. Bookings and write-offs are never changed: a new row reverses one.
+// and expenses, of write-offs and of the bank transaction a booking belongs to. It is single entry on
+// a cash basis: the payment date decides the tax year. Bookings and write-offs are never changed: a
+// new row reverses one.
 package bookkeeping
 
 import (

@@ -171,7 +171,10 @@ WHERE u.id > sqlc.arg(after)::uuid AND u.id IN (
     UNION SELECT t.created_by FROM tax_year_assignments t WHERE t.business_id = $1
     UNION SELECT n.created_by FROM manual_amounts n WHERE n.business_id = $1
     UNION SELECT c.created_by FROM year_closings c WHERE c.business_id = $1
-    UNION SELECT o.created_by FROM year_reopenings o WHERE o.business_id = $1)
+    UNION SELECT o.created_by FROM year_reopenings o WHERE o.business_id = $1
+    UNION SELECT i.created_by FROM bank_imports i WHERE i.business_id = $1
+    UNION SELECT x.created_by FROM bank_matches x WHERE x.business_id = $1
+    UNION SELECT k.created_by FROM bank_transaction_marks k WHERE k.business_id = $1)
 ORDER BY u.id
 LIMIT sqlc.arg(max_rows);
 
@@ -196,3 +199,34 @@ SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year FROM bookings
 WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
+
+-- name: ExportBankImports :many
+-- The file itself is read one by one.
+SELECT id, business_id, money_account_id, source, original_name, content_sha256, account_identifier, added_count,
+    known_count, skipped_count, first_booking_date, opening_balance_cents, closing_balance_cents, closing_date,
+    created_by, created_at, updated_at
+FROM bank_imports WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);
+
+-- name: ExportBankTransactions :many
+SELECT id, business_id, import_id, money_account_id, source, source_key, booking_date, value_date, amount_cents,
+    counterparty_name, counterparty_identifier, purpose, bank_reference, bank_code, created_at, updated_at
+FROM bank_transactions WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);
+
+-- name: ExportBankMatches :many
+SELECT id, business_id, booking_id, revision, transaction_id, created_by, created_at, updated_at
+FROM bank_matches WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);
+
+-- name: ExportBankTransactionMarks :many
+SELECT id, business_id, transaction_id, revision, mark, created_by, created_at, updated_at
+FROM bank_transaction_marks WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);
+
+-- name: ExportBankFileContent :one
+SELECT content FROM bank_imports WHERE business_id = $1 AND id = $2;

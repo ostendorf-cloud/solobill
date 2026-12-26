@@ -317,65 +317,70 @@ func (s *Service) List(ctx context.Context, business, before uuid.UUID, limit in
 		if err != nil {
 			return fmt.Errorf("list the documents: %w", err)
 		}
-		drafts := []uuid.UUID{}
-		for _, r := range rows {
-			if r.State == stateDraft {
-				drafts = append(drafts, r.ID)
-			}
-		}
-		draftLines := map[uuid.UUID][]Line{}
-		if len(drafts) > 0 {
-			found, err := q.ListLinesOfDocuments(ctx, sqlcgen.ListLinesOfDocumentsParams{BusinessID: business, DocumentIds: drafts})
-			if err != nil {
-				return fmt.Errorf("list the lines: %w", err)
-			}
-			for _, l := range found {
-				draftLines[l.DocumentID] = append(draftLines[l.DocumentID], Line{
-					QuantityThousandths: l.QuantityThousandths, UnitPriceCents: l.UnitPriceCents, VATRatePermyriad: l.VatRatePermyriad,
-					Discount: docpayload.Discount{PercentPermyriad: l.DiscountPercentPermyriad, AmountCents: l.DiscountAmountCents},
-				})
-			}
-		}
-		originals := []uuid.UUID{}
-		for _, r := range rows {
-			if s.Kind == Invoices && r.State == StateIssued && !r.Superseded {
-				originals = append(originals, rootOf(r.ID, r.CorrectsID))
-			}
-		}
-		sums, err := SumsOf(ctx, q, business, originals)
-		if err != nil {
-			return err
-		}
-		today := Today(s.Now())
-		out = make([]Summary, len(rows))
-		for i, r := range rows {
-			out[i] = Summary{
-				ID: r.ID, CustomerID: r.CustomerID, Type: r.Type, State: r.State, CustomerName: r.CustomerName,
-				Cancellation: r.Cancellation, Superseded: r.Superseded, IssueDate: r.IssueDate, ValidUntil: r.ValidUntil,
-				CreatedAt: r.CreatedAt,
-			}
-			if r.State == StateIssued {
-				p, err := docpayload.Unmarshal(r.FrozenPayload)
-				if err != nil {
-					return fmt.Errorf("read a frozen document: %w", err)
-				}
-				out[i].Number, out[i].CustomerName, out[i].GrossCents = p.Number, p.Customer.Name, p.Totals.GrandTotalCents
-				if s.Kind == Invoices && !r.Superseded {
-					settlement := Settle(out[i].GrossCents, r.Cancellation, r.DueDate, sums[rootOf(r.ID, r.CorrectsID)], today)
-					out[i].Settlement = &settlement
-				}
-				continue
-			}
-			discount := docpayload.Discount{PercentPermyriad: r.DiscountPercentPermyriad, AmountCents: r.DiscountAmountCents}
-			_, totals, err := amounts(draftLines[r.ID], discount, r.VatRegime)
-			if err != nil {
-				return err
-			}
-			out[i].GrossCents = totals.GrandTotalCents
-		}
-		return nil
+		out, err = summaries(ctx, q, business, s.Kind, rows, Today(s.Now()))
+		return err
 	})
 	return out, err
+}
+
+// summaries turns rows of the list of documents into what a list shows of them.
+func summaries(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, kind Kind, rows []sqlcgen.ListDocumentsRow, today time.Time) ([]Summary, error) {
+	drafts := []uuid.UUID{}
+	for _, r := range rows {
+		if r.State == stateDraft {
+			drafts = append(drafts, r.ID)
+		}
+	}
+	draftLines := map[uuid.UUID][]Line{}
+	if len(drafts) > 0 {
+		found, err := q.ListLinesOfDocuments(ctx, sqlcgen.ListLinesOfDocumentsParams{BusinessID: business, DocumentIds: drafts})
+		if err != nil {
+			return nil, fmt.Errorf("list the lines: %w", err)
+		}
+		for _, l := range found {
+			draftLines[l.DocumentID] = append(draftLines[l.DocumentID], Line{
+				QuantityThousandths: l.QuantityThousandths, UnitPriceCents: l.UnitPriceCents, VATRatePermyriad: l.VatRatePermyriad,
+				Discount: docpayload.Discount{PercentPermyriad: l.DiscountPercentPermyriad, AmountCents: l.DiscountAmountCents},
+			})
+		}
+	}
+	originals := []uuid.UUID{}
+	for _, r := range rows {
+		if kind == Invoices && r.State == StateIssued && !r.Superseded {
+			originals = append(originals, rootOf(r.ID, r.CorrectsID))
+		}
+	}
+	sums, err := SumsOf(ctx, q, business, originals)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Summary, len(rows))
+	for i, r := range rows {
+		out[i] = Summary{
+			ID: r.ID, CustomerID: r.CustomerID, Type: r.Type, State: r.State, CustomerName: r.CustomerName,
+			Cancellation: r.Cancellation, Superseded: r.Superseded, IssueDate: r.IssueDate, ValidUntil: r.ValidUntil,
+			CreatedAt: r.CreatedAt,
+		}
+		if r.State == StateIssued {
+			p, err := docpayload.Unmarshal(r.FrozenPayload)
+			if err != nil {
+				return nil, fmt.Errorf("read a frozen document: %w", err)
+			}
+			out[i].Number, out[i].CustomerName, out[i].GrossCents = p.Number, p.Customer.Name, p.Totals.GrandTotalCents
+			if kind == Invoices && !r.Superseded {
+				settlement := Settle(out[i].GrossCents, r.Cancellation, r.DueDate, sums[rootOf(r.ID, r.CorrectsID)], today)
+				out[i].Settlement = &settlement
+			}
+			continue
+		}
+		discount := docpayload.Discount{PercentPermyriad: r.DiscountPercentPermyriad, AmountCents: r.DiscountAmountCents}
+		_, totals, err := amounts(draftLines[r.ID], discount, r.VatRegime)
+		if err != nil {
+			return nil, err
+		}
+		out[i].GrossCents = totals.GrandTotalCents
+	}
+	return out, nil
 }
 
 func date(t *time.Time) string {

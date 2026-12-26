@@ -44,6 +44,7 @@ var exceptions = map[string]string{
 	"document_xmls.content":        "written as documents/<id>.xml",
 	"year_closings.figures":        "written as closings/<year>-<revision>.json",
 	"year_closings.asset_schedule": "written as closings/<year>-<revision>-aveuer.json",
+	"bank_imports.content":         "written as bank-imports/<id>.csv or .xml",
 }
 
 // headerOf is the name a column of the database has in its CSV file.
@@ -257,6 +258,26 @@ func TestTheArchive(t *testing.T) {
 		if bytes.Contains(content, []byte(bizB)) || bytes.Contains(content, []byte("receipt of b")) || strings.Contains(path, "00000000000b") {
 			t.Errorf("%s holds another business", path)
 		}
+	}
+}
+
+func TestTheFileOfTheBankIsExportedAsImported(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	const content = "<Document>as the bank wrote it</Document>"
+	sum := sha256.Sum256([]byte(content))
+	_, err := f.owner.Exec(t.Context(), `INSERT INTO money_accounts (id, business_id, type, name) VALUES ('30000000-0000-7000-8000-00000000000a', '`+bizA+`', 'bank', 'Bank');
+INSERT INTO bank_imports (id, business_id, money_account_id, source, original_name, content, content_sha256, account_identifier, added_count, known_count, skipped_count, created_by)
+    VALUES ('70000000-0000-7000-8000-00000000000a', '`+bizA+`', '30000000-0000-7000-8000-00000000000a', 'camt053', 'k.xml', '`+content+`', '\x`+hex.EncodeToString(sum[:])+`', '', 0, 0, 0, '`+user+`')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, _, err := f.export(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(files["bank-imports/70000000-0000-7000-8000-00000000000a.xml"]); got != content {
+		t.Errorf("the file of the bank = %q", got)
 	}
 }
 

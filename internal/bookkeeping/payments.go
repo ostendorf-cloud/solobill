@@ -30,6 +30,8 @@ type Payment struct {
 	PaymentDate    time.Time
 	MoneyAccountID uuid.UUID
 	Note           string
+	// BankTransactionID, when set, is the transaction the booking is matched with.
+	BankTransactionID *uuid.UUID
 }
 
 // originalOf returns the original invoice of an issued document of an invoice.
@@ -241,8 +243,10 @@ func (s *Service) RecordPayment(ctx context.Context, businessID, user, documentI
 			}
 			b.ServiceFrom, b.ServiceTo = &from, &to
 		}
-		out, err = insert(ctx, q, businessID, user, action, b)
-		return err
+		if out, err = insert(ctx, q, businessID, user, action, b); err != nil {
+			return err
+		}
+		return matchNew(ctx, q, businessID, user, out, p.BankTransactionID)
 	})
 	return out, err
 }

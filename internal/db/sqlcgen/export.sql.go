@@ -193,6 +193,231 @@ func (q *Queries) ExportAuditEvents(ctx context.Context, arg ExportAuditEventsPa
 	return items, nil
 }
 
+const exportBankFileContent = `-- name: ExportBankFileContent :one
+SELECT content FROM bank_imports WHERE business_id = $1 AND id = $2
+`
+
+type ExportBankFileContentParams struct {
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) ExportBankFileContent(ctx context.Context, arg ExportBankFileContentParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, exportBankFileContent, arg.BusinessID, arg.ID)
+	var content []byte
+	err := row.Scan(&content)
+	return content, err
+}
+
+const exportBankImports = `-- name: ExportBankImports :many
+SELECT id, business_id, money_account_id, source, original_name, content_sha256, account_identifier, added_count,
+    known_count, skipped_count, first_booking_date, opening_balance_cents, closing_balance_cents, closing_date,
+    created_by, created_at, updated_at
+FROM bank_imports WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportBankImportsParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+type ExportBankImportsRow struct {
+	ID                  uuid.UUID
+	BusinessID          uuid.UUID
+	MoneyAccountID      uuid.UUID
+	Source              string
+	OriginalName        string
+	ContentSha256       []byte
+	AccountIdentifier   string
+	AddedCount          int32
+	KnownCount          int32
+	SkippedCount        int32
+	FirstBookingDate    *time.Time
+	OpeningBalanceCents *int64
+	ClosingBalanceCents *int64
+	ClosingDate         *time.Time
+	CreatedBy           uuid.UUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+// The file itself is read one by one.
+func (q *Queries) ExportBankImports(ctx context.Context, arg ExportBankImportsParams) ([]ExportBankImportsRow, error) {
+	rows, err := q.db.Query(ctx, exportBankImports, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExportBankImportsRow{}
+	for rows.Next() {
+		var i ExportBankImportsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.MoneyAccountID,
+			&i.Source,
+			&i.OriginalName,
+			&i.ContentSha256,
+			&i.AccountIdentifier,
+			&i.AddedCount,
+			&i.KnownCount,
+			&i.SkippedCount,
+			&i.FirstBookingDate,
+			&i.OpeningBalanceCents,
+			&i.ClosingBalanceCents,
+			&i.ClosingDate,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportBankMatches = `-- name: ExportBankMatches :many
+SELECT id, business_id, booking_id, revision, transaction_id, created_by, created_at, updated_at
+FROM bank_matches WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportBankMatchesParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+func (q *Queries) ExportBankMatches(ctx context.Context, arg ExportBankMatchesParams) ([]BankMatch, error) {
+	rows, err := q.db.Query(ctx, exportBankMatches, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BankMatch{}
+	for rows.Next() {
+		var i BankMatch
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.BookingID,
+			&i.Revision,
+			&i.TransactionID,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportBankTransactionMarks = `-- name: ExportBankTransactionMarks :many
+SELECT id, business_id, transaction_id, revision, mark, created_by, created_at, updated_at
+FROM bank_transaction_marks WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportBankTransactionMarksParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+func (q *Queries) ExportBankTransactionMarks(ctx context.Context, arg ExportBankTransactionMarksParams) ([]BankTransactionMark, error) {
+	rows, err := q.db.Query(ctx, exportBankTransactionMarks, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BankTransactionMark{}
+	for rows.Next() {
+		var i BankTransactionMark
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.TransactionID,
+			&i.Revision,
+			&i.Mark,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportBankTransactions = `-- name: ExportBankTransactions :many
+SELECT id, business_id, import_id, money_account_id, source, source_key, booking_date, value_date, amount_cents,
+    counterparty_name, counterparty_identifier, purpose, bank_reference, bank_code, created_at, updated_at
+FROM bank_transactions WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportBankTransactionsParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+func (q *Queries) ExportBankTransactions(ctx context.Context, arg ExportBankTransactionsParams) ([]BankTransaction, error) {
+	rows, err := q.db.Query(ctx, exportBankTransactions, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BankTransaction{}
+	for rows.Next() {
+		var i BankTransaction
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.ImportID,
+			&i.MoneyAccountID,
+			&i.Source,
+			&i.SourceKey,
+			&i.BookingDate,
+			&i.ValueDate,
+			&i.AmountCents,
+			&i.CounterpartyName,
+			&i.CounterpartyIdentifier,
+			&i.Purpose,
+			&i.BankReference,
+			&i.BankCode,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const exportBookingLines = `-- name: ExportBookingLines :many
 SELECT id, business_id, booking_id, position, category, vat_rate_permyriad, net_cents, vat_cents, gross_cents,
     created_at, updated_at
@@ -1084,7 +1309,10 @@ WHERE u.id > $2::uuid AND u.id IN (
     UNION SELECT t.created_by FROM tax_year_assignments t WHERE t.business_id = $1
     UNION SELECT n.created_by FROM manual_amounts n WHERE n.business_id = $1
     UNION SELECT c.created_by FROM year_closings c WHERE c.business_id = $1
-    UNION SELECT o.created_by FROM year_reopenings o WHERE o.business_id = $1)
+    UNION SELECT o.created_by FROM year_reopenings o WHERE o.business_id = $1
+    UNION SELECT i.created_by FROM bank_imports i WHERE i.business_id = $1
+    UNION SELECT x.created_by FROM bank_matches x WHERE x.business_id = $1
+    UNION SELECT k.created_by FROM bank_transaction_marks k WHERE k.business_id = $1)
 ORDER BY u.id
 LIMIT $3
 `
