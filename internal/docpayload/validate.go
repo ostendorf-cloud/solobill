@@ -11,9 +11,10 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/numbering"
 )
 
-// Validate reports every field the payload of an invoice, a correction or a quote lacks or gets wrong, as a map from a field path
-// to a reason. An empty map means the payload is complete and its totals add up. Issuing refuses
-// to freeze a payload with problems. A missing field has the reason Required.
+// Validate reports every field the payload of an invoice, a correction or a quote lacks or gets
+// wrong, as a map from a field path to a reason. An empty map means the payload is complete and
+// its totals add up. Issuing refuses to freeze a payload with problems. A missing field has the
+// reason Required.
 //
 // Field paths use the JSON names joined by ".", with "[i]" for an array index:
 // "seller.address.city", "lines[1].description".

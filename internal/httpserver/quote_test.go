@@ -133,10 +133,9 @@ func TestDiscounts(t *testing.T) {
 	input["discount"] = object{"amount_cents": 1050}
 	draft := call[gen.Invoice](p, http.MethodPost, s.base+"/invoices", input, http.StatusCreated)
 	want := gen.Totals{
-		NetCents: 10_500, DiscountCents: 1050, NetAfterDiscountCents: 9450, VatCents: 1540 + 95, GrossCents: 11_085,
+		NetCents: 10_500, DiscountCents: 1050, NetAfterDiscountCents: 9450, VatCents: 95 + 1539, GrossCents: 9450 + 95 + 1539,
 		Vat: []gen.VatTotal{{RatePermyriad: 700, NetCents: 1350, VatCents: 95}, {RatePermyriad: 1900, NetCents: 8100, VatCents: 1539}},
 	}
-	want.VatCents, want.GrossCents = 95+1539, 9450+95+1539
 	if diff := cmp.Diff(want, draft.Totals); diff != "" {
 		t.Errorf("totals (-want +got):\n%s", diff)
 	}

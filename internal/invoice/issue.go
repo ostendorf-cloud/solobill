@@ -101,7 +101,7 @@ func failed(details map[string]string) error {
 		switch reason := details[path]; {
 		case reason == docpayload.Required:
 			code = problem.FieldRequired
-		case strings.Contains(reason, "print") || strings.Contains(reason, "cell") || strings.Contains(reason, "not allowed"):
+		case strings.Contains(reason, "print") || strings.Contains(reason, " cell") || strings.Contains(reason, "not allowed"):
 			code = problem.FieldNotPrintable
 		}
 		e.Fields = append(e.Fields, problem.Field{Field: path, Code: code, Detail: details[path]})
