@@ -63,7 +63,7 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 `
 
 var tenantTables = []string{
-	"audit_events", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
+	"asset_disposals", "asset_reversals", "assets", "audit_events", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
 	"document_pdfs", "documents", "files", "invitations", "memberships", "money_accounts", "vat_regime_periods", "write_offs",
 }
 
@@ -149,6 +149,33 @@ func seededFiles(t *testing.T) dbtest.Database {
 	return database
 }
 
+// seedAssets adds an entry of the register, its reversal and a disposal. It is apart from the
+// other seeds, so the tests of the earlier ways down meet their own migrations.
+func seedAssets(business string) string {
+	n := business[len(business)-1:]
+	id := func(kind string) string { return "'" + kind + "000000-0000-7000-8000-00000000000" + n + "'" }
+	b := "'" + business + "'"
+	return `
+BEGIN;
+INSERT INTO assets (id, business_id, name, asset_group, method, acquired_on, gross_cents, vat_cents, cost_cents, opening_year, opening_value_cents, created_by)
+    VALUES (` + id("50") + `, ` + b + `, 'Desk', 'office_equipment', 'low_value', '2025-05-01', 100, 0, 100, 2026, 0, '` + userID + `');
+INSERT INTO asset_reversals (id, business_id, asset_id, created_by) VALUES (` + id("51") + `, ` + b + `, ` + id("50") + `, '` + userID + `');
+INSERT INTO asset_disposals (id, business_id, asset_id, kind, disposed_on, created_by)
+    VALUES (` + id("52") + `, ` + b + `, ` + id("50") + `, 'loss', '2026-02-01', '` + userID + `');
+COMMIT;
+`
+}
+
+// seededAssets is seededFiles with the register.
+func seededAssets(t *testing.T) dbtest.Database {
+	t.Helper()
+	database := seededFiles(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, seedAssets(bizA))
+	exec(t, conn, seedAssets(bizB))
+	return database
+}
+
 func column(t *testing.T, conn *pgx.Conn, sql string) []string {
 	t.Helper()
 	rows, err := conn.Query(t.Context(), sql)
@@ -210,7 +237,7 @@ func TestSchemaRules(t *testing.T) {
 
 func TestRowLevelSecurity(t *testing.T) {
 	t.Parallel()
-	database := seededFiles(t)
+	database := seededAssets(t)
 	conn := connect(t, database.App)
 
 	for _, table := range tenantTables {
@@ -259,7 +286,7 @@ func TestRowLevelSecurity(t *testing.T) {
 
 func TestWhatNeverChanges(t *testing.T) {
 	t.Parallel()
-	database := seededFiles(t)
+	database := seededAssets(t)
 	const issued, pdf, period, event = "14000000-0000-7000-8000-00000000000a", "19000000-0000-7000-8000-00000000000a",
 		"12000000-0000-7000-8000-00000000000a", "20000000-0000-7000-8000-00000000000a"
 	statements := []string{
@@ -297,6 +324,15 @@ func TestWhatNeverChanges(t *testing.T) {
 		"UPDATE files SET original_name = 'x' WHERE business_id = '" + bizA + "'",
 		"DELETE FROM files WHERE business_id = '" + bizA + "'",
 		"TRUNCATE files CASCADE",
+		"UPDATE assets SET name = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM assets WHERE business_id = '" + bizA + "'",
+		"TRUNCATE assets CASCADE",
+		"UPDATE asset_reversals SET updated_at = now() WHERE business_id = '" + bizA + "'",
+		"DELETE FROM asset_reversals WHERE business_id = '" + bizA + "'",
+		"TRUNCATE asset_reversals CASCADE",
+		"UPDATE asset_disposals SET kind = 'sale' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM asset_disposals WHERE business_id = '" + bizA + "'",
+		"TRUNCATE asset_disposals CASCADE",
 	}
 	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
 		t.Run(name, func(t *testing.T) {

@@ -10,11 +10,15 @@ import "slices"
 // Kind says who books a category.
 type Kind string
 
-// The kinds. A derived category is never booked: it is summed from the tax of the lines.
+// The kinds. A derived category is never booked: it is summed from the tax of the lines. An asset is
+// booked on an expense and is never a deduction: the register deducts it over the years. A
+// depreciation category is never booked either: it is computed from the register.
 const (
-	Income  Kind = "income"
-	Expense Kind = "expense"
-	Derived Kind = "derived"
+	Income       Kind = "income"
+	Expense      Kind = "expense"
+	Derived      Kind = "derived"
+	Asset        Kind = "asset"
+	Depreciation Kind = "depreciation"
 )
 
 // Category is one of the set. SKR03 and SKR04 are the account numbers of these charts, empty as
@@ -37,6 +41,23 @@ const (
 	VATRefund = "vat_refund"
 	// AssetSale is line 19.
 	AssetSale = "asset_sale"
+)
+
+// AssetPurchase is the category of the purchase of an asset, which an expense books.
+const AssetPurchase = "asset_purchase"
+
+// The computed categories of the register of assets.
+const (
+	// IntangibleDepreciation is line 32.
+	IntangibleDepreciation = "depreciation_intangible"
+	// MovableDepreciation is line 33.
+	MovableDepreciation = "depreciation_movable"
+	// LowValueAssets is line 36.
+	LowValueAssets = "low_value_assets"
+	// PoolRelease is line 37.
+	PoolRelease = "pool_release"
+	// AssetRemainingValue is line 38.
+	AssetRemainingValue = "asset_remaining_value"
 )
 
 var all = []Category{
@@ -80,6 +101,12 @@ var all = []Category{
 	{Key: "car_leasing", Kind: Expense},                  // Line 68.
 	{Key: "car_taxes_and_insurance", Kind: Expense},      // Line 69.
 	{Key: "other_travel_costs", Kind: Expense},           // Line 70.
+	{Key: AssetPurchase, Kind: Asset},
+	{Key: IntangibleDepreciation, Kind: Depreciation}, // Line 32.
+	{Key: MovableDepreciation, Kind: Depreciation},    // Line 33.
+	{Key: LowValueAssets, Kind: Depreciation},         // Line 36.
+	{Key: PoolRelease, Kind: Depreciation},            // Line 37.
+	{Key: AssetRemainingValue, Kind: Depreciation},    // Line 38.
 }
 
 // All returns the categories.

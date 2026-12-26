@@ -10,6 +10,48 @@ import (
 	"github.com/google/uuid"
 )
 
+type Asset struct {
+	ID                uuid.UUID
+	BusinessID        uuid.UUID
+	Name              string
+	AssetGroup        string
+	Method            string
+	AcquiredOn        time.Time
+	UsefulLifeMonths  *int32
+	GrossCents        int64
+	VatCents          int64
+	CostCents         int64
+	BookingID         *uuid.UUID
+	BookingPosition   *int32
+	OpeningYear       *int32
+	OpeningValueCents *int64
+	CreatedBy         uuid.UUID
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
+type AssetDisposal struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	AssetID    uuid.UUID
+	Kind       string
+	DisposedOn time.Time
+	ValueCents *int64
+	ReversesID *uuid.UUID
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type AssetReversal struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	AssetID    uuid.UUID
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type AuditEvent struct {
 	ID         uuid.UUID
 	BusinessID uuid.UUID

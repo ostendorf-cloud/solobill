@@ -71,6 +71,12 @@ function computedTax(entry: Line): string {
 const total = computed(() => lines.value.reduce((sum, entry) => sum + (grossOf(entry) ?? 0), 0))
 
 const saved = ref(false)
+// The lines of the booking that wait for an entry of the register.
+const toRegister = shallowRef<{ booking: string; position: number; gross: number }[]>([])
+const registerPath = (entry: { booking: string; position: number }) => ({
+  path: localePath(`/businesses/${businessId}/assets/new`),
+  query: { booking: entry.booking, position: String(entry.position) },
+})
 const dirty = computed(
   () =>
     !saved.value &&
@@ -107,8 +113,8 @@ async function submit() {
     form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
-  const done = await run(() =>
-    recordExpense(businessId, {
+  const done = await run(async () => {
+    const booking = await recordExpense(businessId, {
       description: description.value.trim(),
       payment_date: date.value,
       money_account_id: account.value,
@@ -122,12 +128,15 @@ async function submit() {
           ? { vat_cents: parseDecimal(entry.tax, locale.value, 2)! }
           : {}),
       })),
-    }),
-  )
+    })
+    toRegister.value = booking.lines
+      .filter((entry) => entry.category === 'asset_purchase')
+      .map((entry) => ({ booking: booking.id, position: entry.position, gross: -entry.gross_cents }))
+  })
   if (!done) return
   saved.value = true
   notify.success(t('expenses.saved'))
-  await navigateTo(localePath(`/businesses/${businessId}/expenses`))
+  if (!toRegister.value.length) await navigateTo(localePath(`/businesses/${businessId}/expenses`))
 }
 </script>
 
@@ -137,6 +146,20 @@ async function submit() {
     :business-id="businessId"
     :manages="canManage(business.role)"
   />
+  <div v-else-if="toRegister.length" class="flex max-w-2xl flex-col items-start gap-4">
+    <p>{{ t('expenses.assetNext') }}</p>
+    <UiButton v-for="entry in toRegister" :key="entry.position" as-child class="max-md:h-11">
+      <NuxtLink :to="registerPath(entry)">
+        {{ t('expenses.register', { amount: money(entry.gross) }) }}
+      </NuxtLink>
+    </UiButton>
+    <NuxtLink
+      :to="localePath(`/businesses/${businessId}/expenses`)"
+      class="inline-flex min-h-11 items-center underline underline-offset-4"
+    >
+      {{ t('expenses.later') }}
+    </NuxtLink>
+  </div>
   <form v-else ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
     <TextField
       v-model="description"
@@ -168,7 +191,7 @@ async function submit() {
       <SelectField
         v-model="entry.category"
         :label="t('fields.category')"
-        :hint="t('expenses.categoryHint')"
+        :hint="entry.category === 'asset_purchase' ? t('expenses.assetHint') : t('expenses.categoryHint')"
         :options="categoryOptions"
         :error="errors[`${index}.category`]"
       />

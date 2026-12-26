@@ -15,7 +15,8 @@
     "businesses": "Unternehmen wechseln",
     "quotes": "Angebote",
     "otherIncome": "Sonstige Einnahmen",
-    "expenses": "Ausgaben"
+    "expenses": "Ausgaben",
+    "assets": "Anlagen"
   },
   "userMenu": {
     "label": "Dein Menü öffnen",
@@ -108,7 +109,11 @@
       "refundTooHigh": "Dann wäre weniger als nichts bezahlt. Gib eine kleinere Erstattung ein oder storniere zuerst die Erstattung.",
       "openAmountChanged": "Der offene Betrag hat sich inzwischen geändert. Schließe den Dialog, prüfe den Betrag und buche ihn erneut aus.",
       "fileStoreUnavailable": "solobill kann gerade keine Dateien speichern oder lesen. Bitte den Betreiber dieser Installation, den Dateispeicher zu prüfen.",
-      "fileTypeNotAllowed": "Diese Art von Datei wird nicht angenommen. Wähle eine Datei in einem der genannten Formate."
+      "fileTypeNotAllowed": "Diese Art von Datei wird nicht angenommen. Wähle eine Datei in einem der genannten Formate.",
+      "poolMixed": "Ein Anschaffungsjahr hat entweder einen Sammelposten oder geringwertige Güter über 250 EUR netto. Wähle wie bei den anderen Einträgen des Jahres.",
+      "assetExists": "Das Anlagenverzeichnis hat einen Eintrag zu dieser Ausgabe. Storniere zuerst den Eintrag.",
+      "assetDisposed": "Dieses Anlagegut hat einen Abgang. Storniere zuerst den Abgang.",
+      "assetLimitReached": "Das Verzeichnis hat 5.000 Einträge, mehr nimmt solobill je Unternehmen nicht an."
     }
   },
   "form": {
@@ -191,7 +196,17 @@
     "accountType": "Art des Kontos",
     "tax": "Umsatzsteuer laut Beleg",
     "receipt": "Beleg",
-    "file": "Datei"
+    "file": "Datei",
+    "assetGroup": "Gruppe",
+    "method": "Abschreibungsart",
+    "acquiredOn": "Anschaffungsdatum",
+    "usefulLife": "Nutzungsdauer in Monaten",
+    "cost": "Bemessungsgrundlage (EUR)",
+    "openingYear": "Erstes Jahr in solobill",
+    "openingValue": "Restwert am 1. Januar (EUR)",
+    "disposedOn": "Datum des Abgangs",
+    "value": "Wert bei der Entnahme (EUR)",
+    "disposalKind": "Was ist passiert"
   },
   "role": {
     "owner": "Inhaber",
@@ -616,7 +631,11 @@
       "title": "Noch keine Ausgaben",
       "text": "Lade den Beleg zu etwas hoch, das du bezahlt hast.",
       "readOnly": "Hier erscheinen Ausgaben, sobald ein Inhaber oder Mitglied sie bucht."
-    }
+    },
+    "assetHint": "Das wird jetzt nicht abgezogen. Trag es ins Anlagenverzeichnis ein, dann zieht solobill es über die Jahre ab.",
+    "assetNext": "Die Ausgabe ist gebucht. Ein Anlagegut zählt erst, wenn es im Verzeichnis steht.",
+    "register": "{amount} ins Verzeichnis eintragen",
+    "later": "Später, zurück zu den Ausgaben"
   },
   "receipts": {
     "upload": "Beleg hochladen",
@@ -683,6 +702,91 @@
     "other_limited_deductible": "Sonstige beschränkt abziehbare Ausgaben, abziehbarer Teil",
     "car_leasing": "Kfz-Leasing",
     "car_taxes_and_insurance": "Kfz-Steuer und Versicherung",
-    "other_travel_costs": "Sonstige Fahrtkosten"
+    "other_travel_costs": "Sonstige Fahrtkosten",
+    "asset_purchase": "Anschaffung eines Anlageguts"
+  },
+  "assetGroup": {
+    "intangible": "Immateriell, etwa Software",
+    "vehicle": "Fahrzeug",
+    "office_equipment": "Büroausstattung",
+    "other_movable": "Anderes bewegliches Gut"
+  },
+  "depreciationMethod": {
+    "linear": "Linear",
+    "degressive": "Degressiv",
+    "low_value": "Geringwertiges Wirtschaftsgut",
+    "pool": "Sammelposten",
+    "one_year": "Ein Jahr (Computer oder Software)"
+  },
+  "depreciationMethodHint": {
+    "linear": "Für jeden Monat der Nutzungsdauer derselbe Betrag.",
+    "degressive": "Ein Satz vom Restwert, der höchste, den das Gesetz erlaubt. solobill wechselt selbst zu linear, sobald das mehr ergibt.",
+    "low_value": "Bis 800 EUR netto. Alles zählt im Jahr der Anschaffung.",
+    "pool": "Über 250 bis 1.000 EUR netto. Je ein Fünftel zählt in fünf Jahren, auch nach einem Abgang.",
+    "one_year": "Alles zählt im Jahr der Anschaffung."
+  },
+  "depreciationCategory": {
+    "asset_sale": "Veräußerung oder Entnahme von Anlagegütern (Entnahmen)",
+    "depreciation_intangible": "Abschreibung auf immaterielle Güter",
+    "depreciation_movable": "Abschreibung auf bewegliche Güter",
+    "low_value_assets": "Geringwertige Wirtschaftsgüter",
+    "pool_release": "Auflösung des Sammelpostens",
+    "asset_remaining_value": "Restbuchwert abgegangener Anlagegüter"
+  },
+  "disposalKind": {
+    "sale": "Verkauft",
+    "loss": "Verloren oder verschrottet",
+    "withdrawal": "Privat entnommen"
+  },
+  "assets": {
+    "title": "Anlagen",
+    "text": "Was du länger als ein Jahr nutzt. solobill rechnet aus, was jedes Jahr abzieht.",
+    "entries": "Verzeichnis",
+    "purchases": "Anschaffungen ohne Eintrag",
+    "register": "Ins Verzeichnis eintragen",
+    "addOlder": "Vor solobill angeschafft",
+    "saved": "Ins Verzeichnis eingetragen",
+    "purchaseGone": "Zu dieser Anschaffung fehlt kein Eintrag mehr. Geh zurück zum Verzeichnis.",
+    "empty": {
+      "title": "Noch keine Anlagen",
+      "text": "Buche eine Ausgabe als „Anschaffung eines Anlageguts“ oder trag ein, was du vor solobill angeschafft hast.",
+      "readOnly": "Hier erscheinen Anlagen, sobald ein Inhaber oder Mitglied sie einträgt."
+    },
+    "figures": "Zahlen für {year}",
+    "year": "Jahr",
+    "noFigures": {
+      "title": "Nichts in diesem Jahr",
+      "text": "Kein Anlagegut des Verzeichnisses zählt in diesem Jahr."
+    },
+    "fromPurchase": "{amount} dieser Anschaffung haben noch keinen Eintrag. Lege für jedes Anlagegut einen an.",
+    "groupHint": "Software bis 800 EUR netto kannst du als anderes bewegliches Gut eintragen.",
+    "acquiredHint": "Der Tag, an dem du das Gut bekommen hast. Er kann vom Zahlungstag abweichen.",
+    "amountHint": "Der Preis dieses Guts mit Umsatzsteuer.",
+    "costHint": "Der Preis ohne Umsatzsteuer, oder mit, wenn du sie nicht abziehen konntest.",
+    "vatHint": "Die auf dem Beleg ausgewiesene Umsatzsteuer, falls es eine gibt. Sie entscheidet, welche Abschreibungsarten offen sind.",
+    "vatOff": "Gib einen Betrag unter dem Preis ein oder lass das Feld leer.",
+    "poolHint": "Für ein Anschaffungsjahr wählst du entweder den Sammelposten oder geringwertige Güter. Was sich nicht allein nutzen lässt, etwa ein Monitor, gehört zu keinem von beiden.",
+    "lifeHint": "Zum Beispiel 36 für drei Jahre.",
+    "lifeOff": "Gib 1 bis 600 Monate ein.",
+    "tables": "Amtliche AfA-Tabellen",
+    "openingYearHint": "Das Jahr, ab dem solobill rechnet.",
+    "openingValueHint": "Wie in deinem letzten Abschluss. Gib 0 ein, wenn nichts übrig ist.",
+    "valueOff": "Gib einen Betrag mit höchstens 2 Nachkommastellen ein, zum Beispiel 90,00.",
+    "schedule": "Abschreibung je Jahr",
+    "values": "Von {opening} auf {closing}",
+    "remaining": "Restwert beim Abgang: {amount}",
+    "poolSchedule": "Sammelposten der Anschaffungen von {year}, zusammen {sum}:",
+    "dispose": "Abgang erfassen",
+    "disposeText": "Gib an, wie das Gut das Unternehmen verlassen hat. Du kannst das später stornieren.",
+    "disposed": "Abgang erfasst",
+    "saleHint": "Erfasse das erhaltene Geld unter Sonstige Einnahmen, Kategorie „Verkauf von Anlagevermögen“.",
+    "poolStays": "Der Sammelposten ändert sich nicht: Er löst wie bisher jedes Jahr ein Fünftel auf.",
+    "withdrawalHint": "Was das Gut wert war, als du es entnommen hast. Das zählt als Einnahme.",
+    "reverse": "Eintrag stornieren",
+    "reverseTitle": "Diesen Eintrag stornieren?",
+    "reverseText": "Der Eintrag bleibt in der Liste und zählt nicht mehr. Eine Stornierung lässt sich nicht rückgängig machen, du kannst das Gut aber neu eintragen.",
+    "reverseDisposal": "Abgang stornieren",
+    "reverseDisposalTitle": "Diesen Abgang stornieren?",
+    "reverseDisposalText": "Das Gut ist wieder im Unternehmen, und der alte Plan gilt."
   }
 }

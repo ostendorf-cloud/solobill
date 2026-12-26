@@ -37,6 +37,10 @@ const byCode: Record<ErrorCode, string> = {
   open_amount_changed: messageKey('errors.code.openAmountChanged'),
   file_store_unavailable: messageKey('errors.code.fileStoreUnavailable'),
   file_type_not_allowed: messageKey('errors.code.fileTypeNotAllowed'),
+  pool_mixed: messageKey('errors.code.poolMixed'),
+  asset_exists: messageKey('errors.code.assetExists'),
+  asset_disposed: messageKey('errors.code.assetDisposed'),
+  asset_limit_reached: messageKey('errors.code.assetLimitReached'),
 }
 
 /** The message key of a failed request: one text per code, a generic one for an unknown code. */
@@ -101,6 +105,15 @@ const fieldNames: Record<string, string> = {
   vat_cents: messageKey('fields.tax'),
   receipt_id: messageKey('fields.receipt'),
   file: messageKey('fields.file'),
+  asset_group: messageKey('fields.assetGroup'),
+  method: messageKey('fields.method'),
+  acquired_on: messageKey('fields.acquiredOn'),
+  useful_life_months: messageKey('fields.usefulLife'),
+  cost_cents: messageKey('fields.cost'),
+  opening_year: messageKey('fields.openingYear'),
+  opening_value_cents: messageKey('fields.openingValue'),
+  disposed_on: messageKey('fields.disposedOn'),
+  value_cents: messageKey('fields.value'),
 }
 
 /** Where the person fixes a field: the business settings, the customer or the invoice itself. */

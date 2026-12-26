@@ -1253,6 +1253,217 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the register of assets
+         * @description Every entry, reversed ones included, newest first.
+         */
+        get: operations["listAssets"];
+        put?: never;
+        /**
+         * Add an asset to the register
+         * @description Owners and members. Either from the line of a purchase or with what is left of an older asset.
+         */
+        post: operations["createAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The entry of the register.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * An entry with its schedule
+         * @description A pool entry has the schedule of its pool. A reversed entry has none.
+         */
+        get: operations["getAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/assets/{asset_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The entry of the register.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse an entry
+         * @description Owners and members. An entry with a disposal is reversed after its disposal is.
+         */
+        post: operations["reverseAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/assets/{asset_id}/dispose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The entry of the register.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a disposal
+         * @description Owners and members. A sale, a loss or a private withdrawal. The money of a sale is booked as other income.
+         */
+        post: operations["disposeAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The entry of the register.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reverse a disposal
+         * @description Owners and members. A new row repeats the disposal and takes it back.
+         */
+        post: operations["reverseAssetDisposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/asset-purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Purchases without an entry
+         * @description Lines of expenses with the category asset_purchase that entries do not cover, newest first.
+         */
+        get: operations["listAssetPurchases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/depreciation/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The figures of a year
+         * @description What the register adds to a year, per category, with the assets behind each sum.
+         */
+        get: operations["getDepreciation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/logo": {
         parameters: {
             query?: never;
@@ -1305,7 +1516,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -2110,7 +2321,7 @@ export interface components {
              * @example taxable_income
              * @enum {string}
              */
-            category: "small_business_income" | "taxable_income" | "tax_free_income" | "vat_refund" | "asset_sale" | "goods" | "external_services" | "staff" | "rent" | "double_household" | "other_property_costs" | "telecommunication" | "travel" | "training" | "legal_and_tax_advice" | "equipment_leasing" | "maintenance" | "fees_and_insurance" | "it_costs" | "work_equipment" | "waste_disposal" | "packaging_and_transport" | "advertising" | "interest_on_assets" | "other_interest" | "vat_payment" | "other_expenses" | "gifts_non_deductible" | "gifts_deductible" | "meals_non_deductible" | "meals_deductible" | "home_office_non_deductible" | "home_office_deductible" | "other_limited_non_deductible" | "other_limited_deductible" | "car_leasing" | "car_taxes_and_insurance" | "other_travel_costs";
+            category: "small_business_income" | "taxable_income" | "tax_free_income" | "vat_refund" | "asset_sale" | "goods" | "external_services" | "staff" | "rent" | "double_household" | "other_property_costs" | "telecommunication" | "travel" | "training" | "legal_and_tax_advice" | "equipment_leasing" | "maintenance" | "fees_and_insurance" | "it_costs" | "work_equipment" | "waste_disposal" | "packaging_and_transport" | "advertising" | "interest_on_assets" | "other_interest" | "vat_payment" | "other_expenses" | "gifts_non_deductible" | "gifts_deductible" | "meals_non_deductible" | "meals_deductible" | "home_office_non_deductible" | "home_office_deductible" | "other_limited_non_deductible" | "other_limited_deductible" | "car_leasing" | "car_taxes_and_insurance" | "other_travel_costs" | "asset_purchase";
             /**
              * Format: int32
              * @example 1900
@@ -2131,6 +2342,12 @@ export interface components {
              * @example 11900
              */
             gross_cents: number;
+            /**
+             * Format: int32
+             * @description The place of the line in its booking.
+             * @example 1
+             */
+            position: number;
         };
         /** @description One movement of money. It is never changed; a reversal undoes it. */
         Booking: {
@@ -2217,7 +2434,7 @@ export interface components {
              * @example goods
              * @enum {string}
              */
-            category: "goods" | "external_services" | "staff" | "rent" | "double_household" | "other_property_costs" | "telecommunication" | "travel" | "training" | "legal_and_tax_advice" | "equipment_leasing" | "maintenance" | "fees_and_insurance" | "it_costs" | "work_equipment" | "waste_disposal" | "packaging_and_transport" | "advertising" | "interest_on_assets" | "other_interest" | "vat_payment" | "other_expenses" | "gifts_non_deductible" | "gifts_deductible" | "meals_non_deductible" | "meals_deductible" | "home_office_non_deductible" | "home_office_deductible" | "other_limited_non_deductible" | "other_limited_deductible" | "car_leasing" | "car_taxes_and_insurance" | "other_travel_costs";
+            category: "goods" | "external_services" | "staff" | "rent" | "double_household" | "other_property_costs" | "telecommunication" | "travel" | "training" | "legal_and_tax_advice" | "equipment_leasing" | "maintenance" | "fees_and_insurance" | "it_costs" | "work_equipment" | "waste_disposal" | "packaging_and_transport" | "advertising" | "interest_on_assets" | "other_interest" | "vat_payment" | "other_expenses" | "gifts_non_deductible" | "gifts_deductible" | "meals_non_deductible" | "meals_deductible" | "home_office_non_deductible" | "home_office_deductible" | "other_limited_non_deductible" | "other_limited_deductible" | "car_leasing" | "car_taxes_and_insurance" | "other_travel_costs" | "asset_purchase";
             /**
              * Format: int32
              * @description 1900 is 19 %. It depends on the category and the VAT regime.
@@ -2756,6 +2973,353 @@ export interface components {
              */
             next_cursor: string;
         };
+        /** @description The line of an expense an entry comes from. */
+        AssetPurchaseInput: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            booking_id: string;
+            /**
+             * Format: int32
+             * @example 1
+             */
+            position: number;
+            /**
+             * Format: int64
+             * @description The price with VAT.
+             * @example 119000
+             */
+            gross_cents: number;
+            /**
+             * Format: int64
+             * @description For a line at 0 % only: the VAT printed on the receipt. It decides the limits.
+             * @example 19000
+             */
+            vat_cents?: number;
+        };
+        /** @description What is left of an asset that was bought before the books. */
+        AssetOpeningInput: {
+            /**
+             * Format: int64
+             * @description The base of the depreciation.
+             * @example 1000000
+             */
+            cost_cents: number;
+            /**
+             * Format: int32
+             * @example 2026
+             */
+            opening_year: number;
+            /**
+             * Format: int64
+             * @description What is left on January 1 of the opening year.
+             * @example 680000
+             */
+            opening_value_cents: number;
+        };
+        /** @description A new entry, with either purchase or opening. */
+        AssetInput: {
+            /** @example Laptop */
+            name: string;
+            /**
+             * @example other_movable
+             * @enum {string}
+             */
+            asset_group: "intangible" | "vehicle" | "office_equipment" | "other_movable";
+            /**
+             * @example linear
+             * @enum {string}
+             */
+            method: "linear" | "degressive" | "low_value" | "pool" | "one_year";
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            acquired_on: string;
+            /**
+             * Format: int32
+             * @description For linear and degressive only.
+             * @example 36
+             */
+            useful_life_months?: number;
+            purchase?: components["schemas"]["AssetPurchaseInput"];
+            opening?: components["schemas"]["AssetOpeningInput"];
+        };
+        /** @description How an asset left the business. */
+        AssetDisposal: {
+            /**
+             * @example sale
+             * @enum {string}
+             */
+            kind: "sale" | "loss" | "withdrawal";
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            disposed_on: string;
+            /**
+             * Format: int64
+             * @description The value of a withdrawal.
+             * @example 20000
+             */
+            value_cents?: number;
+        };
+        /** @description A disposal to record. */
+        AssetDisposalInput: {
+            /**
+             * @example sale
+             * @enum {string}
+             */
+            kind: "sale" | "loss" | "withdrawal";
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            disposed_on: string;
+            /**
+             * Format: int64
+             * @description The value of a withdrawal and only of it.
+             * @example 20000
+             */
+            value_cents?: number;
+        };
+        /** @description An entry of the register. It is never changed; a reversal undoes it. */
+        Asset: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /** @example Laptop */
+            name: string;
+            /**
+             * @example other_movable
+             * @enum {string}
+             */
+            asset_group: "intangible" | "vehicle" | "office_equipment" | "other_movable";
+            /**
+             * @example linear
+             * @enum {string}
+             */
+            method: "linear" | "degressive" | "low_value" | "pool" | "one_year";
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            acquired_on: string;
+            /**
+             * Format: int32
+             * @description For linear and degressive only.
+             * @example 36
+             */
+            useful_life_months?: number;
+            /**
+             * Format: int64
+             * @example 119000
+             */
+            gross_cents: number;
+            /**
+             * Format: int64
+             * @example 19000
+             */
+            vat_cents: number;
+            /**
+             * Format: int64
+             * @description The base of the depreciation.
+             * @example 100000
+             */
+            cost_cents: number;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            booking_id?: string;
+            /**
+             * Format: int32
+             * @example 1
+             */
+            booking_position?: number;
+            /**
+             * Format: int32
+             * @example 2026
+             */
+            opening_year?: number;
+            /**
+             * Format: int64
+             * @example 680000
+             */
+            opening_value_cents?: number;
+            /** @example false */
+            reversed: boolean;
+            disposal?: components["schemas"]["AssetDisposal"];
+            /**
+             * Format: date-time
+             * @example 2026-03-04T09:15:00Z
+             */
+            created_at: string;
+        };
+        /** @description One page, the newest first. */
+        AssetList: {
+            items: components["schemas"]["Asset"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description An asset a figure comes from. */
+        AssetName: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /** @example Laptop */
+            name: string;
+        };
+        /** @description One year of a schedule. */
+        ScheduleYear: {
+            /**
+             * Format: int32
+             * @example 2026
+             */
+            year: number;
+            /**
+             * @example depreciation_movable
+             * @enum {string}
+             */
+            category: "asset_sale" | "depreciation_intangible" | "depreciation_movable" | "low_value_assets" | "pool_release" | "asset_remaining_value";
+            /**
+             * Format: int64
+             * @example 100000
+             */
+            opening_cents: number;
+            /**
+             * Format: int64
+             * @example 33333
+             */
+            depreciation_cents: number;
+            /**
+             * Format: int64
+             * @description What a disposal leaves. It is an expense of the year.
+             * @example 0
+             */
+            remaining_value_cents: number;
+            /**
+             * Format: int64
+             * @example 66667
+             */
+            closing_cents: number;
+        };
+        /** @description The pool of an entry. */
+        AssetPool: {
+            /**
+             * Format: int32
+             * @example 2026
+             */
+            acquired_year: number;
+            /**
+             * Format: int64
+             * @description What the schedule of the pool releases.
+             * @example 73334
+             */
+            sum_cents: number;
+            assets: components["schemas"]["AssetName"][];
+        };
+        /** @description An entry with its schedule. */
+        AssetDetail: {
+            asset: components["schemas"]["Asset"];
+            schedule: components["schemas"]["ScheduleYear"][];
+            pool?: components["schemas"]["AssetPool"];
+        };
+        /** @description A line of an expense that entries do not cover. */
+        AssetPurchase: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            booking_id: string;
+            /**
+             * Format: int32
+             * @example 1
+             */
+            position: number;
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            payment_date: string;
+            /** @example Laptop */
+            description: string;
+            /**
+             * Format: int32
+             * @example 1900
+             */
+            vat_rate_permyriad: number;
+            /**
+             * Format: int64
+             * @example 119000
+             */
+            gross_cents: number;
+            /**
+             * Format: int64
+             * @example 19000
+             */
+            vat_cents: number;
+            /**
+             * Format: int64
+             * @description What has no entry yet.
+             * @example 119000
+             */
+            remaining_cents: number;
+            /**
+             * Format: int64
+             * @example 19000
+             */
+            remaining_vat_cents: number;
+        };
+        /** @description One page, the newest first. */
+        AssetPurchaseList: {
+            items: components["schemas"]["AssetPurchase"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description An amount of one asset, or of a pool and its assets. */
+        DepreciationItem: {
+            /**
+             * Format: int64
+             * @example 33333
+             */
+            amount_cents: number;
+            assets: components["schemas"]["AssetName"][];
+        };
+        /** @description What a category gets from the register in a year. */
+        DepreciationSum: {
+            /**
+             * @example depreciation_movable
+             * @enum {string}
+             */
+            category: "asset_sale" | "depreciation_intangible" | "depreciation_movable" | "low_value_assets" | "pool_release" | "asset_remaining_value";
+            /**
+             * Format: int64
+             * @example 33333
+             */
+            amount_cents: number;
+            items: components["schemas"]["DepreciationItem"][];
+        };
+        /** @description What the register adds to a year. */
+        DepreciationYear: {
+            /**
+             * Format: int32
+             * @example 2026
+             */
+            year: number;
+            categories: components["schemas"]["DepreciationSum"][];
+        };
     };
     responses: {
         /** @description An error. */
@@ -2809,6 +3373,11 @@ export interface components {
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
          */
         booking_id: string;
+        /**
+         * @description The entry of the register.
+         * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+         */
+        asset_id: string;
         /**
          * @description The write-off.
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -5045,6 +5614,306 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    listAssets: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetInput"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The entry of the register.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    reverseAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The entry of the register.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    disposeAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The entry of the register.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetDisposalInput"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    reverseAssetDisposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The entry of the register.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                asset_id: components["parameters"]["asset_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listAssetPurchases: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+                /**
+                 * @description Only the lines of this expense.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetPurchaseList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getDepreciation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepreciationYear"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     getLogo: {

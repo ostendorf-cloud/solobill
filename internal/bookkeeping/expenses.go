@@ -78,7 +78,7 @@ func (s *Service) checkExpense(e *Expense) error {
 	var sum int64
 	for i, l := range e.Lines {
 		field := fmt.Sprintf("lines[%d].", i)
-		if c, ok := category.Find(l.Category); !ok || c.Kind != category.Expense {
+		if c, ok := category.Find(l.Category); !ok || (c.Kind != category.Expense && c.Kind != category.Asset) {
 			return problem.Invalid(field+"category", "not a category of expenses")
 		}
 		key := fmt.Sprintf("%s %d", l.Category, l.VATRatePermyriad)

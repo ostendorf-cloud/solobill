@@ -41,6 +41,7 @@ interface State {
   bookings: Schemas['Booking'][]
   writeOffs: Schemas['WriteOff'][]
   receipts: Schemas['Receipt'][]
+  assets: Schemas['AssetDetail'][]
   store: Schemas['FileStore']['state']
 }
 const empty = (): State => ({
@@ -56,6 +57,7 @@ const empty = (): State => ({
   bookings: [],
   writeOffs: [],
   receipts: [],
+  assets: [],
   store: 'ready',
 })
 let state = empty()
@@ -379,6 +381,95 @@ async function uploaded(request: IncomingMessage): Promise<string> {
   return /filename="([^"]*)"/.exec(text)?.[1] ?? ''
 }
 
+// The register of assets. The schedule is linear over the useful life, which is enough for the views.
+function schedule(asset: Schemas['Asset']): Schemas['ScheduleYear'][] {
+  if (asset.reversed) return []
+  const first = asset.opening_year ?? Number(asset.acquired_on.slice(0, 4))
+  const value = asset.opening_value_cents ?? asset.cost_cents
+  const years = asset.useful_life_months ? Math.ceil(asset.useful_life_months / 12) : 1
+  const rows: Schemas['ScheduleYear'][] = []
+  let left = value
+  for (let year = first; left > 0; year++) {
+    const share = Math.min(left, Math.ceil(value / years))
+    const gone = asset.disposal && Number(asset.disposal.disposed_on.slice(0, 4)) === year
+    const deducted = gone ? Math.floor(share / 2) : share
+    rows.push({
+      year,
+      category: 'depreciation_movable',
+      opening_cents: left,
+      depreciation_cents: deducted,
+      remaining_value_cents: gone ? left - deducted : 0,
+      closing_cents: gone ? 0 : left - deducted,
+    })
+    left = gone ? 0 : left - deducted
+  }
+  return rows
+}
+
+function entry(input: Schemas['AssetInput']): Schemas['AssetDetail'] {
+  const { purchase, opening, ...fields } = input
+  const line = purchases().find((item) => item.booking_id === purchase?.booking_id)
+  const gross = purchase?.gross_cents ?? opening!.cost_cents
+  const rate = line?.vat_rate_permyriad ?? 0
+  const vat = purchase?.vat_cents ?? Math.round((gross * rate) / (10_000 + rate))
+  const asset: Schemas['Asset'] = {
+    ...fields,
+    id: id(),
+    gross_cents: gross,
+    vat_cents: vat,
+    cost_cents: rate ? gross - vat : gross,
+    ...(purchase
+      ? { booking_id: purchase.booking_id, booking_position: purchase.position }
+      : { opening_year: opening!.opening_year, opening_value_cents: opening!.opening_value_cents }),
+    reversed: false,
+    created_at: new Date().toISOString(),
+  }
+  return { asset, schedule: schedule(asset) }
+}
+
+function purchases(): Schemas['AssetPurchase'][] {
+  return state.bookings
+    .filter((item) => item.kind === 'expense' && !item.reversed && !item.reverses_id)
+    .flatMap((item) =>
+      item.lines
+        .filter((line) => line.category === 'asset_purchase')
+        .map((line) => {
+          const used = state.assets
+            .filter((e) => !e.asset.reversed && e.asset.booking_id === item.id)
+            .filter((e) => e.asset.booking_position === line.position)
+            .reduce((sum, e) => sum + e.asset.gross_cents, 0)
+          return {
+            booking_id: item.id,
+            position: line.position,
+            payment_date: item.payment_date,
+            description: item.description,
+            vat_rate_permyriad: line.vat_rate_permyriad,
+            gross_cents: -line.gross_cents,
+            vat_cents: -line.vat_cents,
+            remaining_cents: -line.gross_cents - used,
+            remaining_vat_cents: -line.vat_cents,
+          }
+        })
+        .filter((line) => line.remaining_cents > 0),
+    )
+}
+
+function depreciation(year: number): Schemas['DepreciationYear'] {
+  const items = state.assets.flatMap(({ asset, schedule: rows }) =>
+    rows
+      .filter((row) => row.year === year)
+      .map((row) => ({
+        amount_cents: row.depreciation_cents,
+        assets: [{ id: asset.id, name: asset.name }],
+      })),
+  )
+  const amount = items.reduce((sum, item) => sum + item.amount_cents, 0)
+  return {
+    year,
+    categories: items.length ? [{ category: 'depreciation_movable', amount_cents: amount, items }] : [],
+  }
+}
+
 const booked = (receipt: string) =>
   state.bookings.some((b) => b.receipt_id === receipt && !b.reversed && !b.reverses_id)
 
@@ -523,11 +614,12 @@ createServer(async (request, response) => {
     if (method === 'GET')
       return send(response, 200, page(state.bookings.filter((item) => item.kind === 'expense')))
     const input = (await read(request)) as Schemas['ExpenseInput']
-    const lines = input.lines.map((line) => {
+    const lines = input.lines.map((line, index) => {
       const vat =
         line.vat_cents ??
         Math.round((line.gross_cents * line.vat_rate_permyriad) / (10_000 + line.vat_rate_permyriad))
       return {
+        position: index + 1,
         category: line.category,
         vat_rate_permyriad: line.vat_rate_permyriad,
         net_cents: vat - line.gross_cents,
@@ -545,6 +637,26 @@ createServer(async (request, response) => {
         lines,
       }),
     )
+  }
+  if (resource === 'asset-purchases') {
+    const wanted = url.searchParams.get('booking_id')
+    return send(response, 200, page(purchases().filter((line) => !wanted || line.booking_id === wanted)))
+  }
+  if (resource === 'depreciation') return send(response, 200, depreciation(Number(itemId)))
+  if (resource === 'assets') {
+    if (!itemId) {
+      if (method === 'GET') return send(response, 200, page(state.assets.map((entry) => entry.asset)))
+      const created = entry((await read(request)) as Schemas['AssetInput'])
+      state.assets.unshift(created)
+      return send(response, 201, created)
+    }
+    const found = state.assets.find((item) => item.asset.id === itemId)
+    if (!found) return problem(response, 404, 'not_found')
+    if (action === 'dispose') found.asset.disposal = (await read(request)) as Schemas['AssetDisposal']
+    if (action === 'reverse-disposal') delete found.asset.disposal
+    if (action === 'reverse') found.asset.reversed = true
+    found.schedule = schedule(found.asset)
+    return send(response, action ? 201 : 200, found)
   }
   if (resource === 'money-accounts') {
     if (!itemId) {
@@ -572,6 +684,7 @@ createServer(async (request, response) => {
         kind: 'other_income',
         lines: [
           {
+            position: 1,
             category: input.category,
             vat_rate_permyriad: input.vat_rate_permyriad,
             net_cents: net,

@@ -19,6 +19,150 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AssetAssetGroup.
+const (
+	AssetAssetGroupIntangible      AssetAssetGroup = "intangible"
+	AssetAssetGroupOfficeEquipment AssetAssetGroup = "office_equipment"
+	AssetAssetGroupOtherMovable    AssetAssetGroup = "other_movable"
+	AssetAssetGroupVehicle         AssetAssetGroup = "vehicle"
+)
+
+// Valid indicates whether the value is a known member of the AssetAssetGroup enum.
+func (e AssetAssetGroup) Valid() bool {
+	switch e {
+	case AssetAssetGroupIntangible:
+		return true
+	case AssetAssetGroupOfficeEquipment:
+		return true
+	case AssetAssetGroupOtherMovable:
+		return true
+	case AssetAssetGroupVehicle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetMethod.
+const (
+	AssetMethodDegressive AssetMethod = "degressive"
+	AssetMethodLinear     AssetMethod = "linear"
+	AssetMethodLowValue   AssetMethod = "low_value"
+	AssetMethodOneYear    AssetMethod = "one_year"
+	AssetMethodPool       AssetMethod = "pool"
+)
+
+// Valid indicates whether the value is a known member of the AssetMethod enum.
+func (e AssetMethod) Valid() bool {
+	switch e {
+	case AssetMethodDegressive:
+		return true
+	case AssetMethodLinear:
+		return true
+	case AssetMethodLowValue:
+		return true
+	case AssetMethodOneYear:
+		return true
+	case AssetMethodPool:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetDisposalKind.
+const (
+	AssetDisposalKindLoss       AssetDisposalKind = "loss"
+	AssetDisposalKindSale       AssetDisposalKind = "sale"
+	AssetDisposalKindWithdrawal AssetDisposalKind = "withdrawal"
+)
+
+// Valid indicates whether the value is a known member of the AssetDisposalKind enum.
+func (e AssetDisposalKind) Valid() bool {
+	switch e {
+	case AssetDisposalKindLoss:
+		return true
+	case AssetDisposalKindSale:
+		return true
+	case AssetDisposalKindWithdrawal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetDisposalInputKind.
+const (
+	AssetDisposalInputKindLoss       AssetDisposalInputKind = "loss"
+	AssetDisposalInputKindSale       AssetDisposalInputKind = "sale"
+	AssetDisposalInputKindWithdrawal AssetDisposalInputKind = "withdrawal"
+)
+
+// Valid indicates whether the value is a known member of the AssetDisposalInputKind enum.
+func (e AssetDisposalInputKind) Valid() bool {
+	switch e {
+	case AssetDisposalInputKindLoss:
+		return true
+	case AssetDisposalInputKindSale:
+		return true
+	case AssetDisposalInputKindWithdrawal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetInputAssetGroup.
+const (
+	AssetInputAssetGroupIntangible      AssetInputAssetGroup = "intangible"
+	AssetInputAssetGroupOfficeEquipment AssetInputAssetGroup = "office_equipment"
+	AssetInputAssetGroupOtherMovable    AssetInputAssetGroup = "other_movable"
+	AssetInputAssetGroupVehicle         AssetInputAssetGroup = "vehicle"
+)
+
+// Valid indicates whether the value is a known member of the AssetInputAssetGroup enum.
+func (e AssetInputAssetGroup) Valid() bool {
+	switch e {
+	case AssetInputAssetGroupIntangible:
+		return true
+	case AssetInputAssetGroupOfficeEquipment:
+		return true
+	case AssetInputAssetGroupOtherMovable:
+		return true
+	case AssetInputAssetGroupVehicle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetInputMethod.
+const (
+	AssetInputMethodDegressive AssetInputMethod = "degressive"
+	AssetInputMethodLinear     AssetInputMethod = "linear"
+	AssetInputMethodLowValue   AssetInputMethod = "low_value"
+	AssetInputMethodOneYear    AssetInputMethod = "one_year"
+	AssetInputMethodPool       AssetInputMethod = "pool"
+)
+
+// Valid indicates whether the value is a known member of the AssetInputMethod enum.
+func (e AssetInputMethod) Valid() bool {
+	switch e {
+	case AssetInputMethodDegressive:
+		return true
+	case AssetInputMethodLinear:
+		return true
+	case AssetInputMethodLowValue:
+		return true
+	case AssetInputMethodOneYear:
+		return true
+	case AssetInputMethodPool:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BookingKind.
 const (
 	Expense     BookingKind = "expense"
@@ -43,6 +187,7 @@ func (e BookingKind) Valid() bool {
 // Defines values for BookingLineCategory.
 const (
 	BookingLineCategoryAdvertising               BookingLineCategory = "advertising"
+	BookingLineCategoryAssetPurchase             BookingLineCategory = "asset_purchase"
 	BookingLineCategoryAssetSale                 BookingLineCategory = "asset_sale"
 	BookingLineCategoryCarLeasing                BookingLineCategory = "car_leasing"
 	BookingLineCategoryCarTaxesAndInsurance      BookingLineCategory = "car_taxes_and_insurance"
@@ -86,6 +231,8 @@ const (
 func (e BookingLineCategory) Valid() bool {
 	switch e {
 	case BookingLineCategoryAdvertising:
+		return true
+	case BookingLineCategoryAssetPurchase:
 		return true
 	case BookingLineCategoryAssetSale:
 		return true
@@ -298,9 +445,40 @@ func (e CustomerInputLanguage) Valid() bool {
 	}
 }
 
+// Defines values for DepreciationSumCategory.
+const (
+	DepreciationSumCategoryAssetRemainingValue    DepreciationSumCategory = "asset_remaining_value"
+	DepreciationSumCategoryAssetSale              DepreciationSumCategory = "asset_sale"
+	DepreciationSumCategoryDepreciationIntangible DepreciationSumCategory = "depreciation_intangible"
+	DepreciationSumCategoryDepreciationMovable    DepreciationSumCategory = "depreciation_movable"
+	DepreciationSumCategoryLowValueAssets         DepreciationSumCategory = "low_value_assets"
+	DepreciationSumCategoryPoolRelease            DepreciationSumCategory = "pool_release"
+)
+
+// Valid indicates whether the value is a known member of the DepreciationSumCategory enum.
+func (e DepreciationSumCategory) Valid() bool {
+	switch e {
+	case DepreciationSumCategoryAssetRemainingValue:
+		return true
+	case DepreciationSumCategoryAssetSale:
+		return true
+	case DepreciationSumCategoryDepreciationIntangible:
+		return true
+	case DepreciationSumCategoryDepreciationMovable:
+		return true
+	case DepreciationSumCategoryLowValueAssets:
+		return true
+	case DepreciationSumCategoryPoolRelease:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExpenseLineInputCategory.
 const (
 	ExpenseLineInputCategoryAdvertising               ExpenseLineInputCategory = "advertising"
+	ExpenseLineInputCategoryAssetPurchase             ExpenseLineInputCategory = "asset_purchase"
 	ExpenseLineInputCategoryCarLeasing                ExpenseLineInputCategory = "car_leasing"
 	ExpenseLineInputCategoryCarTaxesAndInsurance      ExpenseLineInputCategory = "car_taxes_and_insurance"
 	ExpenseLineInputCategoryDoubleHousehold           ExpenseLineInputCategory = "double_household"
@@ -339,6 +517,8 @@ const (
 func (e ExpenseLineInputCategory) Valid() bool {
 	switch e {
 	case ExpenseLineInputCategoryAdvertising:
+		return true
+	case ExpenseLineInputCategoryAssetPurchase:
 		return true
 	case ExpenseLineInputCategoryCarLeasing:
 		return true
@@ -859,6 +1039,9 @@ const (
 	AlreadyMember         ProblemCode = "already_member"
 	AlreadyReversed       ProblemCode = "already_reversed"
 	Archived              ProblemCode = "archived"
+	AssetDisposed         ProblemCode = "asset_disposed"
+	AssetExists           ProblemCode = "asset_exists"
+	AssetLimitReached     ProblemCode = "asset_limit_reached"
 	Conflict              ProblemCode = "conflict"
 	CorrectionBaseChanged ProblemCode = "correction_base_changed"
 	DraftChanged          ProblemCode = "draft_changed"
@@ -878,6 +1061,7 @@ const (
 	NumberSeriesLower     ProblemCode = "number_series_lower"
 	NumberTaken           ProblemCode = "number_taken"
 	OpenAmountChanged     ProblemCode = "open_amount_changed"
+	PoolMixed             ProblemCode = "pool_mixed"
 	RateLimited           ProblemCode = "rate_limited"
 	RefundTooHigh         ProblemCode = "refund_too_high"
 	TooLarge              ProblemCode = "too_large"
@@ -898,6 +1082,12 @@ func (e ProblemCode) Valid() bool {
 	case AlreadyReversed:
 		return true
 	case Archived:
+		return true
+	case AssetDisposed:
+		return true
+	case AssetExists:
+		return true
+	case AssetLimitReached:
 		return true
 	case Conflict:
 		return true
@@ -936,6 +1126,8 @@ func (e ProblemCode) Valid() bool {
 	case NumberTaken:
 		return true
 	case OpenAmountChanged:
+		return true
+	case PoolMixed:
 		return true
 	case RateLimited:
 		return true
@@ -1129,6 +1321,36 @@ func (e ReceiptLock) Valid() bool {
 	}
 }
 
+// Defines values for ScheduleYearCategory.
+const (
+	ScheduleYearCategoryAssetRemainingValue    ScheduleYearCategory = "asset_remaining_value"
+	ScheduleYearCategoryAssetSale              ScheduleYearCategory = "asset_sale"
+	ScheduleYearCategoryDepreciationIntangible ScheduleYearCategory = "depreciation_intangible"
+	ScheduleYearCategoryDepreciationMovable    ScheduleYearCategory = "depreciation_movable"
+	ScheduleYearCategoryLowValueAssets         ScheduleYearCategory = "low_value_assets"
+	ScheduleYearCategoryPoolRelease            ScheduleYearCategory = "pool_release"
+)
+
+// Valid indicates whether the value is a known member of the ScheduleYearCategory enum.
+func (e ScheduleYearCategory) Valid() bool {
+	switch e {
+	case ScheduleYearCategoryAssetRemainingValue:
+		return true
+	case ScheduleYearCategoryAssetSale:
+		return true
+	case ScheduleYearCategoryDepreciationIntangible:
+		return true
+	case ScheduleYearCategoryDepreciationMovable:
+		return true
+	case ScheduleYearCategoryLowValueAssets:
+		return true
+	case ScheduleYearCategoryPoolRelease:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SettlementStatus.
 const (
 	Open       SettlementStatus = "open"
@@ -1193,6 +1415,251 @@ func (e VatRegimePeriodInputRegime) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// Asset An entry of the register. It is never changed; a reversal undoes it.
+type Asset struct {
+	// AcquiredOn Example: 2026-03-04
+	AcquiredOn openapi_types.Date `json:"acquired_on"`
+
+	// AssetGroup Example: other_movable
+	AssetGroup AssetAssetGroup `json:"asset_group"`
+
+	// BookingId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	BookingId *openapi_types.UUID `json:"booking_id,omitempty"`
+
+	// BookingPosition Example: 1
+	BookingPosition *int32 `json:"booking_position,omitempty"`
+
+	// CostCents The base of the depreciation.
+	//
+	// Example: 100000
+	CostCents int64 `json:"cost_cents"`
+
+	// CreatedAt Example: 2026-03-04T09:15:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// Disposal How an asset left the business.
+	Disposal *AssetDisposal `json:"disposal,omitempty"`
+
+	// GrossCents Example: 119000
+	GrossCents int64 `json:"gross_cents"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Method Example: linear
+	Method AssetMethod `json:"method"`
+
+	// Name Example: Laptop
+	Name string `json:"name"`
+
+	// OpeningValueCents Example: 680000
+	OpeningValueCents *int64 `json:"opening_value_cents,omitempty"`
+
+	// OpeningYear Example: 2026
+	OpeningYear *int32 `json:"opening_year,omitempty"`
+
+	// Reversed Example: false
+	Reversed bool `json:"reversed"`
+
+	// UsefulLifeMonths For linear and degressive only.
+	//
+	// Example: 36
+	UsefulLifeMonths *int32 `json:"useful_life_months,omitempty"`
+
+	// VatCents Example: 19000
+	VatCents int64 `json:"vat_cents"`
+}
+
+// AssetAssetGroup Example: other_movable
+type AssetAssetGroup string
+
+// AssetMethod Example: linear
+type AssetMethod string
+
+// AssetDetail An entry with its schedule.
+type AssetDetail struct {
+	// Asset An entry of the register. It is never changed; a reversal undoes it.
+	Asset Asset `json:"asset"`
+
+	// Pool The pool of an entry.
+	Pool     *AssetPool     `json:"pool,omitempty"`
+	Schedule []ScheduleYear `json:"schedule"`
+}
+
+// AssetDisposal How an asset left the business.
+type AssetDisposal struct {
+	// DisposedOn Example: 2026-03-04
+	DisposedOn openapi_types.Date `json:"disposed_on"`
+
+	// Kind Example: sale
+	Kind AssetDisposalKind `json:"kind"`
+
+	// ValueCents The value of a withdrawal.
+	//
+	// Example: 20000
+	ValueCents *int64 `json:"value_cents,omitempty"`
+}
+
+// AssetDisposalKind Example: sale
+type AssetDisposalKind string
+
+// AssetDisposalInput A disposal to record.
+type AssetDisposalInput struct {
+	// DisposedOn Example: 2026-03-04
+	DisposedOn openapi_types.Date `json:"disposed_on"`
+
+	// Kind Example: sale
+	Kind AssetDisposalInputKind `json:"kind"`
+
+	// ValueCents The value of a withdrawal and only of it.
+	//
+	// Example: 20000
+	ValueCents *int64 `json:"value_cents,omitempty"`
+}
+
+// AssetDisposalInputKind Example: sale
+type AssetDisposalInputKind string
+
+// AssetInput A new entry, with either purchase or opening.
+type AssetInput struct {
+	// AcquiredOn Example: 2026-03-04
+	AcquiredOn openapi_types.Date `json:"acquired_on"`
+
+	// AssetGroup Example: other_movable
+	AssetGroup AssetInputAssetGroup `json:"asset_group"`
+
+	// Method Example: linear
+	Method AssetInputMethod `json:"method"`
+
+	// Name Example: Laptop
+	Name string `json:"name"`
+
+	// Opening What is left of an asset that was bought before the books.
+	Opening *AssetOpeningInput `json:"opening,omitempty"`
+
+	// Purchase The line of an expense an entry comes from.
+	Purchase *AssetPurchaseInput `json:"purchase,omitempty"`
+
+	// UsefulLifeMonths For linear and degressive only.
+	//
+	// Example: 36
+	UsefulLifeMonths *int32 `json:"useful_life_months,omitempty"`
+}
+
+// AssetInputAssetGroup Example: other_movable
+type AssetInputAssetGroup string
+
+// AssetInputMethod Example: linear
+type AssetInputMethod string
+
+// AssetList One page, the newest first.
+type AssetList struct {
+	Items []Asset `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
+// AssetName An asset a figure comes from.
+type AssetName struct {
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Example: Laptop
+	Name string `json:"name"`
+}
+
+// AssetOpeningInput What is left of an asset that was bought before the books.
+type AssetOpeningInput struct {
+	// CostCents The base of the depreciation.
+	//
+	// Example: 1000000
+	CostCents int64 `json:"cost_cents"`
+
+	// OpeningValueCents What is left on January 1 of the opening year.
+	//
+	// Example: 680000
+	OpeningValueCents int64 `json:"opening_value_cents"`
+
+	// OpeningYear Example: 2026
+	OpeningYear int32 `json:"opening_year"`
+}
+
+// AssetPool The pool of an entry.
+type AssetPool struct {
+	// AcquiredYear Example: 2026
+	AcquiredYear int32       `json:"acquired_year"`
+	Assets       []AssetName `json:"assets"`
+
+	// SumCents What the schedule of the pool releases.
+	//
+	// Example: 73334
+	SumCents int64 `json:"sum_cents"`
+}
+
+// AssetPurchase A line of an expense that entries do not cover.
+type AssetPurchase struct {
+	// BookingId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	BookingId openapi_types.UUID `json:"booking_id"`
+
+	// Description Example: Laptop
+	Description string `json:"description"`
+
+	// GrossCents Example: 119000
+	GrossCents int64 `json:"gross_cents"`
+
+	// PaymentDate Example: 2026-03-04
+	PaymentDate openapi_types.Date `json:"payment_date"`
+
+	// Position Example: 1
+	Position int32 `json:"position"`
+
+	// RemainingCents What has no entry yet.
+	//
+	// Example: 119000
+	RemainingCents int64 `json:"remaining_cents"`
+
+	// RemainingVatCents Example: 19000
+	RemainingVatCents int64 `json:"remaining_vat_cents"`
+
+	// VatCents Example: 19000
+	VatCents int64 `json:"vat_cents"`
+
+	// VatRatePermyriad Example: 1900
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
+}
+
+// AssetPurchaseInput The line of an expense an entry comes from.
+type AssetPurchaseInput struct {
+	// BookingId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	BookingId openapi_types.UUID `json:"booking_id"`
+
+	// GrossCents The price with VAT.
+	//
+	// Example: 119000
+	GrossCents int64 `json:"gross_cents"`
+
+	// Position Example: 1
+	Position int32 `json:"position"`
+
+	// VatCents For a line at 0 % only: the VAT printed on the receipt. It decides the limits.
+	//
+	// Example: 19000
+	VatCents *int64 `json:"vat_cents,omitempty"`
+}
+
+// AssetPurchaseList One page, the newest first.
+type AssetPurchaseList struct {
+	Items []AssetPurchase `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
 }
 
 // Booking One movement of money. It is never changed; a reversal undoes it.
@@ -1261,6 +1728,11 @@ type BookingLine struct {
 
 	// NetCents Example: 10000
 	NetCents int64 `json:"net_cents"`
+
+	// Position The place of the line in its booking.
+	//
+	// Example: 1
+	Position int32 `json:"position"`
 
 	// VatCents Example: 1900
 	VatCents int64 `json:"vat_cents"`
@@ -1604,6 +2076,34 @@ type CustomerList struct {
 	//
 	// Example:
 	NextCursor string `json:"next_cursor"`
+}
+
+// DepreciationItem An amount of one asset, or of a pool and its assets.
+type DepreciationItem struct {
+	// AmountCents Example: 33333
+	AmountCents int64       `json:"amount_cents"`
+	Assets      []AssetName `json:"assets"`
+}
+
+// DepreciationSum What a category gets from the register in a year.
+type DepreciationSum struct {
+	// AmountCents Example: 33333
+	AmountCents int64 `json:"amount_cents"`
+
+	// Category Example: depreciation_movable
+	Category DepreciationSumCategory `json:"category"`
+	Items    []DepreciationItem      `json:"items"`
+}
+
+// DepreciationSumCategory Example: depreciation_movable
+type DepreciationSumCategory string
+
+// DepreciationYear What the register adds to a year.
+type DepreciationYear struct {
+	Categories []DepreciationSum `json:"categories"`
+
+	// Year Example: 2026
+	Year int32 `json:"year"`
 }
 
 // Discount A percentage or an amount, never both.
@@ -2499,6 +2999,32 @@ type ReceiptList struct {
 	NextCursor string `json:"next_cursor"`
 }
 
+// ScheduleYear One year of a schedule.
+type ScheduleYear struct {
+	// Category Example: depreciation_movable
+	Category ScheduleYearCategory `json:"category"`
+
+	// ClosingCents Example: 66667
+	ClosingCents int64 `json:"closing_cents"`
+
+	// DepreciationCents Example: 33333
+	DepreciationCents int64 `json:"depreciation_cents"`
+
+	// OpeningCents Example: 100000
+	OpeningCents int64 `json:"opening_cents"`
+
+	// RemainingValueCents What a disposal leaves. It is an expense of the year.
+	//
+	// Example: 0
+	RemainingValueCents int64 `json:"remaining_value_cents"`
+
+	// Year Example: 2026
+	Year int32 `json:"year"`
+}
+
+// ScheduleYearCategory Example: depreciation_movable
+type ScheduleYearCategory string
+
 // Settlement What of an invoice is paid and open. Only the issued document that counts has it.
 type Settlement struct {
 	// OpenCents Negative when a refund is due.
@@ -2670,6 +3196,9 @@ type WriteOffList struct {
 	NextCursor string `json:"next_cursor"`
 }
 
+// AssetId defines model for asset_id.
+type AssetId = openapi_types.UUID
+
 // BookingId defines model for booking_id.
 type BookingId = openapi_types.UUID
 
@@ -2711,6 +3240,27 @@ type Year = int32
 
 // ListBusinessesParams defines parameters for ListBusinesses.
 type ListBusinessesParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListAssetPurchasesParams defines parameters for ListAssetPurchases.
+type ListAssetPurchasesParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// BookingId Only the lines of this expense.
+	BookingId *openapi_types.UUID `form:"booking_id,omitempty" json:"booking_id,omitempty"`
+}
+
+// ListAssetsParams defines parameters for ListAssets.
+type ListAssetsParams struct {
 	// Limit How many items a page holds.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -2856,6 +3406,12 @@ type CreateBusinessJSONRequestBody = BusinessCreate
 // UpdateBusinessJSONRequestBody defines body for UpdateBusiness for application/json ContentType.
 type UpdateBusinessJSONRequestBody = BusinessInput
 
+// CreateAssetJSONRequestBody defines body for CreateAsset for application/json ContentType.
+type CreateAssetJSONRequestBody = AssetInput
+
+// DisposeAssetJSONRequestBody defines body for DisposeAsset for application/json ContentType.
+type DisposeAssetJSONRequestBody = AssetDisposalInput
+
 // CreateCustomerJSONRequestBody defines body for CreateCustomer for application/json ContentType.
 type CreateCustomerJSONRequestBody = CustomerInput
 
@@ -2930,6 +3486,27 @@ type ServerInterface interface {
 	// UpdateBusiness Change a business
 	// (PUT /v1/businesses/{business_id})
 	UpdateBusiness(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// ListAssetPurchases Purchases without an entry
+	// (GET /v1/businesses/{business_id}/asset-purchases)
+	ListAssetPurchases(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListAssetPurchasesParams)
+	// ListAssets List the register of assets
+	// (GET /v1/businesses/{business_id}/assets)
+	ListAssets(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListAssetsParams)
+	// CreateAsset Add an asset to the register
+	// (POST /v1/businesses/{business_id}/assets)
+	CreateAsset(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// GetAsset An entry with its schedule
+	// (GET /v1/businesses/{business_id}/assets/{asset_id})
+	GetAsset(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId)
+	// DisposeAsset Record a disposal
+	// (POST /v1/businesses/{business_id}/assets/{asset_id}/dispose)
+	DisposeAsset(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId)
+	// ReverseAsset Reverse an entry
+	// (POST /v1/businesses/{business_id}/assets/{asset_id}/reverse)
+	ReverseAsset(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId)
+	// ReverseAssetDisposal Reverse a disposal
+	// (POST /v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal)
+	ReverseAssetDisposal(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId)
 	// ReverseBooking Reverse a booking
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse)
 	ReverseBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
@@ -2951,6 +3528,9 @@ type ServerInterface interface {
 	// UnarchiveCustomer Restore a customer
 	// (POST /v1/businesses/{business_id}/customers/{customer_id}/unarchive)
 	UnarchiveCustomer(w http.ResponseWriter, r *http.Request, businessId BusinessId, customerId CustomerId)
+	// GetDepreciation The figures of a year
+	// (GET /v1/businesses/{business_id}/depreciation/{year})
+	GetDepreciation(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
 	// ListExpenses List the expenses
 	// (GET /v1/businesses/{business_id}/expenses)
 	ListExpenses(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListExpensesParams)
@@ -3224,6 +3804,295 @@ func (siw *ServerInterfaceWrapper) UpdateBusiness(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListAssetPurchases operation middleware
+func (siw *ServerInterfaceWrapper) ListAssetPurchases(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAssetPurchasesParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "booking_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "booking_id", r.URL.Query(), &params.BookingId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "booking_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssetPurchases(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListAssets operation middleware
+func (siw *ServerInterfaceWrapper) ListAssets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAssetsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssets(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAsset operation middleware
+func (siw *ServerInterfaceWrapper) CreateAsset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAsset(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAsset operation middleware
+func (siw *ServerInterfaceWrapper) GetAsset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId AssetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAsset(w, r, businessId, assetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DisposeAsset operation middleware
+func (siw *ServerInterfaceWrapper) DisposeAsset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId AssetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DisposeAsset(w, r, businessId, assetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReverseAsset operation middleware
+func (siw *ServerInterfaceWrapper) ReverseAsset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId AssetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReverseAsset(w, r, businessId, assetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReverseAssetDisposal operation middleware
+func (siw *ServerInterfaceWrapper) ReverseAssetDisposal(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "asset_id" -------------
+	var assetId AssetId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "asset_id", r.PathValue("asset_id"), &assetId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReverseAssetDisposal(w, r, businessId, assetId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReverseBooking operation middleware
 func (siw *ServerInterfaceWrapper) ReverseBooking(w http.ResponseWriter, r *http.Request) {
 
@@ -3471,6 +4340,41 @@ func (siw *ServerInterfaceWrapper) UnarchiveCustomer(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnarchiveCustomer(w, r, businessId, customerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDepreciation operation middleware
+func (siw *ServerInterfaceWrapper) GetDepreciation(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDepreciation(w, r, businessId, year)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -5538,6 +6442,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts/{receipt_id}/content", wrapper.GetReceiptContent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/expenses", wrapper.ListExpenses)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/expenses", wrapper.RecordExpense)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/assets", wrapper.ListAssets)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/assets", wrapper.CreateAsset)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/assets/{asset_id}", wrapper.GetAsset)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/assets/{asset_id}/reverse", wrapper.ReverseAsset)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/assets/{asset_id}/dispose", wrapper.DisposeAsset)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal", wrapper.ReverseAssetDisposal)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/asset-purchases", wrapper.ListAssetPurchases)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/depreciation/{year}", wrapper.GetDepreciation)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.DeleteLogo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.GetLogo)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.SetLogo)
@@ -5815,6 +6727,588 @@ func (response UpdateBusiness404ApplicationProblemPlusJSONResponse) VisitUpdateB
 type UpdateBusiness409ApplicationProblemPlusJSONResponse Problem
 
 func (response UpdateBusiness409ApplicationProblemPlusJSONResponse) VisitUpdateBusinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetPurchasesRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListAssetPurchasesParams
+}
+
+type ListAssetPurchasesResponseObject interface {
+	VisitListAssetPurchasesResponse(w http.ResponseWriter) error
+}
+
+type ListAssetPurchases200JSONResponse AssetPurchaseList
+
+func (response ListAssetPurchases200JSONResponse) VisitListAssetPurchasesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetPurchases400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAssetPurchases400ApplicationProblemPlusJSONResponse) VisitListAssetPurchasesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetPurchases401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAssetPurchases401ApplicationProblemPlusJSONResponse) VisitListAssetPurchasesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetPurchases404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAssetPurchases404ApplicationProblemPlusJSONResponse) VisitListAssetPurchasesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListAssetsParams
+}
+
+type ListAssetsResponseObject interface {
+	VisitListAssetsResponse(w http.ResponseWriter) error
+}
+
+type ListAssets200JSONResponse AssetList
+
+func (response ListAssets200JSONResponse) VisitListAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssets400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAssets400ApplicationProblemPlusJSONResponse) VisitListAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssets401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAssets401ApplicationProblemPlusJSONResponse) VisitListAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssets404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListAssets404ApplicationProblemPlusJSONResponse) VisitListAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *CreateAssetJSONRequestBody
+}
+
+type CreateAssetResponseObject interface {
+	VisitCreateAssetResponse(w http.ResponseWriter) error
+}
+
+type CreateAsset201JSONResponse AssetDetail
+
+func (response CreateAsset201JSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAsset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAsset400ApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAsset401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAsset401ApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAsset403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAsset403ApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAsset404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAsset404ApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAsset409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAsset409ApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	AssetId    AssetId    `json:"asset_id"`
+}
+
+type GetAssetResponseObject interface {
+	VisitGetAssetResponse(w http.ResponseWriter) error
+}
+
+type GetAsset200JSONResponse AssetDetail
+
+func (response GetAsset200JSONResponse) VisitGetAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAsset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAsset400ApplicationProblemPlusJSONResponse) VisitGetAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAsset401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAsset401ApplicationProblemPlusJSONResponse) VisitGetAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAsset404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAsset404ApplicationProblemPlusJSONResponse) VisitGetAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisposeAssetRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	AssetId    AssetId    `json:"asset_id"`
+	Body       *DisposeAssetJSONRequestBody
+}
+
+type DisposeAssetResponseObject interface {
+	VisitDisposeAssetResponse(w http.ResponseWriter) error
+}
+
+type DisposeAsset201JSONResponse AssetDetail
+
+func (response DisposeAsset201JSONResponse) VisitDisposeAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisposeAsset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DisposeAsset400ApplicationProblemPlusJSONResponse) VisitDisposeAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisposeAsset401ApplicationProblemPlusJSONResponse Problem
+
+func (response DisposeAsset401ApplicationProblemPlusJSONResponse) VisitDisposeAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisposeAsset403ApplicationProblemPlusJSONResponse Problem
+
+func (response DisposeAsset403ApplicationProblemPlusJSONResponse) VisitDisposeAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisposeAsset404ApplicationProblemPlusJSONResponse Problem
+
+func (response DisposeAsset404ApplicationProblemPlusJSONResponse) VisitDisposeAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DisposeAsset409ApplicationProblemPlusJSONResponse Problem
+
+func (response DisposeAsset409ApplicationProblemPlusJSONResponse) VisitDisposeAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAssetRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	AssetId    AssetId    `json:"asset_id"`
+}
+
+type ReverseAssetResponseObject interface {
+	VisitReverseAssetResponse(w http.ResponseWriter) error
+}
+
+type ReverseAsset201JSONResponse AssetDetail
+
+func (response ReverseAsset201JSONResponse) VisitReverseAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAsset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ReverseAsset400ApplicationProblemPlusJSONResponse) VisitReverseAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAsset401ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseAsset401ApplicationProblemPlusJSONResponse) VisitReverseAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAsset403ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseAsset403ApplicationProblemPlusJSONResponse) VisitReverseAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAsset404ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseAsset404ApplicationProblemPlusJSONResponse) VisitReverseAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAsset409ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseAsset409ApplicationProblemPlusJSONResponse) VisitReverseAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAssetDisposalRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	AssetId    AssetId    `json:"asset_id"`
+}
+
+type ReverseAssetDisposalResponseObject interface {
+	VisitReverseAssetDisposalResponse(w http.ResponseWriter) error
+}
+
+type ReverseAssetDisposal201JSONResponse AssetDetail
+
+func (response ReverseAssetDisposal201JSONResponse) VisitReverseAssetDisposalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAssetDisposal400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ReverseAssetDisposal400ApplicationProblemPlusJSONResponse) VisitReverseAssetDisposalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAssetDisposal401ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseAssetDisposal401ApplicationProblemPlusJSONResponse) VisitReverseAssetDisposalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAssetDisposal403ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseAssetDisposal403ApplicationProblemPlusJSONResponse) VisitReverseAssetDisposalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAssetDisposal404ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseAssetDisposal404ApplicationProblemPlusJSONResponse) VisitReverseAssetDisposalResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseAssetDisposal409ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseAssetDisposal409ApplicationProblemPlusJSONResponse) VisitReverseAssetDisposalResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -6369,6 +7863,73 @@ func (response UnarchiveCustomer403ApplicationProblemPlusJSONResponse) VisitUnar
 type UnarchiveCustomer404ApplicationProblemPlusJSONResponse Problem
 
 func (response UnarchiveCustomer404ApplicationProblemPlusJSONResponse) VisitUnarchiveCustomerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDepreciationRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+}
+
+type GetDepreciationResponseObject interface {
+	VisitGetDepreciationResponse(w http.ResponseWriter) error
+}
+
+type GetDepreciation200JSONResponse DepreciationYear
+
+func (response GetDepreciation200JSONResponse) VisitGetDepreciationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDepreciation400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDepreciation400ApplicationProblemPlusJSONResponse) VisitGetDepreciationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDepreciation401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDepreciation401ApplicationProblemPlusJSONResponse) VisitGetDepreciationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDepreciation404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetDepreciation404ApplicationProblemPlusJSONResponse) VisitGetDepreciationResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -10711,6 +12272,27 @@ type StrictServerInterface interface {
 	// UpdateBusiness Change a business
 	// (PUT /v1/businesses/{business_id})
 	UpdateBusiness(ctx context.Context, request UpdateBusinessRequestObject) (UpdateBusinessResponseObject, error)
+	// ListAssetPurchases Purchases without an entry
+	// (GET /v1/businesses/{business_id}/asset-purchases)
+	ListAssetPurchases(ctx context.Context, request ListAssetPurchasesRequestObject) (ListAssetPurchasesResponseObject, error)
+	// ListAssets List the register of assets
+	// (GET /v1/businesses/{business_id}/assets)
+	ListAssets(ctx context.Context, request ListAssetsRequestObject) (ListAssetsResponseObject, error)
+	// CreateAsset Add an asset to the register
+	// (POST /v1/businesses/{business_id}/assets)
+	CreateAsset(ctx context.Context, request CreateAssetRequestObject) (CreateAssetResponseObject, error)
+	// GetAsset An entry with its schedule
+	// (GET /v1/businesses/{business_id}/assets/{asset_id})
+	GetAsset(ctx context.Context, request GetAssetRequestObject) (GetAssetResponseObject, error)
+	// DisposeAsset Record a disposal
+	// (POST /v1/businesses/{business_id}/assets/{asset_id}/dispose)
+	DisposeAsset(ctx context.Context, request DisposeAssetRequestObject) (DisposeAssetResponseObject, error)
+	// ReverseAsset Reverse an entry
+	// (POST /v1/businesses/{business_id}/assets/{asset_id}/reverse)
+	ReverseAsset(ctx context.Context, request ReverseAssetRequestObject) (ReverseAssetResponseObject, error)
+	// ReverseAssetDisposal Reverse a disposal
+	// (POST /v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal)
+	ReverseAssetDisposal(ctx context.Context, request ReverseAssetDisposalRequestObject) (ReverseAssetDisposalResponseObject, error)
 	// ReverseBooking Reverse a booking
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse)
 	ReverseBooking(ctx context.Context, request ReverseBookingRequestObject) (ReverseBookingResponseObject, error)
@@ -10732,6 +12314,9 @@ type StrictServerInterface interface {
 	// UnarchiveCustomer Restore a customer
 	// (POST /v1/businesses/{business_id}/customers/{customer_id}/unarchive)
 	UnarchiveCustomer(ctx context.Context, request UnarchiveCustomerRequestObject) (UnarchiveCustomerResponseObject, error)
+	// GetDepreciation The figures of a year
+	// (GET /v1/businesses/{business_id}/depreciation/{year})
+	GetDepreciation(ctx context.Context, request GetDepreciationRequestObject) (GetDepreciationResponseObject, error)
 	// ListExpenses List the expenses
 	// (GET /v1/businesses/{business_id}/expenses)
 	ListExpenses(ctx context.Context, request ListExpensesRequestObject) (ListExpensesResponseObject, error)
@@ -11042,6 +12627,208 @@ func (sh *strictHandler) UpdateBusiness(w http.ResponseWriter, r *http.Request, 
 	}
 }
 
+// ListAssetPurchases operation middleware
+func (sh *strictHandler) ListAssetPurchases(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListAssetPurchasesParams) {
+	var request ListAssetPurchasesRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssetPurchases(ctx, request.(ListAssetPurchasesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssetPurchases")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssetPurchasesResponseObject); ok {
+		if err := validResponse.VisitListAssetPurchasesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListAssets operation middleware
+func (sh *strictHandler) ListAssets(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListAssetsParams) {
+	var request ListAssetsRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssets(ctx, request.(ListAssetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssetsResponseObject); ok {
+		if err := validResponse.VisitListAssetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAsset operation middleware
+func (sh *strictHandler) CreateAsset(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request CreateAssetRequestObject
+
+	request.BusinessId = businessId
+
+	var body CreateAssetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAsset(ctx, request.(CreateAssetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAsset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAssetResponseObject); ok {
+		if err := validResponse.VisitCreateAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAsset operation middleware
+func (sh *strictHandler) GetAsset(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId) {
+	var request GetAssetRequestObject
+
+	request.BusinessId = businessId
+	request.AssetId = assetId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAsset(ctx, request.(GetAssetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAsset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssetResponseObject); ok {
+		if err := validResponse.VisitGetAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DisposeAsset operation middleware
+func (sh *strictHandler) DisposeAsset(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId) {
+	var request DisposeAssetRequestObject
+
+	request.BusinessId = businessId
+	request.AssetId = assetId
+
+	var body DisposeAssetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DisposeAsset(ctx, request.(DisposeAssetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DisposeAsset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DisposeAssetResponseObject); ok {
+		if err := validResponse.VisitDisposeAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReverseAsset operation middleware
+func (sh *strictHandler) ReverseAsset(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId) {
+	var request ReverseAssetRequestObject
+
+	request.BusinessId = businessId
+	request.AssetId = assetId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReverseAsset(ctx, request.(ReverseAssetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReverseAsset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReverseAssetResponseObject); ok {
+		if err := validResponse.VisitReverseAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReverseAssetDisposal operation middleware
+func (sh *strictHandler) ReverseAssetDisposal(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId) {
+	var request ReverseAssetDisposalRequestObject
+
+	request.BusinessId = businessId
+	request.AssetId = assetId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReverseAssetDisposal(ctx, request.(ReverseAssetDisposalRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReverseAssetDisposal")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReverseAssetDisposalResponseObject); ok {
+		if err := validResponse.VisitReverseAssetDisposalResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ReverseBooking operation middleware
 func (sh *strictHandler) ReverseBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId) {
 	var request ReverseBookingRequestObject
@@ -11237,6 +13024,33 @@ func (sh *strictHandler) UnarchiveCustomer(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnarchiveCustomerResponseObject); ok {
 		if err := validResponse.VisitUnarchiveCustomerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDepreciation operation middleware
+func (sh *strictHandler) GetDepreciation(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request GetDepreciationRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDepreciation(ctx, request.(GetDepreciationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDepreciation")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDepreciationResponseObject); ok {
+		if err := validResponse.VisitGetDepreciationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

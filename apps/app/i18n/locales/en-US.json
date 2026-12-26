@@ -15,7 +15,8 @@
     "businesses": "Switch business",
     "quotes": "Quotes",
     "otherIncome": "Other income",
-    "expenses": "Expenses"
+    "expenses": "Expenses",
+    "assets": "Assets"
   },
   "userMenu": {
     "label": "Open your menu",
@@ -108,7 +109,11 @@
       "refundTooHigh": "This would leave less than nothing paid. Enter a smaller refund, or reverse the refund first.",
       "openAmountChanged": "The open amount has changed in the meantime. Close this dialog, check the amount and write it off again.",
       "fileStoreUnavailable": "solobill cannot store or read files right now. Ask the operator of this installation to check the file store.",
-      "fileTypeNotAllowed": "This kind of file is not accepted. Choose a file in one of the named formats."
+      "fileTypeNotAllowed": "This kind of file is not accepted. Choose a file in one of the named formats.",
+      "poolMixed": "A year of purchase has either a pool or low-value assets above 250 EUR without VAT. Choose the same as for the other entries of that year.",
+      "assetExists": "The register of assets has an entry of this expense. Reverse the entry first.",
+      "assetDisposed": "This asset has a disposal. Reverse the disposal first.",
+      "assetLimitReached": "The register has 5,000 entries, which is the most solobill takes for one business."
     }
   },
   "form": {
@@ -191,7 +196,17 @@
     "accountType": "Kind of account",
     "tax": "VAT on the receipt",
     "receipt": "Receipt",
-    "file": "File"
+    "file": "File",
+    "assetGroup": "Group",
+    "method": "Depreciation method",
+    "acquiredOn": "Date of purchase",
+    "usefulLife": "Useful life in months",
+    "cost": "Price the depreciation starts from (EUR)",
+    "openingYear": "First year in solobill",
+    "openingValue": "Value left on January 1 (EUR)",
+    "disposedOn": "Date of the disposal",
+    "value": "Value at the withdrawal (EUR)",
+    "disposalKind": "What happened"
   },
   "role": {
     "owner": "Owner",
@@ -616,7 +631,11 @@
       "title": "No expenses yet",
       "text": "Upload the receipt of something you paid for.",
       "readOnly": "Expenses appear here when an owner or a member books them."
-    }
+    },
+    "assetHint": "This is not deducted now. Add it to the register of assets, which deducts it over the years.",
+    "assetNext": "The expense is booked. An asset counts once it is in the register.",
+    "register": "Add {amount} to the register",
+    "later": "Later, back to the expenses"
   },
   "receipts": {
     "upload": "Upload receipt",
@@ -683,6 +702,91 @@
     "other_limited_deductible": "Other limited expenses, deductible part",
     "car_leasing": "Car leasing",
     "car_taxes_and_insurance": "Car tax and insurance",
-    "other_travel_costs": "Other car and travel costs"
+    "other_travel_costs": "Other car and travel costs",
+    "asset_purchase": "Purchase of an asset"
+  },
+  "assetGroup": {
+    "intangible": "Intangible, such as software",
+    "vehicle": "Vehicle",
+    "office_equipment": "Office equipment",
+    "other_movable": "Other movable asset"
+  },
+  "depreciationMethod": {
+    "linear": "Linear",
+    "degressive": "Degressive",
+    "low_value": "Low-value asset",
+    "pool": "Pool",
+    "one_year": "One year (computer or software)"
+  },
+  "depreciationMethodHint": {
+    "linear": "The same amount for each month of the useful life.",
+    "degressive": "A rate of the value left, the highest the law allows. It changes to linear by itself when that gives more.",
+    "low_value": "Up to 800 EUR without VAT. All counts in the year of purchase.",
+    "pool": "Above 250 up to 1,000 EUR without VAT. A fifth counts in each of five years, also after a disposal.",
+    "one_year": "All counts in the year of purchase."
+  },
+  "depreciationCategory": {
+    "asset_sale": "Sale or withdrawal of assets (withdrawals)",
+    "depreciation_intangible": "Depreciation of intangible assets",
+    "depreciation_movable": "Depreciation of movable assets",
+    "low_value_assets": "Low-value assets",
+    "pool_release": "Release of the pool",
+    "asset_remaining_value": "Value left of disposed assets"
+  },
+  "disposalKind": {
+    "sale": "Sold",
+    "loss": "Lost or scrapped",
+    "withdrawal": "Taken for private use"
+  },
+  "assets": {
+    "title": "Assets",
+    "text": "What you use for longer than a year. solobill computes what each year deducts.",
+    "entries": "Register",
+    "purchases": "Purchases without an entry",
+    "register": "Add to the register",
+    "addOlder": "Bought before you used solobill",
+    "saved": "Added to the register",
+    "purchaseGone": "This purchase has nothing left to add. Go back to the register.",
+    "empty": {
+      "title": "No assets yet",
+      "text": "Book an expense as “Purchase of an asset”, or enter an asset you bought before you used solobill.",
+      "readOnly": "Assets appear here once an owner or member adds them."
+    },
+    "figures": "Figures of {year}",
+    "year": "Year",
+    "noFigures": {
+      "title": "Nothing in this year",
+      "text": "No asset of the register counts in this year."
+    },
+    "fromPurchase": "{amount} of this purchase have no entry. Add one entry for each asset.",
+    "groupHint": "Software up to 800 EUR without VAT can be entered as another movable asset.",
+    "acquiredHint": "The day you got the asset. It can differ from the day you paid.",
+    "amountHint": "The price of this asset with VAT.",
+    "costHint": "The price without VAT, or with VAT if you could not deduct it.",
+    "vatHint": "The VAT printed on the receipt, if it shows any. It decides which methods are open to you.",
+    "vatOff": "Enter an amount below the price, or leave the field empty.",
+    "poolHint": "For one year of purchase, choose either a pool or low-value assets. An item that you cannot use on its own, such as a monitor, belongs to neither.",
+    "lifeHint": "For example 36 for three years.",
+    "lifeOff": "Enter 1 to 600 months.",
+    "tables": "Official tables of useful lives (German)",
+    "openingYearHint": "The year from which solobill computes.",
+    "openingValueHint": "As in your last statement. Enter 0 if nothing is left.",
+    "valueOff": "Enter an amount with at most 2 decimals, for example 90.00.",
+    "schedule": "Depreciation by year",
+    "values": "From {opening} to {closing}",
+    "remaining": "Value left at the disposal: {amount}",
+    "poolSchedule": "Pool of the purchases of {year}, {sum} in total:",
+    "dispose": "Record disposal",
+    "disposeText": "Say how the asset left the business. You can reverse this later.",
+    "disposed": "Disposal recorded",
+    "saleHint": "Record the money you got under Other income, category “Sale of an asset”.",
+    "poolStays": "The pool does not change: it releases a fifth a year as before.",
+    "withdrawalHint": "What the asset was worth when you took it. It counts as income.",
+    "reverse": "Reverse entry",
+    "reverseTitle": "Reverse this entry?",
+    "reverseText": "The entry stays in the list and no longer counts. You cannot undo a reversal, but you can enter the asset again.",
+    "reverseDisposal": "Reverse disposal",
+    "reverseDisposalTitle": "Reverse this disposal?",
+    "reverseDisposalText": "The asset is in the business again and its old schedule applies."
   }
 }

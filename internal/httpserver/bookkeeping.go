@@ -38,7 +38,7 @@ func bookingOf(b bookkeeping.Booking) gen.Booking {
 	lines := make([]gen.BookingLine, len(b.Lines))
 	for i, l := range b.Lines {
 		lines[i] = gen.BookingLine{
-			Category: gen.BookingLineCategory(l.Category), VatRatePermyriad: l.VATRatePermyriad,
+			Position: l.Position, Category: gen.BookingLineCategory(l.Category), VatRatePermyriad: l.VATRatePermyriad,
 			NetCents: l.NetCents, VatCents: l.VATCents, GrossCents: l.GrossCents,
 		}
 	}

@@ -25,6 +25,8 @@ const (
 
 // Line is the part of a booking in one category at one VAT rate.
 type Line struct {
+	// Position is the place in the booking, from 1.
+	Position                       int32
 	Category                       string
 	VATRatePermyriad               int32
 	NetCents, VATCents, GrossCents int64
@@ -77,7 +79,7 @@ func withLines(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, bo
 	for _, l := range rows {
 		b := &bookings[at[l.BookingID]]
 		b.Lines = append(b.Lines, Line{
-			Category: l.Category, VATRatePermyriad: l.VatRatePermyriad,
+			Position: l.Position, Category: l.Category, VATRatePermyriad: l.VatRatePermyriad,
 			NetCents: l.NetCents, VATCents: l.VatCents, GrossCents: l.GrossCents,
 		})
 	}
@@ -161,7 +163,7 @@ func reversal(b Booking) Booking {
 	out.Lines = make([]Line, len(b.Lines))
 	for i, l := range b.Lines {
 		out.Lines[i] = Line{
-			Category: l.Category, VATRatePermyriad: l.VATRatePermyriad,
+			Position: l.Position, Category: l.Category, VATRatePermyriad: l.VATRatePermyriad,
 			NetCents: -l.NetCents, VATCents: -l.VATCents, GrossCents: -l.GrossCents,
 		}
 	}

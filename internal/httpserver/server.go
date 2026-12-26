@@ -17,6 +17,7 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/asset"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
 	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
 	"github.com/ostendorf-cloud/solobill/internal/business"
@@ -74,6 +75,7 @@ type server struct {
 	invoices   *invoice.Service
 	quotes     *invoice.Service
 	books      *bookkeeping.Service
+	assets     *asset.Service
 	vault      *vault.Vault
 	receipts   *receipt.Service
 	logos      *logo.Service
@@ -109,6 +111,7 @@ func New(opts Options) http.Handler {
 		businesses: &business.Service{Pool: opts.Pool, Today: func() time.Time { return invoice.Today(opts.Now()) }},
 		customers:  &customer.Service{Pool: opts.Pool},
 		books:      &bookkeeping.Service{Pool: opts.Pool, Now: opts.Now},
+		assets:     &asset.Service{Pool: opts.Pool, Now: opts.Now},
 		invoices:   &invoice.Service{Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Counter: opts.Counter, Now: opts.Now},
 		quotes:     &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Now: opts.Now},
 		vault:      files,

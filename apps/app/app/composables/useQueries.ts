@@ -354,3 +354,68 @@ export function useLogoQuery(
     },
   })
 }
+
+export function useAssetsQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['assets', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/assets', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useAssetQuery(businessId: string, assetId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['asset', businessId, assetId],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/assets/{asset_id}', {
+          params: { path: { business_id: businessId, asset_id: assetId } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** The purchases without an entry, or the ones of one expense. */
+export function useAssetPurchasesQuery(businessId: string, bookingId: MaybeRefOrGetter<string> = '') {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['assetPurchases', businessId, toValue(bookingId)],
+    query: ({ signal }) =>
+      all(async (cursor) => {
+        const booking = toValue(bookingId)
+        return body(
+          await $api.GET('/v1/businesses/{business_id}/asset-purchases', {
+            params: {
+              path: { business_id: businessId },
+              query: { ...query(cursor), ...(booking ? { booking_id: booking } : {}) },
+            },
+            signal,
+          }),
+        )
+      }),
+  })
+}
+
+export function useDepreciationQuery(businessId: string, year: MaybeRefOrGetter<number>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['depreciation', businessId, toValue(year)],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/depreciation/{year}', {
+          params: { path: { business_id: businessId, year: toValue(year) } },
+          signal,
+        }),
+      ),
+  })
+}
