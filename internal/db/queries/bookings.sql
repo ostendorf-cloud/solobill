@@ -23,9 +23,9 @@ WHERE business_id = $1 AND id = $2;
 -- name: InsertBooking :execrows
 -- A booking that is reversed already gets no second reversal: then no row is written.
 INSERT INTO bookings (id, business_id, kind, document_id, money_account_id, payment_date, service_date_from,
-    service_date_to, gross_cents, line_count, description, reverses_id, created_by)
+    service_date_to, gross_cents, line_count, description, reverses_id, created_by, receipt_id)
 VALUES ($1, $2, $3, sqlc.arg(document_id), $4, $5, sqlc.arg(service_date_from), sqlc.arg(service_date_to), $6, $7, $8,
-    sqlc.arg(reverses_id), $9)
+    sqlc.arg(reverses_id), $9, sqlc.arg(receipt_id))
 ON CONFLICT (business_id, reverses_id) DO NOTHING;
 
 -- name: InsertBookingLine :exec
@@ -35,13 +35,13 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
 
 -- name: GetBooking :one
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b WHERE b.business_id = $1 AND b.id = $2;
 
 -- name: ListPayments :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 WHERE b.business_id = $1 AND b.document_id = sqlc.arg(original_id)::uuid AND b.id < sqlc.arg(before)::uuid
@@ -50,10 +50,19 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: ListOtherIncome :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 WHERE b.business_id = $1 AND b.kind = 'other_income' AND b.id < sqlc.arg(before)::uuid
+ORDER BY b.id DESC
+LIMIT sqlc.arg(max_rows);
+
+-- name: ListExpenses :many
+SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
+    EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
+FROM bookings b
+WHERE b.business_id = $1 AND b.kind = 'expense' AND b.id < sqlc.arg(before)::uuid
 ORDER BY b.id DESC
 LIMIT sqlc.arg(max_rows);
 

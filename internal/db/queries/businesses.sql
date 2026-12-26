@@ -9,7 +9,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $
 -- name: GetBusiness :one
 SELECT id, legal_name, street, line2, postal_code, city, country_code, tax_number, vat_id, kleinunternehmer_id,
     bank_name, iban, bic, email, phone, website, footer_text, default_language, invoice_number_format,
-    created_at, updated_at, quote_number_format
+    created_at, updated_at, quote_number_format, logo_file_id
 FROM businesses WHERE id = $1;
 
 -- name: LockBusiness :one
@@ -22,6 +22,9 @@ UPDATE businesses SET legal_name = $2, street = $3, line2 = $4, postal_code = $5
     phone = $15, website = $16, footer_text = $17, default_language = $18, invoice_number_format = $19, quote_number_format = $20,
     updated_at = now()
 WHERE id = $1;
+
+-- name: SetLogo :exec
+UPDATE businesses SET logo_file_id = sqlc.arg(logo_file_id), updated_at = now() WHERE id = $1;
 
 -- name: GetMembership :one
 SELECT id, user_id, role, removed_at FROM memberships WHERE business_id = $1 AND user_id = $2;

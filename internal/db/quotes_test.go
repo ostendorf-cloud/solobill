@@ -29,7 +29,7 @@ const (
 func kept(t *testing.T, conn *pgx.Conn) []string {
 	t.Helper()
 	const added = `- ARRAY['quote_number_format', 'valid_until', 'source_quote_id', 'corrects_id', 'correction_base_id',
-		'correction_seq', 'cancellation', 'discount_percent_permyriad', 'discount_amount_cents']`
+		'correction_seq', 'cancellation', 'discount_percent_permyriad', 'discount_amount_cents', 'logo_file_id']`
 	var out []string
 	for _, table := range []string{"businesses", "documents", "document_lines", "document_numbers"} {
 		out = append(out, column(t, conn, "SELECT (to_jsonb(r) "+added+")::text FROM "+table+" r ORDER BY id")...)
