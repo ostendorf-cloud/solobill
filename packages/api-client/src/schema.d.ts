@@ -1162,6 +1162,213 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/money-accounts/{money_account_id}/bank-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The money account.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                money_account_id: components["parameters"]["money_account_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a file of the bank
+         * @description Owners and members. A CAMT.053 file in version 02 or 08, or the CSV export of N26, at most 5 MiB and 10,000 transactions, in euro. A transaction that is stored already is not added again. The file is kept as it came. The account must be a bank account or another account that is not cash.
+         */
+        post: operations["importBankFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the imported files
+         * @description The newest first, with their counts and the check of the balance.
+         */
+        get: operations["listBankImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the transactions of the bank
+         * @description The newest imported first, which is not the order of their days. A transaction is settled when its bookings add up to its amount or when it has a mark.
+         */
+        get: operations["listBankTransactions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The transaction of the bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_transaction_id: components["parameters"]["bank_transaction_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a transaction
+         * @description With the bookings it is matched with, reversed ones included, and at most 10 suggestions for its rest, the best first. A suggestion is computed at each call and never booked by itself.
+         */
+        get: operations["getBankTransaction"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}/mark": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The transaction of the bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_transaction_id: components["parameters"]["bank_transaction_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark the rest of a transaction
+         * @description Owners and members. A mark says that the part without a booking is a transfer or private, or with none takes that back. It creates no booking. A transaction whose bookings cover it takes no mark but none.
+         */
+        post: operations["markBankTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bookings/{booking_id}/match": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Match a booking with a transaction
+         * @description Owners and members. The transaction must be of the money account of the booking. A reversal, a reversed booking and a booking with a transaction are refused. It works in a closed year too, because no figure changes.
+         */
+        post: operations["matchBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bookings/{booking_id}/unmatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the match of a booking back
+         * @description Owners and members. The booking stays.
+         */
+        post: operations["unmatchBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/receipts": {
         parameters: {
             query?: never;
@@ -1918,7 +2125,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed" | "bank_file_unreadable" | "bank_file_columns" | "bank_file_account" | "bank_file_currency" | "already_imported" | "already_matched";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -1955,6 +2162,223 @@ export interface components {
              * @example true
              */
             can_create_businesses: boolean;
+        };
+        /** @description A file that was imported. */
+        BankImport: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            money_account_id: string;
+            /**
+             * @example camt053
+             * @enum {string}
+             */
+            source: "n26_csv" | "camt053";
+            /** @example statement-2026-03.xml */
+            file_name: string;
+            /**
+             * @description The account the file names. Empty when it names none.
+             * @example DE89370400440532013000
+             */
+            account_identifier: string;
+            /**
+             * Format: int32
+             * @example 12
+             */
+            added_count: number;
+            /**
+             * Format: int32
+             * @description Transactions that were stored already.
+             * @example 3
+             */
+            known_count: number;
+            /**
+             * Format: int32
+             * @description Entries that are not booked or of 0.00.
+             * @example 0
+             */
+            skipped_count: number;
+            /**
+             * Format: int64
+             * @description The closing balance of the file. Null when it has none
+             * @example 125000
+             */
+            closing_balance_cents: number | null;
+            /**
+             * Format: date
+             * @example 2026-03-31
+             */
+            closing_date: string | null;
+            /**
+             * Format: int64
+             * @description The opening balance of the earliest file of the account with every transaction up to the closing date. Null without a closing balance, or while no file gives an opening balance.
+             * @example 125000
+             */
+            computed_balance_cents: number | null;
+            /**
+             * Format: int64
+             * @description The closing balance minus the computed one. Not 0 means that transactions are missing or double.
+             * @example 0
+             */
+            difference_cents: number | null;
+            /**
+             * Format: date-time
+             * @example 2026-04-01T08:00:00Z
+             */
+            created_at: string;
+        };
+        /** @description One page of imports. */
+        BankImportList: {
+            items: components["schemas"]["BankImport"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description One line of the bank, stored as received and never changed. */
+        BankTransaction: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            import_id: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            money_account_id: string;
+            /**
+             * @example camt053
+             * @enum {string}
+             */
+            source: "n26_csv" | "camt053";
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            booking_date: string;
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            value_date: string | null;
+            /**
+             * Format: int64
+             * @description Below 0 for money that went out.
+             * @example 11900
+             */
+            amount_cents: number;
+            /** @example Beispiel GmbH */
+            counterparty_name: string;
+            /** @example DE02120300000000202051 */
+            counterparty_identifier: string;
+            /** @example RE-20260001 */
+            purpose: string;
+            /** @example  */
+            bank_reference: string;
+            /** @example PMNT-RCDT-ESCT */
+            bank_code: string;
+            /**
+             * Format: int64
+             * @description The amount minus the matched bookings that are not reversed.
+             * @example 11900
+             */
+            rest_cents: number;
+            /**
+             * @example none
+             * @enum {string}
+             */
+            mark: "none" | "transfer" | "private";
+            /**
+             * @example open
+             * @enum {string}
+             */
+            state: "open" | "settled";
+        };
+        /** @description One page of transactions. */
+        BankTransactionList: {
+            items: components["schemas"]["BankTransaction"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description An invoice to record a payment or refund for, or a booking to match. */
+        BankSuggestion: {
+            /**
+             * @example invoice
+             * @enum {string}
+             */
+            kind: "invoice" | "booking";
+            /**
+             * @example [
+             *       "number",
+             *       "amount"
+             *     ]
+             */
+            reasons: ("number" | "amount" | "name")[];
+            /**
+             * Format: int64
+             * @description For an invoice the amount to book, above 0: the smaller of the open amount and the rest. For a booking its amount.
+             * @example 11900
+             */
+            amount_cents: number;
+            invoice?: components["schemas"]["BankSuggestedInvoice"];
+            booking?: components["schemas"]["Booking"];
+        };
+        /** @description An issued invoice with an open amount. */
+        BankSuggestedInvoice: {
+            /**
+             * Format: uuid
+             * @description The document that counts.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /** @example RE-20260001 */
+            number: string;
+            /** @example Beispiel GmbH */
+            customer_name: string;
+            /**
+             * Format: int64
+             * @description Below 0 for a refund that is due.
+             * @example 11900
+             */
+            open_cents: number;
+        };
+        /** @description A transaction with its bookings and suggestions. */
+        BankTransactionDetail: {
+            transaction: components["schemas"]["BankTransaction"];
+            bookings: components["schemas"]["Booking"][];
+            suggestions: components["schemas"]["BankSuggestion"][];
+        };
+        /** @description What the part of a transaction without a booking is. */
+        BankMarkInput: {
+            /**
+             * @example private
+             * @enum {string}
+             */
+            mark: "none" | "transfer" | "private";
+        };
+        /** @description The transaction a booking belongs to. */
+        BankMatchInput: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            bank_transaction_id: string;
         };
         /** @description The fields of a business. A field that is left out is empty; default_language is then de-DE, invoice_number_format RE-{year}{seq:4} and quote_number_format AN-{year}{seq:4}, or Q-{year}{seq:4} when the invoice format starts with A. */
         BusinessInput: {
@@ -2730,6 +3154,12 @@ export interface components {
             money_account_id: string;
             /** @example  */
             note?: string;
+            /**
+             * Format: uuid
+             * @description The transaction of the bank that the booking is matched with. It must be of the money account.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            bank_transaction_id?: string;
         };
         /** @description Income without an invoice. */
         OtherIncomeInput: {
@@ -2773,6 +3203,12 @@ export interface components {
              * @example 2026-03-04
              */
             service_date_to?: string;
+            /**
+             * Format: uuid
+             * @description The transaction of the bank that the booking is matched with. It must be of the money account.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            bank_transaction_id?: string;
         };
         /** @description The part of a booking in one category at one VAT rate. */
         BookingLine: {
@@ -2944,6 +3380,12 @@ export interface components {
              */
             service_date_to?: string;
             lines: components["schemas"]["ExpenseLineInput"][];
+            /**
+             * Format: uuid
+             * @description The transaction of the bank that the booking is matched with. It must be of the money account.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            bank_transaction_id?: string;
         };
         /** @description Whether files can be stored. */
         FileStore: {
@@ -4498,6 +4940,11 @@ export interface components {
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
          */
         money_account_id: string;
+        /**
+         * @description The transaction of the bank.
+         * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+         */
+        bank_transaction_id: string;
         /**
          * @description The booking.
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -6545,6 +6992,288 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+        };
+    };
+    importBankFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The money account.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                money_account_id: components["parameters"]["money_account_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The file, at most 5 MiB.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Imported. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankImport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+        };
+    };
+    listBankImports: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankImportList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listBankTransactions: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Only the open transactions, or only the settled ones.
+                 * @example open
+                 */
+                state?: "open" | "settled";
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransactionList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getBankTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The transaction of the bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_transaction_id: components["parameters"]["bank_transaction_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transaction. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransactionDetail"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    markBankTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The transaction of the bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_transaction_id: components["parameters"]["bank_transaction_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMarkInput"];
+            };
+        };
+        responses: {
+            /** @description The transaction with the mark. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransaction"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    matchBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankMatchInput"];
+            };
+        };
+        responses: {
+            /** @description The transaction after the match. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransaction"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    unmatchBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The transaction the booking was matched with. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankTransaction"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     listReceipts: {

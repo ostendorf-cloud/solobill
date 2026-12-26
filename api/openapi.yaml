@@ -20,6 +20,7 @@ tags:
   - { name: bookkeeping, description: "Money accounts, payments, other income, expenses and write-offs." }
   - { name: assets, description: "The register of assets and its depreciation." }
   - { name: files, description: "Receipts, the logo and the store that keeps them." }
+  - { name: bank, description: "Imported files of the bank, their transactions and what they are matched with." }
   - { name: taxYears, description: "The income surplus statement, closing a year and the export for a tax audit." }
 paths:
   /v1/auth/login:
@@ -982,6 +983,156 @@ paths:
           description: The store.
           content: { application/json: { schema: { $ref: "#/components/schemas/FileStore" } } }
         "401": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/money-accounts/{money_account_id}/bank-imports:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/money_account_id" }
+    post:
+      operationId: importBankFile
+      tags: [bank]
+      summary: Import a file of the bank
+      description: "Owners and members. A CAMT.053 file in version 02 or 08, or the CSV export of N26, at most 5 MiB and 10,000 transactions, in euro. A transaction that is stored already is not added again. The file is kept as it came. The account must be a bank account or another account that is not cash."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary, description: "The file, at most 5 MiB." }
+              required: [file]
+      responses:
+        "201":
+          description: Imported.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankImport" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-imports:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: listBankImports
+      tags: [bank]
+      summary: List the imported files
+      description: "The newest first, with their counts and the check of the balance."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankImportList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-transactions:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: listBankTransactions
+      tags: [bank]
+      summary: List the transactions of the bank
+      description: "The newest imported first, which is not the order of their days. A transaction is settled when its bookings add up to its amount or when it has a mark."
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Only the open transactions, or only the settled ones.
+          example: open
+          schema: { type: string, enum: [open, settled] }
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankTransactionList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/bank_transaction_id" }
+    get:
+      operationId: getBankTransaction
+      tags: [bank]
+      summary: Read a transaction
+      description: "With the bookings it is matched with, reversed ones included, and at most 10 suggestions for its rest, the best first. A suggestion is computed at each call and never booked by itself."
+      responses:
+        "200":
+          description: The transaction.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankTransactionDetail" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}/mark:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/bank_transaction_id" }
+    post:
+      operationId: markBankTransaction
+      tags: [bank]
+      summary: Mark the rest of a transaction
+      description: "Owners and members. A mark says that the part without a booking is a transfer or private, or with none takes that back. It creates no booking. A transaction whose bookings cover it takes no mark but none."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankMarkInput" }
+      responses:
+        "200":
+          description: The transaction with the mark.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankTransaction" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bookings/{booking_id}/match:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/booking_id" }
+    post:
+      operationId: matchBooking
+      tags: [bank]
+      summary: Match a booking with a transaction
+      description: "Owners and members. The transaction must be of the money account of the booking. A reversal, a reversed booking and a booking with a transaction are refused. It works in a closed year too, because no figure changes."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankMatchInput" }
+      responses:
+        "200":
+          description: The transaction after the match.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankTransaction" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bookings/{booking_id}/unmatch:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/booking_id" }
+    post:
+      operationId: unmatchBooking
+      tags: [bank]
+      summary: Take the match of a booking back
+      description: "Owners and members. The booking stays."
+      responses:
+        "200":
+          description: The transaction the booking was matched with.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankTransaction" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/receipts:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -1654,6 +1805,13 @@ components:
       description: The money account.
       example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
       schema: { type: string, format: uuid }
+    bank_transaction_id:
+      name: bank_transaction_id
+      in: path
+      required: true
+      description: The transaction of the bank.
+      example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+      schema: { type: string, format: uuid }
     booking_id:
       name: booking_id
       in: path
@@ -1756,6 +1914,12 @@ components:
             - year_closed
             - year_not_closable
             - figures_changed
+            - bank_file_unreadable
+            - bank_file_columns
+            - bank_file_account
+            - bank_file_currency
+            - already_imported
+            - already_matched
           description: The stable name of the error.
           example: vat_regime_mismatch
         detail: { type: string, example: Save the draft again. }
@@ -1785,6 +1949,97 @@ components:
           example: true
           description: True for an address of SOLOBILL_ALLOWED_EMAILS.
       required: [id, email, name, can_create_businesses]
+    BankImport:
+      type: object
+      description: A file that was imported.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        money_account_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        source: { type: string, enum: [n26_csv, camt053], example: camt053 }
+        file_name: { type: string, example: statement-2026-03.xml }
+        account_identifier: { type: string, example: DE89370400440532013000, description: The account the file names. Empty when it names none. }
+        added_count: { type: integer, format: int32, example: 12 }
+        known_count: { type: integer, format: int32, example: 3, description: Transactions that were stored already. }
+        skipped_count: { type: integer, format: int32, example: 0, description: Entries that are not booked or of 0.00. }
+        closing_balance_cents: { type: [integer, "null"], format: int64,  example: 125000, description: The closing balance of the file. Null when it has none, as a CSV. }
+        closing_date: { type: [string, "null"], format: date,  example: "2026-03-31" }
+        computed_balance_cents: { type: [integer, "null"], format: int64,  example: 125000, description: "The opening balance of the earliest file of the account with every transaction up to the closing date. Null without a closing balance, or while no file gives an opening balance." }
+        difference_cents: { type: [integer, "null"], format: int64,  example: 0, description: "The closing balance minus the computed one. Not 0 means that transactions are missing or double." }
+        created_at: { type: string, format: date-time, example: "2026-04-01T08:00:00Z" }
+      required: [id, money_account_id, source, file_name, account_identifier, added_count, known_count, skipped_count, closing_balance_cents, closing_date, computed_balance_cents, difference_cents, created_at]
+    BankImportList:
+      type: object
+      description: One page of imports.
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BankImport" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    BankTransaction:
+      type: object
+      description: One line of the bank, stored as received and never changed.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        import_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        money_account_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        source: { type: string, enum: [n26_csv, camt053], example: camt053 }
+        booking_date: { type: string, format: date, example: "2026-03-04" }
+        value_date: { type: [string, "null"], format: date,  example: "2026-03-04" }
+        amount_cents: { type: integer, format: int64, example: 11900, description: Below 0 for money that went out. }
+        counterparty_name: { type: string, example: Beispiel GmbH }
+        counterparty_identifier: { type: string, example: DE02120300000000202051 }
+        purpose: { type: string, example: RE-20260001 }
+        bank_reference: { type: string, example: "" }
+        bank_code: { type: string, example: PMNT-RCDT-ESCT }
+        rest_cents: { type: integer, format: int64, example: 11900, description: The amount minus the matched bookings that are not reversed. }
+        mark: { type: string, enum: [none, transfer, private], example: none }
+        state: { type: string, enum: [open, settled], example: open }
+      required: [id, import_id, money_account_id, source, booking_date, value_date, amount_cents, counterparty_name, counterparty_identifier, purpose, bank_reference, bank_code, rest_cents, mark, state]
+    BankTransactionList:
+      type: object
+      description: One page of transactions.
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BankTransaction" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    BankSuggestion:
+      type: object
+      description: "An invoice to record a payment or refund for, or a booking to match."
+      properties:
+        kind: { type: string, enum: [invoice, booking], example: invoice }
+        reasons: { type: array, items: { type: string, enum: [number, amount, name] }, example: [number, amount] }
+        amount_cents: { type: integer, format: int64, example: 11900, description: "For an invoice the amount to book, above 0: the smaller of the open amount and the rest. For a booking its amount." }
+        invoice: { $ref: "#/components/schemas/BankSuggestedInvoice" }
+        booking: { $ref: "#/components/schemas/Booking" }
+      required: [kind, reasons, amount_cents]
+    BankSuggestedInvoice:
+      type: object
+      description: An issued invoice with an open amount.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: The document that counts. }
+        number: { type: string, example: RE-20260001 }
+        customer_name: { type: string, example: Beispiel GmbH }
+        open_cents: { type: integer, format: int64, example: 11900, description: Below 0 for a refund that is due. }
+      required: [id, number, customer_name, open_cents]
+    BankTransactionDetail:
+      type: object
+      description: A transaction with its bookings and suggestions.
+      properties:
+        transaction: { $ref: "#/components/schemas/BankTransaction" }
+        bookings: { type: array, items: { $ref: "#/components/schemas/Booking" } }
+        suggestions: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/BankSuggestion" } }
+      required: [transaction, bookings, suggestions]
+    BankMarkInput:
+      type: object
+      description: What the part of a transaction without a booking is.
+      properties:
+        mark: { type: string, enum: [none, transfer, private], example: private }
+      required: [mark]
+    BankMatchInput:
+      type: object
+      description: The transaction a booking belongs to.
+      properties:
+        bank_transaction_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+      required: [bank_transaction_id]
     BusinessInput:
       type: object
       description: "The fields of a business. A field that is left out is empty; default_language is then de-DE, invoice_number_format RE-{year}{seq:4} and quote_number_format AN-{year}{seq:4}, or Q-{year}{seq:4} when the invoice format starts with A."
@@ -2254,6 +2509,7 @@ components:
         payment_date: { type: string, format: date, example: "2026-03-04", description: Not after today in Germany. }
         money_account_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         note: { type: string, maxLength: 500, example: "" }
+        bank_transaction_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: The transaction of the bank that the booking is matched with. It must be of the money account. }
       required: [amount_cents, payment_date, money_account_id]
     OtherIncomeInput:
       type: object
@@ -2267,6 +2523,7 @@ components:
         money_account_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         service_date_from: { type: string, format: date, example: "2026-03-01", description: With service_date_to or not at all. }
         service_date_to: { type: string, format: date, example: "2026-03-04" }
+        bank_transaction_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: The transaction of the bank that the booking is matched with. It must be of the money account. }
       required: [description, category, vat_rate_permyriad, gross_cents, payment_date, money_account_id]
     BookingLine:
       type: object
@@ -2325,6 +2582,7 @@ components:
         service_date_from: { type: string, format: date, example: "2026-03-01", description: With service_date_to or not at all. }
         service_date_to: { type: string, format: date, example: "2026-03-04" }
         lines: { type: array, minItems: 1, maxItems: 50, items: { $ref: "#/components/schemas/ExpenseLineInput" } }
+        bank_transaction_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: The transaction of the bank that the booking is matched with. It must be of the money account. }
       required: [description, payment_date, money_account_id, receipt_id, lines]
     FileStore:
       type: object

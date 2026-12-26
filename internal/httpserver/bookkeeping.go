@@ -149,7 +149,7 @@ func (a *api) RecordPayment(ctx context.Context, req gen.RecordPaymentRequestObj
 	}
 	v, err := a.books.RecordPayment(ctx, req.BusinessId, userFrom(ctx).ID, req.InvoiceId, bookkeeping.Payment{
 		Refund: b.Refund != nil && *b.Refund, AmountCents: b.AmountCents, PaymentDate: b.PaymentDate.Time,
-		MoneyAccountID: b.MoneyAccountId, Note: value(b.Note),
+		MoneyAccountID: b.MoneyAccountId, Note: value(b.Note), BankTransactionID: b.BankTransactionId,
 	})
 	if err != nil {
 		return nil, err
@@ -188,7 +188,7 @@ func (a *api) RecordOtherIncome(ctx context.Context, req gen.RecordOtherIncomeRe
 	v, err := a.books.RecordIncome(ctx, req.BusinessId, userFrom(ctx).ID, bookkeeping.Income{
 		Description: b.Description, Category: string(b.Category), VATRatePermyriad: b.VatRatePermyriad,
 		GrossCents: b.GrossCents, PaymentDate: b.PaymentDate.Time, MoneyAccountID: b.MoneyAccountId,
-		ServiceFrom: day(b.ServiceDateFrom), ServiceTo: day(b.ServiceDateTo),
+		ServiceFrom: day(b.ServiceDateFrom), ServiceTo: day(b.ServiceDateTo), BankTransactionID: b.BankTransactionId,
 	})
 	if err != nil {
 		return nil, err

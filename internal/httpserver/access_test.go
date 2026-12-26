@@ -105,6 +105,13 @@ var operations = map[string]operation{
 	"CloseTaxYear":              {"POST", "/v1/businesses/{b}/tax-years/2025/close", "owner", object{"figures_sha256": "00"}},
 	"ReopenTaxYear":             {"POST", "/v1/businesses/{b}/tax-years/2025/reopen", "owner", object{"reason": "r"}},
 	"ExportBusiness":            {"GET", "/v1/businesses/{b}/export", "read_only", nil},
+	"ImportBankFile":            {"POST", "/v1/businesses/{b}/money-accounts/{x}/bank-imports", "member", upload{name: "b.csv", content: []byte("a,b")}},
+	"ListBankImports":           {"GET", "/v1/businesses/{b}/bank-imports", "read_only", nil},
+	"ListBankTransactions":      {"GET", "/v1/businesses/{b}/bank-transactions", "read_only", nil},
+	"GetBankTransaction":        {"GET", "/v1/businesses/{b}/bank-transactions/{x}", "read_only", nil},
+	"MarkBankTransaction":       {"POST", "/v1/businesses/{b}/bank-transactions/{x}/mark", "member", object{"mark": "private"}},
+	"MatchBooking":              {"POST", "/v1/businesses/{b}/bookings/{x}/match", "member", object{"bank_transaction_id": uuid.Nil}},
+	"UnmatchBooking":            {"POST", "/v1/businesses/{b}/bookings/{x}/unmatch", "member", nil},
 }
 
 func TestEveryOperationIsListed(t *testing.T) {

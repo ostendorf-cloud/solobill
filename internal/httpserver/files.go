@@ -29,7 +29,7 @@ import (
 // The operations on the file store, on receipts, expenses and the logo.
 
 // The routes that move a receipt. A large file takes a while on a slow line, so their deadlines
-// are longer. The upload is also the only route whose body is larger than maxBodyBytes.
+// are longer. The body of an upload, here and in bank.go, is larger than maxBodyBytes.
 const (
 	receiptUpload   = "POST /v1/businesses/{business_id}/receipts"
 	receiptDownload = "GET /v1/businesses/{business_id}/receipts/{receipt_id}/content"
@@ -38,14 +38,14 @@ const (
 	transferTimeout = 5 * time.Minute
 )
 
-// extendDeadlines gives a transfer of a receipt its time. It runs after the check of the session,
+// extendDeadlines gives a transfer of a receipt or of a file of the bank its time. It runs after the check of the session,
 // so nobody else can hold a connection that long.
 func extendDeadlines(w http.ResponseWriter, r *http.Request, pattern string) {
 	control := http.NewResponseController(w)
 	deadline := time.Now().Add(transferTimeout)
 	var err error
 	switch pattern {
-	case receiptUpload:
+	case receiptUpload, bankUpload:
 		err = errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline))
 	case receiptDownload, exportRoute:
 		err = control.SetWriteDeadline(deadline)
@@ -200,6 +200,7 @@ func (a *api) RecordExpense(ctx context.Context, req gen.RecordExpenseRequestObj
 	v, err := a.books.RecordExpense(ctx, req.BusinessId, userFrom(ctx).ID, bookkeeping.Expense{
 		Description: b.Description, PaymentDate: b.PaymentDate.Time, MoneyAccountID: b.MoneyAccountId,
 		ReceiptID: b.ReceiptId, ServiceFrom: day(b.ServiceDateFrom), ServiceTo: day(b.ServiceDateTo), Lines: lines,
+		BankTransactionID: b.BankTransactionId,
 	})
 	if err != nil {
 		return nil, err
