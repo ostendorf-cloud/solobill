@@ -32,6 +32,7 @@ tasks:
       - check:docs-links
       - check:docs-test
       - check:docs-typecheck
+      - check:e-invoice
       - check:generate
       - check:gitignore
       - check:go-lint
@@ -147,6 +148,11 @@ tasks:
       HEAD: '{{.HEAD | default "HEAD"}}'
     cmds:
       - python scripts/check_commits.py subjects "{{.BASE}}" "{{.HEAD}}"
+
+  check:e-invoice:
+    desc: The e-invoices of the samples pass KoSIT, veraPDF and einvoice, and a wrong one is refused
+    cmds:
+      - python scripts/check_e_invoices.py
 
   check:generate:
     desc: Fails when the generated code of the API or of the queries is stale

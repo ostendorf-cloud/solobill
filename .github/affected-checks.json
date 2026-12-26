@@ -60,6 +60,14 @@
   "api-lint": [
     "api/**"
   ],
+  "e-invoice": [
+    "**/*.go",
+    "go.mod",
+    "go.sum",
+    "internal/**",
+    "mise.toml",
+    "scripts/check_e_invoices.py"
+  ],
   "generate": [
     "api/**",
     "internal/api/gen/**",
