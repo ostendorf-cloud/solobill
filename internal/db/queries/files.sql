@@ -47,3 +47,12 @@ LIMIT sqlc.arg(max_rows);
 SELECT business_id::uuid AS business_id FROM solobill_businesses_with_files()
 ORDER BY business_id
 LIMIT 100000;
+
+-- name: GetLogoByHash :one
+-- The logo an issued document names. Two uploads of one image have the same bytes, so any of them
+-- does.
+SELECT id, purpose, object_key, object_version, sha256, size_bytes, content_type, original_name, lock_mode, retain_until,
+    created_at
+FROM files WHERE business_id = $1 AND sha256 = $2 AND purpose = 'logo'
+ORDER BY id DESC
+LIMIT 1;

@@ -38,6 +38,8 @@ const (
 	AlreadyReversed    = "already_reversed"
 	RefundTooHigh      = "refund_too_high"
 	OpenAmountChanged  = "open_amount_changed"
+	FileStoreDown      = "file_store_unavailable"
+	FileTypeNotAllowed = "file_type_not_allowed"
 )
 
 // The codes of a field.

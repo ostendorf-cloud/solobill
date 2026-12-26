@@ -82,6 +82,54 @@ func (q *Queries) GetFile(ctx context.Context, arg GetFileParams) (GetFileRow, e
 	return i, err
 }
 
+const getLogoByHash = `-- name: GetLogoByHash :one
+SELECT id, purpose, object_key, object_version, sha256, size_bytes, content_type, original_name, lock_mode, retain_until,
+    created_at
+FROM files WHERE business_id = $1 AND sha256 = $2 AND purpose = 'logo'
+ORDER BY id DESC
+LIMIT 1
+`
+
+type GetLogoByHashParams struct {
+	BusinessID uuid.UUID
+	Sha256     []byte
+}
+
+type GetLogoByHashRow struct {
+	ID            uuid.UUID
+	Purpose       string
+	ObjectKey     string
+	ObjectVersion string
+	Sha256        []byte
+	SizeBytes     int64
+	ContentType   string
+	OriginalName  string
+	LockMode      string
+	RetainUntil   time.Time
+	CreatedAt     time.Time
+}
+
+// The logo an issued document names. Two uploads of one image have the same bytes, so any of them
+// does.
+func (q *Queries) GetLogoByHash(ctx context.Context, arg GetLogoByHashParams) (GetLogoByHashRow, error) {
+	row := q.db.QueryRow(ctx, getLogoByHash, arg.BusinessID, arg.Sha256)
+	var i GetLogoByHashRow
+	err := row.Scan(
+		&i.ID,
+		&i.Purpose,
+		&i.ObjectKey,
+		&i.ObjectVersion,
+		&i.Sha256,
+		&i.SizeBytes,
+		&i.ContentType,
+		&i.OriginalName,
+		&i.LockMode,
+		&i.RetainUntil,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const insertFile = `-- name: InsertFile :one
 
 INSERT INTO files (id, business_id, purpose, object_key, object_version, sha256, size_bytes, content_type, original_name,
