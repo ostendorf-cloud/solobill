@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -260,7 +261,8 @@ func (b *banking) scheduled() int {
 // clean checks that no log line holds anything of the bank or a secret.
 func (b *banking) clean() {
 	b.f.t.Helper()
-	logs := b.f.logs.String()
+	// The time, the duration and the id of a request are numbers that can read like an amount.
+	logs := regexp.MustCompile(`"(time|request_id|duration_ms)":("[^"]*"|[0-9.e+-]+)`).ReplaceAllString(b.f.logs.String(), "")
 	for _, s := range append(bankstub.Sensitive(), b.secrets...) {
 		if s != "" && strings.Contains(logs, s) {
 			b.f.t.Errorf("the log holds %q", s)
