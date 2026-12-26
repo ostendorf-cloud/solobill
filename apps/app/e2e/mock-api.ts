@@ -5,7 +5,8 @@
 // `POST /__mock/reset` empties the data, `POST /__mock/seed` puts one business with a customer and
 // a draft in, `POST /__mock/role?role=` sets the role in it, `POST /__mock/older-close` closes 2024 without an asset schedule, `POST /__mock/outsider` makes a person
 // who may not create a business, `POST /__mock/tax-number` gives the business one. `POST /__mock/example` fills it with the made up data that the
-// screenshots of the landing page show (screenshot.ts).
+// screenshots of the landing page show (screenshot.ts). `POST /__mock/bank` switches the bank connection
+// on, and with `?consent=ending`, `ended` or `failed` it adds a connection in that state.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
 
@@ -43,6 +44,12 @@ interface State {
   receipts: Schemas['Receipt'][]
   assets: Schemas['AssetDetail'][]
   store: Schemas['FileStore']['state']
+  /** The bank connection. A sync that is queued is done at the next read of the connections. */
+  bank: {
+    enabled: boolean
+    application?: Schemas['BankApplication']
+    connections: Schemas['BankConnection'][]
+  }
   imports: Schemas['BankImport'][]
   transactions: Schemas['BankTransaction'][]
   /** The bank transaction of each matched booking. */
@@ -53,6 +60,7 @@ interface State {
   assigned?: number
 }
 const empty = (): State => ({
+  bank: { enabled: false, connections: [] },
   me: { ...me },
   businesses: [],
   customers: [],
@@ -439,6 +447,147 @@ function importFile(accountId: string, name: string): Schemas['BankImport'] {
       state: 'open',
     })
   return created
+}
+
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString()
+
+function connection(input: Schemas['BankConnectionInput']): Schemas['BankConnection'] {
+  return {
+    id: id(),
+    bank_name: input.bank_name,
+    country: input.country,
+    psu_type: input.psu_type,
+    state: 'pending',
+    consent_expires_at: null,
+    consent_by_member: true,
+    last_synced_at: null,
+    accounts: [],
+    next_sync_at: null,
+    next_scheduled_at: null,
+  }
+}
+
+function consent(item: Schemas['BankConnection'], days: number) {
+  item.state = 'active'
+  item.consent_expires_at = inDays(days)
+  item.accounts = [
+    ['DE89370400440532013000', 'Current account', 'EUR'],
+    ['CH9300762011623852957', 'Francs', 'CHF'],
+  ].map(([iban, name, currency]) => ({
+    id: id(),
+    iban: iban!,
+    name: name!,
+    currency: currency!,
+    money_account_id: null,
+    synced_until: null,
+  }))
+}
+
+// A sync adds the transactions of one file the first time, and nothing later.
+function finishSyncs() {
+  for (const item of state.bank.connections) {
+    if (item.last_sync?.state !== 'queued') continue
+    const account = item.accounts.find((entry) => entry.money_account_id)!
+    let added = 0
+    if (!account.synced_until) {
+      const created = importFile(account.money_account_id!, item.bank_name)
+      created.source = 'enable_banking'
+      created.closing_balance_cents = created.closing_date = null
+      created.computed_balance_cents = created.difference_cents = null
+      for (const row of state.transactions) if (row.import_id === created.id) row.source = 'enable_banking'
+      added = created.added_count
+    }
+    account.synced_until = '2026-03-31'
+    item.last_synced_at = new Date().toISOString()
+    item.last_sync = {
+      ...item.last_sync,
+      state: 'succeeded',
+      added_count: added,
+      finished_at: item.last_synced_at,
+    }
+  }
+}
+
+const sync = (state: Schemas['BankSync']['state'], error: string | null = null): Schemas['BankSync'] => ({
+  state,
+  error_code: error,
+  added_count: 0,
+  created_at: new Date().toISOString(),
+  finished_at: null,
+})
+
+async function bankConnection(
+  request: IncomingMessage,
+  response: ServerResponse,
+  [resource, itemId, action]: (string | undefined)[],
+  url: URL,
+) {
+  const method = request.method
+  const bank = state.bank
+  if (resource === 'bank-application' && method === 'GET')
+    return send(response, 200, {
+      enabled: bank.enabled,
+      redirect_url: `http://127.0.0.1:${port}/v1/bank-callback`,
+      ...(bank.application && { application: bank.application }),
+    })
+  if (!bank.enabled) return problem(response, 409, 'bank_connection_off')
+  if (state.businesses[0]!.role !== 'owner' && method !== 'GET' && action !== 'sync')
+    return problem(response, 403, 'forbidden')
+  if (resource === 'bank-application') {
+    if (method === 'DELETE') {
+      delete bank.application
+      return send(response, 204)
+    }
+    const input = (await read(request)) as Schemas['BankApplicationInput']
+    bank.application = { application_id: input.application_id, created_at: new Date().toISOString() }
+    return send(response, 201, bank.application)
+  }
+  if (resource === 'banks')
+    return send(
+      response,
+      200,
+      page(
+        ['Muster Bank', 'Test Sparkasse'].map((name, index) => ({
+          name,
+          country: url.searchParams.get('country'),
+          psu_types: index === 0 ? ['business', 'personal'] : ['personal'],
+        })),
+      ),
+    )
+  if (!itemId) {
+    if (method === 'GET') {
+      const answer = structuredClone(bank.connections)
+      // The answer still says that the sync waits. The next one says that it is done.
+      finishSyncs()
+      return send(response, 200, page(answer))
+    }
+    const created = connection((await read(request)) as Schemas['BankConnectionInput'])
+    bank.connections.push(created)
+    return send(response, 201, created)
+  }
+  const item = bank.connections.find((entry) => entry.id === itemId)
+  if (!item) return problem(response, 404, 'not_found')
+  if (method === 'DELETE') {
+    bank.connections = bank.connections.filter((entry) => entry !== item)
+    return send(response, 204)
+  }
+  if (action === 'authorize') {
+    const { locale } = (await read(request)) as Schemas['BankAuthorizeInput']
+    const business = state.businesses[0]!.id
+    return send(response, 200, {
+      url: `http://127.0.0.1:${port}/__mock/bank-consent?business=${business}&connection=${item.id}&locale=${locale}`,
+    })
+  }
+  if (action === 'accounts') {
+    const input = (await read(request)) as Schemas['BankAccountsInput']
+    for (const assignment of input.accounts)
+      item.accounts.find((entry) => entry.id === assignment.id)!.money_account_id =
+        assignment.money_account_id
+    if (item.accounts.some((entry) => entry.money_account_id)) item.last_sync = sync('queued')
+    return send(response, 200, item)
+  }
+  item.last_sync = sync('queued')
+  return send(response, 202, item)
 }
 
 function matched(transactionId: string) {
@@ -852,6 +1001,30 @@ createServer(async (request, response) => {
   if (path === '/__mock/reset') return ((state = empty()), send(response, 200, {}))
   if (path === '/__mock/seed') return send(response, 200, seed())
   if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
+  if (path === '/__mock/bank') {
+    state.bank.enabled = true
+    const wanted = url.searchParams.get('consent')
+    if (wanted) {
+      state.bank.application = { application_id: 'mock-application', created_at: inDays(-30) }
+      const item = connection({ bank_name: 'Muster Bank', country: 'DE', psu_type: 'business' })
+      consent(item, wanted === 'ending' ? 5 : 90)
+      if (wanted === 'ended') item.state = 'expired'
+      if (wanted === 'failed') item.last_sync = sync('failed', 'bank_unavailable')
+      state.bank.connections = [item]
+    }
+    return send(response, 200, {})
+  }
+  // The page of the bank: the person agrees at once and comes back.
+  if (path === '/__mock/bank-consent') {
+    consent(
+      state.bank.connections.find((item) => item.id === url.searchParams.get('connection'))!,
+      90,
+    )
+    response.writeHead(302, {
+      Location: `${appOrigin}/${url.searchParams.get('locale')}/businesses/${url.searchParams.get('business')}/bank/connection?result=connected&connection=${url.searchParams.get('connection')}`,
+    })
+    return void response.end()
+  }
   if (path === '/__mock/role') {
     state.businesses[0]!.role = url.searchParams.get('role') as Business['role']
     return send(response, 200, {})
@@ -1067,6 +1240,8 @@ createServer(async (request, response) => {
     else Object.assign(account, await read(request))
     return send(response, 200, account)
   }
+  if (resource === 'bank-application' || resource === 'banks' || resource === 'bank-connections')
+    return bankConnection(request, response, [resource, itemId, action], url)
   if (resource === 'bank-imports') return send(response, 200, page(state.imports))
   if (resource === 'bank-transactions') {
     if (!itemId) return send(response, 200, page(state.transactions.map(bankView)))

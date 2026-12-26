@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -111,6 +112,9 @@ func writeProblemError(w http.ResponseWriter, e *problem.Error) {
 			fields[i] = gen.FieldError{Field: f.Field, Code: gen.FieldErrorCode(f.Code), Detail: optional(f.Detail)}
 		}
 		body.Errors = &fields
+	}
+	if e.RetryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int(e.RetryAfter/time.Second)+1))
 	}
 	writeBody(w, body)
 }

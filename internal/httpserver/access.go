@@ -17,6 +17,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
 	"github.com/ostendorf-cloud/solobill/internal/business"
+	"github.com/ostendorf-cloud/solobill/internal/connection"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
@@ -27,6 +28,8 @@ var publicRoutes = []string{
 	"GET /readyz",
 	"GET /v1/auth/login",
 	"GET " + auth.CallbackPath,
+	// The return from a bank checks the session itself, so that it can answer with a redirect.
+	"GET " + connection.CallbackPath,
 }
 
 // guardedMux registers every route behind the check of who calls.
@@ -121,11 +124,11 @@ func writeRateLimited(w http.ResponseWriter, retry time.Duration) {
 
 // limits are the rate limits of the process.
 type limits struct {
-	signIn *auth.Limiter
+	signIn, bankReturn *auth.Limiter
 }
 
 func newLimits(now func() time.Time) limits {
-	return limits{signIn: auth.NewLimiter(20, time.Minute, now)}
+	return limits{signIn: auth.NewLimiter(20, time.Minute, now), bankReturn: auth.NewLimiter(20, time.Minute, now)}
 }
 
 func securityHeadersMiddleware() Middleware {

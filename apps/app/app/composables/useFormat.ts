@@ -8,5 +8,11 @@ export function useFormat() {
     quantity: (thousandths: number) => formatQuantity(thousandths, locale.value),
     rate: (permyriad: number) => formatRate(permyriad, locale.value),
     day: (value: string) => formatDay(value, locale.value),
+    time: (value: string) =>
+      new Intl.DateTimeFormat(locale.value, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: 'Europe/Berlin',
+      }).format(new Date(value)),
   }
 }

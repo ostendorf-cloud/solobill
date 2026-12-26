@@ -293,6 +293,13 @@
           "type": "string",
           "minLength": 1
         },
+        "encryptionKeySecretName": {
+          "type": "string"
+        },
+        "encryptionKeySecretKey": {
+          "type": "string",
+          "minLength": 1
+        },
         "sessionTtl": {
           "type": "string"
         },

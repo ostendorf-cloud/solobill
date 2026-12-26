@@ -3,6 +3,9 @@
 const { t } = useI18n()
 
 useFocusMainHeading()
+
+const route = useRoute()
+const businessId = computed(() => ('businessId' in route.params ? String(route.params.businessId) : ''))
 </script>
 
 <template>
@@ -15,6 +18,7 @@ useFocusMainHeading()
         <span class="font-semibold">{{ t('app.name') }}</span>
       </header>
       <div class="w-full max-w-5xl flex-1 p-4 md:p-8">
+        <BankConsentBanner v-if="businessId" :key="businessId" :business-id="businessId" />
         <slot />
       </div>
     </UiSidebarInset>

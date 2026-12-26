@@ -226,16 +226,115 @@ func (e AssetScheduleRowSection) Valid() bool {
 	}
 }
 
+// Defines values for BankPsuTypes.
+const (
+	BankPsuTypesBusiness BankPsuTypes = "business"
+	BankPsuTypesPersonal BankPsuTypes = "personal"
+)
+
+// Valid indicates whether the value is a known member of the BankPsuTypes enum.
+func (e BankPsuTypes) Valid() bool {
+	switch e {
+	case BankPsuTypesBusiness:
+		return true
+	case BankPsuTypesPersonal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BankAuthorizeInputLocale.
+const (
+	BankAuthorizeInputLocaleDeDE BankAuthorizeInputLocale = "de-DE"
+	BankAuthorizeInputLocaleEnUS BankAuthorizeInputLocale = "en-US"
+)
+
+// Valid indicates whether the value is a known member of the BankAuthorizeInputLocale enum.
+func (e BankAuthorizeInputLocale) Valid() bool {
+	switch e {
+	case BankAuthorizeInputLocaleDeDE:
+		return true
+	case BankAuthorizeInputLocaleEnUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BankConnectionPsuType.
+const (
+	BankConnectionPsuTypeBusiness BankConnectionPsuType = "business"
+	BankConnectionPsuTypePersonal BankConnectionPsuType = "personal"
+)
+
+// Valid indicates whether the value is a known member of the BankConnectionPsuType enum.
+func (e BankConnectionPsuType) Valid() bool {
+	switch e {
+	case BankConnectionPsuTypeBusiness:
+		return true
+	case BankConnectionPsuTypePersonal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BankConnectionState.
+const (
+	Active  BankConnectionState = "active"
+	Expired BankConnectionState = "expired"
+	Pending BankConnectionState = "pending"
+	Revoked BankConnectionState = "revoked"
+)
+
+// Valid indicates whether the value is a known member of the BankConnectionState enum.
+func (e BankConnectionState) Valid() bool {
+	switch e {
+	case Active:
+		return true
+	case Expired:
+		return true
+	case Pending:
+		return true
+	case Revoked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BankConnectionInputPsuType.
+const (
+	BankConnectionInputPsuTypeBusiness BankConnectionInputPsuType = "business"
+	BankConnectionInputPsuTypePersonal BankConnectionInputPsuType = "personal"
+)
+
+// Valid indicates whether the value is a known member of the BankConnectionInputPsuType enum.
+func (e BankConnectionInputPsuType) Valid() bool {
+	switch e {
+	case BankConnectionInputPsuTypeBusiness:
+		return true
+	case BankConnectionInputPsuTypePersonal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BankImportSource.
 const (
-	BankImportSourceCamt053 BankImportSource = "camt053"
-	BankImportSourceN26Csv  BankImportSource = "n26_csv"
+	BankImportSourceCamt053       BankImportSource = "camt053"
+	BankImportSourceEnableBanking BankImportSource = "enable_banking"
+	BankImportSourceN26Csv        BankImportSource = "n26_csv"
 )
 
 // Valid indicates whether the value is a known member of the BankImportSource enum.
 func (e BankImportSource) Valid() bool {
 	switch e {
 	case BankImportSourceCamt053:
+		return true
+	case BankImportSourceEnableBanking:
 		return true
 	case BankImportSourceN26Csv:
 		return true
@@ -304,6 +403,30 @@ func (e BankSuggestionReasons) Valid() bool {
 	}
 }
 
+// Defines values for BankSyncState.
+const (
+	Failed    BankSyncState = "failed"
+	Queued    BankSyncState = "queued"
+	Running   BankSyncState = "running"
+	Succeeded BankSyncState = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the BankSyncState enum.
+func (e BankSyncState) Valid() bool {
+	switch e {
+	case Failed:
+		return true
+	case Queued:
+		return true
+	case Running:
+		return true
+	case Succeeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BankTransactionMark.
 const (
 	BankTransactionMarkNone     BankTransactionMark = "none"
@@ -327,14 +450,17 @@ func (e BankTransactionMark) Valid() bool {
 
 // Defines values for BankTransactionSource.
 const (
-	BankTransactionSourceCamt053 BankTransactionSource = "camt053"
-	BankTransactionSourceN26Csv  BankTransactionSource = "n26_csv"
+	BankTransactionSourceCamt053       BankTransactionSource = "camt053"
+	BankTransactionSourceEnableBanking BankTransactionSource = "enable_banking"
+	BankTransactionSourceN26Csv        BankTransactionSource = "n26_csv"
 )
 
 // Valid indicates whether the value is a known member of the BankTransactionSource enum.
 func (e BankTransactionSource) Valid() bool {
 	switch e {
 	case BankTransactionSourceCamt053:
+		return true
+	case BankTransactionSourceEnableBanking:
 		return true
 	case BankTransactionSourceN26Csv:
 		return true
@@ -1434,51 +1560,63 @@ func (e OtherIncomeInputCategory) Valid() bool {
 
 // Defines values for ProblemCode.
 const (
-	AlreadyImported       ProblemCode = "already_imported"
-	AlreadyInvited        ProblemCode = "already_invited"
-	AlreadyMatched        ProblemCode = "already_matched"
-	AlreadyMember         ProblemCode = "already_member"
-	AlreadyReversed       ProblemCode = "already_reversed"
-	Archived              ProblemCode = "archived"
-	AssetDisposed         ProblemCode = "asset_disposed"
-	AssetExists           ProblemCode = "asset_exists"
-	AssetLimitReached     ProblemCode = "asset_limit_reached"
-	BankFileAccount       ProblemCode = "bank_file_account"
-	BankFileColumns       ProblemCode = "bank_file_columns"
-	BankFileCurrency      ProblemCode = "bank_file_currency"
-	BankFileUnreadable    ProblemCode = "bank_file_unreadable"
-	Conflict              ProblemCode = "conflict"
-	CorrectionBaseChanged ProblemCode = "correction_base_changed"
-	DraftChanged          ProblemCode = "draft_changed"
-	FiguresChanged        ProblemCode = "figures_changed"
-	FileStoreUnavailable  ProblemCode = "file_store_unavailable"
-	FileTypeNotAllowed    ProblemCode = "file_type_not_allowed"
-	Forbidden             ProblemCode = "forbidden"
-	Internal              ProblemCode = "internal"
-	InvalidRequest        ProblemCode = "invalid_request"
-	InvoiceCanceled       ProblemCode = "invoice_canceled"
-	LastOwner             ProblemCode = "last_owner"
-	MethodNotAllowed      ProblemCode = "method_not_allowed"
-	NotAnEInvoice         ProblemCode = "not_an_e_invoice"
-	NotDraft              ProblemCode = "not_draft"
-	NotFound              ProblemCode = "not_found"
-	NotIssued             ProblemCode = "not_issued"
-	NumberFormatLocked    ProblemCode = "number_format_locked"
-	NumberSeriesLocked    ProblemCode = "number_series_locked"
-	NumberSeriesLower     ProblemCode = "number_series_lower"
-	NumberTaken           ProblemCode = "number_taken"
-	OpenAmountChanged     ProblemCode = "open_amount_changed"
-	PoolMixed             ProblemCode = "pool_mixed"
-	RateLimited           ProblemCode = "rate_limited"
-	RefundTooHigh         ProblemCode = "refund_too_high"
-	TooLarge              ProblemCode = "too_large"
-	Unauthenticated       ProblemCode = "unauthenticated"
-	Unavailable           ProblemCode = "unavailable"
-	ValidationFailed      ProblemCode = "validation_failed"
-	VatRegimeMismatch     ProblemCode = "vat_regime_mismatch"
-	VatRegimeMissing      ProblemCode = "vat_regime_missing"
-	YearClosed            ProblemCode = "year_closed"
-	YearNotClosable       ProblemCode = "year_not_closable"
+	AlreadyImported           ProblemCode = "already_imported"
+	AlreadyInvited            ProblemCode = "already_invited"
+	AlreadyMatched            ProblemCode = "already_matched"
+	AlreadyMember             ProblemCode = "already_member"
+	AlreadyReversed           ProblemCode = "already_reversed"
+	Archived                  ProblemCode = "archived"
+	AssetDisposed             ProblemCode = "asset_disposed"
+	AssetExists               ProblemCode = "asset_exists"
+	AssetLimitReached         ProblemCode = "asset_limit_reached"
+	BankAccountMismatch       ProblemCode = "bank_account_mismatch"
+	BankApplicationExists     ProblemCode = "bank_application_exists"
+	BankApplicationInUse      ProblemCode = "bank_application_in_use"
+	BankApplicationMissing    ProblemCode = "bank_application_missing"
+	BankApplicationRejected   ProblemCode = "bank_application_rejected"
+	BankApplicationUnreadable ProblemCode = "bank_application_unreadable"
+	BankConnectionNotActive   ProblemCode = "bank_connection_not_active"
+	BankConnectionOff         ProblemCode = "bank_connection_off"
+	BankFileAccount           ProblemCode = "bank_file_account"
+	BankFileColumns           ProblemCode = "bank_file_columns"
+	BankFileCurrency          ProblemCode = "bank_file_currency"
+	BankFileUnreadable        ProblemCode = "bank_file_unreadable"
+	BankRateLimited           ProblemCode = "bank_rate_limited"
+	BankSyncLimit             ProblemCode = "bank_sync_limit"
+	BankUnavailable           ProblemCode = "bank_unavailable"
+	BankUnknown               ProblemCode = "bank_unknown"
+	Conflict                  ProblemCode = "conflict"
+	CorrectionBaseChanged     ProblemCode = "correction_base_changed"
+	DraftChanged              ProblemCode = "draft_changed"
+	FiguresChanged            ProblemCode = "figures_changed"
+	FileStoreUnavailable      ProblemCode = "file_store_unavailable"
+	FileTypeNotAllowed        ProblemCode = "file_type_not_allowed"
+	Forbidden                 ProblemCode = "forbidden"
+	Internal                  ProblemCode = "internal"
+	InvalidRequest            ProblemCode = "invalid_request"
+	InvoiceCanceled           ProblemCode = "invoice_canceled"
+	LastOwner                 ProblemCode = "last_owner"
+	MethodNotAllowed          ProblemCode = "method_not_allowed"
+	NotAnEInvoice             ProblemCode = "not_an_e_invoice"
+	NotDraft                  ProblemCode = "not_draft"
+	NotFound                  ProblemCode = "not_found"
+	NotIssued                 ProblemCode = "not_issued"
+	NumberFormatLocked        ProblemCode = "number_format_locked"
+	NumberSeriesLocked        ProblemCode = "number_series_locked"
+	NumberSeriesLower         ProblemCode = "number_series_lower"
+	NumberTaken               ProblemCode = "number_taken"
+	OpenAmountChanged         ProblemCode = "open_amount_changed"
+	PoolMixed                 ProblemCode = "pool_mixed"
+	RateLimited               ProblemCode = "rate_limited"
+	RefundTooHigh             ProblemCode = "refund_too_high"
+	TooLarge                  ProblemCode = "too_large"
+	Unauthenticated           ProblemCode = "unauthenticated"
+	Unavailable               ProblemCode = "unavailable"
+	ValidationFailed          ProblemCode = "validation_failed"
+	VatRegimeMismatch         ProblemCode = "vat_regime_mismatch"
+	VatRegimeMissing          ProblemCode = "vat_regime_missing"
+	YearClosed                ProblemCode = "year_closed"
+	YearNotClosable           ProblemCode = "year_not_closable"
 )
 
 // Valid indicates whether the value is a known member of the ProblemCode enum.
@@ -1502,6 +1640,22 @@ func (e ProblemCode) Valid() bool {
 		return true
 	case AssetLimitReached:
 		return true
+	case BankAccountMismatch:
+		return true
+	case BankApplicationExists:
+		return true
+	case BankApplicationInUse:
+		return true
+	case BankApplicationMissing:
+		return true
+	case BankApplicationRejected:
+		return true
+	case BankApplicationUnreadable:
+		return true
+	case BankConnectionNotActive:
+		return true
+	case BankConnectionOff:
+		return true
 	case BankFileAccount:
 		return true
 	case BankFileColumns:
@@ -1509,6 +1663,14 @@ func (e ProblemCode) Valid() bool {
 	case BankFileCurrency:
 		return true
 	case BankFileUnreadable:
+		return true
+	case BankRateLimited:
+		return true
+	case BankSyncLimit:
+		return true
+	case BankUnavailable:
+		return true
+	case BankUnknown:
 		return true
 	case Conflict:
 		return true
@@ -2370,9 +2532,197 @@ type AssetScheduleRowItem string
 // AssetScheduleRowSection Example: vehicle
 type AssetScheduleRowSection string
 
-// BankImport A file that was imported.
+// Bank A bank that can be connected.
+type Bank struct {
+	// Country Example: DE
+	Country string `json:"country"`
+
+	// Name Example: N26
+	Name string `json:"name"`
+
+	// PsuTypes The kinds of account holder the bank offers.
+	//
+	// Example: ["business","personal"]
+	PsuTypes []BankPsuTypes `json:"psu_types"`
+}
+
+// BankPsuTypes defines model for Bank.PsuTypes.
+type BankPsuTypes string
+
+// BankAccountAssignment Where one account goes.
+type BankAccountAssignment struct {
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// MoneyAccountId Null reads the account no more.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	MoneyAccountId *openapi_types.UUID `json:"money_account_id"`
+}
+
+// BankAccountsInput The money account of accounts of a consent.
+type BankAccountsInput struct {
+	Accounts []BankAccountAssignment `json:"accounts"`
+}
+
+// BankApplication The application of a business at Enable Banking, without its key.
+type BankApplication struct {
+	// ApplicationId The ID Enable Banking gave the application.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	ApplicationId string `json:"application_id"`
+
+	// CreatedAt Example: 2026-04-01T08:00:00Z
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// BankApplicationInput The application to add.
+type BankApplicationInput struct {
+	// ApplicationId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	ApplicationId string `json:"application_id"`
+
+	// PrivateKey The private key of the application in PEM.
+	//
+	// Example: -----BEGIN PRIVATE KEY-----
+	PrivateKey string `json:"private_key"`
+}
+
+// BankApplicationSetup Whether the connection is on and what the business has set up.
+type BankApplicationSetup struct {
+	// Application The application of a business at Enable Banking, without its key.
+	Application *BankApplication `json:"application,omitempty"`
+
+	// Enabled False while the operator has set no encryption key.
+	//
+	// Example: true
+	Enabled bool `json:"enabled"`
+
+	// RedirectUrl The redirect address to register for the application.
+	//
+	// Example: https://api.example.com/v1/bank-callback
+	RedirectUrl string `json:"redirect_url"`
+}
+
+// BankAuthorization Where to give the consent.
+type BankAuthorization struct {
+	// Url Example: https://bank.example.com/consent
+	Url string `json:"url"`
+}
+
+// BankAuthorizeInput The language to return to.
+type BankAuthorizeInput struct {
+	// Locale Example: en-US
+	Locale BankAuthorizeInputLocale `json:"locale"`
+}
+
+// BankAuthorizeInputLocale Example: en-US
+type BankAuthorizeInputLocale string
+
+// BankConnection A connection to a bank.
+type BankConnection struct {
+	Accounts []BankConnectionAccount `json:"accounts"`
+
+	// BankName Example: N26
+	BankName string `json:"bank_name"`
+
+	// ConsentByMember False when the person who gave the consent is no longer a member. Then nothing is read until an owner renews it.
+	//
+	// Example: true
+	ConsentByMember bool `json:"consent_by_member"`
+
+	// ConsentExpiresAt Example: 2026-04-01T08:00:00Z
+	ConsentExpiresAt *time.Time `json:"consent_expires_at"`
+
+	// Country Example: DE
+	Country string `json:"country"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// LastSync One read of the bank.
+	LastSync *BankSync `json:"last_sync,omitempty"`
+
+	// LastSyncedAt Example: 2026-04-01T08:00:00Z
+	LastSyncedAt *time.Time `json:"last_synced_at"`
+
+	// NextScheduledAt When the next scheduled sync is due. Null while the schedule reads nothing
+	//
+	// Example: 2026-04-01T16:00:00Z
+	NextScheduledAt *time.Time `json:"next_scheduled_at"`
+
+	// NextSyncAt From when a sync can start. Null when one can start now.
+	NextSyncAt *time.Time `json:"next_sync_at"`
+
+	// PsuType Example: business
+	PsuType BankConnectionPsuType `json:"psu_type"`
+
+	// State Example: active
+	State BankConnectionState `json:"state"`
+}
+
+// BankConnectionPsuType Example: business
+type BankConnectionPsuType string
+
+// BankConnectionState Example: active
+type BankConnectionState string
+
+// BankConnectionAccount An account of a consent.
+type BankConnectionAccount struct {
+	// Currency Example: EUR
+	Currency string `json:"currency"`
+
+	// Iban Empty when the bank gives none.
+	//
+	// Example: DE89370400440532013000
+	Iban string `json:"iban"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// MoneyAccountId Where its transactions go. Null is not read.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	MoneyAccountId *openapi_types.UUID `json:"money_account_id"`
+
+	// Name Example: Business account
+	Name string `json:"name"`
+
+	// SyncedUntil Example: 2026-03-31
+	SyncedUntil *openapi_types.Date `json:"synced_until"`
+}
+
+// BankConnectionInput The bank to connect.
+type BankConnectionInput struct {
+	// BankName Example: N26
+	BankName string `json:"bank_name"`
+
+	// Country Example: DE
+	Country string `json:"country"`
+
+	// PsuType Whose account it is.
+	//
+	// Example: business
+	PsuType BankConnectionInputPsuType `json:"psu_type"`
+}
+
+// BankConnectionInputPsuType Whose account it is.
+//
+// Example: business
+type BankConnectionInputPsuType string
+
+// BankConnectionList One page of connections.
+type BankConnectionList struct {
+	Items []BankConnection `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
+// BankImport A file that was imported, or what the bank connection fetched in one read.
 type BankImport struct {
-	// AccountIdentifier The account the file names. Empty when it names none.
+	// AccountIdentifier The account the source names. Empty when it names none.
 	//
 	// Example: DE89370400440532013000
 	AccountIdentifier string `json:"account_identifier"`
@@ -2401,7 +2751,9 @@ type BankImport struct {
 	// Example: 0
 	DifferenceCents *int64 `json:"difference_cents"`
 
-	// FileName Example: statement-2026-03.xml
+	// FileName The name of the file. The name of the bank for what the connection fetched.
+	//
+	// Example: statement-2026-03.xml
 	FileName string `json:"file_name"`
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -2430,6 +2782,16 @@ type BankImportSource string
 // BankImportList One page of imports.
 type BankImportList struct {
 	Items []BankImport `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
+// BankList One page of banks.
+type BankList struct {
+	Items []Bank `json:"items"`
 
 	// NextCursor Empty on the last page.
 	//
@@ -2497,7 +2859,28 @@ type BankSuggestionKind string
 // BankSuggestionReasons defines model for BankSuggestion.Reasons.
 type BankSuggestionReasons string
 
-// BankTransaction One line of the bank, stored as received and never changed.
+// BankSync One read of the bank.
+type BankSync struct {
+	// AddedCount Example: 3
+	AddedCount int32 `json:"added_count"`
+
+	// CreatedAt Example: 2026-04-01T08:00:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// ErrorCode Why a sync failed: consent_expired, consent_revoked, consent_renewed, bank_rate_limited, bank_unavailable, bank_data_unreadable, application_unreadable or internal.
+	ErrorCode *string `json:"error_code"`
+
+	// FinishedAt Example: 2026-04-01T08:00:00Z
+	FinishedAt *time.Time `json:"finished_at"`
+
+	// State Example: succeeded
+	State BankSyncState `json:"state"`
+}
+
+// BankSyncState Example: succeeded
+type BankSyncState string
+
+// BankTransaction One line of the bank from a file or the bank connection, stored as received and never changed.
 type BankTransaction struct {
 	// AmountCents Below 0 for money that went out.
 	//
@@ -2563,7 +2946,7 @@ type BankTransactionDetail struct {
 	Bookings    []Booking        `json:"bookings"`
 	Suggestions []BankSuggestion `json:"suggestions"`
 
-	// Transaction One line of the bank, stored as received and never changed.
+	// Transaction One line of the bank from a file or the bank connection, stored as received and never changed.
 	Transaction BankTransaction `json:"transaction"`
 }
 
@@ -4800,6 +5183,9 @@ type WriteOffList struct {
 // AssetId defines model for asset_id.
 type AssetId = openapi_types.UUID
 
+// BankConnectionId defines model for bank_connection_id.
+type BankConnectionId = openapi_types.UUID
+
 // BankTransactionId defines model for bank_transaction_id.
 type BankTransactionId = openapi_types.UUID
 
@@ -4872,6 +5258,15 @@ type ListAssetsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// ListBankConnectionsParams defines parameters for ListBankConnections.
+type ListBankConnectionsParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListBankImportsParams defines parameters for ListBankImports.
 type ListBankImportsParams struct {
 	// Limit How many items a page holds.
@@ -4895,6 +5290,18 @@ type ListBankTransactionsParams struct {
 
 // ListBankTransactionsParamsState defines parameters for ListBankTransactions.
 type ListBankTransactionsParamsState string
+
+// ListBanksParams defines parameters for ListBanks.
+type ListBanksParams struct {
+	// Country Two capital letters.
+	Country string `form:"country" json:"country"`
+
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
 
 // ListCustomersParams defines parameters for ListCustomers.
 type ListCustomersParams struct {
@@ -5085,6 +5492,18 @@ type CreateAssetJSONRequestBody = AssetInput
 // DisposeAssetJSONRequestBody defines body for DisposeAsset for application/json ContentType.
 type DisposeAssetJSONRequestBody = AssetDisposalInput
 
+// AddBankApplicationJSONRequestBody defines body for AddBankApplication for application/json ContentType.
+type AddBankApplicationJSONRequestBody = BankApplicationInput
+
+// AddBankConnectionJSONRequestBody defines body for AddBankConnection for application/json ContentType.
+type AddBankConnectionJSONRequestBody = BankConnectionInput
+
+// AssignBankAccountsJSONRequestBody defines body for AssignBankAccounts for application/json ContentType.
+type AssignBankAccountsJSONRequestBody = BankAccountsInput
+
+// AuthorizeBankConnectionJSONRequestBody defines body for AuthorizeBankConnection for application/json ContentType.
+type AuthorizeBankConnectionJSONRequestBody = BankAuthorizeInput
+
 // MarkBankTransactionJSONRequestBody defines body for MarkBankTransaction for application/json ContentType.
 type MarkBankTransactionJSONRequestBody = BankMarkInput
 
@@ -5201,7 +5620,34 @@ type ServerInterface interface {
 	// ReverseAssetDisposal Reverse a disposal
 	// (POST /v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal)
 	ReverseAssetDisposal(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId)
-	// ListBankImports List the imported files
+	// RemoveBankApplication Remove the application
+	// (DELETE /v1/businesses/{business_id}/bank-application)
+	RemoveBankApplication(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// GetBankApplication Read the setup of the bank connection
+	// (GET /v1/businesses/{business_id}/bank-application)
+	GetBankApplication(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// AddBankApplication Add the application of the business
+	// (POST /v1/businesses/{business_id}/bank-application)
+	AddBankApplication(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// ListBankConnections List the connections
+	// (GET /v1/businesses/{business_id}/bank-connections)
+	ListBankConnections(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListBankConnectionsParams)
+	// AddBankConnection Add a connection to a bank
+	// (POST /v1/businesses/{business_id}/bank-connections)
+	AddBankConnection(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// RemoveBankConnection Remove a connection
+	// (DELETE /v1/businesses/{business_id}/bank-connections/{bank_connection_id})
+	RemoveBankConnection(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankConnectionId BankConnectionId)
+	// AssignBankAccounts Assign the accounts of a consent
+	// (PUT /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/accounts)
+	AssignBankAccounts(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankConnectionId BankConnectionId)
+	// AuthorizeBankConnection Ask the bank for consent
+	// (POST /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/authorize)
+	AuthorizeBankConnection(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankConnectionId BankConnectionId)
+	// SyncBankConnection Read the bank now
+	// (POST /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/sync)
+	SyncBankConnection(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankConnectionId BankConnectionId)
+	// ListBankImports List the imports
 	// (GET /v1/businesses/{business_id}/bank-imports)
 	ListBankImports(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListBankImportsParams)
 	// ListBankTransactions List the transactions of the bank
@@ -5213,6 +5659,9 @@ type ServerInterface interface {
 	// MarkBankTransaction Mark the rest of a transaction
 	// (POST /v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}/mark)
 	MarkBankTransaction(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankTransactionId BankTransactionId)
+	// ListBanks List the banks of a country
+	// (GET /v1/businesses/{business_id}/banks)
+	ListBanks(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListBanksParams)
 	// AssignTaxYear Set the year a booking counts in
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year)
 	AssignTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
@@ -5850,6 +6299,305 @@ func (siw *ServerInterfaceWrapper) ReverseAssetDisposal(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// RemoveBankApplication operation middleware
+func (siw *ServerInterfaceWrapper) RemoveBankApplication(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveBankApplication(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetBankApplication operation middleware
+func (siw *ServerInterfaceWrapper) GetBankApplication(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBankApplication(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddBankApplication operation middleware
+func (siw *ServerInterfaceWrapper) AddBankApplication(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddBankApplication(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBankConnections operation middleware
+func (siw *ServerInterfaceWrapper) ListBankConnections(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBankConnectionsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBankConnections(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AddBankConnection operation middleware
+func (siw *ServerInterfaceWrapper) AddBankConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AddBankConnection(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RemoveBankConnection operation middleware
+func (siw *ServerInterfaceWrapper) RemoveBankConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "bank_connection_id" -------------
+	var bankConnectionId BankConnectionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "bank_connection_id", r.PathValue("bank_connection_id"), &bankConnectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bank_connection_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RemoveBankConnection(w, r, businessId, bankConnectionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AssignBankAccounts operation middleware
+func (siw *ServerInterfaceWrapper) AssignBankAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "bank_connection_id" -------------
+	var bankConnectionId BankConnectionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "bank_connection_id", r.PathValue("bank_connection_id"), &bankConnectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bank_connection_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AssignBankAccounts(w, r, businessId, bankConnectionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AuthorizeBankConnection operation middleware
+func (siw *ServerInterfaceWrapper) AuthorizeBankConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "bank_connection_id" -------------
+	var bankConnectionId BankConnectionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "bank_connection_id", r.PathValue("bank_connection_id"), &bankConnectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bank_connection_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AuthorizeBankConnection(w, r, businessId, bankConnectionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SyncBankConnection operation middleware
+func (siw *ServerInterfaceWrapper) SyncBankConnection(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "bank_connection_id" -------------
+	var bankConnectionId BankConnectionId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "bank_connection_id", r.PathValue("bank_connection_id"), &bankConnectionId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "bank_connection_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SyncBankConnection(w, r, businessId, bankConnectionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListBankImports operation middleware
 func (siw *ServerInterfaceWrapper) ListBankImports(w http.ResponseWriter, r *http.Request) {
 
@@ -6034,6 +6782,74 @@ func (siw *ServerInterfaceWrapper) MarkBankTransaction(w http.ResponseWriter, r 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MarkBankTransaction(w, r, businessId, bankTransactionId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListBanks operation middleware
+func (siw *ServerInterfaceWrapper) ListBanks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListBanksParams
+
+	// ------------- Required query parameter "country" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "country", r.URL.Query(), &params.Country, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "country"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "country", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListBanks(w, r, businessId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9139,6 +9955,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/close", wrapper.CloseTaxYear)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/reopen", wrapper.ReopenTaxYear)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/export", wrapper.ExportBusiness)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-application", wrapper.RemoveBankApplication)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-application", wrapper.GetBankApplication)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-application", wrapper.AddBankApplication)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/banks", wrapper.ListBanks)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections", wrapper.ListBankConnections)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections", wrapper.AddBankConnection)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections/{bank_connection_id}", wrapper.RemoveBankConnection)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/authorize", wrapper.AuthorizeBankConnection)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/accounts", wrapper.AssignBankAccounts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/sync", wrapper.SyncBankConnection)
 
 	return m
 }
@@ -10006,6 +10832,821 @@ func (response ReverseAssetDisposal409ApplicationProblemPlusJSONResponse) VisitR
 	return err
 }
 
+type RemoveBankApplicationRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+}
+
+type RemoveBankApplicationResponseObject interface {
+	VisitRemoveBankApplicationResponse(w http.ResponseWriter) error
+}
+
+type RemoveBankApplication204Response struct {
+}
+
+func (response RemoveBankApplication204Response) VisitRemoveBankApplicationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveBankApplication401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveBankApplication401ApplicationProblemPlusJSONResponse) VisitRemoveBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveBankApplication403ApplicationProblemPlusJSONResponse Problem
+
+func (response RemoveBankApplication403ApplicationProblemPlusJSONResponse) VisitRemoveBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveBankApplication404ApplicationProblemPlusJSONResponse Problem
+
+func (response RemoveBankApplication404ApplicationProblemPlusJSONResponse) VisitRemoveBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveBankApplication409ApplicationProblemPlusJSONResponse Problem
+
+func (response RemoveBankApplication409ApplicationProblemPlusJSONResponse) VisitRemoveBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBankApplicationRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+}
+
+type GetBankApplicationResponseObject interface {
+	VisitGetBankApplicationResponse(w http.ResponseWriter) error
+}
+
+type GetBankApplication200JSONResponse BankApplicationSetup
+
+func (response GetBankApplication200JSONResponse) VisitGetBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBankApplication401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetBankApplication401ApplicationProblemPlusJSONResponse) VisitGetBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBankApplication404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetBankApplication404ApplicationProblemPlusJSONResponse) VisitGetBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankApplicationRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *AddBankApplicationJSONRequestBody
+}
+
+type AddBankApplicationResponseObject interface {
+	VisitAddBankApplicationResponse(w http.ResponseWriter) error
+}
+
+type AddBankApplication201JSONResponse BankApplication
+
+func (response AddBankApplication201JSONResponse) VisitAddBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankApplication400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AddBankApplication400ApplicationProblemPlusJSONResponse) VisitAddBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankApplication401ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankApplication401ApplicationProblemPlusJSONResponse) VisitAddBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankApplication403ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankApplication403ApplicationProblemPlusJSONResponse) VisitAddBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankApplication404ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankApplication404ApplicationProblemPlusJSONResponse) VisitAddBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankApplication409ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankApplication409ApplicationProblemPlusJSONResponse) VisitAddBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankApplication429ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankApplication429ApplicationProblemPlusJSONResponse) VisitAddBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankApplication503ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankApplication503ApplicationProblemPlusJSONResponse) VisitAddBankApplicationResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBankConnectionsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListBankConnectionsParams
+}
+
+type ListBankConnectionsResponseObject interface {
+	VisitListBankConnectionsResponse(w http.ResponseWriter) error
+}
+
+type ListBankConnections200JSONResponse BankConnectionList
+
+func (response ListBankConnections200JSONResponse) VisitListBankConnectionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBankConnections400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListBankConnections400ApplicationProblemPlusJSONResponse) VisitListBankConnectionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBankConnections401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBankConnections401ApplicationProblemPlusJSONResponse) VisitListBankConnectionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBankConnections404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBankConnections404ApplicationProblemPlusJSONResponse) VisitListBankConnectionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBankConnections409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBankConnections409ApplicationProblemPlusJSONResponse) VisitListBankConnectionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankConnectionRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *AddBankConnectionJSONRequestBody
+}
+
+type AddBankConnectionResponseObject interface {
+	VisitAddBankConnectionResponse(w http.ResponseWriter) error
+}
+
+type AddBankConnection201JSONResponse BankConnection
+
+func (response AddBankConnection201JSONResponse) VisitAddBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankConnection400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AddBankConnection400ApplicationProblemPlusJSONResponse) VisitAddBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankConnection401ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankConnection401ApplicationProblemPlusJSONResponse) VisitAddBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankConnection403ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankConnection403ApplicationProblemPlusJSONResponse) VisitAddBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankConnection404ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankConnection404ApplicationProblemPlusJSONResponse) VisitAddBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AddBankConnection409ApplicationProblemPlusJSONResponse Problem
+
+func (response AddBankConnection409ApplicationProblemPlusJSONResponse) VisitAddBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveBankConnectionRequestObject struct {
+	BusinessId       BusinessId       `json:"business_id"`
+	BankConnectionId BankConnectionId `json:"bank_connection_id"`
+}
+
+type RemoveBankConnectionResponseObject interface {
+	VisitRemoveBankConnectionResponse(w http.ResponseWriter) error
+}
+
+type RemoveBankConnection204Response struct {
+}
+
+func (response RemoveBankConnection204Response) VisitRemoveBankConnectionResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RemoveBankConnection401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RemoveBankConnection401ApplicationProblemPlusJSONResponse) VisitRemoveBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveBankConnection403ApplicationProblemPlusJSONResponse Problem
+
+func (response RemoveBankConnection403ApplicationProblemPlusJSONResponse) VisitRemoveBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveBankConnection404ApplicationProblemPlusJSONResponse Problem
+
+func (response RemoveBankConnection404ApplicationProblemPlusJSONResponse) VisitRemoveBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RemoveBankConnection409ApplicationProblemPlusJSONResponse Problem
+
+func (response RemoveBankConnection409ApplicationProblemPlusJSONResponse) VisitRemoveBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignBankAccountsRequestObject struct {
+	BusinessId       BusinessId       `json:"business_id"`
+	BankConnectionId BankConnectionId `json:"bank_connection_id"`
+	Body             *AssignBankAccountsJSONRequestBody
+}
+
+type AssignBankAccountsResponseObject interface {
+	VisitAssignBankAccountsResponse(w http.ResponseWriter) error
+}
+
+type AssignBankAccounts200JSONResponse BankConnection
+
+func (response AssignBankAccounts200JSONResponse) VisitAssignBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignBankAccounts400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AssignBankAccounts400ApplicationProblemPlusJSONResponse) VisitAssignBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignBankAccounts401ApplicationProblemPlusJSONResponse Problem
+
+func (response AssignBankAccounts401ApplicationProblemPlusJSONResponse) VisitAssignBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignBankAccounts403ApplicationProblemPlusJSONResponse Problem
+
+func (response AssignBankAccounts403ApplicationProblemPlusJSONResponse) VisitAssignBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignBankAccounts404ApplicationProblemPlusJSONResponse Problem
+
+func (response AssignBankAccounts404ApplicationProblemPlusJSONResponse) VisitAssignBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignBankAccounts409ApplicationProblemPlusJSONResponse Problem
+
+func (response AssignBankAccounts409ApplicationProblemPlusJSONResponse) VisitAssignBankAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeBankConnectionRequestObject struct {
+	BusinessId       BusinessId       `json:"business_id"`
+	BankConnectionId BankConnectionId `json:"bank_connection_id"`
+	Body             *AuthorizeBankConnectionJSONRequestBody
+}
+
+type AuthorizeBankConnectionResponseObject interface {
+	VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error
+}
+
+type AuthorizeBankConnection200JSONResponse BankAuthorization
+
+func (response AuthorizeBankConnection200JSONResponse) VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeBankConnection400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AuthorizeBankConnection400ApplicationProblemPlusJSONResponse) VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeBankConnection401ApplicationProblemPlusJSONResponse Problem
+
+func (response AuthorizeBankConnection401ApplicationProblemPlusJSONResponse) VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeBankConnection403ApplicationProblemPlusJSONResponse Problem
+
+func (response AuthorizeBankConnection403ApplicationProblemPlusJSONResponse) VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeBankConnection404ApplicationProblemPlusJSONResponse Problem
+
+func (response AuthorizeBankConnection404ApplicationProblemPlusJSONResponse) VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeBankConnection409ApplicationProblemPlusJSONResponse Problem
+
+func (response AuthorizeBankConnection409ApplicationProblemPlusJSONResponse) VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeBankConnection429ApplicationProblemPlusJSONResponse Problem
+
+func (response AuthorizeBankConnection429ApplicationProblemPlusJSONResponse) VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AuthorizeBankConnection503ApplicationProblemPlusJSONResponse Problem
+
+func (response AuthorizeBankConnection503ApplicationProblemPlusJSONResponse) VisitAuthorizeBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncBankConnectionRequestObject struct {
+	BusinessId       BusinessId       `json:"business_id"`
+	BankConnectionId BankConnectionId `json:"bank_connection_id"`
+}
+
+type SyncBankConnectionResponseObject interface {
+	VisitSyncBankConnectionResponse(w http.ResponseWriter) error
+}
+
+type SyncBankConnection202JSONResponse BankConnection
+
+func (response SyncBankConnection202JSONResponse) VisitSyncBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncBankConnection401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SyncBankConnection401ApplicationProblemPlusJSONResponse) VisitSyncBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncBankConnection403ApplicationProblemPlusJSONResponse Problem
+
+func (response SyncBankConnection403ApplicationProblemPlusJSONResponse) VisitSyncBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncBankConnection404ApplicationProblemPlusJSONResponse Problem
+
+func (response SyncBankConnection404ApplicationProblemPlusJSONResponse) VisitSyncBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncBankConnection409ApplicationProblemPlusJSONResponse Problem
+
+func (response SyncBankConnection409ApplicationProblemPlusJSONResponse) VisitSyncBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SyncBankConnection429ApplicationProblemPlusJSONResponse Problem
+
+func (response SyncBankConnection429ApplicationProblemPlusJSONResponse) VisitSyncBankConnectionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListBankImportsRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Params     ListBankImportsParams
@@ -10299,6 +11940,129 @@ func (response MarkBankTransaction409ApplicationProblemPlusJSONResponse) VisitMa
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBanksRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListBanksParams
+}
+
+type ListBanksResponseObject interface {
+	VisitListBanksResponse(w http.ResponseWriter) error
+}
+
+type ListBanks200JSONResponse BankList
+
+func (response ListBanks200JSONResponse) VisitListBanksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBanks400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListBanks400ApplicationProblemPlusJSONResponse) VisitListBanksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBanks401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBanks401ApplicationProblemPlusJSONResponse) VisitListBanksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBanks403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBanks403ApplicationProblemPlusJSONResponse) VisitListBanksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBanks404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBanks404ApplicationProblemPlusJSONResponse) VisitListBanksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBanks409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBanks409ApplicationProblemPlusJSONResponse) VisitListBanksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBanks429ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBanks429ApplicationProblemPlusJSONResponse) VisitListBanksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListBanks503ApplicationProblemPlusJSONResponse Problem
+
+func (response ListBanks503ApplicationProblemPlusJSONResponse) VisitListBanksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -16716,7 +18480,34 @@ type StrictServerInterface interface {
 	// ReverseAssetDisposal Reverse a disposal
 	// (POST /v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal)
 	ReverseAssetDisposal(ctx context.Context, request ReverseAssetDisposalRequestObject) (ReverseAssetDisposalResponseObject, error)
-	// ListBankImports List the imported files
+	// RemoveBankApplication Remove the application
+	// (DELETE /v1/businesses/{business_id}/bank-application)
+	RemoveBankApplication(ctx context.Context, request RemoveBankApplicationRequestObject) (RemoveBankApplicationResponseObject, error)
+	// GetBankApplication Read the setup of the bank connection
+	// (GET /v1/businesses/{business_id}/bank-application)
+	GetBankApplication(ctx context.Context, request GetBankApplicationRequestObject) (GetBankApplicationResponseObject, error)
+	// AddBankApplication Add the application of the business
+	// (POST /v1/businesses/{business_id}/bank-application)
+	AddBankApplication(ctx context.Context, request AddBankApplicationRequestObject) (AddBankApplicationResponseObject, error)
+	// ListBankConnections List the connections
+	// (GET /v1/businesses/{business_id}/bank-connections)
+	ListBankConnections(ctx context.Context, request ListBankConnectionsRequestObject) (ListBankConnectionsResponseObject, error)
+	// AddBankConnection Add a connection to a bank
+	// (POST /v1/businesses/{business_id}/bank-connections)
+	AddBankConnection(ctx context.Context, request AddBankConnectionRequestObject) (AddBankConnectionResponseObject, error)
+	// RemoveBankConnection Remove a connection
+	// (DELETE /v1/businesses/{business_id}/bank-connections/{bank_connection_id})
+	RemoveBankConnection(ctx context.Context, request RemoveBankConnectionRequestObject) (RemoveBankConnectionResponseObject, error)
+	// AssignBankAccounts Assign the accounts of a consent
+	// (PUT /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/accounts)
+	AssignBankAccounts(ctx context.Context, request AssignBankAccountsRequestObject) (AssignBankAccountsResponseObject, error)
+	// AuthorizeBankConnection Ask the bank for consent
+	// (POST /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/authorize)
+	AuthorizeBankConnection(ctx context.Context, request AuthorizeBankConnectionRequestObject) (AuthorizeBankConnectionResponseObject, error)
+	// SyncBankConnection Read the bank now
+	// (POST /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/sync)
+	SyncBankConnection(ctx context.Context, request SyncBankConnectionRequestObject) (SyncBankConnectionResponseObject, error)
+	// ListBankImports List the imports
 	// (GET /v1/businesses/{business_id}/bank-imports)
 	ListBankImports(ctx context.Context, request ListBankImportsRequestObject) (ListBankImportsResponseObject, error)
 	// ListBankTransactions List the transactions of the bank
@@ -16728,6 +18519,9 @@ type StrictServerInterface interface {
 	// MarkBankTransaction Mark the rest of a transaction
 	// (POST /v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}/mark)
 	MarkBankTransaction(ctx context.Context, request MarkBankTransactionRequestObject) (MarkBankTransactionResponseObject, error)
+	// ListBanks List the banks of a country
+	// (GET /v1/businesses/{business_id}/banks)
+	ListBanks(ctx context.Context, request ListBanksRequestObject) (ListBanksResponseObject, error)
 	// AssignTaxYear Set the year a booking counts in
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year)
 	AssignTaxYear(ctx context.Context, request AssignTaxYearRequestObject) (AssignTaxYearResponseObject, error)
@@ -17315,6 +19109,273 @@ func (sh *strictHandler) ReverseAssetDisposal(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// RemoveBankApplication operation middleware
+func (sh *strictHandler) RemoveBankApplication(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request RemoveBankApplicationRequestObject
+
+	request.BusinessId = businessId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveBankApplication(ctx, request.(RemoveBankApplicationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveBankApplication")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveBankApplicationResponseObject); ok {
+		if err := validResponse.VisitRemoveBankApplicationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetBankApplication operation middleware
+func (sh *strictHandler) GetBankApplication(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request GetBankApplicationRequestObject
+
+	request.BusinessId = businessId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBankApplication(ctx, request.(GetBankApplicationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBankApplication")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBankApplicationResponseObject); ok {
+		if err := validResponse.VisitGetBankApplicationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddBankApplication operation middleware
+func (sh *strictHandler) AddBankApplication(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request AddBankApplicationRequestObject
+
+	request.BusinessId = businessId
+
+	var body AddBankApplicationJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddBankApplication(ctx, request.(AddBankApplicationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddBankApplication")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddBankApplicationResponseObject); ok {
+		if err := validResponse.VisitAddBankApplicationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBankConnections operation middleware
+func (sh *strictHandler) ListBankConnections(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListBankConnectionsParams) {
+	var request ListBankConnectionsRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListBankConnections(ctx, request.(ListBankConnectionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBankConnections")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBankConnectionsResponseObject); ok {
+		if err := validResponse.VisitListBankConnectionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AddBankConnection operation middleware
+func (sh *strictHandler) AddBankConnection(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request AddBankConnectionRequestObject
+
+	request.BusinessId = businessId
+
+	var body AddBankConnectionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AddBankConnection(ctx, request.(AddBankConnectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AddBankConnection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AddBankConnectionResponseObject); ok {
+		if err := validResponse.VisitAddBankConnectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RemoveBankConnection operation middleware
+func (sh *strictHandler) RemoveBankConnection(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankConnectionId BankConnectionId) {
+	var request RemoveBankConnectionRequestObject
+
+	request.BusinessId = businessId
+	request.BankConnectionId = bankConnectionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RemoveBankConnection(ctx, request.(RemoveBankConnectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RemoveBankConnection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RemoveBankConnectionResponseObject); ok {
+		if err := validResponse.VisitRemoveBankConnectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AssignBankAccounts operation middleware
+func (sh *strictHandler) AssignBankAccounts(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankConnectionId BankConnectionId) {
+	var request AssignBankAccountsRequestObject
+
+	request.BusinessId = businessId
+	request.BankConnectionId = bankConnectionId
+
+	var body AssignBankAccountsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AssignBankAccounts(ctx, request.(AssignBankAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AssignBankAccounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AssignBankAccountsResponseObject); ok {
+		if err := validResponse.VisitAssignBankAccountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AuthorizeBankConnection operation middleware
+func (sh *strictHandler) AuthorizeBankConnection(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankConnectionId BankConnectionId) {
+	var request AuthorizeBankConnectionRequestObject
+
+	request.BusinessId = businessId
+	request.BankConnectionId = bankConnectionId
+
+	var body AuthorizeBankConnectionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AuthorizeBankConnection(ctx, request.(AuthorizeBankConnectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AuthorizeBankConnection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AuthorizeBankConnectionResponseObject); ok {
+		if err := validResponse.VisitAuthorizeBankConnectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SyncBankConnection operation middleware
+func (sh *strictHandler) SyncBankConnection(w http.ResponseWriter, r *http.Request, businessId BusinessId, bankConnectionId BankConnectionId) {
+	var request SyncBankConnectionRequestObject
+
+	request.BusinessId = businessId
+	request.BankConnectionId = bankConnectionId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SyncBankConnection(ctx, request.(SyncBankConnectionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SyncBankConnection")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SyncBankConnectionResponseObject); ok {
+		if err := validResponse.VisitSyncBankConnectionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListBankImports operation middleware
 func (sh *strictHandler) ListBankImports(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListBankImportsParams) {
 	var request ListBankImportsRequestObject
@@ -17423,6 +19484,33 @@ func (sh *strictHandler) MarkBankTransaction(w http.ResponseWriter, r *http.Requ
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MarkBankTransactionResponseObject); ok {
 		if err := validResponse.VisitMarkBankTransactionResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListBanks operation middleware
+func (sh *strictHandler) ListBanks(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListBanksParams) {
+	var request ListBanksRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListBanks(ctx, request.(ListBanksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListBanks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListBanksResponseObject); ok {
+		if err := validResponse.VisitListBanksResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

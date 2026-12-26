@@ -7,7 +7,10 @@
 // audit log.
 package problem
 
-import "net/http"
+import (
+	"net/http"
+	"time"
+)
 
 // The codes of api/openapi.yaml.
 const (
@@ -56,6 +59,19 @@ const (
 	BankFileCurrency   = "bank_file_currency"
 	AlreadyImported    = "already_imported"
 	AlreadyMatched     = "already_matched"
+
+	BankConnectionOff         = "bank_connection_off"
+	BankApplicationMissing    = "bank_application_missing"
+	BankApplicationExists     = "bank_application_exists"
+	BankApplicationInUse      = "bank_application_in_use"
+	BankApplicationRejected   = "bank_application_rejected"
+	BankApplicationUnreadable = "bank_application_unreadable"
+	BankUnknown               = "bank_unknown"
+	BankUnavailable           = "bank_unavailable"
+	BankRateLimited           = "bank_rate_limited"
+	BankConnectionNotActive   = "bank_connection_not_active"
+	BankAccountMismatch       = "bank_account_mismatch"
+	BankSyncLimit             = "bank_sync_limit"
 )
 
 // The codes of a field.
@@ -76,6 +92,8 @@ type Error struct {
 	Code          string
 	Title, Detail string
 	Fields        []Field
+	// RetryAfter is when to ask again, for an answer with the header Retry-After.
+	RetryAfter time.Duration
 }
 
 func (e *Error) Error() string { return e.Code + ": " + e.Title }

@@ -71,8 +71,8 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 `
 
 var tenantTables = []string{
-	"asset_disposals", "asset_reversals", "assets", "audit_events", "bank_imports", "bank_matches",
-	"bank_transaction_marks", "bank_transactions", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
+	"asset_disposals", "asset_reversals", "assets", "audit_events", "bank_applications", "bank_connection_accounts",
+	"bank_connections", "bank_imports", "bank_matches", "bank_sync_runs", "bank_transaction_marks", "bank_transactions", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
 	"document_pdfs", "document_xmls", "documents", "files", "invitations", "manual_amounts", "memberships", "money_accounts", "tax_year_assignments",
 	"vat_regime_periods", "write_offs", "year_closings", "year_reopenings",
 }
@@ -300,7 +300,7 @@ func TestSchemaRules(t *testing.T) {
 
 func TestRowLevelSecurity(t *testing.T) {
 	t.Parallel()
-	database := seededAssets(t)
+	database := seededConnections(t)
 	conn := connect(t, database.App)
 
 	for _, table := range tenantTables {

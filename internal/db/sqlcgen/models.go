@@ -64,6 +64,53 @@ type AuditEvent struct {
 	UpdatedAt  time.Time
 }
 
+type BankApplication struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	ApplicationID string
+	PrivateKey    []byte
+	KeyID         string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+type BankConnection struct {
+	ID                 uuid.UUID
+	BusinessID         uuid.UUID
+	BankApplicationID  *uuid.UUID
+	BankName           string
+	BankCountry        string
+	PsuType            string
+	State              string
+	SessionID          []byte
+	KeyID              *string
+	ConsentBy          *uuid.UUID
+	ConsentExpiresAt   *time.Time
+	LastSyncedAt       *time.Time
+	AuthStateHash      []byte
+	AuthStateUserID    *uuid.UUID
+	AuthStateExpiresAt *time.Time
+	DeletedAt          *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
+type BankConnectionAccount struct {
+	ID                 uuid.UUID
+	BusinessID         uuid.UUID
+	BankConnectionID   uuid.UUID
+	ProviderUid        string
+	IdentificationHash string
+	Iban               string
+	Name               string
+	Currency           string
+	MoneyAccountID     *uuid.UUID
+	SyncedUntil        *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
 type BankImport struct {
 	ID                  uuid.UUID
 	BusinessID          uuid.UUID
@@ -94,6 +141,21 @@ type BankMatch struct {
 	CreatedBy     uuid.UUID
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+}
+
+type BankSyncRun struct {
+	ID               uuid.UUID
+	BusinessID       uuid.UUID
+	BankConnectionID uuid.UUID
+	State            string
+	Scheduled        bool
+	LeaseExpiresAt   *time.Time
+	ErrorCode        *string
+	AddedCount       int32
+	StartedAt        *time.Time
+	FinishedAt       *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
 
 type BankTransaction struct {

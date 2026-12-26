@@ -11,7 +11,7 @@ solobill writes invoices for sole traders in Germany: a Go API and a Nuxt web ap
 - `task setup`: install the pinned tools and switch on the git hooks.
 - `task check`: every check, in parallel. `task --list` names them.
 - `task generate`: the server code, the queries and the web client.
-- `task dev`: PostgreSQL and the sign-in stub from Compose, the API with reload. `task dev:web` starts the web app.
+- `task dev`: PostgreSQL and the stubs from Compose, the API with reload. `task dev:web` starts the web app.
 - `task up`: the whole application from its images.
 
 ## Components

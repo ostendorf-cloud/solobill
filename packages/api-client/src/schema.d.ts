@@ -1207,8 +1207,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the imported files
-         * @description The newest first, with their counts and the check of the balance.
+         * List the imports
+         * @description The imported files and the reads of the bank connection, the newest first, with their counts and the check of the balance.
          */
         get: operations["listBankImports"];
         put?: never;
@@ -2107,6 +2107,240 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/bank-application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the setup of the bank connection
+         * @description Every role. Whether the connection is on, the redirect address to register and the application of the business. The private key is never returned.
+         */
+        get: operations["getBankApplication"];
+        put?: never;
+        /**
+         * Add the application of the business
+         * @description Owners. The application ID and the private key are checked with a request for a bank list, then the key is stored encrypted. A business has one application.
+         */
+        post: operations["addBankApplication"];
+        /**
+         * Remove the application
+         * @description Owners. It cannot be removed while a connection uses it.
+         */
+        delete: operations["removeBankApplication"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/banks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the banks of a country
+         * @description Owners. The banks Enable Banking offers in the country, by name, with the kinds of account holder of each.
+         */
+        get: operations["listBanks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the connections
+         * @description Every role. Each connection with the state and the end of its consent, its accounts and its last sync.
+         */
+        get: operations["listBankConnections"];
+        put?: never;
+        /**
+         * Add a connection to a bank
+         * @description Owners. The connection is pending until the bank gives its consent. A business has at most 20.
+         */
+        post: operations["addBankConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-connections/{bank_connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The connection to a bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_connection_id: components["parameters"]["bank_connection_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a connection
+         * @description Owners. Ends the consent at Enable Banking as far as it answers and removes the session and the accounts. Imports and transactions stay.
+         */
+        delete: operations["removeBankConnection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The connection to a bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_connection_id: components["parameters"]["bank_connection_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the bank for consent
+         * @description Owners. Starts or renews the consent and returns the address of the bank, which the browser opens. The bank sends the browser back to the redirect address.
+         */
+        post: operations["authorizeBankConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The connection to a bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_connection_id: components["parameters"]["bank_connection_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign the accounts of a consent
+         * @description Owners. Sets the money account or none for each account that is named. A money account takes one account of a bank, it is a bank account or another account that is not cash, and only accounts in euro are read. Another money account is read from the start. A sync is queued when an account gets a money account.
+         */
+        put: operations["assignBankAccounts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The connection to a bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_connection_id: components["parameters"]["bank_connection_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the bank now
+         * @description Owners and members. Queues a sync. One that already waits or runs stays the only one. A connection is read at most 4 times in 24 hours.
+         */
+        post: operations["syncBankConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bank-callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Return from the bank
+         * @description The redirect address of the application at Enable Banking. It needs the session of the person who started the consent and redirects to the page of the business with result connected, refused or failed. With connected, the query also holds connection, the ID of the connection the consent was given for.
+         */
+        get: operations["finishBankConsent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2125,7 +2359,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed" | "bank_file_unreadable" | "bank_file_columns" | "bank_file_account" | "bank_file_currency" | "already_imported" | "already_matched";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed" | "bank_file_unreadable" | "bank_file_columns" | "bank_file_account" | "bank_file_currency" | "already_imported" | "already_matched" | "bank_connection_off" | "bank_application_missing" | "bank_application_exists" | "bank_application_in_use" | "bank_application_rejected" | "bank_application_unreadable" | "bank_unknown" | "bank_unavailable" | "bank_rate_limited" | "bank_connection_not_active" | "bank_account_mismatch" | "bank_sync_limit";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -2163,7 +2397,7 @@ export interface components {
              */
             can_create_businesses: boolean;
         };
-        /** @description A file that was imported. */
+        /** @description A file that was imported, or what the bank connection fetched in one read. */
         BankImport: {
             /**
              * Format: uuid
@@ -2179,11 +2413,14 @@ export interface components {
              * @example camt053
              * @enum {string}
              */
-            source: "n26_csv" | "camt053";
-            /** @example statement-2026-03.xml */
+            source: "n26_csv" | "camt053" | "enable_banking";
+            /**
+             * @description The name of the file. The name of the bank for what the connection fetched.
+             * @example statement-2026-03.xml
+             */
             file_name: string;
             /**
-             * @description The account the file names. Empty when it names none.
+             * @description The account the source names. Empty when it names none.
              * @example DE89370400440532013000
              */
             account_identifier: string;
@@ -2242,7 +2479,7 @@ export interface components {
              */
             next_cursor: string;
         };
-        /** @description One line of the bank, stored as received and never changed. */
+        /** @description One line of the bank from a file or the bank connection, stored as received and never changed. */
         BankTransaction: {
             /**
              * Format: uuid
@@ -2263,7 +2500,7 @@ export interface components {
              * @example camt053
              * @enum {string}
              */
-            source: "n26_csv" | "camt053";
+            source: "n26_csv" | "camt053" | "enable_banking";
             /**
              * Format: date
              * @example 2026-03-04
@@ -2379,6 +2616,227 @@ export interface components {
              * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
              */
             bank_transaction_id: string;
+        };
+        /** @description Whether the connection is on and what the business has set up. */
+        BankApplicationSetup: {
+            /**
+             * @description False while the operator has set no encryption key.
+             * @example true
+             */
+            enabled: boolean;
+            /**
+             * @description The redirect address to register for the application.
+             * @example https://api.example.com/v1/bank-callback
+             */
+            redirect_url: string;
+            application?: components["schemas"]["BankApplication"];
+        };
+        /** @description The application of a business at Enable Banking, without its key. */
+        BankApplication: {
+            /**
+             * @description The ID Enable Banking gave the application.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            application_id: string;
+            /**
+             * Format: date-time
+             * @example 2026-04-01T08:00:00Z
+             */
+            created_at: string;
+        };
+        /** @description The application to add. */
+        BankApplicationInput: {
+            /** @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e */
+            application_id: string;
+            /**
+             * @description The private key of the application in PEM.
+             * @example -----BEGIN PRIVATE KEY-----
+             */
+            private_key: string;
+        };
+        /** @description A bank that can be connected. */
+        Bank: {
+            /** @example N26 */
+            name: string;
+            /** @example DE */
+            country: string;
+            /**
+             * @description The kinds of account holder the bank offers.
+             * @example [
+             *       "business",
+             *       "personal"
+             *     ]
+             */
+            psu_types: ("business" | "personal")[];
+        };
+        /** @description One page of banks. */
+        BankList: {
+            items: components["schemas"]["Bank"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description A connection to a bank. */
+        BankConnection: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /** @example N26 */
+            bank_name: string;
+            /** @example DE */
+            country: string;
+            /**
+             * @example business
+             * @enum {string}
+             */
+            psu_type: "business" | "personal";
+            /**
+             * @example active
+             * @enum {string}
+             */
+            state: "pending" | "active" | "expired" | "revoked";
+            /**
+             * Format: date-time
+             * @example 2026-04-01T08:00:00Z
+             */
+            consent_expires_at: string | null;
+            /**
+             * @description False when the person who gave the consent is no longer a member. Then nothing is read until an owner renews it.
+             * @example true
+             */
+            consent_by_member: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-04-01T08:00:00Z
+             */
+            last_synced_at: string | null;
+            accounts: components["schemas"]["BankConnectionAccount"][];
+            last_sync?: components["schemas"]["BankSync"];
+            /**
+             * Format: date-time
+             * @description From when a sync can start. Null when one can start now.
+             * @example null
+             */
+            next_sync_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the next scheduled sync is due. Null while the schedule reads nothing
+             * @example 2026-04-01T16:00:00Z
+             */
+            next_scheduled_at: string | null;
+        };
+        /** @description An account of a consent. */
+        BankConnectionAccount: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * @description Empty when the bank gives none.
+             * @example DE89370400440532013000
+             */
+            iban: string;
+            /** @example Business account */
+            name: string;
+            /** @example EUR */
+            currency: string;
+            /**
+             * Format: uuid
+             * @description Where its transactions go. Null is not read.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            money_account_id: string | null;
+            /**
+             * Format: date
+             * @example 2026-03-31
+             */
+            synced_until: string | null;
+        };
+        /** @description One read of the bank. */
+        BankSync: {
+            /**
+             * @example succeeded
+             * @enum {string}
+             */
+            state: "queued" | "running" | "succeeded" | "failed";
+            /**
+             * @description Why a sync failed: consent_expired, consent_revoked, consent_renewed, bank_rate_limited, bank_unavailable, bank_data_unreadable, application_unreadable or internal.
+             * @example null
+             */
+            error_code: string | null;
+            /**
+             * Format: int32
+             * @example 3
+             */
+            added_count: number;
+            /**
+             * Format: date-time
+             * @example 2026-04-01T08:00:00Z
+             */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @example 2026-04-01T08:00:00Z
+             */
+            finished_at: string | null;
+        };
+        /** @description One page of connections. */
+        BankConnectionList: {
+            items: components["schemas"]["BankConnection"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description The bank to connect. */
+        BankConnectionInput: {
+            /** @example N26 */
+            bank_name: string;
+            /** @example DE */
+            country: string;
+            /**
+             * @description Whose account it is.
+             * @example business
+             * @enum {string}
+             */
+            psu_type: "business" | "personal";
+        };
+        /** @description The language to return to. */
+        BankAuthorizeInput: {
+            /**
+             * @example en-US
+             * @enum {string}
+             */
+            locale: "en-US" | "de-DE";
+        };
+        /** @description Where to give the consent. */
+        BankAuthorization: {
+            /** @example https://bank.example.com/consent */
+            url: string;
+        };
+        /** @description The money account of accounts of a consent. */
+        BankAccountsInput: {
+            accounts: components["schemas"]["BankAccountAssignment"][];
+        };
+        /** @description Where one account goes. */
+        BankAccountAssignment: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Null reads the account no more.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            money_account_id: string | null;
         };
         /** @description The fields of a business. A field that is left out is empty; default_language is then de-DE, invoice_number_format RE-{year}{seq:4} and quote_number_format AN-{year}{seq:4}, or Q-{year}{seq:4} when the invoice format starts with A. */
         BusinessInput: {
@@ -4945,6 +5403,11 @@ export interface components {
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
          */
         bank_transaction_id: string;
+        /**
+         * @description The connection to a bank.
+         * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+         */
+        bank_connection_id: string;
         /**
          * @description The booking.
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -8427,6 +8890,405 @@ export interface operations {
             409: components["responses"]["Problem"];
             500: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    getBankApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setup. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankApplicationSetup"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    addBankApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankApplicationInput"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankApplication"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    removeBankApplication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listBanks: {
+        parameters: {
+            query: {
+                /**
+                 * @description Two capital letters.
+                 * @example DE
+                 */
+                country: string;
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listBankConnections: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankConnectionList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    addBankConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankConnectionInput"];
+            };
+        };
+        responses: {
+            /** @description Added. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankConnection"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    removeBankConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The connection to a bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_connection_id: components["parameters"]["bank_connection_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    authorizeBankConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The connection to a bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_connection_id: components["parameters"]["bank_connection_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAuthorizeInput"];
+            };
+        };
+        responses: {
+            /** @description The address of the bank. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankAuthorization"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    assignBankAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The connection to a bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_connection_id: components["parameters"]["bank_connection_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankAccountsInput"];
+            };
+        };
+        responses: {
+            /** @description The connection. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankConnection"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    syncBankConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The connection to a bank.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                bank_connection_id: components["parameters"]["bank_connection_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankConnection"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+        };
+    };
+    finishBankConsent: {
+        parameters: {
+            query?: {
+                /**
+                 * @description The value the start of the consent sent.
+                 * @example en-US.0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e.k3n9
+                 */
+                state?: string;
+                /**
+                 * @description The one-time code of the bank. It is missing when the consent was refused.
+                 * @example q7w2
+                 */
+                code?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description To the web app. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            429: components["responses"]["Problem"];
         };
     };
 }

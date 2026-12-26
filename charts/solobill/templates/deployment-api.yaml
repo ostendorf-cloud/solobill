@@ -105,6 +105,10 @@ spec:
             - name: SOLOBILL_OBJECT_STORE_SECRET_KEY_FILE
               value: /run/secrets/solobill/object-store/secretKey
             {{- end }}
+            {{- if .Values.api.encryptionKeySecretName }}
+            - name: SOLOBILL_SECRETS_ENCRYPTION_KEY_FILE
+              value: /run/secrets/solobill/encryption/key
+            {{- end }}
             {{- with .Values.api.sessionTtl }}
             - name: SOLOBILL_SESSION_TTL
               value: {{ . | quote }}
@@ -158,6 +162,11 @@ spec:
               mountPath: /run/secrets/solobill/object-store
               readOnly: true
             {{- end }}
+            {{- if .Values.api.encryptionKeySecretName }}
+            - name: encryption
+              mountPath: /run/secrets/solobill/encryption
+              readOnly: true
+            {{- end }}
             {{- with .Values.api.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -185,6 +194,14 @@ spec:
                 path: accessKey
               - key: {{ .Values.api.objectStoreSecretKeySecretKey | quote }}
                 path: secretKey
+        {{- end }}
+        {{- with .Values.api.encryptionKeySecretName }}
+        - name: encryption
+          secret:
+            secretName: {{ . | quote }}
+            items:
+              - key: {{ $.Values.api.encryptionKeySecretKey | quote }}
+                path: key
         {{- end }}
         {{- with .Values.api.extraVolumes }}
         {{- toYaml . | nindent 8 }}

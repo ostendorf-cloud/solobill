@@ -12,13 +12,16 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
 	"go.opentelemetry.io/otel"
 
 	"github.com/ostendorf-cloud/solobill/internal/auth"
+	"github.com/ostendorf-cloud/solobill/internal/bank/enablebanking"
 	"github.com/ostendorf-cloud/solobill/internal/config"
+	"github.com/ostendorf-cloud/solobill/internal/connection"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/dbwait"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
@@ -28,6 +31,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
 	"github.com/ostendorf-cloud/solobill/internal/telemetry"
 	"github.com/ostendorf-cloud/solobill/internal/vault"
+	"github.com/ostendorf-cloud/solobill/internal/worker"
 )
 
 // Set by the linker: -X main.version=... -X main.revision=...
@@ -190,11 +194,27 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 	monitor := filestore.NewMonitor(store, logger, nil)
 	monitor.State(ctx)
 
+	connections := &connection.Service{
+		Pool: pool, Secrets: service.Secrets, Provider: enablebanking.New(service.EnableBankingURL, nil),
+		PublicURL: service.PublicURL, Counter: counters, Logger: logger,
+	}
+	// Without an encryption key the bank connection is off and nothing reads a bank.
+	if connections.Enabled() {
+		reader := &worker.Worker{Pool: pool, Connections: connections, Counter: counters, Logger: logger}
+		reading, stop := context.WithCancel(ctx)
+		var done sync.WaitGroup
+		done.Go(func() { reader.Run(reading) })
+		// This runs before the pool closes.
+		defer done.Wait()
+		defer stop()
+	}
+
 	lifecycle := httpserver.NewLifecycle()
 	handler := httpserver.New(httpserver.Options{
 		Logger: logger, MeterProvider: tel.MeterProvider, Lifecycle: lifecycle,
 		Pool: pool, Auth: signIn, Renderer: renderer, Files: monitor, Counter: counters,
 		AppURL: service.AppURL, AllowedHosts: service.AllowedHosts, TrustedProxyHeader: service.TrustedProxyHeader,
+		Connections: connections,
 	})
 
 	api, err := httpserver.Listen(ctx, httpserver.NewServer(cfg.ListenAddr, handler))

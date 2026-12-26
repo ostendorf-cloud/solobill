@@ -20,6 +20,8 @@ import (
 const (
 	SourceN26     = "n26_csv"
 	SourceCAMT053 = "camt053"
+	// SourceEnableBanking is what the bank connection fetched.
+	SourceEnableBanking = "enable_banking"
 )
 
 // The limits of a file.

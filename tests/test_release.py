@@ -202,10 +202,11 @@ class Build(unittest.TestCase):
                 output = platform[platform.index("--output") + 1]
                 self.assertIn(f"name=ghcr.io/owner/solobill-{name},", output)
 
-    def test_the_sign_in_stub_is_never_published(self) -> None:
+    def test_the_stubs_are_never_published(self) -> None:
         self.assertEqual(sorted(release.IMAGES), ["api", "app", "docs", "landing"])
         parts = [part for image in release.IMAGES.values() for part in image]
-        self.assertFalse(any("oidc-stub" in part for part in parts))
+        for stub in ("oidc-stub", "bank-stub"):
+            self.assertFalse(any(stub in part for part in parts), stub)
 
     def test_every_image_has_a_platform_job_in_the_workflow(self) -> None:
         names = {job["name"] for job in expand_matrix(WORKFLOW, "image-platform")}

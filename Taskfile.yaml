@@ -362,7 +362,7 @@ tasks:
       - "{{.COMPOSE}} --profile app build api"
 
   dev:
-    desc: Run the API on the host with reload on 127.0.0.1:8080, with PostgreSQL and the sign-in stub from Compose. The web app has its own task, dev:web
+    desc: Run the API on the host with reload on 127.0.0.1:8080, with PostgreSQL, the sign-in stub and the bank stub from Compose. The web app has its own task, dev:web
     vars:
       COMPOSE: '{{.COMPOSE | default "podman compose"}}'
     env:
@@ -381,9 +381,13 @@ tasks:
       SOLOBILL_FILE_FOLDER: .data/files
       # The stub names itself as the server on the host reaches it.
       STUB_ISSUER: http://localhost:8090
+      # A key for this machine only, so that the bank connection is on. The bank stub on 8091
+      # stands in for Enable Banking.
+      SOLOBILL_SECRETS_ENCRYPTION_KEY: bG9jYWwtb25seS1ub3QtYS1zZWNyZXQtMzJieXRlcyE=
+      SOLOBILL_ENABLEBANKING_URL: http://localhost:8091
     cmds:
       - mkdir -p .data/files
-      - "{{.COMPOSE}} up --detach --wait postgres oidc-stub"
+      - "{{.COMPOSE}} up --detach --wait postgres oidc-stub bank-stub"
       # The migration runs as the owner of the schema, the server as solobill_app.
       - SOLOBILL_DATABASE_URL="postgres://solobill:solobill@127.0.0.1:5432/solobill?sslmode=disable" go run ./cmd/solobill migrate
       - air

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ostendorf-cloud/solobill/internal/seal"
 	"github.com/ostendorf-cloud/solobill/internal/secret"
 )
 
@@ -19,6 +20,8 @@ import (
 const (
 	DefaultSessionTTL = 7 * 24 * time.Hour
 	DefaultDBWait     = time.Minute
+	// DefaultEnableBankingURL is the API of Enable Banking.
+	DefaultEnableBankingURL = "https://api.enablebanking.com"
 )
 
 // Database holds what the migration and the server need to reach PostgreSQL.
@@ -47,6 +50,11 @@ type Service struct {
 	SessionTTL    time.Duration
 	// TrustedProxyHeader names the header with the address of the client, set by a proxy.
 	TrustedProxyHeader string
+	// Secrets seals what is stored to reach a bank. It is nil without an encryption key, and then
+	// the bank connection is off.
+	Secrets *seal.Cipher
+	// EnableBankingURL is the address of the API of Enable Banking.
+	EnableBankingURL string
 }
 
 type reader struct {
@@ -95,6 +103,25 @@ func (r *reader) optionalSecret(name string) secret.String {
 		value = strings.TrimRight(string(content), "\r\n")
 	}
 	return secret.String(value)
+}
+
+// sealer reads the optional encryption key. No error holds the key.
+func (r *reader) sealer(name string) *seal.Cipher {
+	value := r.optionalSecret(name)
+	if value == "" {
+		return nil
+	}
+	key, err := seal.ParseKey(value.Reveal())
+	if err != nil {
+		r.fail(name, "%v", err)
+		return nil
+	}
+	c, err := seal.New(key)
+	if err != nil {
+		r.fail(name, "%v", err)
+		return nil
+	}
+	return c
 }
 
 func (r *reader) duration(name string, fallback, minimum, maximum time.Duration) time.Duration {
@@ -166,6 +193,14 @@ func LoadService(getenv Getenv) (Service, error) {
 	}
 	if issuer, err := url.Parse(s.OIDCIssuer); s.OIDCIssuer != "" && (err != nil || issuer.Host == "" || (issuer.Scheme != "https" && (issuer.Scheme != "http" || !local))) {
 		r.fail("OIDC_ISSUER", "needs https, except while %sPUBLIC_URL is a loopback address", Prefix)
+	}
+	s.Secrets = r.sealer("SECRETS_ENCRYPTION_KEY")
+	if s.EnableBankingURL = r.value("ENABLEBANKING_URL"); s.EnableBankingURL == "" {
+		s.EnableBankingURL = DefaultEnableBankingURL
+	}
+	if api, err := url.Parse(s.EnableBankingURL); err != nil || api.Host == "" || api.User != nil || api.RawQuery != "" || api.Fragment != "" ||
+		(api.Scheme != "https" && (api.Scheme != "http" || !local)) {
+		r.fail("ENABLEBANKING_URL", "needs https, except while %sPUBLIC_URL is a loopback address", Prefix)
 	}
 	for e := range strings.SplitSeq(r.value("ALLOWED_EMAILS"), ",") {
 		if e = strings.TrimSpace(e); e != "" {

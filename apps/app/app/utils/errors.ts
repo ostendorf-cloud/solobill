@@ -51,6 +51,18 @@ const byCode: Record<ErrorCode, string> = {
   bank_file_currency: messageKey('errors.code.bankFileCurrency'),
   already_imported: messageKey('errors.code.alreadyImported'),
   already_matched: messageKey('errors.code.alreadyMatched'),
+  bank_connection_off: messageKey('errors.code.bankConnectionOff'),
+  bank_application_missing: messageKey('errors.code.bankApplicationMissing'),
+  bank_application_exists: messageKey('errors.code.bankApplicationExists'),
+  bank_application_in_use: messageKey('errors.code.bankApplicationInUse'),
+  bank_application_rejected: messageKey('errors.code.bankApplicationRejected'),
+  bank_application_unreadable: messageKey('errors.code.bankApplicationUnreadable'),
+  bank_unknown: messageKey('errors.code.bankUnknown'),
+  bank_unavailable: messageKey('errors.code.bankUnavailable'),
+  bank_rate_limited: messageKey('errors.code.bankRateLimited'),
+  bank_connection_not_active: messageKey('errors.code.bankConnectionNotActive'),
+  bank_account_mismatch: messageKey('errors.code.bankAccountMismatch'),
+  bank_sync_limit: messageKey('errors.code.bankSyncLimit'),
 }
 
 /** The line of a file of the bank that the API could not read, or empty when it named none. */
@@ -96,6 +108,21 @@ export function errorMessageParams(error: unknown): Record<string, string> {
   if (error.code === 'bank_file_columns') return badColumns(error)
   if (error.code !== 'year_closed') return {}
   return { year: /\d{4}/.exec(error.problem?.detail ?? '')?.[0] ?? '' }
+}
+
+const syncErrors: Record<string, string> = {
+  consent_expired: messageKey('bankConnection.syncError.consentExpired'),
+  consent_revoked: messageKey('bankConnection.syncError.consentRevoked'),
+  consent_renewed: messageKey('bankConnection.syncError.consentRenewed'),
+  bank_rate_limited: messageKey('bankConnection.syncError.rateLimited'),
+  bank_unavailable: messageKey('bankConnection.syncError.unavailable'),
+  bank_data_unreadable: messageKey('bankConnection.syncError.unreadable'),
+  application_unreadable: messageKey('bankConnection.syncError.application'),
+}
+
+/** The message key of the reason of a failed sync. */
+export function syncErrorKey(code: string | null): string {
+  return (code && syncErrors[code]) || messageKey('bankConnection.syncError.internal')
 }
 
 const fieldNames: Record<string, string> = {

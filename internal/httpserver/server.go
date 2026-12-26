@@ -22,6 +22,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/bank"
 	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
 	"github.com/ostendorf-cloud/solobill/internal/business"
+	"github.com/ostendorf-cloud/solobill/internal/connection"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/euer"
@@ -69,6 +70,9 @@ type Options struct {
 	// AllowedHosts are the values of the Host header that are answered, besides the probes.
 	AllowedHosts       []string
 	TrustedProxyHeader string
+
+	// Connections is the bank connection. The default is one that is off.
+	Connections *connection.Service
 }
 
 type server struct {
@@ -86,6 +90,8 @@ type server struct {
 	years      *euer.Service
 	exports    *export.Service
 	bank       *bank.Service
+	// connections is Options.Connections for the operations.
+	connections *connection.Service
 }
 
 // New builds the handler of the API with its middleware: telemetry, request ID, request log,
@@ -110,6 +116,9 @@ func New(opts Options) http.Handler {
 	if opts.Files == nil {
 		opts.Files = filestore.NewMonitor(nil, opts.Logger, opts.Now)
 	}
+	if opts.Connections == nil {
+		opts.Connections = &connection.Service{Pool: opts.Pool, Now: opts.Now}
+	}
 	files := &vault.Vault{Pool: opts.Pool, Monitor: opts.Files, Logger: opts.Logger, Now: opts.Now}
 	// A renderer that cannot check a logo takes none.
 	printer, _ := opts.Renderer.(logo.Printer)
@@ -127,6 +136,8 @@ func New(opts Options) http.Handler {
 		years:      &euer.Service{Pool: opts.Pool, Now: opts.Now},
 		exports:    &export.Service{Pool: opts.Pool, Vault: files, Now: opts.Now},
 		bank:       &bank.Service{Pool: opts.Pool, Now: opts.Now},
+
+		connections: opts.Connections,
 	}
 
 	mux := http.NewServeMux()
@@ -141,6 +152,7 @@ func New(opts Options) http.Handler {
 	guarded.HandleFunc("GET /v1/auth/login", s.startSignIn)
 	guarded.HandleFunc("GET "+auth.CallbackPath, s.finishSignIn)
 	guarded.HandleFunc("POST /v1/auth/logout", s.signOut)
+	guarded.HandleFunc("GET "+connection.CallbackPath, s.finishBankConsent)
 
 	strict := gen.NewStrictHandlerWithOptions(&api{s}, nil, gen.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  requestError,

@@ -16,6 +16,7 @@ solobill schreibt Rechnungen für Einzelunternehmer in Deutschland. Du betreibst
 - [Sonstige Einnahmen erfassen](/guides/record-other-income).
 - [Ausgaben erfassen](/guides/record-expenses), mit ihren Belegen.
 - [Bankumsätze importieren](/guides/import-bank-transactions) und zuordnen.
+- [Eine Bank verbinden](/guides/connect-a-bank), damit sie von selbst ankommen.
 - [Das Anlagenverzeichnis führen](/guides/keep-the-asset-register) und die Abschreibung je Jahr sehen.
 - [E-Rechnungen senden und empfangen](/guides/e-invoices), als ZUGFeRD und XRechnung.
 - [Ein Jahr abschließen](/guides/close-a-year), mit den Zahlen der Anlage EÜR.

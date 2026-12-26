@@ -628,3 +628,57 @@ export function useAllReceiptsQuery(businessId: string, choosing: MaybeRefOrGett
       ),
   })
 }
+
+/** Whether the bank connection is on, and the application of the business. */
+export function useBankSetupQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['bankConnection', businessId, 'setup'],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/bank-application', {
+          params: { path: { business_id: businessId } },
+          signal,
+        }),
+      ),
+  })
+}
+
+/** The connections to banks. They are read only while the connection is on. */
+export function useBankConnectionsQuery(businessId: string, enabled: MaybeRefOrGetter<boolean>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['bankConnection', businessId, 'connections'],
+    enabled: () => toValue(enabled),
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/bank-connections', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+/** The banks of a country, for an owner. */
+export function useBanksQuery(businessId: string, country: MaybeRefOrGetter<string>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['banks', businessId, toValue(country)],
+    enabled: () => toValue(country) !== '',
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/banks', {
+            params: {
+              path: { business_id: businessId },
+              query: { ...query(cursor), country: toValue(country) },
+            },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
