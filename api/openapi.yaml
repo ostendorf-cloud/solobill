@@ -20,7 +20,8 @@ tags:
   - { name: bookkeeping, description: "Money accounts, payments, other income, expenses and write-offs." }
   - { name: assets, description: "The register of assets and its depreciation." }
   - { name: files, description: "Receipts, the logo and the store that keeps them." }
-  - { name: bank, description: "Imported files of the bank, their transactions and what they are matched with." }
+  - { name: bank, description: "Imports of the bank, their transactions and what they are matched with." }
+  - { name: bankConnection, description: "The connection to a bank through Enable Banking. It is off unless the operator sets an encryption key." }
   - { name: taxYears, description: "The income surplus statement, closing a year and the export for a tax audit." }
 paths:
   /v1/auth/login:
@@ -1017,8 +1018,8 @@ paths:
     get:
       operationId: listBankImports
       tags: [bank]
-      summary: List the imported files
-      description: "The newest first, with their counts and the check of the balance."
+      summary: List the imports
+      description: "The imported files and the reads of the bank connection, the newest first, with their counts and the check of the balance."
       parameters:
         - { $ref: "#/components/parameters/limit" }
         - { $ref: "#/components/parameters/cursor" }
@@ -1748,6 +1749,226 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-application:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: getBankApplication
+      tags: [bankConnection]
+      summary: Read the setup of the bank connection
+      description: "Every role. Whether the connection is on, the redirect address to register and the application of the business. The private key is never returned."
+      responses:
+        "200":
+          description: The setup.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankApplicationSetup" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: addBankApplication
+      tags: [bankConnection]
+      summary: Add the application of the business
+      description: "Owners. The application ID and the private key are checked with a request for a bank list, then the key is stored encrypted. A business has one application."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankApplicationInput" }
+      responses:
+        "201":
+          description: Added.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankApplication" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: removeBankApplication
+      tags: [bankConnection]
+      summary: Remove the application
+      description: "Owners. It cannot be removed while a connection uses it."
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/banks:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: listBanks
+      tags: [bankConnection]
+      summary: List the banks of a country
+      description: "Owners. The banks Enable Banking offers in the country, by name, with the kinds of account holder of each."
+      parameters:
+        - name: country
+          in: query
+          required: true
+          description: Two capital letters.
+          example: DE
+          schema: { type: string, pattern: "^[A-Z]{2}$" }
+        - { $ref: "#/components/parameters/limit" }
+        - name: cursor
+          in: query
+          required: false
+          description: next_cursor of the page before.
+          example: ""
+          schema: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-connections:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: listBankConnections
+      tags: [bankConnection]
+      summary: List the connections
+      description: "Every role. Each connection with the state and the end of its consent, its accounts and its last sync."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankConnectionList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: addBankConnection
+      tags: [bankConnection]
+      summary: Add a connection to a bank
+      description: "Owners. The connection is pending until the bank gives its consent. A business has at most 20."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankConnectionInput" }
+      responses:
+        "201":
+          description: Added.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankConnection" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-connections/{bank_connection_id}:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/bank_connection_id" }
+    delete:
+      operationId: removeBankConnection
+      tags: [bankConnection]
+      summary: Remove a connection
+      description: "Owners. Ends the consent at Enable Banking as far as it answers and removes the session and the accounts. Imports and transactions stay."
+      responses:
+        "204": { description: Removed. }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/authorize:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/bank_connection_id" }
+    post:
+      operationId: authorizeBankConnection
+      tags: [bankConnection]
+      summary: Ask the bank for consent
+      description: "Owners. Starts or renews the consent and returns the address of the bank, which the browser opens. The bank sends the browser back to the redirect address."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankAuthorizeInput" }
+      responses:
+        "200":
+          description: The address of the bank.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankAuthorization" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/accounts:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/bank_connection_id" }
+    put:
+      operationId: assignBankAccounts
+      tags: [bankConnection]
+      summary: Assign the accounts of a consent
+      description: "Owners. Sets the money account or none for each account that is named. A money account takes one account of a bank, it is a bank account or another account that is not cash, and only accounts in euro are read. Another money account is read from the start. A sync is queued when an account gets a money account."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BankAccountsInput" }
+      responses:
+        "200":
+          description: The connection.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankConnection" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bank-connections/{bank_connection_id}/sync:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/bank_connection_id" }
+    post:
+      operationId: syncBankConnection
+      tags: [bankConnection]
+      summary: Read the bank now
+      description: "Owners and members. Queues a sync. One that already waits or runs stays the only one. A connection is read at most 4 times in 24 hours."
+      responses:
+        "202":
+          description: Queued.
+          content: { application/json: { schema: { $ref: "#/components/schemas/BankConnection" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+  /v1/bank-callback:
+    get:
+      operationId: finishBankConsent
+      tags: [auth]
+      summary: Return from the bank
+      description: The redirect address of the application at Enable Banking. It needs the session of the person who started the consent and redirects to the page of the business with result connected, refused or failed.
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: The value the start of the consent sent.
+          example: en-US.0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e.k3n9
+          schema: { type: string }
+        - name: code
+          in: query
+          required: false
+          description: The one-time code of the bank. It is missing when the consent was refused.
+          example: q7w2
+          schema: { type: string }
+      responses:
+        "302": { description: To the web app. }
+        "429": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
     session:
@@ -1810,6 +2031,13 @@ components:
       in: path
       required: true
       description: The transaction of the bank.
+      example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+      schema: { type: string, format: uuid }
+    bank_connection_id:
+      name: bank_connection_id
+      in: path
+      required: true
+      description: The connection to a bank.
       example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
       schema: { type: string, format: uuid }
     booking_id:
@@ -1920,6 +2148,18 @@ components:
             - bank_file_currency
             - already_imported
             - already_matched
+            - bank_connection_off
+            - bank_application_missing
+            - bank_application_exists
+            - bank_application_in_use
+            - bank_application_rejected
+            - bank_application_unreadable
+            - bank_unknown
+            - bank_unavailable
+            - bank_rate_limited
+            - bank_connection_not_active
+            - bank_account_mismatch
+            - bank_sync_limit
           description: The stable name of the error.
           example: vat_regime_mismatch
         detail: { type: string, example: Save the draft again. }
@@ -1951,13 +2191,13 @@ components:
       required: [id, email, name, can_create_businesses]
     BankImport:
       type: object
-      description: A file that was imported.
+      description: "A file that was imported, or what the bank connection fetched in one read."
       properties:
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         money_account_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
-        source: { type: string, enum: [n26_csv, camt053], example: camt053 }
-        file_name: { type: string, example: statement-2026-03.xml }
-        account_identifier: { type: string, example: DE89370400440532013000, description: The account the file names. Empty when it names none. }
+        source: { type: string, enum: [n26_csv, camt053, enable_banking], example: camt053 }
+        file_name: { type: string, example: statement-2026-03.xml, description: The name of the file. The name of the bank for what the connection fetched. }
+        account_identifier: { type: string, example: DE89370400440532013000, description: The account the source names. Empty when it names none. }
         added_count: { type: integer, format: int32, example: 12 }
         known_count: { type: integer, format: int32, example: 3, description: Transactions that were stored already. }
         skipped_count: { type: integer, format: int32, example: 0, description: Entries that are not booked or of 0.00. }
@@ -1976,12 +2216,12 @@ components:
       required: [items, next_cursor]
     BankTransaction:
       type: object
-      description: One line of the bank, stored as received and never changed.
+      description: "One line of the bank from a file or the bank connection, stored as received and never changed."
       properties:
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         import_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         money_account_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
-        source: { type: string, enum: [n26_csv, camt053], example: camt053 }
+        source: { type: string, enum: [n26_csv, camt053, enable_banking], example: camt053 }
         booking_date: { type: string, format: date, example: "2026-03-04" }
         value_date: { type: [string, "null"], format: date,  example: "2026-03-04" }
         amount_cents: { type: integer, format: int64, example: 11900, description: Below 0 for money that went out. }
@@ -2040,6 +2280,121 @@ components:
       properties:
         bank_transaction_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
       required: [bank_transaction_id]
+    BankApplicationSetup:
+      type: object
+      description: "Whether the connection is on and what the business has set up."
+      properties:
+        enabled: { type: boolean, example: true, description: False while the operator has set no encryption key. }
+        redirect_url: { type: string, example: "https://api.example.com/v1/bank-callback", description: The redirect address to register for the application. }
+        application: { $ref: "#/components/schemas/BankApplication" }
+      required: [enabled, redirect_url]
+    BankApplication:
+      type: object
+      description: "The application of a business at Enable Banking, without its key."
+      properties:
+        application_id: { type: string, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: The ID Enable Banking gave the application. }
+        created_at: { type: string, format: date-time, example: "2026-04-01T08:00:00Z" }
+      required: [application_id, created_at]
+    BankApplicationInput:
+      type: object
+      description: "The application to add."
+      properties:
+        application_id: { type: string, minLength: 1, maxLength: 100, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        private_key: { type: string, minLength: 1, maxLength: 10000, example: "-----BEGIN PRIVATE KEY-----", description: The private key of the application in PEM. }
+      required: [application_id, private_key]
+    Bank:
+      type: object
+      description: "A bank that can be connected."
+      properties:
+        name: { type: string, example: N26 }
+        country: { type: string, example: DE }
+        psu_types: { type: array, items: { type: string, enum: [business, personal] }, example: [business, personal], description: The kinds of account holder the bank offers. }
+      required: [name, country, psu_types]
+    BankList:
+      type: object
+      description: One page of banks.
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Bank" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    BankConnection:
+      type: object
+      description: "A connection to a bank."
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        bank_name: { type: string, example: N26 }
+        country: { type: string, example: DE }
+        psu_type: { type: string, enum: [business, personal], example: business }
+        state: { type: string, enum: [pending, active, expired, revoked], example: active }
+        consent_expires_at: { type: [string, "null"], format: date-time, example: "2026-04-01T08:00:00Z" }
+        consent_by_member: { type: boolean, example: true, description: False when the person who gave the consent is no longer a member. Then nothing is read until an owner renews it. }
+        last_synced_at: { type: [string, "null"], format: date-time, example: "2026-04-01T08:00:00Z" }
+        accounts: { type: array, items: { $ref: "#/components/schemas/BankConnectionAccount" } }
+        last_sync: { $ref: "#/components/schemas/BankSync" }
+        next_sync_at: { type: [string, "null"], format: date-time, example: null, description: From when a sync can start. Null when one can start now. }
+        next_scheduled_at: { type: [string, "null"], format: date-time, example: "2026-04-01T16:00:00Z", description: When the next scheduled sync is due. Null while the schedule reads nothing, and while a sync waits or runs. }
+      required: [id, bank_name, country, psu_type, state, consent_expires_at, consent_by_member, last_synced_at, accounts, next_sync_at, next_scheduled_at]
+    BankConnectionAccount:
+      type: object
+      description: "An account of a consent."
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        iban: { type: string, example: DE89370400440532013000, description: Empty when the bank gives none. }
+        name: { type: string, example: Business account }
+        currency: { type: string, example: EUR }
+        money_account_id: { type: [string, "null"], format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: Where its transactions go. Null is not read. }
+        synced_until: { type: [string, "null"], format: date, example: "2026-03-31" }
+      required: [id, iban, name, currency, money_account_id, synced_until]
+    BankSync:
+      type: object
+      description: "One read of the bank."
+      properties:
+        state: { type: string, enum: [queued, running, succeeded, failed], example: succeeded }
+        error_code: { type: [string, "null"], example: null, description: "Why a sync failed: consent_expired, consent_revoked, consent_renewed, bank_rate_limited, bank_unavailable, bank_data_unreadable, application_unreadable or internal." }
+        added_count: { type: integer, format: int32, example: 3 }
+        created_at: { type: string, format: date-time, example: "2026-04-01T08:00:00Z" }
+        finished_at: { type: [string, "null"], format: date-time, example: "2026-04-01T08:00:00Z" }
+      required: [state, error_code, added_count, created_at, finished_at]
+    BankConnectionList:
+      type: object
+      description: One page of connections.
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/BankConnection" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    BankConnectionInput:
+      type: object
+      description: "The bank to connect."
+      properties:
+        bank_name: { type: string, minLength: 1, maxLength: 200, example: N26 }
+        country: { type: string, pattern: "^[A-Z]{2}$", example: DE }
+        psu_type: { type: string, enum: [business, personal], example: business, description: Whose account it is. }
+      required: [bank_name, country, psu_type]
+    BankAuthorizeInput:
+      type: object
+      description: "The language to return to."
+      properties:
+        locale: { type: string, enum: [en-US, de-DE], example: en-US }
+      required: [locale]
+    BankAuthorization:
+      type: object
+      description: "Where to give the consent."
+      properties:
+        url: { type: string, example: "https://bank.example.com/consent" }
+      required: [url]
+    BankAccountsInput:
+      type: object
+      description: "The money account of accounts of a consent."
+      properties:
+        accounts: { type: array, maxItems: 200, items: { $ref: "#/components/schemas/BankAccountAssignment" } }
+      required: [accounts]
+    BankAccountAssignment:
+      type: object
+      description: "Where one account goes."
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        money_account_id: { type: [string, "null"], format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: Null reads the account no more. }
+      required: [id, money_account_id]
     BusinessInput:
       type: object
       description: "The fields of a business. A field that is left out is empty; default_language is then de-DE, invoice_number_format RE-{year}{seq:4} and quote_number_format AN-{year}{seq:4}, or Q-{year}{seq:4} when the invoice format starts with A."

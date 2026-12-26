@@ -173,7 +173,7 @@ func (r renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2
 
 // newFixture builds the API with a real database, the stub as provider and the real renderer.
 // ada and bob are on the list of allowed addresses.
-func newFixture(t *testing.T) *fixture {
+func newFixture(t *testing.T, change ...func(*httpserver.Options)) *fixture {
 	t.Helper()
 	database := dbtest.NewMigrated(t)
 	pool, err := db.Connect(t.Context(), database.App)
@@ -199,11 +199,15 @@ func newFixture(t *testing.T) *fixture {
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
 	f.folder = t.TempDir()
 	f.store = &testStore{Folder: filestore.NewFolder(f.folder)}
-	f.handler = httpserver.New(httpserver.Options{
+	options := httpserver.Options{
 		Logger: logger, Pool: pool, Auth: f.auth, Renderer: renderer{pdf.New(pdf.Options{TempDir: t.TempDir()}), f},
 		Files: filestore.NewMonitor(f.store, logger, f.clock.Now),
 		Now:   f.clock.Now, AppURL: appURL, AllowedHosts: []string{"api.example.com"}, TrustedProxyHeader: "X-Client",
-	})
+	}
+	for _, c := range change {
+		c(&options)
+	}
+	f.handler = httpserver.New(options)
 	return f
 }
 

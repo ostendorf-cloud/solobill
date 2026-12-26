@@ -112,6 +112,16 @@ var operations = map[string]operation{
 	"MarkBankTransaction":       {"POST", "/v1/businesses/{b}/bank-transactions/{x}/mark", "member", object{"mark": "private"}},
 	"MatchBooking":              {"POST", "/v1/businesses/{b}/bookings/{x}/match", "member", object{"bank_transaction_id": uuid.Nil}},
 	"UnmatchBooking":            {"POST", "/v1/businesses/{b}/bookings/{x}/unmatch", "member", nil},
+	"GetBankApplication":        {"GET", "/v1/businesses/{b}/bank-application", "read_only", nil},
+	"AddBankApplication":        {"POST", "/v1/businesses/{b}/bank-application", "owner", object{"application_id": "a", "private_key": "k"}},
+	"RemoveBankApplication":     {"DELETE", "/v1/businesses/{b}/bank-application", "owner", nil},
+	"ListBanks":                 {"GET", "/v1/businesses/{b}/banks?country=DE", "owner", nil},
+	"ListBankConnections":       {"GET", "/v1/businesses/{b}/bank-connections", "read_only", nil},
+	"AddBankConnection":         {"POST", "/v1/businesses/{b}/bank-connections", "owner", object{"bank_name": "Bank", "country": "DE", "psu_type": "business"}},
+	"RemoveBankConnection":      {"DELETE", "/v1/businesses/{b}/bank-connections/{x}", "owner", nil},
+	"AuthorizeBankConnection":   {"POST", "/v1/businesses/{b}/bank-connections/{x}/authorize", "owner", object{"locale": "en-US"}},
+	"AssignBankAccounts":        {"PUT", "/v1/businesses/{b}/bank-connections/{x}/accounts", "owner", object{"accounts": []object{}}},
+	"SyncBankConnection":        {"POST", "/v1/businesses/{b}/bank-connections/{x}/sync", "member", nil},
 }
 
 func TestEveryOperationIsListed(t *testing.T) {
