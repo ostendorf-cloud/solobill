@@ -112,9 +112,9 @@ type ProposalLine struct {
 	GrossCents, VATCents int64
 }
 
-// Read reads the e-invoice of a PDF or an XML file. Any other file has none. smallBusiness says
-// that the reader deducts no input VAT.
-func Read(content []byte, smallBusiness bool) (out Received) {
+// Read reads the e-invoice of a PDF or an XML file. Any other file has none. The proposal is the
+// one for a reader who deducts input VAT: see ForSmallBusiness.
+func Read(content []byte) (out Received) {
 	// A library that panics on a crafted file makes it unreadable, not the server unavailable.
 	defer func() {
 		if recover() != nil {
@@ -157,8 +157,16 @@ func Read(content []byte, smallBusiness bool) (out Received) {
 		out.RulesChecked = true
 		out.ViolatedRules = violations(inv.Validate())
 	}
-	out.Proposal, out.Reason = propose(c, smallBusiness)
+	out.Proposal, out.Reason = propose(c, false)
 	return out
+}
+
+// ForSmallBusiness returns the file with the proposal for a reader who deducts no input VAT.
+func (r Received) ForSmallBusiness() Received {
+	if r.Invoice != nil {
+		r.Proposal, r.Reason = propose(r.Invoice, true)
+	}
+	return r
 }
 
 // attached returns the XML of a PDF, or nil when it holds none.

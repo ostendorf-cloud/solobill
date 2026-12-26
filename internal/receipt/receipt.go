@@ -37,16 +37,25 @@ type Receipt struct {
 type Service struct{ Vault *vault.Vault }
 
 // EInvoice reads the e-invoice that a receipt holds. It is read again at each call: the file is
-// the record, and nothing read from it is stored. today decides the VAT regime of the business.
+// the record, and nothing read from it is stored. The proposal follows the VAT regime of the
+// business at the end of the service period, as the booking does, and at today without one.
 func (s *Service) EInvoice(ctx context.Context, businessID, user, id uuid.UUID, today time.Time) (einvoice.Received, error) {
 	_, content, err := s.Content(ctx, businessID, user, id)
 	if err != nil {
 		return einvoice.Received{}, err
 	}
+	received := einvoice.Read(content)
+	if received.Invoice == nil {
+		return received, nil
+	}
+	day := today
+	if end := received.Invoice.ServiceTo; end != nil {
+		day = *end
+	}
 	var regime string
 	err = db.InBusinessTx(ctx, s.Vault.Pool, businessID, func(q *sqlcgen.Queries) error {
 		var err error
-		regime, err = q.RegimeOn(ctx, sqlcgen.RegimeOnParams{BusinessID: businessID, Day: today})
+		regime, err = q.RegimeOn(ctx, sqlcgen.RegimeOnParams{BusinessID: businessID, Day: day})
 		if db.IsNoRows(err) {
 			return nil
 		}
@@ -55,7 +64,10 @@ func (s *Service) EInvoice(ctx context.Context, businessID, user, id uuid.UUID, 
 	if err != nil {
 		return einvoice.Received{}, fmt.Errorf("read the VAT regime: %w", err)
 	}
-	return einvoice.Read(content, regime == docpayload.RegimeKleinunternehmer), nil
+	if regime == docpayload.RegimeKleinunternehmer {
+		return received.ForSmallBusiness(), nil
+	}
+	return received, nil
 }
 
 // TooLarge is the answer for a receipt above MaxSize.

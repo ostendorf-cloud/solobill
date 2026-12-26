@@ -70,7 +70,7 @@ func TestReadProposes(t *testing.T) {
 		"UTF-16 little":     utf16With(binary.LittleEndian, zugferd),
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := einvoice.Read(content, false)
+			got := einvoice.Read(content)
 			if got.State != einvoice.StateRead || got.Proposal == nil {
 				t.Fatalf("state %s, reason %s", got.State, got.Reason)
 			}
@@ -80,14 +80,14 @@ func TestReadProposes(t *testing.T) {
 			}
 		})
 	}
-	small := einvoice.Read([]byte(zugferd), true)
+	small := einvoice.Read([]byte(zugferd)).ForSmallBusiness()
 	if diff := cmp.Diff([]einvoice.ProposalLine{{GrossCents: 33192}}, small.Proposal.Lines); diff != "" {
 		t.Errorf("proposal of a Kleinunternehmer (-want +got):\n%s", diff)
 	}
 }
 
 func TestReadUBL(t *testing.T) {
-	got := einvoice.Read(fixture(t, "ubl-invoice.xml"), false)
+	got := einvoice.Read(fixture(t, "ubl-invoice.xml"))
 	if got.State != einvoice.StateRead || got.Proposal == nil {
 		t.Fatalf("state %s, reason %s", got.State, got.Reason)
 	}
@@ -117,7 +117,7 @@ func TestReadWithoutProposal(t *testing.T) {
 		"self billed":     {replace("<ram:TypeCode>380<", "<ram:TypeCode>389<"), einvoice.ReasonSelfBilled},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := einvoice.Read(tt.content, false)
+			got := einvoice.Read(tt.content)
 			if got.State != einvoice.StateRead || got.Proposal != nil || got.Reason != tt.want {
 				t.Errorf("state %s, reason %q, want %q", got.State, got.Reason, tt.want)
 			}
@@ -144,7 +144,7 @@ func TestReadUnreadable(t *testing.T) {
 		"no XML":             []byte("text"),
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := einvoice.Read(content, false); got.State != einvoice.StateUnreadable {
+			if got := einvoice.Read(content); got.State != einvoice.StateUnreadable {
 				t.Errorf("state = %s", got.State)
 			}
 		})
@@ -184,7 +184,7 @@ func pdfWith(t *testing.T, content []byte) []byte {
 }
 
 func TestReadFromAHandMadePDF(t *testing.T) {
-	if got := einvoice.Read(pdfWith(t, []byte(written(t))), false); got.State != einvoice.StateRead {
+	if got := einvoice.Read(pdfWith(t, []byte(written(t)))); got.State != einvoice.StateRead {
 		t.Errorf("state = %s", got.State)
 	}
 }
@@ -195,7 +195,7 @@ func TestReadNone(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, content := range map[string][]byte{"a PDF without an attachment": plain, "an image": []byte("\x89PNG\r\n\x1a\n")} {
-		if got := einvoice.Read(content, false); got.State != einvoice.StateNone {
+		if got := einvoice.Read(content); got.State != einvoice.StateNone {
 			t.Errorf("%s: state = %s", name, got.State)
 		}
 	}
@@ -226,7 +226,7 @@ func FuzzRead(f *testing.F) {
 	f.Add([]byte("\xff\xfe<\x00a\x00"))
 	f.Add([]byte(`<?xml version="1.0"?><a/>`))
 	f.Fuzz(func(t *testing.T, content []byte) {
-		switch got := einvoice.Read(content, false); got.State {
+		switch got := einvoice.Read(content); got.State {
 		case einvoice.StateNone, einvoice.StateUnreadable, einvoice.StateRead:
 		default:
 			t.Errorf("state = %q", got.State)

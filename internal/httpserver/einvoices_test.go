@@ -216,3 +216,24 @@ func TestACancellationKeepsACaseTheNewRegimeDoesNotKnow(t *testing.T) {
 		})
 	}
 }
+
+// The proposal takes the VAT regime of the end of the service, as the booking does.
+func TestAProposalTakesTheRegimeOfTheService(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).eShop().shop
+	old := s.xrechnung(s.issue(s.eDraft(object{"service_date_from": "2025-12-01", "service_date_to": "2025-12-31"})))
+	current := s.xrechnung(s.issue(s.eDraft(nil)))
+	call[gen.VatRegimePeriod](s.person, http.MethodPost, s.base+"/vat-regime-periods",
+		object{"valid_from": s.f.today(), "regime": "kleinunternehmer"}, http.StatusCreated)
+
+	for name, tt := range map[string]struct {
+		content []byte
+		rate    int32
+	}{"old.xml": {old, 1900}, "current.xml": {current, 0}} {
+		r := s.receipt(name, tt.content)
+		got := call[gen.ReceivedEInvoice](s.person, http.MethodGet, s.base+"/receipts/"+r.Id.String()+"/e-invoice", nil, http.StatusOK)
+		if got.Proposal == nil || len(got.Proposal.Lines) != 1 || got.Proposal.Lines[0].VatRatePermyriad != tt.rate {
+			t.Errorf("%s: proposal = %+v", name, got.Proposal)
+		}
+	}
+}

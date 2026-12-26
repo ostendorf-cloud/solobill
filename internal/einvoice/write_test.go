@@ -41,7 +41,7 @@ func TestWrite(t *testing.T) {
 			if diff := cmp.Diff(string(want), string(got)); diff != "" {
 				t.Errorf("XML (-want +got):\n%s", diff)
 			}
-			read := einvoice.Read(got, false)
+			read := einvoice.Read(got)
 			if read.State != einvoice.StateRead || !read.RulesChecked || len(read.ViolatedRules) != 0 {
 				t.Fatalf("state %s, checked %v, rules %v", read.State, read.RulesChecked, read.ViolatedRules)
 			}
