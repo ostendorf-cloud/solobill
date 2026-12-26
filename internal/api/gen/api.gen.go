@@ -231,6 +231,24 @@ func (e InvoiceLanguage) Valid() bool {
 	}
 }
 
+// Defines values for InvoiceSaveVatRegime.
+const (
+	InvoiceSaveVatRegimeKleinunternehmer InvoiceSaveVatRegime = "kleinunternehmer"
+	InvoiceSaveVatRegimeStandard         InvoiceSaveVatRegime = "standard"
+)
+
+// Valid indicates whether the value is a known member of the InvoiceSaveVatRegime enum.
+func (e InvoiceSaveVatRegime) Valid() bool {
+	switch e {
+	case InvoiceSaveVatRegimeKleinunternehmer:
+		return true
+	case InvoiceSaveVatRegimeStandard:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvoiceState.
 const (
 	InvoiceStateDraft  InvoiceState = "draft"
@@ -243,6 +261,24 @@ func (e InvoiceState) Valid() bool {
 	case InvoiceStateDraft:
 		return true
 	case InvoiceStateIssued:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvoiceType.
+const (
+	InvoiceTypeCorrection InvoiceType = "correction"
+	InvoiceTypeInvoice    InvoiceType = "invoice"
+)
+
+// Valid indicates whether the value is a known member of the InvoiceType enum.
+func (e InvoiceType) Valid() bool {
+	switch e {
+	case InvoiceTypeCorrection:
+		return true
+	case InvoiceTypeInvoice:
 		return true
 	default:
 		return false
@@ -297,6 +333,24 @@ func (e InvoiceSummaryState) Valid() bool {
 	case InvoiceSummaryStateDraft:
 		return true
 	case InvoiceSummaryStateIssued:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvoiceSummaryType.
+const (
+	InvoiceSummaryTypeCorrection InvoiceSummaryType = "correction"
+	InvoiceSummaryTypeInvoice    InvoiceSummaryType = "invoice"
+)
+
+// Valid indicates whether the value is a known member of the InvoiceSummaryType enum.
+func (e InvoiceSummaryType) Valid() bool {
+	switch e {
+	case InvoiceSummaryTypeCorrection:
+		return true
+	case InvoiceSummaryTypeInvoice:
 		return true
 	default:
 		return false
@@ -425,29 +479,32 @@ func (e MemberUpdateRole) Valid() bool {
 
 // Defines values for ProblemCode.
 const (
-	AlreadyInvited     ProblemCode = "already_invited"
-	AlreadyMember      ProblemCode = "already_member"
-	Archived           ProblemCode = "archived"
-	Conflict           ProblemCode = "conflict"
-	DraftChanged       ProblemCode = "draft_changed"
-	Forbidden          ProblemCode = "forbidden"
-	Internal           ProblemCode = "internal"
-	InvalidRequest     ProblemCode = "invalid_request"
-	LastOwner          ProblemCode = "last_owner"
-	MethodNotAllowed   ProblemCode = "method_not_allowed"
-	NotDraft           ProblemCode = "not_draft"
-	NotFound           ProblemCode = "not_found"
-	NumberFormatLocked ProblemCode = "number_format_locked"
-	NumberSeriesLocked ProblemCode = "number_series_locked"
-	NumberSeriesLower  ProblemCode = "number_series_lower"
-	NumberTaken        ProblemCode = "number_taken"
-	RateLimited        ProblemCode = "rate_limited"
-	TooLarge           ProblemCode = "too_large"
-	Unauthenticated    ProblemCode = "unauthenticated"
-	Unavailable        ProblemCode = "unavailable"
-	ValidationFailed   ProblemCode = "validation_failed"
-	VatRegimeMismatch  ProblemCode = "vat_regime_mismatch"
-	VatRegimeMissing   ProblemCode = "vat_regime_missing"
+	AlreadyInvited        ProblemCode = "already_invited"
+	AlreadyMember         ProblemCode = "already_member"
+	Archived              ProblemCode = "archived"
+	Conflict              ProblemCode = "conflict"
+	CorrectionBaseChanged ProblemCode = "correction_base_changed"
+	DraftChanged          ProblemCode = "draft_changed"
+	Forbidden             ProblemCode = "forbidden"
+	Internal              ProblemCode = "internal"
+	InvalidRequest        ProblemCode = "invalid_request"
+	InvoiceCanceled       ProblemCode = "invoice_canceled"
+	LastOwner             ProblemCode = "last_owner"
+	MethodNotAllowed      ProblemCode = "method_not_allowed"
+	NotDraft              ProblemCode = "not_draft"
+	NotFound              ProblemCode = "not_found"
+	NotIssued             ProblemCode = "not_issued"
+	NumberFormatLocked    ProblemCode = "number_format_locked"
+	NumberSeriesLocked    ProblemCode = "number_series_locked"
+	NumberSeriesLower     ProblemCode = "number_series_lower"
+	NumberTaken           ProblemCode = "number_taken"
+	RateLimited           ProblemCode = "rate_limited"
+	TooLarge              ProblemCode = "too_large"
+	Unauthenticated       ProblemCode = "unauthenticated"
+	Unavailable           ProblemCode = "unavailable"
+	ValidationFailed      ProblemCode = "validation_failed"
+	VatRegimeMismatch     ProblemCode = "vat_regime_mismatch"
+	VatRegimeMissing      ProblemCode = "vat_regime_missing"
 )
 
 // Valid indicates whether the value is a known member of the ProblemCode enum.
@@ -461,6 +518,8 @@ func (e ProblemCode) Valid() bool {
 		return true
 	case Conflict:
 		return true
+	case CorrectionBaseChanged:
+		return true
 	case DraftChanged:
 		return true
 	case Forbidden:
@@ -469,6 +528,8 @@ func (e ProblemCode) Valid() bool {
 		return true
 	case InvalidRequest:
 		return true
+	case InvoiceCanceled:
+		return true
 	case LastOwner:
 		return true
 	case MethodNotAllowed:
@@ -476,6 +537,8 @@ func (e ProblemCode) Valid() bool {
 	case NotDraft:
 		return true
 	case NotFound:
+		return true
+	case NotIssued:
 		return true
 	case NumberFormatLocked:
 		return true
@@ -498,6 +561,132 @@ func (e ProblemCode) Valid() bool {
 	case VatRegimeMismatch:
 		return true
 	case VatRegimeMissing:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteLanguage.
+const (
+	QuoteLanguageDeDE QuoteLanguage = "de-DE"
+	QuoteLanguageEnUS QuoteLanguage = "en-US"
+)
+
+// Valid indicates whether the value is a known member of the QuoteLanguage enum.
+func (e QuoteLanguage) Valid() bool {
+	switch e {
+	case QuoteLanguageDeDE:
+		return true
+	case QuoteLanguageEnUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteSaveVatRegime.
+const (
+	QuoteSaveVatRegimeKleinunternehmer QuoteSaveVatRegime = "kleinunternehmer"
+	QuoteSaveVatRegimeStandard         QuoteSaveVatRegime = "standard"
+)
+
+// Valid indicates whether the value is a known member of the QuoteSaveVatRegime enum.
+func (e QuoteSaveVatRegime) Valid() bool {
+	switch e {
+	case QuoteSaveVatRegimeKleinunternehmer:
+		return true
+	case QuoteSaveVatRegimeStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteState.
+const (
+	QuoteStateDraft  QuoteState = "draft"
+	QuoteStateIssued QuoteState = "issued"
+)
+
+// Valid indicates whether the value is a known member of the QuoteState enum.
+func (e QuoteState) Valid() bool {
+	switch e {
+	case QuoteStateDraft:
+		return true
+	case QuoteStateIssued:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteVatRegime.
+const (
+	QuoteVatRegimeKleinunternehmer QuoteVatRegime = "kleinunternehmer"
+	QuoteVatRegimeStandard         QuoteVatRegime = "standard"
+)
+
+// Valid indicates whether the value is a known member of the QuoteVatRegime enum.
+func (e QuoteVatRegime) Valid() bool {
+	switch e {
+	case QuoteVatRegimeKleinunternehmer:
+		return true
+	case QuoteVatRegimeStandard:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteInputLanguage.
+const (
+	QuoteInputLanguageDeDE QuoteInputLanguage = "de-DE"
+	QuoteInputLanguageEnUS QuoteInputLanguage = "en-US"
+)
+
+// Valid indicates whether the value is a known member of the QuoteInputLanguage enum.
+func (e QuoteInputLanguage) Valid() bool {
+	switch e {
+	case QuoteInputLanguageDeDE:
+		return true
+	case QuoteInputLanguageEnUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteSummaryState.
+const (
+	QuoteSummaryStateDraft  QuoteSummaryState = "draft"
+	QuoteSummaryStateIssued QuoteSummaryState = "issued"
+)
+
+// Valid indicates whether the value is a known member of the QuoteSummaryState enum.
+func (e QuoteSummaryState) Valid() bool {
+	switch e {
+	case QuoteSummaryStateDraft:
+		return true
+	case QuoteSummaryStateIssued:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteUpdateLanguage.
+const (
+	QuoteUpdateLanguageDeDE QuoteUpdateLanguage = "de-DE"
+	QuoteUpdateLanguageEnUS QuoteUpdateLanguage = "en-US"
+)
+
+// Valid indicates whether the value is a known member of the QuoteUpdateLanguage enum.
+func (e QuoteUpdateLanguage) Valid() bool {
+	switch e {
+	case QuoteUpdateLanguageDeDE:
+		return true
+	case QuoteUpdateLanguageEnUS:
 		return true
 	default:
 		return false
@@ -594,6 +783,11 @@ type Business struct {
 	// PostalCode Example: 10115
 	PostalCode string `json:"postal_code"`
 
+	// QuoteNumberFormat Its prefix differs from the one of the invoices.
+	//
+	// Example: AN-{year}{seq:4}
+	QuoteNumberFormat string `json:"quote_number_format"`
+
 	// Role Example: member
 	Role BusinessRole `json:"role"`
 
@@ -667,6 +861,11 @@ type BusinessCreate struct {
 	// PostalCode Example: 10115
 	PostalCode *string `json:"postal_code,omitempty"`
 
+	// QuoteNumberFormat Its prefix differs from the one of the invoices.
+	//
+	// Example: AN-{year}{seq:4}
+	QuoteNumberFormat *string `json:"quote_number_format,omitempty"`
+
 	// Street Example: Hauptstr. 1
 	Street *string `json:"street,omitempty"`
 
@@ -686,7 +885,7 @@ type BusinessCreate struct {
 // BusinessCreateDefaultLanguage Example: de-DE
 type BusinessCreateDefaultLanguage string
 
-// BusinessInput The fields of a business. A field that is left out is empty; default_language is then de-DE and invoice_number_format RE-{year}{seq:4}.
+// BusinessInput The fields of a business. A field that is left out is empty; default_language is then de-DE, invoice_number_format RE-{year}{seq:4} and quote_number_format AN-{year}{seq:4}, or Q-{year}{seq:4} when the invoice format starts with A.
 type BusinessInput struct {
 	// BankName Example: Example Bank
 	BankName *string `json:"bank_name,omitempty"`
@@ -731,6 +930,11 @@ type BusinessInput struct {
 
 	// PostalCode Example: 10115
 	PostalCode *string `json:"postal_code,omitempty"`
+
+	// QuoteNumberFormat Its prefix differs from the one of the invoices.
+	//
+	// Example: AN-{year}{seq:4}
+	QuoteNumberFormat *string `json:"quote_number_format,omitempty"`
 
 	// Street Example: Hauptstr. 1
 	Street *string `json:"street,omitempty"`
@@ -844,6 +1048,31 @@ type CustomerList struct {
 	NextCursor string `json:"next_cursor"`
 }
 
+// Discount A percentage or an amount, never both.
+type Discount struct {
+	// AmountCents Example: 2500
+	AmountCents *int64 `json:"amount_cents,omitempty"`
+
+	// PercentPermyriad 1000 is 10 %.
+	//
+	// Example: 1000
+	PercentPermyriad *int32 `json:"percent_permyriad,omitempty"`
+}
+
+// DocumentReference Another document of the business.
+type DocumentReference struct {
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// IssueDate Example: 2026-03-04
+	IssueDate *openapi_types.Date `json:"issue_date,omitempty"`
+
+	// Number Empty for a draft.
+	//
+	// Example: RE-20260010
+	Number string `json:"number"`
+}
+
 // FieldError One field that is missing or wrong.
 type FieldError struct {
 	// Code The stable name of the problem.
@@ -907,6 +1136,12 @@ type InvitationList struct {
 
 // Invoice An invoice. An issued one shows what it was frozen with.
 type Invoice struct {
+	// Cancellation Example: false
+	Cancellation bool `json:"cancellation"`
+
+	// Corrects Another document of the business.
+	Corrects *DocumentReference `json:"corrects,omitempty"`
+
 	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	CustomerId openapi_types.UUID `json:"customer_id"`
 
@@ -915,6 +1150,9 @@ type Invoice struct {
 
 	// CustomerReference Example:
 	CustomerReference string `json:"customer_reference"`
+
+	// Discount A percentage or an amount, never both.
+	Discount *Discount `json:"discount,omitempty"`
 
 	// DueDate Example: 2026-03-18
 	DueDate *openapi_types.Date `json:"due_date,omitempty"`
@@ -943,17 +1181,31 @@ type Invoice struct {
 	// Revision Example: 1
 	Revision int64 `json:"revision"`
 
+	// SaveVatRegime Drafts only. The regime the next save applies.
+	//
+	// Example: kleinunternehmer
+	SaveVatRegime *InvoiceSaveVatRegime `json:"save_vat_regime,omitempty"`
+
 	// ServiceDateFrom Example: 2026-03-01
 	ServiceDateFrom *openapi_types.Date `json:"service_date_from,omitempty"`
 
 	// ServiceDateTo Example: 2026-03-04
 	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
 
+	// SourceQuote Another document of the business.
+	SourceQuote *DocumentReference `json:"source_quote,omitempty"`
+
 	// State Example: draft
 	State InvoiceState `json:"state"`
 
+	// SupersededBy Another document of the business.
+	SupersededBy *DocumentReference `json:"superseded_by,omitempty"`
+
 	// Totals The amounts the server computed.
 	Totals Totals `json:"totals"`
+
+	// Type Example: invoice
+	Type InvoiceType `json:"type"`
 
 	// VatRegime Example: kleinunternehmer
 	VatRegime InvoiceVatRegime `json:"vat_regime"`
@@ -962,8 +1214,16 @@ type Invoice struct {
 // InvoiceLanguage Example: de-DE
 type InvoiceLanguage string
 
+// InvoiceSaveVatRegime Drafts only. The regime the next save applies.
+//
+// Example: kleinunternehmer
+type InvoiceSaveVatRegime string
+
 // InvoiceState Example: draft
 type InvoiceState string
+
+// InvoiceType Example: invoice
+type InvoiceType string
 
 // InvoiceVatRegime Example: kleinunternehmer
 type InvoiceVatRegime string
@@ -975,6 +1235,9 @@ type InvoiceInput struct {
 
 	// CustomerReference Example:
 	CustomerReference *string `json:"customer_reference,omitempty"`
+
+	// Discount A percentage or an amount, never both.
+	Discount *Discount `json:"discount,omitempty"`
 
 	// DueDate Example: 2026-03-18
 	DueDate *openapi_types.Date `json:"due_date,omitempty"`
@@ -1011,6 +1274,11 @@ type InvoiceList struct {
 
 // InvoiceSummary An invoice in a list.
 type InvoiceSummary struct {
+	// Cancellation A correction that cancels the invoice.
+	//
+	// Example: false
+	Cancellation bool `json:"cancellation"`
+
 	// CreatedAt Example: 2026-03-04T09:15:00Z
 	CreatedAt time.Time `json:"created_at"`
 
@@ -1036,10 +1304,21 @@ type InvoiceSummary struct {
 
 	// State Example: draft
 	State InvoiceSummaryState `json:"state"`
+
+	// Superseded A newer correction of the invoice is issued.
+	//
+	// Example: false
+	Superseded bool `json:"superseded"`
+
+	// Type Example: invoice
+	Type InvoiceSummaryType `json:"type"`
 }
 
 // InvoiceSummaryState Example: draft
 type InvoiceSummaryState string
+
+// InvoiceSummaryType Example: invoice
+type InvoiceSummaryType string
 
 // InvoiceUpdate A draft and the revision the person saw.
 type InvoiceUpdate struct {
@@ -1048,6 +1327,9 @@ type InvoiceUpdate struct {
 
 	// CustomerReference Example:
 	CustomerReference *string `json:"customer_reference,omitempty"`
+
+	// Discount A percentage or an amount, never both.
+	Discount *Discount `json:"discount,omitempty"`
 
 	// DueDate Example: 2026-03-18
 	DueDate *openapi_types.Date `json:"due_date,omitempty"`
@@ -1086,7 +1368,12 @@ type Line struct {
 	// Description Example: Consulting
 	Description string `json:"description"`
 
-	// NetCents Example: 22500
+	// Discount A percentage or an amount, never both.
+	Discount *Discount `json:"discount,omitempty"`
+
+	// NetCents After the discount of the line.
+	//
+	// Example: 22500
 	NetCents int64 `json:"net_cents"`
 
 	// Position Example: 1
@@ -1120,6 +1407,9 @@ type LineUnit string
 type LineInput struct {
 	// Description Example: Consulting
 	Description string `json:"description"`
+
+	// Discount A percentage or an amount, never both.
+	Discount *Discount `json:"discount,omitempty"`
 
 	// QuantityThousandths 2500 is 2.5.
 	//
@@ -1255,12 +1545,194 @@ type Problem struct {
 // Example: vat_regime_mismatch
 type ProblemCode string
 
-// Totals The amounts the server computed.
-type Totals struct {
+// Quote A quote. An issued one shows what it was frozen with.
+type Quote struct {
+	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	CustomerId openapi_types.UUID `json:"customer_id"`
+
+	// CustomerName Example: Beispiel GmbH
+	CustomerName string `json:"customer_name"`
+
+	// CustomerReference Example:
+	CustomerReference string `json:"customer_reference"`
+
+	// Discount A percentage or an amount, never both.
+	Discount *Discount `json:"discount,omitempty"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Invoices The invoices made from the quote, the newest first.
+	Invoices []DocumentReference `json:"invoices"`
+
+	// IssueDate Example: 2026-03-04
+	IssueDate *openapi_types.Date `json:"issue_date,omitempty"`
+
+	// Language Example: de-DE
+	Language QuoteLanguage `json:"language"`
+	Lines    []Line        `json:"lines"`
+
+	// Notes Example:
+	Notes string `json:"notes"`
+
+	// Number Empty for a draft.
+	//
+	// Example: AN-20260001
+	Number string `json:"number"`
+
+	// Revision Example: 1
+	Revision int64 `json:"revision"`
+
+	// SaveVatRegime Drafts only. The regime the next save applies.
+	//
+	// Example: kleinunternehmer
+	SaveVatRegime *QuoteSaveVatRegime `json:"save_vat_regime,omitempty"`
+
+	// State Example: draft
+	State QuoteState `json:"state"`
+
+	// Totals The amounts the server computed.
+	Totals Totals `json:"totals"`
+
+	// ValidUntil Example: 2026-04-04
+	ValidUntil *openapi_types.Date `json:"valid_until,omitempty"`
+
+	// VatRegime Example: kleinunternehmer
+	VatRegime QuoteVatRegime `json:"vat_regime"`
+}
+
+// QuoteLanguage Example: de-DE
+type QuoteLanguage string
+
+// QuoteSaveVatRegime Drafts only. The regime the next save applies.
+//
+// Example: kleinunternehmer
+type QuoteSaveVatRegime string
+
+// QuoteState Example: draft
+type QuoteState string
+
+// QuoteVatRegime Example: kleinunternehmer
+type QuoteVatRegime string
+
+// QuoteInput A draft of a quote. The language is the one of the customer when it is left out.
+type QuoteInput struct {
+	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	CustomerId openapi_types.UUID `json:"customer_id"`
+
+	// CustomerReference Example:
+	CustomerReference *string `json:"customer_reference,omitempty"`
+
+	// Discount A percentage or an amount, never both.
+	Discount *Discount `json:"discount,omitempty"`
+
+	// Language Example: de-DE
+	Language *QuoteInputLanguage `json:"language,omitempty"`
+	Lines    []LineInput         `json:"lines"`
+
+	// Notes Example:
+	Notes *string `json:"notes,omitempty"`
+
+	// ValidUntil Needed to issue the quote.
+	//
+	// Example: 2026-04-04
+	ValidUntil *openapi_types.Date `json:"valid_until,omitempty"`
+}
+
+// QuoteInputLanguage Example: de-DE
+type QuoteInputLanguage string
+
+// QuoteList One page of quotes, the newest first.
+type QuoteList struct {
+	Items []QuoteSummary `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
+// QuoteSummary A quote in a list.
+type QuoteSummary struct {
+	// CreatedAt Example: 2026-03-04T09:15:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	CustomerId openapi_types.UUID `json:"customer_id"`
+
+	// CustomerName Example: Beispiel GmbH
+	CustomerName string `json:"customer_name"`
+
 	// GrossCents Example: 26775
 	GrossCents int64 `json:"gross_cents"`
 
-	// NetCents Example: 22500
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// IssueDate Example: 2026-03-04
+	IssueDate *openapi_types.Date `json:"issue_date,omitempty"`
+
+	// Number Empty for a draft.
+	//
+	// Example: AN-20260001
+	Number string `json:"number"`
+
+	// State Example: draft
+	State QuoteSummaryState `json:"state"`
+
+	// ValidUntil Example: 2026-04-04
+	ValidUntil *openapi_types.Date `json:"valid_until,omitempty"`
+}
+
+// QuoteSummaryState Example: draft
+type QuoteSummaryState string
+
+// QuoteUpdate A draft of a quote and the revision the person saw.
+type QuoteUpdate struct {
+	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	CustomerId openapi_types.UUID `json:"customer_id"`
+
+	// CustomerReference Example:
+	CustomerReference *string `json:"customer_reference,omitempty"`
+
+	// Discount A percentage or an amount, never both.
+	Discount *Discount `json:"discount,omitempty"`
+
+	// Language Example: de-DE
+	Language *QuoteUpdateLanguage `json:"language,omitempty"`
+	Lines    []LineInput          `json:"lines"`
+
+	// Notes Example:
+	Notes *string `json:"notes,omitempty"`
+
+	// Revision Example: 1
+	Revision int64 `json:"revision"`
+
+	// ValidUntil Needed to issue the quote.
+	//
+	// Example: 2026-04-04
+	ValidUntil *openapi_types.Date `json:"valid_until,omitempty"`
+}
+
+// QuoteUpdateLanguage Example: de-DE
+type QuoteUpdateLanguage string
+
+// Totals The amounts the server computed.
+type Totals struct {
+	// DiscountCents The discount of the document.
+	//
+	// Example: 0
+	DiscountCents int64 `json:"discount_cents"`
+
+	// GrossCents Example: 26775
+	GrossCents int64 `json:"gross_cents"`
+
+	// NetAfterDiscountCents Example: 22500
+	NetAfterDiscountCents int64 `json:"net_after_discount_cents"`
+
+	// NetCents The sum of the lines.
+	//
+	// Example: 22500
 	NetCents int64      `json:"net_cents"`
 	Vat      []VatTotal `json:"vat"`
 
@@ -1357,6 +1829,9 @@ type InvoiceId = openapi_types.UUID
 // Limit defines model for limit.
 type Limit = int32
 
+// QuoteId defines model for quote_id.
+type QuoteId = openapi_types.UUID
+
 // UserId defines model for user_id.
 type UserId = openapi_types.UUID
 
@@ -1417,6 +1892,15 @@ type ListNumberSeriesParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// ListQuotesParams defines parameters for ListQuotes.
+type ListQuotesParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListVatRegimePeriodsParams defines parameters for ListVatRegimePeriods.
 type ListVatRegimePeriodsParams struct {
 	// Limit How many items a page holds.
@@ -1455,6 +1939,15 @@ type UpdateMemberJSONRequestBody = MemberUpdate
 
 // SetNumberSeriesJSONRequestBody defines body for SetNumberSeries for application/json ContentType.
 type SetNumberSeriesJSONRequestBody = NumberSeriesInput
+
+// CreateQuoteJSONRequestBody defines body for CreateQuote for application/json ContentType.
+type CreateQuoteJSONRequestBody = QuoteInput
+
+// UpdateQuoteJSONRequestBody defines body for UpdateQuote for application/json ContentType.
+type UpdateQuoteJSONRequestBody = QuoteUpdate
+
+// IssueQuoteJSONRequestBody defines body for IssueQuote for application/json ContentType.
+type IssueQuoteJSONRequestBody = IssueInput
 
 // CreateVatRegimePeriodJSONRequestBody defines body for CreateVatRegimePeriod for application/json ContentType.
 type CreateVatRegimePeriodJSONRequestBody = VatRegimePeriodInput
@@ -1515,6 +2008,12 @@ type ServerInterface interface {
 	// UpdateInvoice Save a draft
 	// (PUT /v1/businesses/{business_id}/invoices/{invoice_id})
 	UpdateInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
+	// CancelInvoice Start a cancellation
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/cancel)
+	CancelInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
+	// CorrectInvoice Start a correction
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/correct)
+	CorrectInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
 	// IssueInvoice Issue an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/issue)
 	IssueInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
@@ -1536,6 +2035,30 @@ type ServerInterface interface {
 	// SetNumberSeries Enter the last number used elsewhere
 	// (PUT /v1/businesses/{business_id}/number-series/{year})
 	SetNumberSeries(w http.ResponseWriter, r *http.Request, businessId BusinessId, year Year)
+	// ListQuotes List the quotes
+	// (GET /v1/businesses/{business_id}/quotes)
+	ListQuotes(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListQuotesParams)
+	// CreateQuote Create a draft
+	// (POST /v1/businesses/{business_id}/quotes)
+	CreateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// DeleteQuote Delete a draft
+	// (DELETE /v1/businesses/{business_id}/quotes/{quote_id})
+	DeleteQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
+	// GetQuote Read a quote
+	// (GET /v1/businesses/{business_id}/quotes/{quote_id})
+	GetQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
+	// UpdateQuote Save a draft
+	// (PUT /v1/businesses/{business_id}/quotes/{quote_id})
+	UpdateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
+	// ConvertQuote Create an invoice from a quote
+	// (POST /v1/businesses/{business_id}/quotes/{quote_id}/convert)
+	ConvertQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
+	// IssueQuote Issue a quote
+	// (POST /v1/businesses/{business_id}/quotes/{quote_id}/issue)
+	IssueQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
+	// GetQuotePdf Download the PDF
+	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/pdf)
+	GetQuotePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
 	// ListVatRegimePeriods List the VAT periods
 	// (GET /v1/businesses/{business_id}/vat-regime-periods)
 	ListVatRegimePeriods(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListVatRegimePeriodsParams)
@@ -2191,6 +2714,76 @@ func (siw *ServerInterfaceWrapper) UpdateInvoice(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// CancelInvoice operation middleware
+func (siw *ServerInterfaceWrapper) CancelInvoice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelInvoice(w, r, businessId, invoiceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CorrectInvoice operation middleware
+func (siw *ServerInterfaceWrapper) CorrectInvoice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CorrectInvoice(w, r, businessId, invoiceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // IssueInvoice operation middleware
 func (siw *ServerInterfaceWrapper) IssueInvoice(w http.ResponseWriter, r *http.Request) {
 
@@ -2476,6 +3069,297 @@ func (siw *ServerInterfaceWrapper) SetNumberSeries(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// ListQuotes operation middleware
+func (siw *ServerInterfaceWrapper) ListQuotes(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListQuotesParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListQuotes(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateQuote operation middleware
+func (siw *ServerInterfaceWrapper) CreateQuote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateQuote(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteQuote operation middleware
+func (siw *ServerInterfaceWrapper) DeleteQuote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteQuote(w, r, businessId, quoteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetQuote operation middleware
+func (siw *ServerInterfaceWrapper) GetQuote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetQuote(w, r, businessId, quoteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateQuote operation middleware
+func (siw *ServerInterfaceWrapper) UpdateQuote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateQuote(w, r, businessId, quoteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConvertQuote operation middleware
+func (siw *ServerInterfaceWrapper) ConvertQuote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConvertQuote(w, r, businessId, quoteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// IssueQuote operation middleware
+func (siw *ServerInterfaceWrapper) IssueQuote(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.IssueQuote(w, r, businessId, quoteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetQuotePdf operation middleware
+func (siw *ServerInterfaceWrapper) GetQuotePdf(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetQuotePdf(w, r, businessId, quoteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListVatRegimePeriods operation middleware
 func (siw *ServerInterfaceWrapper) ListVatRegimePeriods(w http.ResponseWriter, r *http.Request) {
 
@@ -2718,7 +3602,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}", wrapper.GetInvoice)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}", wrapper.UpdateInvoice)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/issue", wrapper.IssueInvoice)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/correct", wrapper.CorrectInvoice)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/cancel", wrapper.CancelInvoice)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/pdf", wrapper.GetInvoicePdf)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes", wrapper.ListQuotes)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes", wrapper.CreateQuote)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}", wrapper.DeleteQuote)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}", wrapper.GetQuote)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}", wrapper.UpdateQuote)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/issue", wrapper.IssueQuote)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/pdf", wrapper.GetQuotePdf)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/convert", wrapper.ConvertQuote)
 
 	return m
 }
@@ -4114,6 +5008,196 @@ func (response UpdateInvoice409ApplicationProblemPlusJSONResponse) VisitUpdateIn
 	return err
 }
 
+type CancelInvoiceRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+}
+
+type CancelInvoiceResponseObject interface {
+	VisitCancelInvoiceResponse(w http.ResponseWriter) error
+}
+
+type CancelInvoice201JSONResponse Invoice
+
+func (response CancelInvoice201JSONResponse) VisitCancelInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelInvoice400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CancelInvoice400ApplicationProblemPlusJSONResponse) VisitCancelInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelInvoice401ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelInvoice401ApplicationProblemPlusJSONResponse) VisitCancelInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelInvoice403ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelInvoice403ApplicationProblemPlusJSONResponse) VisitCancelInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelInvoice404ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelInvoice404ApplicationProblemPlusJSONResponse) VisitCancelInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelInvoice409ApplicationProblemPlusJSONResponse Problem
+
+func (response CancelInvoice409ApplicationProblemPlusJSONResponse) VisitCancelInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CorrectInvoiceRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+}
+
+type CorrectInvoiceResponseObject interface {
+	VisitCorrectInvoiceResponse(w http.ResponseWriter) error
+}
+
+type CorrectInvoice201JSONResponse Invoice
+
+func (response CorrectInvoice201JSONResponse) VisitCorrectInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CorrectInvoice400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CorrectInvoice400ApplicationProblemPlusJSONResponse) VisitCorrectInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CorrectInvoice401ApplicationProblemPlusJSONResponse Problem
+
+func (response CorrectInvoice401ApplicationProblemPlusJSONResponse) VisitCorrectInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CorrectInvoice403ApplicationProblemPlusJSONResponse Problem
+
+func (response CorrectInvoice403ApplicationProblemPlusJSONResponse) VisitCorrectInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CorrectInvoice404ApplicationProblemPlusJSONResponse Problem
+
+func (response CorrectInvoice404ApplicationProblemPlusJSONResponse) VisitCorrectInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CorrectInvoice409ApplicationProblemPlusJSONResponse Problem
+
+func (response CorrectInvoice409ApplicationProblemPlusJSONResponse) VisitCorrectInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type IssueInvoiceRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	InvoiceId  InvoiceId  `json:"invoice_id"`
@@ -4740,6 +5824,726 @@ func (response SetNumberSeries409ApplicationProblemPlusJSONResponse) VisitSetNum
 	return err
 }
 
+type ListQuotesRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListQuotesParams
+}
+
+type ListQuotesResponseObject interface {
+	VisitListQuotesResponse(w http.ResponseWriter) error
+}
+
+type ListQuotes200JSONResponse QuoteList
+
+func (response ListQuotes200JSONResponse) VisitListQuotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuotes400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListQuotes400ApplicationProblemPlusJSONResponse) VisitListQuotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuotes401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListQuotes401ApplicationProblemPlusJSONResponse) VisitListQuotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuotes404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListQuotes404ApplicationProblemPlusJSONResponse) VisitListQuotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuoteRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *CreateQuoteJSONRequestBody
+}
+
+type CreateQuoteResponseObject interface {
+	VisitCreateQuoteResponse(w http.ResponseWriter) error
+}
+
+type CreateQuote201JSONResponse Quote
+
+func (response CreateQuote201JSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuote400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateQuote400ApplicationProblemPlusJSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuote401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateQuote401ApplicationProblemPlusJSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuote403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateQuote403ApplicationProblemPlusJSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuote404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateQuote404ApplicationProblemPlusJSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuote409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateQuote409ApplicationProblemPlusJSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteQuoteRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+}
+
+type DeleteQuoteResponseObject interface {
+	VisitDeleteQuoteResponse(w http.ResponseWriter) error
+}
+
+type DeleteQuote204Response struct {
+}
+
+func (response DeleteQuote204Response) VisitDeleteQuoteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteQuote400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteQuote400ApplicationProblemPlusJSONResponse) VisitDeleteQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteQuote401ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteQuote401ApplicationProblemPlusJSONResponse) VisitDeleteQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteQuote403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteQuote403ApplicationProblemPlusJSONResponse) VisitDeleteQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteQuote404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteQuote404ApplicationProblemPlusJSONResponse) VisitDeleteQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteQuote409ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteQuote409ApplicationProblemPlusJSONResponse) VisitDeleteQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuoteRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+}
+
+type GetQuoteResponseObject interface {
+	VisitGetQuoteResponse(w http.ResponseWriter) error
+}
+
+type GetQuote200JSONResponse Quote
+
+func (response GetQuote200JSONResponse) VisitGetQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuote400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetQuote400ApplicationProblemPlusJSONResponse) VisitGetQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuote401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetQuote401ApplicationProblemPlusJSONResponse) VisitGetQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuote404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetQuote404ApplicationProblemPlusJSONResponse) VisitGetQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateQuoteRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+	Body       *UpdateQuoteJSONRequestBody
+}
+
+type UpdateQuoteResponseObject interface {
+	VisitUpdateQuoteResponse(w http.ResponseWriter) error
+}
+
+type UpdateQuote200JSONResponse Quote
+
+func (response UpdateQuote200JSONResponse) VisitUpdateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateQuote400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateQuote400ApplicationProblemPlusJSONResponse) VisitUpdateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateQuote401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateQuote401ApplicationProblemPlusJSONResponse) VisitUpdateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateQuote403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateQuote403ApplicationProblemPlusJSONResponse) VisitUpdateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateQuote404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateQuote404ApplicationProblemPlusJSONResponse) VisitUpdateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateQuote409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateQuote409ApplicationProblemPlusJSONResponse) VisitUpdateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertQuoteRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+}
+
+type ConvertQuoteResponseObject interface {
+	VisitConvertQuoteResponse(w http.ResponseWriter) error
+}
+
+type ConvertQuote201JSONResponse Invoice
+
+func (response ConvertQuote201JSONResponse) VisitConvertQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertQuote400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertQuote400ApplicationProblemPlusJSONResponse) VisitConvertQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertQuote401ApplicationProblemPlusJSONResponse Problem
+
+func (response ConvertQuote401ApplicationProblemPlusJSONResponse) VisitConvertQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertQuote403ApplicationProblemPlusJSONResponse Problem
+
+func (response ConvertQuote403ApplicationProblemPlusJSONResponse) VisitConvertQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertQuote404ApplicationProblemPlusJSONResponse Problem
+
+func (response ConvertQuote404ApplicationProblemPlusJSONResponse) VisitConvertQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertQuote409ApplicationProblemPlusJSONResponse Problem
+
+func (response ConvertQuote409ApplicationProblemPlusJSONResponse) VisitConvertQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IssueQuoteRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+	Body       *IssueQuoteJSONRequestBody
+}
+
+type IssueQuoteResponseObject interface {
+	VisitIssueQuoteResponse(w http.ResponseWriter) error
+}
+
+type IssueQuote200JSONResponse Quote
+
+func (response IssueQuote200JSONResponse) VisitIssueQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IssueQuote400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response IssueQuote400ApplicationProblemPlusJSONResponse) VisitIssueQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IssueQuote401ApplicationProblemPlusJSONResponse Problem
+
+func (response IssueQuote401ApplicationProblemPlusJSONResponse) VisitIssueQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IssueQuote403ApplicationProblemPlusJSONResponse Problem
+
+func (response IssueQuote403ApplicationProblemPlusJSONResponse) VisitIssueQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IssueQuote404ApplicationProblemPlusJSONResponse Problem
+
+func (response IssueQuote404ApplicationProblemPlusJSONResponse) VisitIssueQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IssueQuote409ApplicationProblemPlusJSONResponse Problem
+
+func (response IssueQuote409ApplicationProblemPlusJSONResponse) VisitIssueQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type IssueQuote503ApplicationProblemPlusJSONResponse Problem
+
+func (response IssueQuote503ApplicationProblemPlusJSONResponse) VisitIssueQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuotePdfRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+}
+
+type GetQuotePdfResponseObject interface {
+	VisitGetQuotePdfResponse(w http.ResponseWriter) error
+}
+
+type GetQuotePdf200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type GetQuotePdf200ApplicationpdfResponse struct {
+	Body          io.Reader
+	Headers       GetQuotePdf200ResponseHeaders
+	ContentLength int64
+}
+
+func (response GetQuotePdf200ApplicationpdfResponse) VisitGetQuotePdfResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetQuotePdf400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetQuotePdf400ApplicationProblemPlusJSONResponse) VisitGetQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuotePdf401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetQuotePdf401ApplicationProblemPlusJSONResponse) VisitGetQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuotePdf404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetQuotePdf404ApplicationProblemPlusJSONResponse) VisitGetQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQuotePdf503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetQuotePdf503ApplicationProblemPlusJSONResponse) VisitGetQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListVatRegimePeriodsRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Params     ListVatRegimePeriodsParams
@@ -4995,6 +6799,12 @@ type StrictServerInterface interface {
 	// UpdateInvoice Save a draft
 	// (PUT /v1/businesses/{business_id}/invoices/{invoice_id})
 	UpdateInvoice(ctx context.Context, request UpdateInvoiceRequestObject) (UpdateInvoiceResponseObject, error)
+	// CancelInvoice Start a cancellation
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/cancel)
+	CancelInvoice(ctx context.Context, request CancelInvoiceRequestObject) (CancelInvoiceResponseObject, error)
+	// CorrectInvoice Start a correction
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/correct)
+	CorrectInvoice(ctx context.Context, request CorrectInvoiceRequestObject) (CorrectInvoiceResponseObject, error)
 	// IssueInvoice Issue an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/issue)
 	IssueInvoice(ctx context.Context, request IssueInvoiceRequestObject) (IssueInvoiceResponseObject, error)
@@ -5016,6 +6826,30 @@ type StrictServerInterface interface {
 	// SetNumberSeries Enter the last number used elsewhere
 	// (PUT /v1/businesses/{business_id}/number-series/{year})
 	SetNumberSeries(ctx context.Context, request SetNumberSeriesRequestObject) (SetNumberSeriesResponseObject, error)
+	// ListQuotes List the quotes
+	// (GET /v1/businesses/{business_id}/quotes)
+	ListQuotes(ctx context.Context, request ListQuotesRequestObject) (ListQuotesResponseObject, error)
+	// CreateQuote Create a draft
+	// (POST /v1/businesses/{business_id}/quotes)
+	CreateQuote(ctx context.Context, request CreateQuoteRequestObject) (CreateQuoteResponseObject, error)
+	// DeleteQuote Delete a draft
+	// (DELETE /v1/businesses/{business_id}/quotes/{quote_id})
+	DeleteQuote(ctx context.Context, request DeleteQuoteRequestObject) (DeleteQuoteResponseObject, error)
+	// GetQuote Read a quote
+	// (GET /v1/businesses/{business_id}/quotes/{quote_id})
+	GetQuote(ctx context.Context, request GetQuoteRequestObject) (GetQuoteResponseObject, error)
+	// UpdateQuote Save a draft
+	// (PUT /v1/businesses/{business_id}/quotes/{quote_id})
+	UpdateQuote(ctx context.Context, request UpdateQuoteRequestObject) (UpdateQuoteResponseObject, error)
+	// ConvertQuote Create an invoice from a quote
+	// (POST /v1/businesses/{business_id}/quotes/{quote_id}/convert)
+	ConvertQuote(ctx context.Context, request ConvertQuoteRequestObject) (ConvertQuoteResponseObject, error)
+	// IssueQuote Issue a quote
+	// (POST /v1/businesses/{business_id}/quotes/{quote_id}/issue)
+	IssueQuote(ctx context.Context, request IssueQuoteRequestObject) (IssueQuoteResponseObject, error)
+	// GetQuotePdf Download the PDF
+	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/pdf)
+	GetQuotePdf(ctx context.Context, request GetQuotePdfRequestObject) (GetQuotePdfResponseObject, error)
 	// ListVatRegimePeriods List the VAT periods
 	// (GET /v1/businesses/{business_id}/vat-regime-periods)
 	ListVatRegimePeriods(ctx context.Context, request ListVatRegimePeriodsRequestObject) (ListVatRegimePeriodsResponseObject, error)
@@ -5595,6 +7429,60 @@ func (sh *strictHandler) UpdateInvoice(w http.ResponseWriter, r *http.Request, b
 	}
 }
 
+// CancelInvoice operation middleware
+func (sh *strictHandler) CancelInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
+	var request CancelInvoiceRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelInvoice(ctx, request.(CancelInvoiceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelInvoice")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelInvoiceResponseObject); ok {
+		if err := validResponse.VisitCancelInvoiceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CorrectInvoice operation middleware
+func (sh *strictHandler) CorrectInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
+	var request CorrectInvoiceRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CorrectInvoice(ctx, request.(CorrectInvoiceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CorrectInvoice")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CorrectInvoiceResponseObject); ok {
+		if err := validResponse.VisitCorrectInvoiceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // IssueInvoice operation middleware
 func (sh *strictHandler) IssueInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
 	var request IssueInvoiceRequestObject
@@ -5798,6 +7686,242 @@ func (sh *strictHandler) SetNumberSeries(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetNumberSeriesResponseObject); ok {
 		if err := validResponse.VisitSetNumberSeriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListQuotes operation middleware
+func (sh *strictHandler) ListQuotes(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListQuotesParams) {
+	var request ListQuotesRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListQuotes(ctx, request.(ListQuotesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListQuotes")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListQuotesResponseObject); ok {
+		if err := validResponse.VisitListQuotesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateQuote operation middleware
+func (sh *strictHandler) CreateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request CreateQuoteRequestObject
+
+	request.BusinessId = businessId
+
+	var body CreateQuoteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateQuote(ctx, request.(CreateQuoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateQuote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateQuoteResponseObject); ok {
+		if err := validResponse.VisitCreateQuoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteQuote operation middleware
+func (sh *strictHandler) DeleteQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId) {
+	var request DeleteQuoteRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteQuote(ctx, request.(DeleteQuoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteQuote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteQuoteResponseObject); ok {
+		if err := validResponse.VisitDeleteQuoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetQuote operation middleware
+func (sh *strictHandler) GetQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId) {
+	var request GetQuoteRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetQuote(ctx, request.(GetQuoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetQuote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetQuoteResponseObject); ok {
+		if err := validResponse.VisitGetQuoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateQuote operation middleware
+func (sh *strictHandler) UpdateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId) {
+	var request UpdateQuoteRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+
+	var body UpdateQuoteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateQuote(ctx, request.(UpdateQuoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateQuote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateQuoteResponseObject); ok {
+		if err := validResponse.VisitUpdateQuoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConvertQuote operation middleware
+func (sh *strictHandler) ConvertQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId) {
+	var request ConvertQuoteRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConvertQuote(ctx, request.(ConvertQuoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConvertQuote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConvertQuoteResponseObject); ok {
+		if err := validResponse.VisitConvertQuoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// IssueQuote operation middleware
+func (sh *strictHandler) IssueQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId) {
+	var request IssueQuoteRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+
+	var body IssueQuoteJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.IssueQuote(ctx, request.(IssueQuoteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "IssueQuote")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(IssueQuoteResponseObject); ok {
+		if err := validResponse.VisitIssueQuoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetQuotePdf operation middleware
+func (sh *strictHandler) GetQuotePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId) {
+	var request GetQuotePdfRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetQuotePdf(ctx, request.(GetQuotePdfRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetQuotePdf")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetQuotePdfResponseObject); ok {
+		if err := validResponse.VisitGetQuotePdfResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

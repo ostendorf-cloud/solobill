@@ -571,6 +571,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/invoices/{invoice_id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The invoice.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                invoice_id: components["parameters"]["invoice_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a correction
+         * @description Owners and members. It adds a draft with everything of the newest issued document of the invoice. Issued, it replaces that one.
+         */
+        post: operations["correctInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/invoices/{invoice_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The invoice.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                invoice_id: components["parameters"]["invoice_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a cancellation
+         * @description Owners and members. It adds a draft of a correction without lines. Issued, it cancels the invoice in full, and nothing can follow it.
+         */
+        post: operations["cancelInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/invoices/{invoice_id}/pdf": {
         parameters: {
             query?: never;
@@ -602,6 +664,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/quotes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the quotes
+         * @description Drafts and issued ones, newest first.
+         */
+        get: operations["listQuotes"];
+        put?: never;
+        /**
+         * Create a draft
+         * @description Owners and members. The draft takes the VAT regime of today.
+         */
+        post: operations["createQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/quotes/{quote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a quote
+         * @description With lines, totals and the invoices made from it.
+         */
+        get: operations["getQuote"];
+        /**
+         * Save a draft
+         * @description Owners and members. It replaces the lines and takes the VAT regime of today.
+         */
+        put: operations["updateQuote"];
+        post?: never;
+        /**
+         * Delete a draft
+         * @description Owners and members. An issued quote cannot be deleted.
+         */
+        delete: operations["deleteQuote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/quotes/{quote_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a quote
+         * @description Gives the draft its number and freezes it. It cannot be changed afterwards.
+         */
+        post: operations["issueQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/quotes/{quote_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download the PDF
+         * @description An issued quote has one PDF, made at the first download and returned unchanged ever after. A draft has a watermark and is not stored.
+         */
+        get: operations["getQuotePdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/quotes/{quote_id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an invoice from a quote
+         * @description Owners and members. It adds an invoice draft with the customer, lines and discounts of an issued quote. A quote can be used more than once.
+         */
+        post: operations["convertQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -620,7 +844,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "invoice_canceled" | "correction_base_changed";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -658,7 +882,7 @@ export interface components {
              */
             can_create_businesses: boolean;
         };
-        /** @description The fields of a business. A field that is left out is empty; default_language is then de-DE and invoice_number_format RE-{year}{seq:4}. */
+        /** @description The fields of a business. A field that is left out is empty; default_language is then de-DE, invoice_number_format RE-{year}{seq:4} and quote_number_format AN-{year}{seq:4}, or Q-{year}{seq:4} when the invoice format starts with A. */
         BusinessInput: {
             /** @example Erika Muster IT */
             legal_name: string;
@@ -702,6 +926,11 @@ export interface components {
             default_language?: "de-DE" | "en-US";
             /** @example RE-{year}{seq:4} */
             invoice_number_format?: string;
+            /**
+             * @description Its prefix differs from the one of the invoices.
+             * @example AN-{year}{seq:4}
+             */
+            quote_number_format?: string;
         };
         /** @description A new business. */
         BusinessCreate: {
@@ -747,6 +976,11 @@ export interface components {
             default_language?: "de-DE" | "en-US";
             /** @example RE-{year}{seq:4} */
             invoice_number_format?: string;
+            /**
+             * @description Its prefix differs from the one of the invoices.
+             * @example AN-{year}{seq:4}
+             */
+            quote_number_format?: string;
             vat_regime_period?: components["schemas"]["VatRegimePeriodInput"];
         };
         /** @description A business with the role of the signed-in person. */
@@ -798,6 +1032,11 @@ export interface components {
             default_language: "de-DE" | "en-US";
             /** @example RE-{year}{seq:4} */
             invoice_number_format: string;
+            /**
+             * @description Its prefix differs from the one of the invoices.
+             * @example AN-{year}{seq:4}
+             */
+            quote_number_format: string;
             /**
              * @example member
              * @enum {string}
@@ -1093,6 +1332,7 @@ export interface components {
              * @example 1900
              */
             vat_rate_permyriad: number;
+            discount?: components["schemas"]["Discount"];
         };
         /** @description One line with its net amount. */
         Line: {
@@ -1128,9 +1368,11 @@ export interface components {
             position: number;
             /**
              * Format: int64
+             * @description After the discount of the line.
              * @example 22500
              */
             net_cents: number;
+            discount?: components["schemas"]["Discount"];
         };
         /** @description A draft. The language is the one of the customer when it is left out. */
         InvoiceInput: {
@@ -1166,6 +1408,7 @@ export interface components {
             /** @example  */
             customer_reference?: string;
             lines: components["schemas"]["LineInput"][];
+            discount?: components["schemas"]["Discount"];
         };
         /** @description A draft and the revision the person saw. */
         InvoiceUpdate: {
@@ -1206,6 +1449,39 @@ export interface components {
              * @example 1
              */
             revision: number;
+            discount?: components["schemas"]["Discount"];
+        };
+        /** @description A percentage or an amount, never both. */
+        Discount: {
+            /**
+             * Format: int32
+             * @description 1000 is 10 %.
+             * @example 1000
+             */
+            percent_permyriad?: number;
+            /**
+             * Format: int64
+             * @example 2500
+             */
+            amount_cents?: number;
+        };
+        /** @description Another document of the business. */
+        DocumentReference: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * @description Empty for a draft.
+             * @example RE-20260010
+             */
+            number: string;
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            issue_date?: string;
         };
         /** @description The VAT of one rate. */
         VatTotal: {
@@ -1229,9 +1505,21 @@ export interface components {
         Totals: {
             /**
              * Format: int64
+             * @description The sum of the lines.
              * @example 22500
              */
             net_cents: number;
+            /**
+             * Format: int64
+             * @description The discount of the document.
+             * @example 0
+             */
+            discount_cents: number;
+            /**
+             * Format: int64
+             * @example 22500
+             */
+            net_after_discount_cents: number;
             vat: components["schemas"]["VatTotal"][];
             /**
              * Format: int64
@@ -1283,6 +1571,21 @@ export interface components {
              * @example 2026-03-04T09:15:00Z
              */
             created_at: string;
+            /**
+             * @example invoice
+             * @enum {string}
+             */
+            type: "invoice" | "correction";
+            /**
+             * @description A correction that cancels the invoice.
+             * @example false
+             */
+            cancellation: boolean;
+            /**
+             * @description A newer correction of the invoice is issued.
+             * @example false
+             */
+            superseded: boolean;
         };
         /** @description One page of invoices, the newest first. */
         InvoiceList: {
@@ -1360,6 +1663,23 @@ export interface components {
             customer_name: string;
             lines: components["schemas"]["Line"][];
             totals: components["schemas"]["Totals"];
+            discount?: components["schemas"]["Discount"];
+            /**
+             * @example invoice
+             * @enum {string}
+             */
+            type: "invoice" | "correction";
+            /** @example false */
+            cancellation: boolean;
+            corrects?: components["schemas"]["DocumentReference"];
+            superseded_by?: components["schemas"]["DocumentReference"];
+            source_quote?: components["schemas"]["DocumentReference"];
+            /**
+             * @description Drafts only. The regime the next save applies.
+             * @example kleinunternehmer
+             * @enum {string}
+             */
+            save_vat_regime?: "standard" | "kleinunternehmer";
         };
         /** @description The revision the person saw. */
         IssueInput: {
@@ -1368,6 +1688,180 @@ export interface components {
              * @example 1
              */
             revision: number;
+        };
+        /** @description A draft of a quote. The language is the one of the customer when it is left out. */
+        QuoteInput: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            customer_id: string;
+            /**
+             * @example de-DE
+             * @enum {string}
+             */
+            language?: "de-DE" | "en-US";
+            /**
+             * Format: date
+             * @description Needed to issue the quote.
+             * @example 2026-04-04
+             */
+            valid_until?: string;
+            /** @example  */
+            notes?: string;
+            /** @example  */
+            customer_reference?: string;
+            lines: components["schemas"]["LineInput"][];
+            discount?: components["schemas"]["Discount"];
+        };
+        /** @description A draft of a quote and the revision the person saw. */
+        QuoteUpdate: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            customer_id: string;
+            /**
+             * @example de-DE
+             * @enum {string}
+             */
+            language?: "de-DE" | "en-US";
+            /**
+             * Format: date
+             * @description Needed to issue the quote.
+             * @example 2026-04-04
+             */
+            valid_until?: string;
+            /** @example  */
+            notes?: string;
+            /** @example  */
+            customer_reference?: string;
+            lines: components["schemas"]["LineInput"][];
+            discount?: components["schemas"]["Discount"];
+            /**
+             * Format: int64
+             * @example 1
+             */
+            revision: number;
+        };
+        /** @description A quote. An issued one shows what it was frozen with. */
+        Quote: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * @example draft
+             * @enum {string}
+             */
+            state: "draft" | "issued";
+            /**
+             * Format: int64
+             * @example 1
+             */
+            revision: number;
+            /**
+             * @example kleinunternehmer
+             * @enum {string}
+             */
+            vat_regime: "standard" | "kleinunternehmer";
+            /**
+             * @description Empty for a draft.
+             * @example AN-20260001
+             */
+            number: string;
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            issue_date?: string;
+            /**
+             * Format: date
+             * @example 2026-04-04
+             */
+            valid_until?: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            customer_id: string;
+            /** @example Beispiel GmbH */
+            customer_name: string;
+            /**
+             * @example de-DE
+             * @enum {string}
+             */
+            language: "de-DE" | "en-US";
+            /** @example  */
+            notes: string;
+            /** @example  */
+            customer_reference: string;
+            lines: components["schemas"]["Line"][];
+            discount?: components["schemas"]["Discount"];
+            totals: components["schemas"]["Totals"];
+            /** @description The invoices made from the quote, the newest first. */
+            invoices: components["schemas"]["DocumentReference"][];
+            /**
+             * @description Drafts only. The regime the next save applies.
+             * @example kleinunternehmer
+             * @enum {string}
+             */
+            save_vat_regime?: "standard" | "kleinunternehmer";
+        };
+        /** @description A quote in a list. */
+        QuoteSummary: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * @example draft
+             * @enum {string}
+             */
+            state: "draft" | "issued";
+            /**
+             * @description Empty for a draft.
+             * @example AN-20260001
+             */
+            number: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            customer_id: string;
+            /** @example Beispiel GmbH */
+            customer_name: string;
+            /**
+             * Format: date
+             * @example 2026-03-04
+             */
+            issue_date?: string;
+            /**
+             * Format: date
+             * @example 2026-04-04
+             */
+            valid_until?: string;
+            /**
+             * Format: int64
+             * @example 26775
+             */
+            gross_cents: number;
+            /**
+             * Format: date-time
+             * @example 2026-03-04T09:15:00Z
+             */
+            created_at: string;
+        };
+        /** @description One page of quotes, the newest first. */
+        QuoteList: {
+            items: components["schemas"]["QuoteSummary"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
         };
     };
     responses: {
@@ -1407,6 +1901,11 @@ export interface components {
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
          */
         invoice_id: string;
+        /**
+         * @description The quote.
+         * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+         */
+        quote_id: string;
         /**
          * @description The year of the numbers.
          * @example 2026
@@ -2467,6 +2966,78 @@ export interface operations {
             503: components["responses"]["Problem"];
         };
     };
+    correctInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The invoice.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                invoice_id: components["parameters"]["invoice_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The draft. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    cancelInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The invoice.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                invoice_id: components["parameters"]["invoice_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The draft. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
     getInvoicePdf: {
         parameters: {
             query?: never;
@@ -2502,6 +3073,303 @@ export interface operations {
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    listQuotes: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The quote. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteUpdate"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deleteQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    issueQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueInput"];
+            };
+        };
+        responses: {
+            /** @description Issued. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quote"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getQuotePdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF. */
+            200: {
+                headers: {
+                    /** @description The file name. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    convertQuote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The quote.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                quote_id: components["parameters"]["quote_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invoice draft. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
 }

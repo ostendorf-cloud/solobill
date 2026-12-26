@@ -9,6 +9,24 @@ import (
 	"sort"
 )
 
+// DiscountTooHighError is an amount discount above what it is taken from: a line, or the net total
+// of the document.
+type DiscountTooHighError struct {
+	// Line is the index of the line, or -1 for the discount of the document.
+	Line int
+}
+
+func (e *DiscountTooHighError) Error() string {
+	if e.Line < 0 {
+		return "document discount exceeds the net total"
+	}
+
+	return fmt.Sprintf("line %d: discount exceeds the line's own net amount", e.Line)
+}
+
+// errAboveNet is roundLineNet's refusal, which Calculate turns into a DiscountTooHighError.
+var errAboveNet = errors.New("discount exceeds the line's own net amount")
+
 // Calculate computes a whole document's figures from its lines and the document's own discount, by
 // the rounding rules of this package. It returns an error for an illegal input (a negative price, a
 // discount that is both a percentage and an amount, a VAT rate outside [0, 10000], a non-zero VAT
@@ -54,6 +72,9 @@ func Calculate(lines []Line, documentDiscount Discount, regime VATRegime) (Resul
 		}
 
 		net, err := roundLineNet(line)
+		if errors.Is(err, errAboveNet) {
+			return Result{}, &DiscountTooHighError{Line: i}
+		}
 		if err != nil {
 			return Result{}, fmt.Errorf("line %d: %w", i, err)
 		}
@@ -74,7 +95,7 @@ func Calculate(lines []Line, documentDiscount Discount, regime VATRegime) (Resul
 	// go negative. Refuse, do not clamp, for the same reason roundLineNet
 	// refuses.
 	if documentDiscount.AmountCents != nil && *documentDiscount.AmountCents > netTotal {
-		return Result{}, errors.New("document discount exceeds the net total")
+		return Result{}, &DiscountTooHighError{Line: -1}
 	}
 
 	documentDiscountCents, lineShares := resolveLineShares(documentDiscount, lineNets)
@@ -139,7 +160,7 @@ func roundLineNet(line Line) (Cents, error) {
 	}
 
 	if lineDiscountExact.Cmp(rawNet) > 0 {
-		return 0, errors.New("discount exceeds the line's own net amount")
+		return 0, errAboveNet
 	}
 
 	netAfterLineDiscountExact := new(big.Rat).Sub(rawNet, lineDiscountExact)

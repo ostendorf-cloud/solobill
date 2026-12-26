@@ -85,3 +85,77 @@ func TestUnmarshalIsStrict(t *testing.T) {
 		}
 	}
 }
+
+// quote and correction are complete documents of the other two types.
+func quote(regime string) docpayload.FrozenPayloadV1 {
+	p := complete(regime)
+	p.Type, p.Number, p.ValidUntil, p.ServicePeriod = docpayload.TypeOffer, "AN-20260001", "2026-04-04", nil
+	p.Seller.TaxNumber = ""
+	return p
+}
+
+func correction(regime string) docpayload.FrozenPayloadV1 {
+	p := complete(regime)
+	p.Type, p.Number, p.CorrectionSeq = docpayload.TypeCorrection, "RE-20260001-1", 1
+	p.Corrects = &docpayload.DocumentReference{ID: "1", Number: "RE-20260001", IssueDate: "2026-03-01"}
+	return p
+}
+
+func cancellation(regime string) docpayload.FrozenPayloadV1 {
+	p := correction(regime)
+	p.ServicePeriod, p.Lines, p.Totals = nil, nil, docpayload.Totals{VAT: []docpayload.VATBucket{}}
+	return p
+}
+
+func TestValidateOtherTypes(t *testing.T) {
+	type payload = docpayload.FrozenPayloadV1
+	longest := "RE-2026000000000000000000000000000000"[:36]
+	for name, tt := range map[string]struct {
+		p      payload
+		change func(*payload)
+		want   []string
+	}{
+		"quote":                  {quote("standard"), func(*payload) {}, []string{}},
+		"quote, section 19":      {quote("kleinunternehmer"), func(*payload) {}, []string{}},
+		"quote, valid one day":   {quote("standard"), func(p *payload) { p.ValidUntil = p.IssueDate }, []string{}},
+		"quote without validity": {quote("standard"), func(p *payload) { p.ValidUntil = "" }, []string{"valid_until"}},
+		"quote expired at issue": {quote("standard"), func(p *payload) { p.ValidUntil = "2026-03-03" }, []string{"valid_until"}},
+		"quote without lines":    {quote("standard"), func(p *payload) { p.Lines = nil }, []string{"lines"}},
+		"quote with invoice fields": {quote("standard"), func(p *payload) {
+			p.ServicePeriod = &docpayload.ServicePeriod{From: "2026-03-01", To: "2026-03-01"}
+			p.DueDate, p.PaymentTerms = "2026-03-10", "now"
+		}, []string{"due_date", "payment_terms", "service_period"}},
+
+		"correction": {correction("standard"), func(*payload) {}, []string{}},
+		"correction of a long number": {correction("standard"), func(p *payload) {
+			p.Corrects.Number, p.Number, p.CorrectionSeq = longest, longest+"-999", 999
+		}, []string{}},
+		"correction without reference": {
+			correction("standard"), func(p *payload) { p.Corrects = nil },
+			[]string{"corrects.id", "corrects.issue_date", "corrects.number"},
+		},
+		"correction without sequence": {correction("standard"), func(p *payload) { p.CorrectionSeq = 0 }, []string{"correction_seq"}},
+		"correction, other number":    {correction("standard"), func(p *payload) { p.Number = "RE-20260001-2" }, []string{"number"}},
+		"correction without period":   {correction("standard"), func(p *payload) { p.ServicePeriod = nil }, []string{"service_period"}},
+		"correction without tax number": {
+			correction("standard"), func(p *payload) { p.Seller.TaxNumber = "" }, []string{"seller.tax_number"},
+		},
+
+		"cancellation":             {cancellation("standard"), func(*payload) {}, []string{}},
+		"cancellation, section 19": {cancellation("kleinunternehmer"), func(*payload) {}, []string{}},
+		"cancellation that charges": {cancellation("standard"), func(p *payload) {
+			percent := int32(100)
+			p.Totals.GrandTotalCents, p.DocumentDiscount.PercentPermyriad = 1, &percent
+			p.Totals.VAT = []docpayload.VATBucket{{RatePermyriad: 1900}}
+		}, []string{"document_discount", "totals.grand_total_cents", "totals.vat"}},
+
+		"invoice with fields of others": {complete("standard"), func(p *payload) {
+			p.ValidUntil, p.CorrectionSeq, p.Corrects = "2026-04-04", 1, &docpayload.DocumentReference{}
+		}, []string{"correction_seq", "corrects", "valid_until"}},
+	} {
+		tt.change(&tt.p)
+		if diff := cmp.Diff(tt.want, docpayload.SortedPaths(docpayload.Validate(tt.p))); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", name, diff)
+		}
+	}
+}

@@ -288,6 +288,48 @@ func ValidateChange(old, next Template) error {
 // Default is the format of a business that saved none.
 const Default = "RE-{year}{seq:4}"
 
+// The default formats of quotes. A business whose invoice format starts with the letter of the
+// first one gets the second, so the two prefixes never overlap.
+const (
+	defaultQuote      = "AN-{year}{seq:4}"
+	defaultQuoteOther = "Q-{year}{seq:4}"
+)
+
+// MaxCorrectionSeq is the highest sequence of a correction: its suffix has at most four characters.
+const MaxCorrectionSeq = 999
+
+// DefaultQuote is the quote format of a business that saved none.
+func DefaultQuote(invoiceFormat string) string {
+	if strings.HasPrefix(invoiceFormat, defaultQuote[:1]) {
+		return defaultQuoteOther
+	}
+
+	return defaultQuote
+}
+
+// PrefixesOverlap reports whether two formats could render the same number, because one prefix is
+// the beginning of the other.
+func PrefixesOverlap(a, b Template) bool { return overlap(a.Prefix(), b.Prefix()) }
+
+// Correction is the number of the correction with the sequence seq: the number of the original,
+// "-" and seq.
+func Correction(original string, seq int) string { return original + "-" + strconv.Itoa(seq) }
+
+// ValidCorrection checks the number of a correction against its original and its sequence.
+func ValidCorrection(number, original string, seq int) error {
+	if err := ValidNumber(original); err != nil {
+		return err
+	}
+	if seq < 1 || seq > MaxCorrectionSeq {
+		return fmt.Errorf("%w: sequence %d is not 1 to %d", ErrNumber, seq, MaxCorrectionSeq)
+	}
+	if number != Correction(original, seq) {
+		return fmt.Errorf("%w: %q is not the number of correction %d of %q", ErrNumber, number, seq, original)
+	}
+
+	return nil
+}
+
 // FileName is the display number as a file name: every character outside
 // the allowed set, and "/", becomes "_", and ".pdf" is appended. Every
 // stored number already passes ValidNumber; this is defense in depth, so

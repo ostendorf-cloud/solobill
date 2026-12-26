@@ -65,6 +65,7 @@ type server struct {
 	businesses *business.Service
 	customers  *customer.Service
 	invoices   *invoice.Service
+	quotes     *invoice.Service
 }
 
 // New builds the handler of the API with its middleware: telemetry, request ID, request log,
@@ -91,6 +92,7 @@ func New(opts Options) http.Handler {
 		businesses: &business.Service{Pool: opts.Pool, Today: func() time.Time { return invoice.Today(opts.Now()) }},
 		customers:  &customer.Service{Pool: opts.Pool},
 		invoices:   &invoice.Service{Pool: opts.Pool, Renderer: opts.Renderer, Counter: opts.Counter, Now: opts.Now},
+		quotes:     &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Now: opts.Now},
 	}
 
 	mux := http.NewServeMux()

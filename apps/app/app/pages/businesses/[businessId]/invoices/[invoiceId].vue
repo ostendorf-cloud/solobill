@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { Download } from '@lucide/vue'
+import { Ban, Download, PencilLine } from '@lucide/vue'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -15,19 +15,39 @@ const { status, error, retry } = useCombinedState(business, query, customers)
 const invoice = computed(() => query.data.value)
 const writes = computed(() => canWrite(business.data.value?.role))
 const editable = computed(() => writes.value && invoice.value?.state === 'draft')
+// A superseded document is corrected through the newest one, and a canceled invoice not at all.
+const followable = computed(
+  () =>
+    writes.value &&
+    invoice.value?.state === 'issued' &&
+    !invoice.value.superseded_by &&
+    !invoice.value.cancellation,
+)
+const invoicePath = (id: string) => localePath(`/businesses/${businessId}/invoices/${id}`)
 
 const title = computed(() => {
-  if (!invoice.value) return t('invoices.title')
-  return invoice.value.state === 'issued'
-    ? t('invoices.issuedTitle', { number: invoice.value.number })
-    : t('invoices.draftTitle')
+  const document = invoice.value
+  if (!document) return t('invoices.title')
+  const issued = document.state === 'issued'
+  const number = document.number
+  if (document.cancellation)
+    return issued ? t('cancellations.issuedTitle', { number }) : t('cancellations.draftTitle')
+  if (document.type === 'correction')
+    return issued ? t('corrections.issuedTitle', { number }) : t('corrections.draftTitle')
+  return issued ? t('invoices.issuedTitle', { number }) : t('invoices.draftTitle')
 })
 useHead({ title })
 
 const download = usePdfDownload()
+const { followInvoice } = useMutations()
 const { busy, failure, run } = useAction()
 const pdf = () =>
   run(() => download(businessId, invoiceId, invoice.value?.number || t('invoices.draftFileName')))
+const follow = (action: 'correct' | 'cancel') =>
+  run(async () => {
+    const created = await followInvoice(businessId, invoiceId, action)
+    await navigateTo(invoicePath(created.id))
+  })
 
 // A new form starts when the person loads the draft again.
 const generation = ref(0)
@@ -50,8 +70,35 @@ async function reload() {
         <Download aria-hidden="true" />
         {{ invoice.state === 'issued' ? t('invoices.download') : t('invoices.preview') }}
       </UiButton>
+      <template v-if="followable">
+        <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="follow('correct')">
+          <PencilLine aria-hidden="true" />
+          {{ t('corrections.start') }}
+        </UiButton>
+        <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="follow('cancel')">
+          <Ban aria-hidden="true" />
+          {{ t('cancellations.start') }}
+        </UiButton>
+      </template>
     </template>
     <template v-if="invoice && business.data.value">
+      <div v-if="invoice.corrects || invoice.superseded_by || invoice.source_quote">
+        <DocumentLink
+          v-if="invoice.superseded_by"
+          :to="invoicePath(invoice.superseded_by.id)"
+          :text="t('invoices.supersededBy', { number: invoice.superseded_by.number })"
+        />
+        <DocumentLink
+          v-if="invoice.corrects"
+          :to="invoicePath(invoice.corrects.id)"
+          :text="t('invoices.corrects', { number: invoice.corrects.number })"
+        />
+        <DocumentLink
+          v-if="invoice.source_quote"
+          :to="localePath(`/businesses/${businessId}/quotes/${invoice.source_quote.id}`)"
+          :text="t('invoices.fromQuote', { number: invoice.source_quote.number })"
+        />
+      </div>
       <InvoiceForm
         v-if="editable"
         :key="generation"

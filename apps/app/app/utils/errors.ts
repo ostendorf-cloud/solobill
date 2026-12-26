@@ -29,6 +29,9 @@ const byCode: Record<ErrorCode, string> = {
   number_format_locked: messageKey('errors.code.numberFormatLocked'),
   number_taken: messageKey('errors.code.numberTaken'),
   archived: messageKey('errors.code.archived'),
+  not_issued: messageKey('errors.code.notIssued'),
+  invoice_canceled: messageKey('errors.code.invoiceCanceled'),
+  correction_base_changed: messageKey('errors.code.correctionBaseChanged'),
 }
 
 /** The message key of a failed request: one text per code, a generic one for an unknown code. */
@@ -76,6 +79,13 @@ const fieldNames: Record<string, string> = {
   notes: messageKey('fields.notes'),
   customer_reference: messageKey('fields.customerReference'),
   invoice_number: messageKey('fields.invoiceNumber'),
+  valid_until: messageKey('fields.validUntil'),
+  quote_number: messageKey('fields.quoteNumber'),
+  invoice_number_format: messageKey('fields.numberFormat'),
+  quote_number_format: messageKey('fields.quoteNumberFormat'),
+  discount: messageKey('fields.discount'),
+  amount_cents: messageKey('fields.discount'),
+  percent_permyriad: messageKey('fields.discount'),
 }
 
 /** Where the person fixes a field: the business settings, the customer or the invoice itself. */
@@ -98,29 +108,50 @@ const codeKeys: Record<FieldError['code'], string> = {
   not_printable: messageKey('fieldError.not_printable'),
 }
 
-/** Reads the JSON path of a field, for example `seller.address.street` or `lines[0].description`. */
-export function describeField(error: FieldError): FieldProblem {
+// The API says only that a number format is invalid, so the text states the rules of a format. An overlap
+// with the other format is always reported on the quote format.
+const formatKeys: Record<string, string> = {
+  invoice_number_format: messageKey('business.invoiceNumberFormatRefused'),
+  quote_number_format: messageKey('business.quoteNumberFormatRefused'),
+}
+
+/** The message key per field of a refused request, to show it at the input. */
+export function fieldErrors(error: unknown): Record<string, string> {
+  if (!(error instanceof ApiError)) return {}
+  return Object.fromEntries(
+    error.fields.map((field) => {
+      const { path, codeKey } = describeField(field)
+      return [path, codeKey]
+    }),
+  )
+}
+
+/**
+ * Reads the JSON path of a field, for example `seller.address.street` or `lines[0].description`.
+ * The draft it belongs to decides which number `number` is.
+ */
+export function describeField(error: FieldError, draft?: 'invoices' | 'quotes'): FieldProblem {
   // The names the form and the request use.
   const path = error.field
     .replace(/^service_period\.(from|to)$/, 'service_date_$1')
-    .replace(/^number$/, 'invoice_number')
+    .replace(/^number$/, draft === 'quotes' ? 'quote_number' : 'invoice_number')
   const line = /^lines\[(\d+)\]\.?/.exec(path)
   const parts = path.slice(line?.[0].length ?? 0).split('.')
   // The number is made from the format in the business settings.
-  const place: FieldPlace =
-    path === 'invoice_number'
-      ? 'seller'
-      : parts[0] === 'seller' || parts[0] === 'customer'
-        ? parts[0]
-        : 'invoice'
+  const isNumber = path === 'invoice_number' || path === 'quote_number'
+  const place: FieldPlace = isNumber
+    ? 'seller'
+    : parts[0] === 'seller' || parts[0] === 'customer'
+      ? parts[0]
+      : 'invoice'
   const last = parts.at(-1) || 'lines'
   return {
     path,
-    place: parts.length > 1 || path === 'invoice_number' ? place : 'invoice',
+    place: parts.length > 1 || isNumber ? place : 'invoice',
     nameKey:
       fieldNames[parts.length === 1 && last === 'customer' ? 'customer_id' : last] ??
       messageKey('fields.other'),
     line: line ? Number(line[1]) + 1 : null,
-    codeKey: codeKeys[error.code] ?? codeKeys.invalid,
+    codeKey: (error.code === 'invalid' && formatKeys[path]) || (codeKeys[error.code] ?? codeKeys.invalid),
   }
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
 	"github.com/ostendorf-cloud/solobill/internal/page"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
@@ -101,6 +102,7 @@ func businessOf(v business.View) gen.Business {
 		BankName: f.BankName, Iban: f.IBAN, Bic: f.BIC, Email: f.Email, Phone: f.Phone, Website: f.Website,
 		FooterText: f.FooterText, DefaultLanguage: gen.BusinessDefaultLanguage(f.DefaultLanguage),
 		InvoiceNumberFormat: f.InvoiceNumberFormat,
+		QuoteNumberFormat:   f.QuoteNumberFormat,
 	}
 }
 
@@ -111,6 +113,7 @@ func businessFields(b gen.BusinessInput) business.Fields {
 		KleinunternehmerID: value(b.KleinunternehmerId), BankName: value(b.BankName), IBAN: value(b.Iban),
 		BIC: value(b.Bic), Email: value(b.Email), Phone: value(b.Phone), Website: value(b.Website),
 		FooterText: value(b.FooterText), InvoiceNumberFormat: value(b.InvoiceNumberFormat),
+		QuoteNumberFormat: value(b.QuoteNumberFormat),
 	}
 	if b.DefaultLanguage != nil {
 		f.DefaultLanguage = string(*b.DefaultLanguage)
@@ -151,7 +154,8 @@ func (a *api) CreateBusiness(ctx context.Context, req gen.CreateBusinessRequestO
 		CountryCode: b.CountryCode, TaxNumber: b.TaxNumber, VatId: b.VatId, KleinunternehmerId: b.KleinunternehmerId,
 		BankName: b.BankName, Iban: b.Iban, Bic: b.Bic, Email: b.Email, Phone: b.Phone, Website: b.Website,
 		FooterText: b.FooterText, InvoiceNumberFormat: b.InvoiceNumberFormat,
-		DefaultLanguage: (*gen.BusinessInputDefaultLanguage)(b.DefaultLanguage),
+		QuoteNumberFormat: b.QuoteNumberFormat,
+		DefaultLanguage:   (*gen.BusinessInputDefaultLanguage)(b.DefaultLanguage),
 	}
 	var period *business.Period
 	if b.VatRegimePeriod != nil {
@@ -462,44 +466,121 @@ func day(d *openapi_types.Date) *time.Time {
 	return &d.Time
 }
 
-func invoiceOf(v invoice.View) gen.Invoice {
-	d := v.Draft
-	lines := make([]gen.Line, len(d.Lines))
-	for i, l := range d.Lines {
+func linesOf(v invoice.View) []gen.Line {
+	lines := make([]gen.Line, len(v.Draft.Lines))
+	for i, l := range v.Draft.Lines {
 		lines[i] = gen.Line{
 			Position: int32(i) + 1, Description: l.Description, QuantityThousandths: l.QuantityThousandths, //nolint:gosec // A line of a document.
 			Unit: gen.LineUnit(l.Unit), UnitPriceCents: l.UnitPriceCents, VatRatePermyriad: l.VATRatePermyriad,
-			NetCents: v.LineNetCents[i],
+			NetCents: v.LineNetCents[i], Discount: discountOf(l.Discount),
 		}
 	}
-	vat := make([]gen.VatTotal, len(v.Totals.VAT))
-	for i, b := range v.Totals.VAT {
+	return lines
+}
+
+func discountOf(d docpayload.Discount) *gen.Discount {
+	if (d == docpayload.Discount{}) {
+		return nil
+	}
+	return &gen.Discount{PercentPermyriad: d.PercentPermyriad, AmountCents: d.AmountCents}
+}
+
+func discountFrom(d *gen.Discount) docpayload.Discount {
+	if d == nil {
+		return docpayload.Discount{}
+	}
+	return docpayload.Discount{PercentPermyriad: d.PercentPermyriad, AmountCents: d.AmountCents}
+}
+
+func totalsOf(t docpayload.Totals) gen.Totals {
+	vat := make([]gen.VatTotal, len(t.VAT))
+	for i, b := range t.VAT {
 		vat[i] = gen.VatTotal{RatePermyriad: b.RatePermyriad, NetCents: b.NetCents, VatCents: b.VATCents}
 	}
-	return gen.Invoice{
-		Id: v.ID, State: gen.InvoiceState(v.State), Revision: v.Revision, VatRegime: gen.InvoiceVatRegime(v.VATRegime),
-		Number: v.Number, IssueDate: dateOf(v.IssueDate), CustomerId: d.CustomerID, CustomerName: v.CustomerName,
-		Language: gen.InvoiceLanguage(d.Language), ServiceDateFrom: dateOf(d.ServiceDateFrom),
-		ServiceDateTo: dateOf(d.ServiceDateTo), DueDate: dateOf(d.DueDate), PaymentTerms: d.PaymentTerms, Notes: d.Notes,
-		CustomerReference: d.CustomerReference, Lines: lines,
-		Totals: gen.Totals{NetCents: v.Totals.NetTotalCents, Vat: vat, VatCents: v.Totals.VATTotalCents, GrossCents: v.Totals.GrandTotalCents},
+	return gen.Totals{
+		NetCents: t.NetTotalCents, DiscountCents: t.DocumentDiscountCents, NetAfterDiscountCents: t.NetAfterDocumentDiscountCents,
+		Vat: vat, VatCents: t.VATTotalCents, GrossCents: t.GrandTotalCents,
 	}
+}
+
+func referenceOf(r invoice.Reference) gen.DocumentReference {
+	return gen.DocumentReference{Id: r.ID, Number: r.Number, IssueDate: dateOf(r.IssueDate)}
+}
+
+func optionalReference(r *invoice.Reference) *gen.DocumentReference {
+	if r == nil {
+		return nil
+	}
+	out := referenceOf(*r)
+	return &out
+}
+
+func invoiceOf(v invoice.View) gen.Invoice {
+	d := v.Draft
+	out := gen.Invoice{
+		Id: v.ID, Type: gen.InvoiceType(v.Type), Cancellation: v.Cancellation, State: gen.InvoiceState(v.State),
+		Revision: v.Revision, VatRegime: gen.InvoiceVatRegime(v.VATRegime), Number: v.Number, IssueDate: dateOf(v.IssueDate),
+		CustomerId: d.CustomerID, CustomerName: v.CustomerName, Language: gen.InvoiceLanguage(d.Language),
+		ServiceDateFrom: dateOf(d.ServiceDateFrom), ServiceDateTo: dateOf(d.ServiceDateTo), DueDate: dateOf(d.DueDate),
+		PaymentTerms: d.PaymentTerms, Notes: d.Notes, CustomerReference: d.CustomerReference, Lines: linesOf(v),
+		Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals), Corrects: optionalReference(v.Corrects),
+		SupersededBy: optionalReference(v.SupersededBy), SourceQuote: optionalReference(v.SourceQuote),
+	}
+	if v.SaveRegime != "" {
+		out.SaveVatRegime = (*gen.InvoiceSaveVatRegime)(&v.SaveRegime)
+	}
+	return out
+}
+
+func quoteOf(v invoice.View) gen.Quote {
+	d := v.Draft
+	invoices := make([]gen.DocumentReference, len(v.Invoices))
+	for i, r := range v.Invoices {
+		invoices[i] = referenceOf(r)
+	}
+	out := gen.Quote{
+		Id: v.ID, State: gen.QuoteState(v.State), Revision: v.Revision, VatRegime: gen.QuoteVatRegime(v.VATRegime),
+		Number: v.Number, IssueDate: dateOf(v.IssueDate), ValidUntil: dateOf(d.ValidUntil), CustomerId: d.CustomerID,
+		CustomerName: v.CustomerName, Language: gen.QuoteLanguage(d.Language), Notes: d.Notes,
+		CustomerReference: d.CustomerReference, Lines: linesOf(v), Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals),
+		Invoices: invoices,
+	}
+	if v.SaveRegime != "" {
+		out.SaveVatRegime = (*gen.QuoteSaveVatRegime)(&v.SaveRegime)
+	}
+	return out
+}
+
+func entered(lines []gen.LineInput) []invoice.Line {
+	out := make([]invoice.Line, len(lines))
+	for i, l := range lines {
+		out[i] = invoice.Line{
+			Description: l.Description, QuantityThousandths: l.QuantityThousandths, Unit: string(l.Unit),
+			UnitPriceCents: l.UnitPriceCents, VATRatePermyriad: l.VatRatePermyriad, Discount: discountFrom(l.Discount),
+		}
+	}
+	return out
 }
 
 func draftOf(b gen.InvoiceInput) invoice.Draft {
 	d := invoice.Draft{
 		CustomerID: b.CustomerId, ServiceDateFrom: day(b.ServiceDateFrom), ServiceDateTo: day(b.ServiceDateTo),
 		DueDate: day(b.DueDate), PaymentTerms: value(b.PaymentTerms), Notes: value(b.Notes),
-		CustomerReference: value(b.CustomerReference), Lines: make([]invoice.Line, len(b.Lines)),
+		CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
 	}
 	if b.Language != nil {
 		d.Language = string(*b.Language)
 	}
-	for i, l := range b.Lines {
-		d.Lines[i] = invoice.Line{
-			Description: l.Description, QuantityThousandths: l.QuantityThousandths, Unit: string(l.Unit),
-			UnitPriceCents: l.UnitPriceCents, VATRatePermyriad: l.VatRatePermyriad,
-		}
+	return d
+}
+
+func quoteDraftOf(b gen.QuoteInput) invoice.Draft {
+	d := invoice.Draft{
+		CustomerID: b.CustomerId, ValidUntil: day(b.ValidUntil), Notes: value(b.Notes),
+		CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
+	}
+	if b.Language != nil {
+		d.Language = string(*b.Language)
 	}
 	return d
 }
@@ -518,7 +599,7 @@ func (a *api) ListInvoices(ctx context.Context, req gen.ListInvoicesRequestObjec
 	items := make([]gen.InvoiceSummary, len(found))
 	for i, v := range found {
 		items[i] = gen.InvoiceSummary{
-			Id: v.ID, State: gen.InvoiceSummaryState(v.State), Number: v.Number, CustomerId: v.CustomerID,
+			Id: v.ID, Type: gen.InvoiceSummaryType(v.Type), Cancellation: v.Cancellation, Superseded: v.Superseded, State: gen.InvoiceSummaryState(v.State), Number: v.Number, CustomerId: v.CustomerID,
 			CustomerName: v.CustomerName, IssueDate: dateOf(v.IssueDate), GrossCents: v.GrossCents, CreatedAt: v.CreatedAt.UTC(),
 		}
 	}
@@ -556,6 +637,7 @@ func (a *api) UpdateInvoice(ctx context.Context, req gen.UpdateInvoiceRequestObj
 	d := draftOf(gen.InvoiceInput{
 		CustomerId: b.CustomerId, ServiceDateFrom: b.ServiceDateFrom, ServiceDateTo: b.ServiceDateTo, DueDate: b.DueDate,
 		PaymentTerms: b.PaymentTerms, Notes: b.Notes, CustomerReference: b.CustomerReference, Lines: b.Lines,
+		Discount: b.Discount,
 		Language: (*gen.InvoiceInputLanguage)(b.Language),
 	})
 	v, err := a.invoices.Update(ctx, req.BusinessId, userFrom(ctx).ID, req.InvoiceId, b.Revision, d, may(ctx, req.BusinessId, business.Member))

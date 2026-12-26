@@ -10,13 +10,15 @@ solobill schreibt Rechnungen für Einzelunternehmer in Deutschland. Du betreibst
 - [solobill mit Helm installieren](/getting-started/install-with-helm), auf einem Kubernetes-Cluster.
 - [Ein Unternehmen einrichten](/guides/set-up-a-business).
 - [Eine Rechnung schreiben und ausstellen](/guides/write-and-issue-an-invoice).
+- [Ein Angebot schreiben und daraus eine Rechnung machen](/guides/write-a-quote).
+- [Eine Rechnung korrigieren oder stornieren](/guides/correct-or-cancel-an-invoice).
 - [Was eine Steuerberatung prüfen muss](/concepts/what-a-tax-advisor-must-check), bevor du dich darauf verlässt.
 
 solobill gibt keine Steuerberatung. Keine Behörde zertifiziert Software dieser Art, und niemand hat solobill geprüft.
 
 ## Grenzen
 
-- Eine ausgestellte Rechnung lässt sich nicht ändern, und diese Version kennt keine Korrekturen.
+- Eine ausgestellte Rechnung lässt sich nicht ändern. Eine [Korrektur oder Stornierung](/guides/correct-or-cancel-an-invoice) ist ein neues Dokument.
 - Die einzige Währung ist der Euro.
 - solobill führt keine Buchhaltung und verschickt keine Mails.
 - Es gibt keinen gehosteten Dienst.

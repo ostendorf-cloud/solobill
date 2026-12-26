@@ -33,7 +33,7 @@ func everyField() docpayload.FrozenPayloadV1 {
 		Type:            docpayload.TypeCorrection,
 		Language:        docpayload.LanguageEnglish,
 		VATRegime:       docpayload.RegimeStandard,
-		TemplateVersion: docpayload.TemplateCurrent,
+		TemplateVersion: "document-v1",
 		Currency:        docpayload.CurrencyEUR,
 		Number:          "RE-20260009-1",
 		NumberValue:     9,

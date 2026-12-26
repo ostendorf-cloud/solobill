@@ -50,6 +50,16 @@ var operations = map[string]operation{
 	"DeleteInvoice":         {"DELETE", "/v1/businesses/{b}/invoices/{x}", "member", nil},
 	"IssueInvoice":          {"POST", "/v1/businesses/{b}/invoices/{x}/issue", "member", object{"revision": 1}},
 	"GetInvoicePdf":         {"GET", "/v1/businesses/{b}/invoices/{x}/pdf", "read_only", nil},
+	"CorrectInvoice":        {"POST", "/v1/businesses/{b}/invoices/{x}/correct", "member", nil},
+	"CancelInvoice":         {"POST", "/v1/businesses/{b}/invoices/{x}/cancel", "member", nil},
+	"ListQuotes":            {"GET", "/v1/businesses/{b}/quotes", "read_only", nil},
+	"CreateQuote":           {"POST", "/v1/businesses/{b}/quotes", "member", object{"customer_id": uuid.Nil, "lines": []object{}}},
+	"GetQuote":              {"GET", "/v1/businesses/{b}/quotes/{x}", "read_only", nil},
+	"UpdateQuote":           {"PUT", "/v1/businesses/{b}/quotes/{x}", "member", object{"customer_id": uuid.Nil, "lines": []object{}, "revision": 1}},
+	"DeleteQuote":           {"DELETE", "/v1/businesses/{b}/quotes/{x}", "member", nil},
+	"IssueQuote":            {"POST", "/v1/businesses/{b}/quotes/{x}/issue", "member", object{"revision": 1}},
+	"GetQuotePdf":           {"GET", "/v1/businesses/{b}/quotes/{x}/pdf", "read_only", nil},
+	"ConvertQuote":          {"POST", "/v1/businesses/{b}/quotes/{x}/convert", "member", nil},
 }
 
 func TestEveryOperationIsListed(t *testing.T) {
@@ -134,9 +144,25 @@ func TestARecordOfAnotherBusinessDoesNotExist(t *testing.T) {
 	f := newFixture(t)
 	mine := f.person(ada).shop()
 	theirs := f.person(bob).shop()
-	invoice := theirs.draft(0)
-	for _, p := range []string{"/customers/" + theirs.customer, "/invoices/" + invoice.Id.String(), "/invoices/" + invoice.Id.String() + "/pdf"} {
+	invoice := theirs.issue(theirs.draft(0))
+	quote := theirs.issueQuote(theirs.quote())
+	cancellation := theirs.follow(invoice, "cancel")
+	for _, p := range []string{
+		"/customers/" + theirs.customer, "/invoices/" + invoice.Id.String(), "/invoices/" + invoice.Id.String() + "/pdf",
+		"/invoices/" + cancellation.Id.String(), "/quotes/" + quote.Id.String(), "/quotes/" + quote.Id.String() + "/pdf",
+	} {
 		refused(mine.person, http.MethodGet, mine.base+p, nil, http.StatusNotFound, gen.NotFound)
+	}
+	for _, p := range []string{
+		"/invoices/" + invoice.Id.String() + "/correct", "/invoices/" + invoice.Id.String() + "/cancel",
+		"/quotes/" + quote.Id.String() + "/convert",
+	} {
+		refused(mine.person, http.MethodPost, mine.base+p, nil, http.StatusNotFound, gen.NotFound)
+	}
+	for _, p := range []string{"/invoices", "/quotes"} {
+		if list := call[gen.InvoiceList](mine.person, http.MethodGet, mine.base+p, nil, http.StatusOK); len(list.Items) != 0 {
+			t.Errorf("%s shows %+v", p, list.Items)
+		}
 	}
 	refused(mine.person, http.MethodPost, mine.base+"/invoices", object{"customer_id": theirs.customer, "lines": []object{}},
 		http.StatusBadRequest, gen.InvalidRequest)

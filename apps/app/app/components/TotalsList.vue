@@ -12,6 +12,12 @@ const { money, rate } = useFormat()
   <dl class="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm tabular-nums">
     <dt>{{ t('totals.net') }}</dt>
     <dd class="text-right">{{ money(totals.net_cents) }}</dd>
+    <template v-if="totals.discount_cents">
+      <dt>{{ t('totals.discount') }}</dt>
+      <dd class="text-right">{{ money(-totals.discount_cents) }}</dd>
+      <dt>{{ t('totals.netAfterDiscount') }}</dt>
+      <dd class="text-right">{{ money(totals.net_after_discount_cents) }}</dd>
+    </template>
     <template v-if="regime === 'standard'">
       <template v-for="entry in totals.vat" :key="entry.rate_permyriad">
         <dt>{{ t('totals.vat', { rate: rate(entry.rate_permyriad), net: money(entry.net_cents) }) }}</dt>

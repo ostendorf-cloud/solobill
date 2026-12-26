@@ -52,6 +52,14 @@
       "title": "Issued means unchanged",
       "text": "An issued invoice and its PDF never change, also when your address or the customer changes later."
     },
+    "quotes": {
+      "title": "Quotes",
+      "text": "A quote has its own numbers and a validity date. You turn it into a draft invoice, with its lines and discounts."
+    },
+    "corrections": {
+      "title": "Corrections and cancellations",
+      "text": "A new document replaces or cancels an issued invoice, which stays as it is."
+    },
     "vat": {
       "title": "Both VAT regimes",
       "text": "A small business under section 19 UStG prints no VAT and the note that goes with it. With standard VAT, lines carry 19 % or 7 %."
@@ -91,7 +99,6 @@
     "title": "What it leaves out",
     "hosted": "There is no hosted service. Whoever uses solobill runs it.",
     "bookkeeping": "It does no bookkeeping.",
-    "corrections": "It has no corrections yet. An issued invoice cannot be changed.",
     "currency": "It knows no currency but the euro.",
     "mail": "It sends no mail.",
     "advice": "solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.",

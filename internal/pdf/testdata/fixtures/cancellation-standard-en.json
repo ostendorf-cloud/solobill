@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "type": "correction",
+  "language": "en-US",
+  "vat_regime": "standard",
+  "template_version": "document-v2",
+  "currency": "EUR",
+  "number": "RE-20260042-2",
+  "number_value": 42,
+  "number_year": 2026,
+  "correction_seq": 2,
+  "issue_date": "2026-12-20",
+  "service_period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+  },
+  "seller": {
+    "legal_name": "Example GmbH",
+    "address": {
+      "street": "Musterstraße 1",
+      "postal_code": "12345",
+      "city": "Musterstadt",
+      "country_code": "DE"
+    },
+    "tax_number": "12/345/67890",
+    "vat_id": "DE000000000",
+    "bank_name": "Musterbank",
+    "iban": "DE00 0000 0000 0000 0000 00",
+    "bic": "MUSTDEXXXXX",
+    "email": "rechnung@example.com",
+    "phone": "+49 000 0000000",
+    "website": "www.example.com",
+    "footer_text": "Geschäftsführer: Max Mustermann · Amtsgericht Musterstadt HRB 00000"
+  },
+  "customer": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "number": "K-1001",
+    "name": "Mustermann Consulting GmbH",
+    "address": {
+      "street": "Beispielweg 7",
+      "line2": "z. Hd. Max Mustermann",
+      "postal_code": "54321",
+      "city": "Beispielstadt",
+      "country_code": "DE"
+    }
+  },
+  "customer_reference": "Order 4711",
+  "corrects": {
+    "id": "00000000-0000-4000-8000-000000000003",
+    "number": "RE-20260042",
+    "issue_date": "2026-12-05"
+  },
+  "lines": [],
+  "document_discount": {},
+  "totals": {
+    "net_total_cents": 0,
+    "document_discount_cents": 0,
+    "net_after_document_discount_cents": 0,
+    "vat": [],
+    "vat_total_cents": 0,
+    "grand_total_cents": 0
+  }
+}

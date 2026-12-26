@@ -1,13 +1,33 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-import type { Invoice, InvoiceInput, Language, LineInput, Unit, VatRegime } from '@solobill/api-client'
+import type {
+  Discount,
+  Invoice,
+  InvoiceInput,
+  Language,
+  LineInput,
+  Quote,
+  QuoteInput,
+  Unit,
+  VatRegime,
+} from '@solobill/api-client'
 import { moneyInput, parseDecimal, quantityInput } from './decimal'
 import { messageKey } from './message-key'
 
 /** The VAT rates a line can have under the standard regime, in permyriad. */
 export const standardRates = [1900, 700] as const
 
-export interface LineValues {
+/** The kinds of discount a line or a whole document can have. */
+export const discountKinds = ['none', 'percent', 'amount'] as const
+export type DiscountKind = (typeof discountKinds)[number]
+
+export interface DiscountValues {
+  discountKind: DiscountKind
+  /** The percentage or the amount, as the person writes it. */
+  discount: string
+}
+
+export interface LineValues extends DiscountValues {
   /** Identifies the row on the page. */
   key: number
   description: string
@@ -17,49 +37,79 @@ export interface LineValues {
   rate: string
 }
 
-export interface InvoiceValues {
+interface DocumentValues extends DiscountValues {
   customerId: string
   language: Language
-  serviceFrom: string
-  serviceTo: string
-  dueDate: string
-  paymentTerms: string
   notes: string
   customerReference: string
   lines: LineValues[]
 }
 
-let nextKey = 0
-
-export function emptyLine(): LineValues {
-  return { key: ++nextKey, description: '', quantity: '1', unit: 'hour', price: '', rate: '1900' }
+export interface InvoiceValues extends DocumentValues {
+  serviceFrom: string
+  serviceTo: string
+  dueDate: string
+  paymentTerms: string
 }
 
-export function emptyInvoice(language: Language): InvoiceValues {
+export interface QuoteValues extends DocumentValues {
+  validUntil: string
+}
+
+let nextKey = 0
+
+const noDiscount = (): DiscountValues => ({ discountKind: 'none', discount: '' })
+
+export function emptyLine(): LineValues {
   return {
-    customerId: '',
-    language,
-    serviceFrom: '',
-    serviceTo: '',
-    dueDate: '',
-    paymentTerms: '',
-    notes: '',
-    customerReference: '',
-    lines: [emptyLine()],
+    key: ++nextKey,
+    description: '',
+    quantity: '1',
+    unit: 'hour',
+    price: '',
+    rate: '1900',
+    ...noDiscount(),
   }
 }
 
-export function invoiceValues(invoice: Invoice, locale: string): InvoiceValues {
+function emptyDocument(language: Language): DocumentValues {
   return {
-    customerId: invoice.customer_id,
-    language: invoice.language ?? 'de-DE',
-    serviceFrom: invoice.service_date_from ?? '',
-    serviceTo: invoice.service_date_to ?? '',
-    dueDate: invoice.due_date ?? '',
-    paymentTerms: invoice.payment_terms,
-    notes: invoice.notes,
-    customerReference: invoice.customer_reference,
-    lines: invoice.lines.map((line) => ({
+    customerId: '',
+    language,
+    notes: '',
+    customerReference: '',
+    lines: [emptyLine()],
+    ...noDiscount(),
+  }
+}
+
+export function emptyInvoice(language: Language): InvoiceValues {
+  return { ...emptyDocument(language), serviceFrom: '', serviceTo: '', dueDate: '', paymentTerms: '' }
+}
+
+export function emptyQuote(language: Language): QuoteValues {
+  return { ...emptyDocument(language), validUntil: '' }
+}
+
+// A percentage has two decimals as an amount does: 250 is 2.5 % or 2.50 EUR.
+function discountValues(discount: Discount | undefined, locale: string): DiscountValues {
+  if (discount?.percent_permyriad) {
+    return { discountKind: 'percent', discount: quantityInput(discount.percent_permyriad * 10, locale) }
+  }
+  if (discount?.amount_cents) {
+    return { discountKind: 'amount', discount: moneyInput(discount.amount_cents, locale) }
+  }
+  return noDiscount()
+}
+
+function documentValues(document: Invoice | Quote, locale: string): DocumentValues {
+  return {
+    customerId: document.customer_id,
+    language: document.language ?? 'de-DE',
+    notes: document.notes,
+    customerReference: document.customer_reference,
+    ...discountValues(document.discount, locale),
+    lines: document.lines.map((line) => ({
       key: ++nextKey,
       description: line.description,
       quantity: quantityInput(line.quantity_thousandths, locale),
@@ -67,19 +117,51 @@ export function invoiceValues(invoice: Invoice, locale: string): InvoiceValues {
       price: moneyInput(line.unit_price_cents, locale),
       // A draft that was saved under the other regime has a rate of 0. The person starts at 19 %.
       rate: String(line.vat_rate_permyriad || standardRates[0]),
+      ...discountValues(line.discount, locale),
     })),
   }
 }
 
-export type InvoiceFormResult =
-  { input: InvoiceInput; errors: null } | { input: null; errors: Record<string, string> }
+export function invoiceValues(invoice: Invoice, locale: string): InvoiceValues {
+  return {
+    ...documentValues(invoice, locale),
+    serviceFrom: invoice.service_date_from ?? '',
+    serviceTo: invoice.service_date_to ?? '',
+    dueDate: invoice.due_date ?? '',
+    paymentTerms: invoice.payment_terms,
+  }
+}
 
-/**
- * Turns the form into the request. The errors are message keys by the JSON path of the field. A
- * kleinunternehmer charges no VAT, so every line then has the rate 0.
- */
-export function toInvoiceInput(values: InvoiceValues, regime: VatRegime, locale: string): InvoiceFormResult {
-  const errors: Record<string, string> = {}
+export function quoteValues(quote: Quote, locale: string): QuoteValues {
+  return { ...documentValues(quote, locale), validUntil: quote.valid_until ?? '' }
+}
+
+export type FormResult<T> = { input: T; errors: null } | { input: null; errors: Record<string, string> }
+
+/** The discount of the request, nothing for none. A wrong value adds an error under `path`. */
+function readDiscount(
+  values: DiscountValues,
+  path: string,
+  locale: string,
+  errors: Record<string, string>,
+): { discount?: Discount } {
+  if (values.discountKind === 'none') return {}
+  const value = parseDecimal(values.discount, locale, 2)
+  const percent = values.discountKind === 'percent'
+  if (value === null || value < 1 || value > (percent ? 10_000 : 10_000_000_000)) {
+    errors[path] = percent ? messageKey('form.percent') : messageKey('form.discountAmount')
+    return {}
+  }
+  return { discount: percent ? { percent_permyriad: value } : { amount_cents: value } }
+}
+
+/** What invoices and quotes send alike. A kleinunternehmer charges no VAT: every rate is then 0. */
+function readDocument(
+  values: DocumentValues,
+  regime: VatRegime,
+  locale: string,
+  errors: Record<string, string>,
+) {
   if (!values.customerId) errors.customer_id = messageKey('form.required')
 
   const lines = values.lines.map((line, index): LineInput => {
@@ -97,25 +179,48 @@ export function toInvoiceInput(values: InvoiceValues, regime: VatRegime, locale:
       unit: line.unit,
       unit_price_cents: price ?? 0,
       vat_rate_permyriad: regime === 'kleinunternehmer' ? 0 : Number(line.rate),
+      ...readDiscount(line, `lines[${index}].discount`, locale, errors),
     }
   })
 
-  if (Object.keys(errors).length > 0) return { input: null, errors }
   return {
-    errors: null,
-    input: {
-      customer_id: values.customerId,
-      language: values.language,
-      ...(values.serviceFrom ? { service_date_from: values.serviceFrom } : {}),
-      // The API takes both days or none. An empty last day means a service on a single day.
-      ...(values.serviceTo || values.serviceFrom
-        ? { service_date_to: values.serviceTo || values.serviceFrom }
-        : {}),
-      ...(values.dueDate ? { due_date: values.dueDate } : {}),
-      payment_terms: values.paymentTerms.trim(),
-      notes: values.notes.trim(),
-      customer_reference: values.customerReference.trim(),
-      lines,
-    },
+    customer_id: values.customerId,
+    language: values.language,
+    notes: values.notes.trim(),
+    customer_reference: values.customerReference.trim(),
+    lines,
+    ...readDiscount(values, 'discount', locale, errors),
   }
+}
+
+const result = <T>(input: T, errors: Record<string, string>): FormResult<T> =>
+  Object.keys(errors).length > 0 ? { input: null, errors } : { input, errors: null }
+
+/** Turns the form into the request. The errors are message keys by the JSON path of the field. */
+export function toInvoiceInput(
+  values: InvoiceValues,
+  regime: VatRegime,
+  locale: string,
+): FormResult<InvoiceInput> {
+  const errors: Record<string, string> = {}
+  const input: InvoiceInput = {
+    ...readDocument(values, regime, locale, errors),
+    ...(values.serviceFrom ? { service_date_from: values.serviceFrom } : {}),
+    // The API takes both days or none. An empty last day means a service on a single day.
+    ...(values.serviceTo || values.serviceFrom
+      ? { service_date_to: values.serviceTo || values.serviceFrom }
+      : {}),
+    ...(values.dueDate ? { due_date: values.dueDate } : {}),
+    payment_terms: values.paymentTerms.trim(),
+  }
+  return result(input, errors)
+}
+
+export function toQuoteInput(values: QuoteValues, regime: VatRegime, locale: string): FormResult<QuoteInput> {
+  const errors: Record<string, string> = {}
+  const input: QuoteInput = {
+    ...readDocument(values, regime, locale, errors),
+    ...(values.validUntil ? { valid_until: values.validUntil } : {}),
+  }
+  return result(input, errors)
 }

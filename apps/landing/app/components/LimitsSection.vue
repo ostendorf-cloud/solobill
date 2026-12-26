@@ -6,7 +6,7 @@ import { CircleMinus, Scale } from '@lucide/vue'
 // it. The keys are written out, so the check for unused keys sees them.
 const { t } = useI18n()
 const links = useSiteLinks()
-const limits = ['limits.hosted', 'limits.bookkeeping', 'limits.corrections', 'limits.currency', 'limits.mail']
+const limits = ['limits.hosted', 'limits.bookkeeping', 'limits.currency', 'limits.mail']
 </script>
 
 <template>

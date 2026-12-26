@@ -52,6 +52,14 @@
       "title": "Ausgestellt heißt unveränderlich",
       "text": "Eine ausgestellte Rechnung und ihr PDF ändern sich nie, auch wenn sich später deine Anschrift oder der Kunde ändert."
     },
+    "quotes": {
+      "title": "Angebote",
+      "text": "Ein Angebot hat eigene Nummern und ein Gültigkeitsdatum. Du machst daraus einen Rechnungsentwurf mit seinen Positionen und Rabatten."
+    },
+    "corrections": {
+      "title": "Korrektur und Stornierung",
+      "text": "Ein neues Dokument ersetzt oder storniert eine ausgestellte Rechnung, die selbst unverändert bleibt."
+    },
     "vat": {
       "title": "Beide Umsatzsteuer-Regelungen",
       "text": "Als Kleinunternehmer nach § 19 UStG weist du keine Umsatzsteuer aus, und auf der Rechnung steht der passende Hinweis. Bei Regelbesteuerung gilt für jede Position ein Steuersatz von 19 % oder 7 %."
@@ -91,7 +99,6 @@
     "title": "Was solobill nicht kann",
     "hosted": "Es gibt keinen gehosteten Dienst, du betreibst solobill selbst.",
     "bookkeeping": "Eine Buchhaltung ist nicht enthalten.",
-    "corrections": "Korrekturen gibt es noch nicht, und eine ausgestellte Rechnung lässt sich nicht ändern.",
     "currency": "Andere Währungen als den Euro gibt es nicht.",
     "mail": "Mails verschickt solobill nicht.",
     "advice": "solobill ist keine Steuerberatung. Für Software dieser Art gibt es kein Zertifikat einer Behörde, und geprüft hat solobill auch niemand.",

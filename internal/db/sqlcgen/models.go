@@ -44,6 +44,7 @@ type Business struct {
 	InvoiceNumberFormat string
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
+	QuoteNumberFormat   string
 }
 
 type Customer struct {
@@ -64,44 +65,54 @@ type Customer struct {
 }
 
 type Document struct {
-	ID                  uuid.UUID
-	BusinessID          uuid.UUID
-	Type                string
-	State               string
-	CustomerID          uuid.UUID
-	VatRegime           string
-	Language            string
-	ServiceDateFrom     *time.Time
-	ServiceDateTo       *time.Time
-	DueDate             *time.Time
-	PaymentTerms        string
-	Notes               string
-	CustomerReference   string
-	Revision            int64
-	Number              *int64
-	NumberYear          *int32
-	DisplayNumber       *string
-	FrozenPayload       []byte
-	FrozenPayloadSha256 []byte
-	IssueDate           *time.Time
-	IssuedAt            *time.Time
-	IssuedBy            *uuid.UUID
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
+	ID                       uuid.UUID
+	BusinessID               uuid.UUID
+	Type                     string
+	State                    string
+	CustomerID               uuid.UUID
+	VatRegime                string
+	Language                 string
+	ServiceDateFrom          *time.Time
+	ServiceDateTo            *time.Time
+	DueDate                  *time.Time
+	PaymentTerms             string
+	Notes                    string
+	CustomerReference        string
+	Revision                 int64
+	Number                   *int64
+	NumberYear               *int32
+	DisplayNumber            *string
+	FrozenPayload            []byte
+	FrozenPayloadSha256      []byte
+	IssueDate                *time.Time
+	IssuedAt                 *time.Time
+	IssuedBy                 *uuid.UUID
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	ValidUntil               *time.Time
+	SourceQuoteID            *uuid.UUID
+	CorrectsID               *uuid.UUID
+	CorrectionBaseID         *uuid.UUID
+	CorrectionSeq            *int32
+	Cancellation             bool
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 type DocumentLine struct {
-	ID                  uuid.UUID
-	BusinessID          uuid.UUID
-	DocumentID          uuid.UUID
-	Position            int32
-	Description         string
-	QuantityThousandths int64
-	Unit                string
-	UnitPriceCents      int64
-	VatRatePermyriad    int32
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
+	ID                       uuid.UUID
+	BusinessID               uuid.UUID
+	DocumentID               uuid.UUID
+	Position                 int32
+	Description              string
+	QuantityThousandths      int64
+	Unit                     string
+	UnitPriceCents           int64
+	VatRatePermyriad         int32
+	CreatedAt                time.Time
+	UpdatedAt                time.Time
+	DiscountPercentPermyriad *int32
+	DiscountAmountCents      *int64
 }
 
 type DocumentNumber struct {

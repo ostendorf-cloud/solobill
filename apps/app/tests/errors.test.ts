@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { toApiError } from '../../../packages/api-client/src/index'
-import { describeField, errorMessageKey } from '../app/utils/errors'
+import { describeField, errorMessageKey, fieldErrors } from '../app/utils/errors'
 import en from '../i18n/locales/en-US.json'
 
 const problem = (code: string) => toApiError(409, { title: code, status: 409, code })
@@ -11,6 +11,12 @@ describe('errorMessageKey', () => {
   it('names the text of a code', () => {
     expect(errorMessageKey(problem('vat_regime_mismatch'))).toBe('errors.code.vatRegimeMismatch')
     expect(errorMessageKey(problem('last_owner'))).toBe('errors.code.lastOwner')
+  })
+
+  it('names the texts of corrections', () => {
+    expect(errorMessageKey(problem('correction_base_changed'))).toBe('errors.code.correctionBaseChanged')
+    expect(errorMessageKey(problem('invoice_canceled'))).toBe('errors.code.invoiceCanceled')
+    expect(errorMessageKey(problem('not_issued'))).toBe('errors.code.notIssued')
   })
 
   it('has a generic text for an unknown code and for no problem', () => {
@@ -37,9 +43,31 @@ describe('describeField', () => {
     ['due_date', 'invoice', 'fields.dueDate', null],
     ['notes', 'invoice', 'fields.notes', null],
     ['customer', 'invoice', 'fields.customer', null],
+    ['valid_until', 'invoice', 'fields.validUntil', null],
+    ['discount.amount_cents', 'invoice', 'fields.discount', null],
+    ['lines[0].discount.amount_cents', 'invoice', 'fields.discount', 1],
     ['seller.shoe_size', 'seller', 'fields.other', null],
   ])('reads %s', (field, place, nameKey, line) => {
     expect(describeField({ field, code: 'required' })).toMatchObject({ place, nameKey, line })
+  })
+
+  it('names the number of a quote, not the one of an invoice', () => {
+    const field = { field: 'number', code: 'not_printable' } as const
+    expect(describeField(field, 'quotes')).toMatchObject({ place: 'seller', nameKey: 'fields.quoteNumber' })
+    expect(describeField(field, 'invoices').nameKey).toBe('fields.invoiceNumber')
+  })
+
+  it.each([
+    ['invoice_number_format', 'business.invoiceNumberFormatRefused'],
+    ['quote_number_format', 'business.quoteNumberFormatRefused'],
+  ])('says why %s is refused, at the field', (field, codeKey) => {
+    const refusal = toApiError(400, {
+      title: '',
+      status: 400,
+      code: 'invalid_request',
+      errors: [{ field, code: 'invalid' }],
+    })
+    expect(fieldErrors(refusal)).toEqual({ [field]: codeKey })
   })
 
   it('has a text for every name', () => {

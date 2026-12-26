@@ -1,12 +1,24 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { Building2, Calculator, Languages, Layers, ListOrdered, Lock, Percent } from '@lucide/vue'
+import {
+  Building2,
+  Calculator,
+  ClipboardList,
+  Languages,
+  Layers,
+  ListOrdered,
+  Lock,
+  PencilLine,
+  Percent,
+} from '@lucide/vue'
 
 // What the product does. The keys are written out, so the check for unused keys sees them.
 const { t } = useI18n()
 const features = [
   { icon: ListOrdered, title: 'features.numbers.title', text: 'features.numbers.text' },
   { icon: Lock, title: 'features.frozen.title', text: 'features.frozen.text' },
+  { icon: ClipboardList, title: 'features.quotes.title', text: 'features.quotes.text' },
+  { icon: PencilLine, title: 'features.corrections.title', text: 'features.corrections.text' },
   { icon: Percent, title: 'features.vat.title', text: 'features.vat.text' },
   { icon: Languages, title: 'features.languages.title', text: 'features.languages.text' },
   { icon: Building2, title: 'features.businesses.title', text: 'features.businesses.text' },

@@ -96,6 +96,8 @@ const MaxPages = 200
 // limitsByTemplate pins the limits per template version.
 var limitsByTemplate = map[string]Limits{
 	"document-v1": documentV1Limits,
+	// document-v2 adds types of documents and keeps the limits of document-v1.
+	"document-v2": documentV1Limits,
 }
 
 // TemplateLimits returns the limits of a template version.

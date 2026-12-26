@@ -53,6 +53,50 @@ test.describe('settings and roles', () => {
     await expect(page).toHaveURL(/\/de-DE\/.*tab=appearance$/)
   })
 
+  test.describe('a refused number format', () => {
+    test.use({ allowStatuses: [400, 401] })
+
+    for (const [locale, label, save, reason] of [
+      ['en-US', 'Quote number format', 'Save business data', 'neither may begin with the other'],
+      ['de-DE', 'Format der Angebotsnummer', 'Unternehmensdaten speichern', 'keiner darf mit dem anderen'],
+    ] as const) {
+      test(`is explained at its field in ${locale}`, async ({ page }) => {
+        await page.goto(`/${locale}/businesses/${ids.business}/settings?tab=business`)
+        const field = page.getByRole('textbox', { name: label })
+        await field.fill('RE-{year}{seq}')
+        await page.getByRole('button', { name: save }).click()
+        await expect(field).toBeFocused()
+        await expect(field).toHaveAttribute('aria-invalid', 'true')
+        await expect(field).toHaveAccessibleDescription(new RegExp(reason))
+        await expect(page.getByRole('main')).not.toContainText(/this draft|diesem Entwurf/)
+        await expectAccessible(page)
+      })
+    }
+
+    for (const [locale, label, save, reason] of [
+      ['en-US', 'Invoice number format', 'Save business data', 'Begin with fixed text such as RE-'],
+      [
+        'de-DE',
+        'Format der Rechnungsnummer',
+        'Unternehmensdaten speichern',
+        'Beginne mit festem Text wie RE-',
+      ],
+    ] as const) {
+      test(`without fixed text at the start names that rule in ${locale}`, async ({ page }) => {
+        await page.goto(`/${locale}/businesses/${ids.business}/settings?tab=business`)
+        const field = page.getByRole('textbox', { name: label })
+        await field.fill('{year}-{seq:4}')
+        await page.getByRole('button', { name: save }).click()
+        await expect(field).toBeFocused()
+        await expect(field).toHaveAccessibleDescription(new RegExp(reason))
+        // The placeholders are shown as they are typed, and only the quote format can overlap.
+        await expect(field).toHaveAccessibleDescription(/\{year\}.*\{yy\}.*\{seq\}.*\{seq:4\}/)
+        await expect(field).not.toHaveAccessibleDescription(/neither may begin|keiner darf/)
+        await expectAccessible(page)
+      })
+    }
+  })
+
   test('a person who only reads gets no write control', async ({ page, request }) => {
     await request.post(`${apiOrigin}/__mock/role?role=read_only`)
     await page.goto(`/en-US/businesses/${ids.business}/invoices`)

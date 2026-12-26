@@ -67,6 +67,9 @@ type Fields struct {
 	TaxNumber, VATID, KleinunternehmerID                    string
 	BankName, IBAN, BIC, Email, Phone, Website, FooterText  string
 	DefaultLanguage, InvoiceNumberFormat                    string
+	// QuoteNumberFormat is the number format of the quotes. Its prefix differs from the one of
+	// the invoices.
+	QuoteNumberFormat string
 }
 
 // View is a business as a member sees it.
@@ -88,6 +91,9 @@ func (f *Fields) normalize() error {
 	if f.InvoiceNumberFormat == "" {
 		f.InvoiceNumberFormat = numbering.Default
 	}
+	if f.QuoteNumberFormat == "" {
+		f.QuoteNumberFormat = numbering.DefaultQuote(f.InvoiceNumberFormat)
+	}
 	if f.LegalName == "" {
 		return problem.Invalid("legal_name", "a business needs a name")
 	}
@@ -97,8 +103,16 @@ func (f *Fields) normalize() error {
 	if f.DefaultLanguage != docpayload.LanguageGerman && f.DefaultLanguage != docpayload.LanguageEnglish {
 		return problem.Invalid("default_language", "de-DE or en-US")
 	}
-	if _, err := numbering.Parse(f.InvoiceNumberFormat); err != nil {
+	invoices, err := numbering.Parse(f.InvoiceNumberFormat)
+	if err != nil {
 		return problem.Invalid("invoice_number_format", err.Error())
+	}
+	quotes, err := numbering.Parse(f.QuoteNumberFormat)
+	if err != nil {
+		return problem.Invalid("quote_number_format", err.Error())
+	}
+	if numbering.PrefixesOverlap(invoices, quotes) {
+		return problem.Invalid("quote_number_format", "the prefix overlaps the one of the invoice numbers")
 	}
 	for _, v := range []struct {
 		field, value string
@@ -120,6 +134,7 @@ func (f *Fields) normalize() error {
 		{"website", f.Website, 80},
 		{"footer_text", f.FooterText, 300},
 		{"invoice_number_format", f.InvoiceNumberFormat, 40},
+		{"quote_number_format", f.QuoteNumberFormat, 40},
 	} {
 		if err := problem.Text(v.field, v.value, v.limit); err != nil {
 			return err
@@ -134,6 +149,7 @@ func fields(b sqlcgen.Business) Fields {
 		CountryCode: b.CountryCode, TaxNumber: b.TaxNumber, VATID: b.VatID, KleinunternehmerID: b.KleinunternehmerID,
 		BankName: b.BankName, IBAN: b.Iban, BIC: b.Bic, Email: b.Email, Phone: b.Phone, Website: b.Website,
 		FooterText: b.FooterText, DefaultLanguage: b.DefaultLanguage, InvoiceNumberFormat: b.InvoiceNumberFormat,
+		QuoteNumberFormat: b.QuoteNumberFormat,
 	}
 }
 
@@ -145,6 +161,7 @@ func (f Fields) audited() map[string]any {
 		"kleinunternehmer_id": f.KleinunternehmerID, "bank_name": f.BankName, "iban": f.IBAN, "bic": f.BIC,
 		"email": f.Email, "phone": f.Phone, "website": f.Website, "footer_text": f.FooterText,
 		"default_language": f.DefaultLanguage, "invoice_number_format": f.InvoiceNumberFormat,
+		"quote_number_format": f.QuoteNumberFormat,
 	}
 }
 
@@ -257,6 +274,7 @@ func (s *Service) Create(ctx context.Context, user uuid.UUID, f Fields, period *
 			CountryCode: f.CountryCode, TaxNumber: f.TaxNumber, VatID: f.VATID, KleinunternehmerID: f.KleinunternehmerID,
 			BankName: f.BankName, Iban: f.IBAN, Bic: f.BIC, Email: f.Email, Phone: f.Phone, Website: f.Website,
 			FooterText: f.FooterText, DefaultLanguage: f.DefaultLanguage, InvoiceNumberFormat: f.InvoiceNumberFormat,
+			QuoteNumberFormat: f.QuoteNumberFormat,
 		})
 		if err != nil {
 			return fmt.Errorf("store the business: %w", err)
@@ -284,7 +302,8 @@ func (s *Service) Create(ctx context.Context, user uuid.UUID, f Fields, period *
 }
 
 // Update replaces the fields of a business. Once an invoice is issued, only the prefix of the
-// number format may change, so no new number can equal an old one.
+// invoice number format may change, so no new number can equal an old one. The same holds for the
+// quote number format once a quote is issued.
 func (s *Service) Update(ctx context.Context, business, user uuid.UUID, f Fields) (View, error) {
 	if err := f.normalize(); err != nil {
 		return View{}, err
@@ -295,8 +314,14 @@ func (s *Service) Update(ctx context.Context, business, user uuid.UUID, f Fields
 		if err != nil {
 			return fmt.Errorf("read the business: %w", err)
 		}
-		if before.InvoiceNumberFormat != f.InvoiceNumberFormat {
-			if err := formatMayChange(ctx, q, business, before.InvoiceNumberFormat, f.InvoiceNumberFormat); err != nil {
+		for _, format := range []struct{ documentType, old, next string }{
+			{docpayload.TypeInvoice, before.InvoiceNumberFormat, f.InvoiceNumberFormat},
+			{docpayload.TypeOffer, before.QuoteNumberFormat, f.QuoteNumberFormat},
+		} {
+			if format.old == format.next {
+				continue
+			}
+			if err := formatMayChange(ctx, q, business, format.documentType, format.old, format.next); err != nil {
 				return err
 			}
 		}
@@ -305,6 +330,7 @@ func (s *Service) Update(ctx context.Context, business, user uuid.UUID, f Fields
 			CountryCode: f.CountryCode, TaxNumber: f.TaxNumber, VatID: f.VATID, KleinunternehmerID: f.KleinunternehmerID,
 			BankName: f.BankName, Iban: f.IBAN, Bic: f.BIC, Email: f.Email, Phone: f.Phone, Website: f.Website,
 			FooterText: f.FooterText, DefaultLanguage: f.DefaultLanguage, InvoiceNumberFormat: f.InvoiceNumberFormat,
+			QuoteNumberFormat: f.QuoteNumberFormat,
 		})
 		if err != nil {
 			return fmt.Errorf("store the business: %w", err)
@@ -322,10 +348,10 @@ func (s *Service) Update(ctx context.Context, business, user uuid.UUID, f Fields
 	return out, err
 }
 
-func formatMayChange(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, old, next string) error {
-	issued, err := q.HasIssuedDocument(ctx, business)
+func formatMayChange(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, documentType, old, next string) error {
+	issued, err := q.HasIssuedDocument(ctx, sqlcgen.HasIssuedDocumentParams{BusinessID: business, Type: documentType})
 	if err != nil {
-		return fmt.Errorf("look for issued invoices: %w", err)
+		return fmt.Errorf("look for issued documents: %w", err)
 	}
 	if !issued {
 		return nil

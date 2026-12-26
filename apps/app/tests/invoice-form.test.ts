@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { describe, expect, it } from 'vitest'
-import { emptyInvoice, emptyLine, toInvoiceInput, type InvoiceValues } from '../app/utils/invoice-form'
+import {
+  emptyInvoice,
+  emptyLine,
+  emptyQuote,
+  invoiceValues,
+  toInvoiceInput,
+  toQuoteInput,
+  type InvoiceValues,
+} from '../app/utils/invoice-form'
 import { pdfFileName } from '../app/utils/pdf-name'
 import { businessValues, toBusinessInput } from '../app/utils/business-form'
 
@@ -55,6 +63,58 @@ describe('toInvoiceInput', () => {
   })
 })
 
+describe('discounts', () => {
+  it('reads a percentage and an amount of a line and of the document', () => {
+    const values = filled()
+    Object.assign(values.lines[0]!, { discountKind: 'percent', discount: '2,5' })
+    Object.assign(values, { discountKind: 'amount', discount: '10' })
+    const { input } = toInvoiceInput(values, 'standard', 'de-DE')
+    expect(input?.lines[0]?.discount).toEqual({ percent_permyriad: 250 })
+    expect(input?.discount).toEqual({ amount_cents: 1000 })
+  })
+
+  it.each([
+    ['percent', '100,01'],
+    ['percent', '0'],
+    ['amount', ''],
+    ['amount', '1.5'],
+  ] as const)('refuses the %s %j', (discountKind, discount) => {
+    const values = filled()
+    Object.assign(values, { discountKind, discount })
+    expect(Object.keys(toInvoiceInput(values, 'standard', 'de-DE').errors ?? {})).toEqual(['discount'])
+  })
+
+  it('writes a saved discount back into the fields', () => {
+    const line = {
+      position: 1,
+      description: 'x',
+      quantity_thousandths: 1000,
+      unit: 'hour',
+      unit_price_cents: 100,
+      vat_rate_permyriad: 1900,
+      net_cents: 98,
+      discount: { percent_permyriad: 250 },
+    } as const
+    const saved = { lines: [line], discount: { amount_cents: 1050 } } as unknown as Parameters<
+      typeof invoiceValues
+    >[0]
+    const values = invoiceValues({ ...saved, lines: [line] }, 'de-DE')
+    expect(values).toMatchObject({ discountKind: 'amount', discount: '10,50' })
+    expect(values.lines[0]).toMatchObject({ discountKind: 'percent', discount: '2,5' })
+  })
+})
+
+describe('toQuoteInput', () => {
+  it('sends the validity date and no service period', () => {
+    const values = { ...emptyQuote('de-DE'), customerId: 'c1', validUntil: '2026-12-31' }
+    values.lines[0]!.price = '1'
+    const { input } = toQuoteInput(values, 'standard', 'de-DE')
+    expect(input).toMatchObject({ valid_until: '2026-12-31' })
+    expect(input).not.toHaveProperty('service_date_from')
+    expect(input).not.toHaveProperty('discount')
+  })
+})
+
 describe('pdfFileName', () => {
   it('takes the name of the header', () => {
     expect(pdfFileName('attachment; filename="RE-20260001.pdf"', 'x')).toBe('RE-20260001.pdf')
@@ -72,5 +132,14 @@ describe('toBusinessInput', () => {
     const input = toBusinessInput(values)
     expect(input).toMatchObject({ legal_name: 'A', country_code: 'DE' })
     expect(input).not.toHaveProperty('invoice_number_format')
+    expect(input).not.toHaveProperty('quote_number_format')
+  })
+
+  it('sends both number formats', () => {
+    const values = { ...businessValues(), quote_number_format: ' AN-{year}{seq} ' }
+    expect(toBusinessInput(values)).toMatchObject({
+      invoice_number_format: 'RE-{year}{seq:4}',
+      quote_number_format: 'AN-{year}{seq}',
+    })
   })
 })
