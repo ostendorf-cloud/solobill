@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-// Command solobill is the API server: `serve`, `migrate`, `healthcheck` and `version`.
+// Command solobill is the API server: `serve`, `migrate`, `verify-files`, `healthcheck` and
+// `version`.
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -19,10 +21,12 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/config"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/dbwait"
+	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/httpserver"
 	"github.com/ostendorf-cloud/solobill/internal/metrics"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
 	"github.com/ostendorf-cloud/solobill/internal/telemetry"
+	"github.com/ostendorf-cloud/solobill/internal/vault"
 )
 
 // Set by the linker: -X main.version=... -X main.revision=...
@@ -33,7 +37,7 @@ var (
 
 const (
 	program = "solobill"
-	usage   = "usage: " + program + " <serve|migrate|healthcheck|version|--version>"
+	usage   = "usage: " + program + " <serve|migrate|verify-files|healthcheck|version|--version>"
 )
 
 // versionLine is what `version` and `--version` print.
@@ -56,7 +60,7 @@ func run(args []string, getenv config.Getenv, stdout, stderr io.Writer) int {
 		command = "version"
 	}
 	switch command {
-	case "serve", "migrate", "healthcheck", "version":
+	case "serve", "migrate", "verify-files", "healthcheck", "version":
 	default:
 		say(stderr, usage)
 		return 2
@@ -115,12 +119,16 @@ func execute(ctx context.Context, command string, getenv config.Getenv, stdout i
 		}
 		return db.Migrate(ctx, database.URL.Reveal(), logger, db.WithWait(dbwait.Default(database.Wait, logger)))
 	}
+	if command == "verify-files" {
+		return verifyFiles(ctx, logger, getenv)
+	}
 	service, err := config.LoadService(getenv)
-	if err != nil {
+	files, filesErr := config.LoadFiles(getenv)
+	if err := errors.Join(err, filesErr); err != nil {
 		return err
 	}
 	logger.InfoContext(ctx, "starting", "version", version, "revision", revision)
-	return serve(ctx, logger, getenv, cfg, service)
+	return serve(ctx, logger, getenv, cfg, service, files)
 }
 
 // flush sends the last telemetry. A failure does not change how the process ends.
@@ -132,7 +140,7 @@ func flush(ctx context.Context, logger *slog.Logger, shutdown func(context.Conte
 	}
 }
 
-func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg config.Config, service config.Service) error {
+func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg config.Config, service config.Service, files config.Files) error {
 	// Without a handler a failed export is plain text on stderr.
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
 		logger.WarnContext(ctx, "telemetry failed", "error", err)
@@ -171,10 +179,18 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 		SessionTTL: service.SessionTTL,
 	})
 
+	store, err := fileStore(files)
+	if err != nil {
+		return err
+	}
+	// The state is checked once now, so a store that is not ready shows in the log at the start.
+	monitor := filestore.NewMonitor(store, logger, nil)
+	monitor.State(ctx)
+
 	lifecycle := httpserver.NewLifecycle()
 	handler := httpserver.New(httpserver.Options{
 		Logger: logger, MeterProvider: tel.MeterProvider, Lifecycle: lifecycle,
-		Pool: pool, Auth: signIn, Renderer: renderer, Counter: counters,
+		Pool: pool, Auth: signIn, Renderer: renderer, Files: monitor, Counter: counters,
 		AppURL: service.AppURL, AllowedHosts: service.AllowedHosts, TrustedProxyHeader: service.TrustedProxyHeader,
 	})
 
@@ -188,4 +204,56 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 		return err
 	}
 	return httpserver.Run(ctx, logger, cfg.ShutdownTimeout, cfg.ShutdownDrainDelay, lifecycle, api, metricsServer)
+}
+
+// verifyFiles reads every stored file again. It runs as the role of the server and needs the
+// settings of the database, the file store and the log only.
+func verifyFiles(ctx context.Context, logger *slog.Logger, getenv config.Getenv) error {
+	database, err := config.LoadDatabase(getenv)
+	files, filesErr := config.LoadFiles(getenv)
+	if err := errors.Join(err, filesErr); err != nil {
+		return err
+	}
+	store, err := fileStore(files)
+	if err != nil {
+		return err
+	}
+	if store == nil {
+		return errors.New("no file store is configured")
+	}
+	pool, err := db.Connect(ctx, database.URL.Reveal(), db.WithWait(dbwait.Default(database.Wait, logger)))
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := db.CheckAppRole(ctx, pool); err != nil {
+		return err
+	}
+	report, err := vault.VerifyAll(ctx, pool, store, logger)
+	if err != nil {
+		return err
+	}
+	logger.InfoContext(ctx, "files verified", "files", report.Files, "bad", report.Bad)
+	if report.Bad > 0 {
+		return fmt.Errorf("%d of %d files are bad", report.Bad, report.Files)
+	}
+	return nil
+}
+
+// fileStore builds the store of the settings, nil without one.
+func fileStore(files config.Files) (filestore.Store, error) {
+	switch {
+	case files.Endpoint != "":
+		store, err := filestore.NewS3(filestore.S3Options{
+			Endpoint: files.Endpoint, Region: files.Region, Bucket: files.Bucket,
+			AccessKey: files.AccessKey, SecretKey: files.SecretKey, Mode: filestore.Lock(files.LockMode),
+		})
+		if err != nil {
+			return nil, err
+		}
+		return store, nil
+	case files.Folder != "":
+		return filestore.NewFolder(files.Folder), nil
+	}
+	return nil, nil
 }

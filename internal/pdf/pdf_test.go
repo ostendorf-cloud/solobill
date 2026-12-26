@@ -330,7 +330,7 @@ func TestLogo(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if bytes.Equal(got, plain) || !bytes.Contains(got, []byte("/Image")) {
+			if bytes.Equal(got, plain) || !bytes.Contains(got, []byte("/Subtype/Image")) {
 				t.Error("the PDF has no image")
 			}
 			// The check of an issue prints without the logo, which the caller does not have.

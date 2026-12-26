@@ -21,7 +21,11 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
+	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
+	"github.com/ostendorf-cloud/solobill/internal/logo"
+	"github.com/ostendorf-cloud/solobill/internal/receipt"
+	"github.com/ostendorf-cloud/solobill/internal/vault"
 )
 
 const (
@@ -48,6 +52,8 @@ type Options struct {
 	Pool     *pgxpool.Pool
 	Auth     *auth.Service
 	Renderer invoice.Renderer
+	// Files holds the file store. The default has none.
+	Files *filestore.Monitor
 	// Counter counts issued invoices. The default counts nothing.
 	Counter invoice.Counter
 	// Now is the clock, time.Now when nil.
@@ -68,6 +74,9 @@ type server struct {
 	invoices   *invoice.Service
 	quotes     *invoice.Service
 	books      *bookkeeping.Service
+	vault      *vault.Vault
+	receipts   *receipt.Service
+	logos      *logo.Service
 }
 
 // New builds the handler of the API with its middleware: telemetry, request ID, request log,
@@ -89,13 +98,22 @@ func New(opts Options) http.Handler {
 	if opts.Now == nil {
 		opts.Now = time.Now
 	}
+	if opts.Files == nil {
+		opts.Files = filestore.NewMonitor(nil, opts.Logger, opts.Now)
+	}
+	files := &vault.Vault{Pool: opts.Pool, Monitor: opts.Files, Logger: opts.Logger, Now: opts.Now}
+	// A renderer that cannot check a logo takes none.
+	printer, _ := opts.Renderer.(logo.Printer)
 	s := &server{
 		Options: opts, limits: newLimits(opts.Now),
 		businesses: &business.Service{Pool: opts.Pool, Today: func() time.Time { return invoice.Today(opts.Now()) }},
 		customers:  &customer.Service{Pool: opts.Pool},
 		books:      &bookkeeping.Service{Pool: opts.Pool, Now: opts.Now},
-		invoices:   &invoice.Service{Pool: opts.Pool, Renderer: opts.Renderer, Counter: opts.Counter, Now: opts.Now},
-		quotes:     &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Now: opts.Now},
+		invoices:   &invoice.Service{Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Counter: opts.Counter, Now: opts.Now},
+		quotes:     &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Now: opts.Now},
+		vault:      files,
+		receipts:   &receipt.Service{Vault: files},
+		logos:      &logo.Service{Vault: files, Printer: printer},
 	}
 
 	mux := http.NewServeMux()
@@ -141,7 +159,7 @@ func New(opts Options) http.Handler {
 		securityHeadersMiddleware(),
 		hostMiddleware(opts.AllowedHosts),
 		corsMiddleware(opts.AppURL),
-		bodyLimitMiddleware(),
+		bodyLimitMiddleware(route),
 	)
 }
 

@@ -27,7 +27,7 @@ func TestBodyLimit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			var readErr error
-			h := bodyLimitMiddleware()(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			h := bodyLimitMiddleware(func(*http.Request) string { return "" })(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 				_, readErr = io.ReadAll(r.Body)
 			}))
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(strings.Repeat("x", tt.size)))

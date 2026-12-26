@@ -6,8 +6,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -24,6 +26,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/httpserver"
 	"github.com/ostendorf-cloud/solobill/internal/oidcstub"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
@@ -91,6 +94,57 @@ type fixture struct {
 	check func() error
 	// conns is the size of the pool of the API.
 	conns int
+	// folder holds the stored files, store says what its check answers.
+	folder string
+	store  *testStore
+}
+
+// testStore is a folder whose state a test can set.
+type testStore struct {
+	filestore.Folder
+	mu    sync.Mutex
+	state filestore.State
+}
+
+func (s *testStore) Check(ctx context.Context) filestore.State {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.state != "" {
+		return s.state
+	}
+	return s.Folder.Check(ctx)
+}
+
+// storeState makes the store answer with a state, the empty one for what it is. The API asks again
+// after a minute.
+func (f *fixture) storeState(state filestore.State) {
+	f.store.mu.Lock()
+	f.store.state = state
+	f.store.mu.Unlock()
+	f.clock.Advance(2 * time.Minute)
+}
+
+// upload is the body of an upload: one part with a file.
+type upload struct {
+	field, name string
+	content     []byte
+}
+
+func (u upload) encode(t *testing.T) (io.Reader, string) {
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	field := u.field
+	if field == "" {
+		field = "file"
+	}
+	part, err := form.CreateFormFile(field, u.name)
+	if err == nil {
+		_, err = part.Write(u.content)
+	}
+	if err = errors.Join(err, form.Close()); err != nil {
+		t.Error(err)
+	}
+	return &body, form.FormDataContentType()
 }
 
 // renderer is the real one, with a moment between the check of an invoice and its issue.
@@ -139,9 +193,12 @@ func newFixture(t *testing.T) *fixture {
 		AllowedEmails: []string{ada, bob}, PublicURL: apiURL, SessionTTL: 800 * 24 * time.Hour, Now: f.clock.Now,
 	})
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
+	f.folder = t.TempDir()
+	f.store = &testStore{Folder: filestore.NewFolder(f.folder)}
 	f.handler = httpserver.New(httpserver.Options{
 		Logger: logger, Pool: pool, Auth: f.auth, Renderer: renderer{pdf.New(pdf.Options{TempDir: t.TempDir()}), f},
-		Now: f.clock.Now, AppURL: appURL, AllowedHosts: []string{"api.example.com"}, TrustedProxyHeader: "X-Client",
+		Files: filestore.NewMonitor(f.store, logger, f.clock.Now),
+		Now:   f.clock.Now, AppURL: appURL, AllowedHosts: []string{"api.example.com"}, TrustedProxyHeader: "X-Client",
 	})
 	return f
 }
@@ -171,7 +228,10 @@ type request struct {
 
 func (f *fixture) do(r request) *httptest.ResponseRecorder {
 	var body io.Reader
-	if r.body != nil {
+	contentType := "application/json"
+	if u, ok := r.body.(upload); ok {
+		body, contentType = u.encode(f.t)
+	} else if r.body != nil {
 		data, err := json.Marshal(r.body)
 		if err != nil {
 			f.t.Error(err)
@@ -182,7 +242,7 @@ func (f *fixture) do(r request) *httptest.ResponseRecorder {
 	if r.origin != "" {
 		req.Header.Set("Origin", r.origin)
 	}
-	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Content-Type", contentType)
 	for _, c := range r.cookies {
 		req.AddCookie(c)
 	}

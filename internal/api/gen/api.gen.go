@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"time"
 
@@ -20,6 +21,7 @@ import (
 
 // Defines values for BookingKind.
 const (
+	Expense     BookingKind = "expense"
 	OtherIncome BookingKind = "other_income"
 	Payment     BookingKind = "payment"
 )
@@ -27,6 +29,8 @@ const (
 // Valid indicates whether the value is a known member of the BookingKind enum.
 func (e BookingKind) Valid() bool {
 	switch e {
+	case Expense:
+		return true
 	case OtherIncome:
 		return true
 	case Payment:
@@ -38,25 +42,124 @@ func (e BookingKind) Valid() bool {
 
 // Defines values for BookingLineCategory.
 const (
-	BookingLineCategoryAssetSale           BookingLineCategory = "asset_sale"
-	BookingLineCategorySmallBusinessIncome BookingLineCategory = "small_business_income"
-	BookingLineCategoryTaxFreeIncome       BookingLineCategory = "tax_free_income"
-	BookingLineCategoryTaxableIncome       BookingLineCategory = "taxable_income"
-	BookingLineCategoryVatRefund           BookingLineCategory = "vat_refund"
+	BookingLineCategoryAdvertising               BookingLineCategory = "advertising"
+	BookingLineCategoryAssetSale                 BookingLineCategory = "asset_sale"
+	BookingLineCategoryCarLeasing                BookingLineCategory = "car_leasing"
+	BookingLineCategoryCarTaxesAndInsurance      BookingLineCategory = "car_taxes_and_insurance"
+	BookingLineCategoryDoubleHousehold           BookingLineCategory = "double_household"
+	BookingLineCategoryEquipmentLeasing          BookingLineCategory = "equipment_leasing"
+	BookingLineCategoryExternalServices          BookingLineCategory = "external_services"
+	BookingLineCategoryFeesAndInsurance          BookingLineCategory = "fees_and_insurance"
+	BookingLineCategoryGiftsDeductible           BookingLineCategory = "gifts_deductible"
+	BookingLineCategoryGiftsNonDeductible        BookingLineCategory = "gifts_non_deductible"
+	BookingLineCategoryGoods                     BookingLineCategory = "goods"
+	BookingLineCategoryHomeOfficeDeductible      BookingLineCategory = "home_office_deductible"
+	BookingLineCategoryHomeOfficeNonDeductible   BookingLineCategory = "home_office_non_deductible"
+	BookingLineCategoryInterestOnAssets          BookingLineCategory = "interest_on_assets"
+	BookingLineCategoryItCosts                   BookingLineCategory = "it_costs"
+	BookingLineCategoryLegalAndTaxAdvice         BookingLineCategory = "legal_and_tax_advice"
+	BookingLineCategoryMaintenance               BookingLineCategory = "maintenance"
+	BookingLineCategoryMealsDeductible           BookingLineCategory = "meals_deductible"
+	BookingLineCategoryMealsNonDeductible        BookingLineCategory = "meals_non_deductible"
+	BookingLineCategoryOtherExpenses             BookingLineCategory = "other_expenses"
+	BookingLineCategoryOtherInterest             BookingLineCategory = "other_interest"
+	BookingLineCategoryOtherLimitedDeductible    BookingLineCategory = "other_limited_deductible"
+	BookingLineCategoryOtherLimitedNonDeductible BookingLineCategory = "other_limited_non_deductible"
+	BookingLineCategoryOtherPropertyCosts        BookingLineCategory = "other_property_costs"
+	BookingLineCategoryOtherTravelCosts          BookingLineCategory = "other_travel_costs"
+	BookingLineCategoryPackagingAndTransport     BookingLineCategory = "packaging_and_transport"
+	BookingLineCategoryRent                      BookingLineCategory = "rent"
+	BookingLineCategorySmallBusinessIncome       BookingLineCategory = "small_business_income"
+	BookingLineCategoryStaff                     BookingLineCategory = "staff"
+	BookingLineCategoryTaxFreeIncome             BookingLineCategory = "tax_free_income"
+	BookingLineCategoryTaxableIncome             BookingLineCategory = "taxable_income"
+	BookingLineCategoryTelecommunication         BookingLineCategory = "telecommunication"
+	BookingLineCategoryTraining                  BookingLineCategory = "training"
+	BookingLineCategoryTravel                    BookingLineCategory = "travel"
+	BookingLineCategoryVatPayment                BookingLineCategory = "vat_payment"
+	BookingLineCategoryVatRefund                 BookingLineCategory = "vat_refund"
+	BookingLineCategoryWasteDisposal             BookingLineCategory = "waste_disposal"
+	BookingLineCategoryWorkEquipment             BookingLineCategory = "work_equipment"
 )
 
 // Valid indicates whether the value is a known member of the BookingLineCategory enum.
 func (e BookingLineCategory) Valid() bool {
 	switch e {
+	case BookingLineCategoryAdvertising:
+		return true
 	case BookingLineCategoryAssetSale:
 		return true
+	case BookingLineCategoryCarLeasing:
+		return true
+	case BookingLineCategoryCarTaxesAndInsurance:
+		return true
+	case BookingLineCategoryDoubleHousehold:
+		return true
+	case BookingLineCategoryEquipmentLeasing:
+		return true
+	case BookingLineCategoryExternalServices:
+		return true
+	case BookingLineCategoryFeesAndInsurance:
+		return true
+	case BookingLineCategoryGiftsDeductible:
+		return true
+	case BookingLineCategoryGiftsNonDeductible:
+		return true
+	case BookingLineCategoryGoods:
+		return true
+	case BookingLineCategoryHomeOfficeDeductible:
+		return true
+	case BookingLineCategoryHomeOfficeNonDeductible:
+		return true
+	case BookingLineCategoryInterestOnAssets:
+		return true
+	case BookingLineCategoryItCosts:
+		return true
+	case BookingLineCategoryLegalAndTaxAdvice:
+		return true
+	case BookingLineCategoryMaintenance:
+		return true
+	case BookingLineCategoryMealsDeductible:
+		return true
+	case BookingLineCategoryMealsNonDeductible:
+		return true
+	case BookingLineCategoryOtherExpenses:
+		return true
+	case BookingLineCategoryOtherInterest:
+		return true
+	case BookingLineCategoryOtherLimitedDeductible:
+		return true
+	case BookingLineCategoryOtherLimitedNonDeductible:
+		return true
+	case BookingLineCategoryOtherPropertyCosts:
+		return true
+	case BookingLineCategoryOtherTravelCosts:
+		return true
+	case BookingLineCategoryPackagingAndTransport:
+		return true
+	case BookingLineCategoryRent:
+		return true
 	case BookingLineCategorySmallBusinessIncome:
+		return true
+	case BookingLineCategoryStaff:
 		return true
 	case BookingLineCategoryTaxFreeIncome:
 		return true
 	case BookingLineCategoryTaxableIncome:
 		return true
+	case BookingLineCategoryTelecommunication:
+		return true
+	case BookingLineCategoryTraining:
+		return true
+	case BookingLineCategoryTravel:
+		return true
+	case BookingLineCategoryVatPayment:
+		return true
 	case BookingLineCategoryVatRefund:
+		return true
+	case BookingLineCategoryWasteDisposal:
+		return true
+	case BookingLineCategoryWorkEquipment:
 		return true
 	default:
 		return false
@@ -195,6 +298,117 @@ func (e CustomerInputLanguage) Valid() bool {
 	}
 }
 
+// Defines values for ExpenseLineInputCategory.
+const (
+	ExpenseLineInputCategoryAdvertising               ExpenseLineInputCategory = "advertising"
+	ExpenseLineInputCategoryCarLeasing                ExpenseLineInputCategory = "car_leasing"
+	ExpenseLineInputCategoryCarTaxesAndInsurance      ExpenseLineInputCategory = "car_taxes_and_insurance"
+	ExpenseLineInputCategoryDoubleHousehold           ExpenseLineInputCategory = "double_household"
+	ExpenseLineInputCategoryEquipmentLeasing          ExpenseLineInputCategory = "equipment_leasing"
+	ExpenseLineInputCategoryExternalServices          ExpenseLineInputCategory = "external_services"
+	ExpenseLineInputCategoryFeesAndInsurance          ExpenseLineInputCategory = "fees_and_insurance"
+	ExpenseLineInputCategoryGiftsDeductible           ExpenseLineInputCategory = "gifts_deductible"
+	ExpenseLineInputCategoryGiftsNonDeductible        ExpenseLineInputCategory = "gifts_non_deductible"
+	ExpenseLineInputCategoryGoods                     ExpenseLineInputCategory = "goods"
+	ExpenseLineInputCategoryHomeOfficeDeductible      ExpenseLineInputCategory = "home_office_deductible"
+	ExpenseLineInputCategoryHomeOfficeNonDeductible   ExpenseLineInputCategory = "home_office_non_deductible"
+	ExpenseLineInputCategoryInterestOnAssets          ExpenseLineInputCategory = "interest_on_assets"
+	ExpenseLineInputCategoryItCosts                   ExpenseLineInputCategory = "it_costs"
+	ExpenseLineInputCategoryLegalAndTaxAdvice         ExpenseLineInputCategory = "legal_and_tax_advice"
+	ExpenseLineInputCategoryMaintenance               ExpenseLineInputCategory = "maintenance"
+	ExpenseLineInputCategoryMealsDeductible           ExpenseLineInputCategory = "meals_deductible"
+	ExpenseLineInputCategoryMealsNonDeductible        ExpenseLineInputCategory = "meals_non_deductible"
+	ExpenseLineInputCategoryOtherExpenses             ExpenseLineInputCategory = "other_expenses"
+	ExpenseLineInputCategoryOtherInterest             ExpenseLineInputCategory = "other_interest"
+	ExpenseLineInputCategoryOtherLimitedDeductible    ExpenseLineInputCategory = "other_limited_deductible"
+	ExpenseLineInputCategoryOtherLimitedNonDeductible ExpenseLineInputCategory = "other_limited_non_deductible"
+	ExpenseLineInputCategoryOtherPropertyCosts        ExpenseLineInputCategory = "other_property_costs"
+	ExpenseLineInputCategoryOtherTravelCosts          ExpenseLineInputCategory = "other_travel_costs"
+	ExpenseLineInputCategoryPackagingAndTransport     ExpenseLineInputCategory = "packaging_and_transport"
+	ExpenseLineInputCategoryRent                      ExpenseLineInputCategory = "rent"
+	ExpenseLineInputCategoryStaff                     ExpenseLineInputCategory = "staff"
+	ExpenseLineInputCategoryTelecommunication         ExpenseLineInputCategory = "telecommunication"
+	ExpenseLineInputCategoryTraining                  ExpenseLineInputCategory = "training"
+	ExpenseLineInputCategoryTravel                    ExpenseLineInputCategory = "travel"
+	ExpenseLineInputCategoryVatPayment                ExpenseLineInputCategory = "vat_payment"
+	ExpenseLineInputCategoryWasteDisposal             ExpenseLineInputCategory = "waste_disposal"
+	ExpenseLineInputCategoryWorkEquipment             ExpenseLineInputCategory = "work_equipment"
+)
+
+// Valid indicates whether the value is a known member of the ExpenseLineInputCategory enum.
+func (e ExpenseLineInputCategory) Valid() bool {
+	switch e {
+	case ExpenseLineInputCategoryAdvertising:
+		return true
+	case ExpenseLineInputCategoryCarLeasing:
+		return true
+	case ExpenseLineInputCategoryCarTaxesAndInsurance:
+		return true
+	case ExpenseLineInputCategoryDoubleHousehold:
+		return true
+	case ExpenseLineInputCategoryEquipmentLeasing:
+		return true
+	case ExpenseLineInputCategoryExternalServices:
+		return true
+	case ExpenseLineInputCategoryFeesAndInsurance:
+		return true
+	case ExpenseLineInputCategoryGiftsDeductible:
+		return true
+	case ExpenseLineInputCategoryGiftsNonDeductible:
+		return true
+	case ExpenseLineInputCategoryGoods:
+		return true
+	case ExpenseLineInputCategoryHomeOfficeDeductible:
+		return true
+	case ExpenseLineInputCategoryHomeOfficeNonDeductible:
+		return true
+	case ExpenseLineInputCategoryInterestOnAssets:
+		return true
+	case ExpenseLineInputCategoryItCosts:
+		return true
+	case ExpenseLineInputCategoryLegalAndTaxAdvice:
+		return true
+	case ExpenseLineInputCategoryMaintenance:
+		return true
+	case ExpenseLineInputCategoryMealsDeductible:
+		return true
+	case ExpenseLineInputCategoryMealsNonDeductible:
+		return true
+	case ExpenseLineInputCategoryOtherExpenses:
+		return true
+	case ExpenseLineInputCategoryOtherInterest:
+		return true
+	case ExpenseLineInputCategoryOtherLimitedDeductible:
+		return true
+	case ExpenseLineInputCategoryOtherLimitedNonDeductible:
+		return true
+	case ExpenseLineInputCategoryOtherPropertyCosts:
+		return true
+	case ExpenseLineInputCategoryOtherTravelCosts:
+		return true
+	case ExpenseLineInputCategoryPackagingAndTransport:
+		return true
+	case ExpenseLineInputCategoryRent:
+		return true
+	case ExpenseLineInputCategoryStaff:
+		return true
+	case ExpenseLineInputCategoryTelecommunication:
+		return true
+	case ExpenseLineInputCategoryTraining:
+		return true
+	case ExpenseLineInputCategoryTravel:
+		return true
+	case ExpenseLineInputCategoryVatPayment:
+		return true
+	case ExpenseLineInputCategoryWasteDisposal:
+		return true
+	case ExpenseLineInputCategoryWorkEquipment:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FieldErrorCode.
 const (
 	Invalid      FieldErrorCode = "invalid"
@@ -210,6 +424,54 @@ func (e FieldErrorCode) Valid() bool {
 	case NotPrintable:
 		return true
 	case Required:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileStoreLock.
+const (
+	FileStoreLockCompliance FileStoreLock = "compliance"
+	FileStoreLockGovernance FileStoreLock = "governance"
+	FileStoreLockNone       FileStoreLock = "none"
+)
+
+// Valid indicates whether the value is a known member of the FileStoreLock enum.
+func (e FileStoreLock) Valid() bool {
+	switch e {
+	case FileStoreLockCompliance:
+		return true
+	case FileStoreLockGovernance:
+		return true
+	case FileStoreLockNone:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FileStoreState.
+const (
+	NoObjectLock  FileStoreState = "no_object_lock"
+	NoVersioning  FileStoreState = "no_versioning"
+	NotConfigured FileStoreState = "not_configured"
+	Ready         FileStoreState = "ready"
+	Unreachable   FileStoreState = "unreachable"
+)
+
+// Valid indicates whether the value is a known member of the FileStoreState enum.
+func (e FileStoreState) Valid() bool {
+	switch e {
+	case NoObjectLock:
+		return true
+	case NoVersioning:
+		return true
+	case NotConfigured:
+		return true
+	case Ready:
+		return true
+	case Unreachable:
 		return true
 	default:
 		return false
@@ -600,6 +862,8 @@ const (
 	Conflict              ProblemCode = "conflict"
 	CorrectionBaseChanged ProblemCode = "correction_base_changed"
 	DraftChanged          ProblemCode = "draft_changed"
+	FileStoreUnavailable  ProblemCode = "file_store_unavailable"
+	FileTypeNotAllowed    ProblemCode = "file_type_not_allowed"
 	Forbidden             ProblemCode = "forbidden"
 	Internal              ProblemCode = "internal"
 	InvalidRequest        ProblemCode = "invalid_request"
@@ -640,6 +904,10 @@ func (e ProblemCode) Valid() bool {
 	case CorrectionBaseChanged:
 		return true
 	case DraftChanged:
+		return true
+	case FileStoreUnavailable:
+		return true
+	case FileTypeNotAllowed:
 		return true
 	case Forbidden:
 		return true
@@ -816,6 +1084,51 @@ func (e QuoteUpdateLanguage) Valid() bool {
 	}
 }
 
+// Defines values for ReceiptContentType.
+const (
+	Applicationpdf ReceiptContentType = "application/pdf"
+	Applicationxml ReceiptContentType = "application/xml"
+	Imagejpeg      ReceiptContentType = "image/jpeg"
+	Imagepng       ReceiptContentType = "image/png"
+)
+
+// Valid indicates whether the value is a known member of the ReceiptContentType enum.
+func (e ReceiptContentType) Valid() bool {
+	switch e {
+	case Applicationpdf:
+		return true
+	case Applicationxml:
+		return true
+	case Imagejpeg:
+		return true
+	case Imagepng:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReceiptLock.
+const (
+	ReceiptLockCompliance ReceiptLock = "compliance"
+	ReceiptLockGovernance ReceiptLock = "governance"
+	ReceiptLockNone       ReceiptLock = "none"
+)
+
+// Valid indicates whether the value is a known member of the ReceiptLock enum.
+func (e ReceiptLock) Valid() bool {
+	switch e {
+	case ReceiptLockCompliance:
+		return true
+	case ReceiptLockGovernance:
+		return true
+	case ReceiptLockNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SettlementStatus.
 const (
 	Open       SettlementStatus = "open"
@@ -887,7 +1200,7 @@ type Booking struct {
 	// CreatedAt Example: 2026-03-04T09:15:00Z
 	CreatedAt time.Time `json:"created_at"`
 
-	// Description The note of a payment or the text of other income.
+	// Description The note of a payment
 	//
 	// Example:
 	Description string `json:"description"`
@@ -897,7 +1210,7 @@ type Booking struct {
 	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	DocumentId *openapi_types.UUID `json:"document_id,omitempty"`
 
-	// GrossCents Negative for a refund and for the reversal of money that came in.
+	// GrossCents Negative for money that goes out
 	//
 	// Example: 11900
 	GrossCents int64 `json:"gross_cents"`
@@ -914,6 +1227,11 @@ type Booking struct {
 
 	// PaymentDate Example: 2026-03-04
 	PaymentDate openapi_types.Date `json:"payment_date"`
+
+	// ReceiptId The receipt of an expense.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	ReceiptId *openapi_types.UUID `json:"receipt_id,omitempty"`
 
 	// Reversed Example: false
 	Reversed bool `json:"reversed"`
@@ -1011,6 +1329,11 @@ type Business struct {
 
 	// Line2 Example:
 	Line2 string `json:"line2"`
+
+	// LogoSha256 The SHA-256 of the logo that new documents print. Empty without a logo.
+	//
+	// Example:
+	LogoSha256 string `json:"logo_sha256"`
 
 	// Phone Example:
 	Phone string `json:"phone"`
@@ -1308,6 +1631,54 @@ type DocumentReference struct {
 	Number string `json:"number"`
 }
 
+// ExpenseInput Money paid out, with its receipt.
+type ExpenseInput struct {
+	// Description Example: Paper
+	Description string             `json:"description"`
+	Lines       []ExpenseLineInput `json:"lines"`
+
+	// MoneyAccountId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	MoneyAccountId openapi_types.UUID `json:"money_account_id"`
+
+	// PaymentDate Not after today in Germany.
+	//
+	// Example: 2026-03-04
+	PaymentDate openapi_types.Date `json:"payment_date"`
+
+	// ReceiptId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	ReceiptId openapi_types.UUID `json:"receipt_id"`
+
+	// ServiceDateFrom With service_date_to or not at all.
+	//
+	// Example: 2026-03-01
+	ServiceDateFrom *openapi_types.Date `json:"service_date_from,omitempty"`
+
+	// ServiceDateTo Example: 2026-03-04
+	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+}
+
+// ExpenseLineInput The part of an expense in one category at one VAT rate. There is one line for each category and rate.
+type ExpenseLineInput struct {
+	// Category Example: goods
+	Category ExpenseLineInputCategory `json:"category"`
+
+	// GrossCents Example: 11900
+	GrossCents int64 `json:"gross_cents"`
+
+	// VatCents The tax as the receipt shows it, at most 5 cents from the computed one. Absent for the computed one.
+	//
+	// Example: 1900
+	VatCents *int64 `json:"vat_cents,omitempty"`
+
+	// VatRatePermyriad 1900 is 19 %. It depends on the category and the VAT regime.
+	//
+	// Example: 1900
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
+}
+
+// ExpenseLineInputCategory Example: goods
+type ExpenseLineInputCategory string
+
 // FieldError One field that is missing or wrong.
 type FieldError struct {
 	// Code The stable name of the problem.
@@ -1328,6 +1699,30 @@ type FieldError struct {
 //
 // Example: required
 type FieldErrorCode string
+
+// FileStore Whether files can be stored.
+type FileStore struct {
+	// Lock What keeps a stored file from being removed.
+	//
+	// Example: governance
+	Lock FileStoreLock `json:"lock"`
+
+	// RetainUntil Until when a file that is stored today is kept.
+	//
+	// Example: 2034-12-31T23:00:00Z
+	RetainUntil time.Time `json:"retain_until"`
+
+	// State Example: ready
+	State FileStoreState `json:"state"`
+}
+
+// FileStoreLock What keeps a stored file from being removed.
+//
+// Example: governance
+type FileStoreLock string
+
+// FileStoreState Example: ready
+type FileStoreState string
 
 // Invitation An open invitation.
 type Invitation struct {
@@ -2056,6 +2451,54 @@ type QuoteUpdate struct {
 // QuoteUpdateLanguage Example: de-DE
 type QuoteUpdateLanguage string
 
+// Receipt A stored file that expenses can name as their receipt.
+type Receipt struct {
+	// Booked Example: false
+	Booked bool `json:"booked"`
+
+	// ContentType Example: application/pdf
+	ContentType ReceiptContentType `json:"content_type"`
+
+	// CreatedAt Example: 2026-03-04T09:15:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Lock Example: governance
+	Lock ReceiptLock `json:"lock"`
+
+	// Name The name it was uploaded with. It can be empty.
+	//
+	// Example: invoice.pdf
+	Name string `json:"name"`
+
+	// RetainUntil Example: 2034-12-31T23:00:00Z
+	RetainUntil time.Time `json:"retain_until"`
+
+	// Sha256 Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	Sha256 string `json:"sha256"`
+
+	// SizeBytes Example: 48213
+	SizeBytes int64 `json:"size_bytes"`
+}
+
+// ReceiptContentType Example: application/pdf
+type ReceiptContentType string
+
+// ReceiptLock Example: governance
+type ReceiptLock string
+
+// ReceiptList One page of receipts, the newest first.
+type ReceiptList struct {
+	Items []Receipt `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
 // Settlement What of an invoice is paid and open. Only the issued document that counts has it.
 type Settlement struct {
 	// OpenCents Negative when a refund is due.
@@ -2254,6 +2697,9 @@ type MoneyAccountId = openapi_types.UUID
 // QuoteId defines model for quote_id.
 type QuoteId = openapi_types.UUID
 
+// ReceiptId defines model for receipt_id.
+type ReceiptId = openapi_types.UUID
+
 // UserId defines model for user_id.
 type UserId = openapi_types.UUID
 
@@ -2274,6 +2720,15 @@ type ListBusinessesParams struct {
 
 // ListCustomersParams defines parameters for ListCustomers.
 type ListCustomersParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListExpensesParams defines parameters for ListExpenses.
+type ListExpensesParams struct {
 	// Limit How many items a page holds.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -2315,6 +2770,12 @@ type ListWriteOffsParams struct {
 
 	// Cursor next_cursor of the page before.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// SetLogoMultipartBody defines body for SetLogo for multipart/form-data ContentType.
+type SetLogoMultipartBody struct {
+	// File The image
+	File openapi_types.File `json:"file"`
 }
 
 // ListMembersParams defines parameters for ListMembers.
@@ -2362,6 +2823,24 @@ type ListQuotesParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// ListReceiptsParams defines parameters for ListReceipts.
+type ListReceiptsParams struct {
+	// Booked Only the booked receipts, or only the others.
+	Booked *bool `form:"booked,omitempty" json:"booked,omitempty"`
+
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// UploadReceiptMultipartBody defines body for UploadReceipt for multipart/form-data ContentType.
+type UploadReceiptMultipartBody struct {
+	// File The receipt
+	File openapi_types.File `json:"file"`
+}
+
 // ListVatRegimePeriodsParams defines parameters for ListVatRegimePeriods.
 type ListVatRegimePeriodsParams struct {
 	// Limit How many items a page holds.
@@ -2383,6 +2862,9 @@ type CreateCustomerJSONRequestBody = CustomerInput
 // UpdateCustomerJSONRequestBody defines body for UpdateCustomer for application/json ContentType.
 type UpdateCustomerJSONRequestBody = CustomerInput
 
+// RecordExpenseJSONRequestBody defines body for RecordExpense for application/json ContentType.
+type RecordExpenseJSONRequestBody = ExpenseInput
+
 // CreateInvitationJSONRequestBody defines body for CreateInvitation for application/json ContentType.
 type CreateInvitationJSONRequestBody = InvitationInput
 
@@ -2400,6 +2882,9 @@ type RecordPaymentJSONRequestBody = PaymentInput
 
 // WriteOffInvoiceJSONRequestBody defines body for WriteOffInvoice for application/json ContentType.
 type WriteOffInvoiceJSONRequestBody = WriteOffInput
+
+// SetLogoMultipartRequestBody defines body for SetLogo for multipart/form-data ContentType.
+type SetLogoMultipartRequestBody SetLogoMultipartBody
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = MemberUpdate
@@ -2424,6 +2909,9 @@ type UpdateQuoteJSONRequestBody = QuoteUpdate
 
 // IssueQuoteJSONRequestBody defines body for IssueQuote for application/json ContentType.
 type IssueQuoteJSONRequestBody = IssueInput
+
+// UploadReceiptMultipartRequestBody defines body for UploadReceipt for multipart/form-data ContentType.
+type UploadReceiptMultipartRequestBody UploadReceiptMultipartBody
 
 // CreateVatRegimePeriodJSONRequestBody defines body for CreateVatRegimePeriod for application/json ContentType.
 type CreateVatRegimePeriodJSONRequestBody = VatRegimePeriodInput
@@ -2463,6 +2951,12 @@ type ServerInterface interface {
 	// UnarchiveCustomer Restore a customer
 	// (POST /v1/businesses/{business_id}/customers/{customer_id}/unarchive)
 	UnarchiveCustomer(w http.ResponseWriter, r *http.Request, businessId BusinessId, customerId CustomerId)
+	// ListExpenses List the expenses
+	// (GET /v1/businesses/{business_id}/expenses)
+	ListExpenses(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListExpensesParams)
+	// RecordExpense Book an expense
+	// (POST /v1/businesses/{business_id}/expenses)
+	RecordExpense(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// ListInvitations List the open invitations
 	// (GET /v1/businesses/{business_id}/invitations)
 	ListInvitations(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListInvitationsParams)
@@ -2511,6 +3005,15 @@ type ServerInterface interface {
 	// WriteOffInvoice Write off the rest of an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs)
 	WriteOffInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
+	// DeleteLogo Take the logo off the documents
+	// (DELETE /v1/businesses/{business_id}/logo)
+	DeleteLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// GetLogo Download the logo
+	// (GET /v1/businesses/{business_id}/logo)
+	GetLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// SetLogo Set the logo
+	// (PUT /v1/businesses/{business_id}/logo)
+	SetLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// ListMembers List the members
 	// (GET /v1/businesses/{business_id}/members)
 	ListMembers(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListMembersParams)
@@ -2571,6 +3074,18 @@ type ServerInterface interface {
 	// GetQuotePdf Download the PDF
 	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/pdf)
 	GetQuotePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
+	// ListReceipts List the receipts
+	// (GET /v1/businesses/{business_id}/receipts)
+	ListReceipts(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListReceiptsParams)
+	// UploadReceipt Upload a receipt
+	// (POST /v1/businesses/{business_id}/receipts)
+	UploadReceipt(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// GetReceipt Read a receipt
+	// (GET /v1/businesses/{business_id}/receipts/{receipt_id})
+	GetReceipt(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId)
+	// GetReceiptContent Download a receipt
+	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/content)
+	GetReceiptContent(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId)
 	// ListVatRegimePeriods List the VAT periods
 	// (GET /v1/businesses/{business_id}/vat-regime-periods)
 	ListVatRegimePeriods(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListVatRegimePeriodsParams)
@@ -2580,6 +3095,9 @@ type ServerInterface interface {
 	// ReverseWriteOff Reverse a write-off
 	// (POST /v1/businesses/{business_id}/write-offs/{write_off_id}/reverse)
 	ReverseWriteOff(w http.ResponseWriter, r *http.Request, businessId BusinessId, writeOffId WriteOffId)
+	// GetFileStore Say whether files can be stored
+	// (GET /v1/file-store)
+	GetFileStore(w http.ResponseWriter, r *http.Request)
 	// GetMe The signed-in person
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
@@ -2953,6 +3471,87 @@ func (siw *ServerInterfaceWrapper) UnarchiveCustomer(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnarchiveCustomer(w, r, businessId, customerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListExpenses operation middleware
+func (siw *ServerInterfaceWrapper) ListExpenses(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListExpensesParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListExpenses(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordExpense operation middleware
+func (siw *ServerInterfaceWrapper) RecordExpense(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordExpense(w, r, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3593,6 +4192,84 @@ func (siw *ServerInterfaceWrapper) WriteOffInvoice(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.WriteOffInvoice(w, r, businessId, invoiceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteLogo operation middleware
+func (siw *ServerInterfaceWrapper) DeleteLogo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteLogo(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLogo operation middleware
+func (siw *ServerInterfaceWrapper) GetLogo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLogo(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetLogo operation middleware
+func (siw *ServerInterfaceWrapper) SetLogo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetLogo(w, r, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4375,6 +5052,170 @@ func (siw *ServerInterfaceWrapper) GetQuotePdf(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListReceipts operation middleware
+func (siw *ServerInterfaceWrapper) ListReceipts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListReceiptsParams
+
+	// ------------- Optional query parameter "booked" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "booked", r.URL.Query(), &params.Booked, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "booked"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booked", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListReceipts(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UploadReceipt operation middleware
+func (siw *ServerInterfaceWrapper) UploadReceipt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UploadReceipt(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReceipt operation middleware
+func (siw *ServerInterfaceWrapper) GetReceipt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "receipt_id" -------------
+	var receiptId ReceiptId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "receipt_id", r.PathValue("receipt_id"), &receiptId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "receipt_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReceipt(w, r, businessId, receiptId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetReceiptContent operation middleware
+func (siw *ServerInterfaceWrapper) GetReceiptContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "receipt_id" -------------
+	var receiptId ReceiptId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "receipt_id", r.PathValue("receipt_id"), &receiptId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "receipt_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetReceiptContent(w, r, businessId, receiptId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListVatRegimePeriods operation middleware
 func (siw *ServerInterfaceWrapper) ListVatRegimePeriods(w http.ResponseWriter, r *http.Request) {
 
@@ -4482,6 +5323,20 @@ func (siw *ServerInterfaceWrapper) ReverseWriteOff(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ReverseWriteOff(w, r, businessId, writeOffId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetFileStore operation middleware
+func (siw *ServerInterfaceWrapper) GetFileStore(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFileStore(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -4676,6 +5531,16 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/other-income", wrapper.ListOtherIncome)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/other-income", wrapper.RecordOtherIncome)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bookings/{booking_id}/reverse", wrapper.ReverseBooking)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/file-store", wrapper.GetFileStore)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts", wrapper.ListReceipts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts", wrapper.UploadReceipt)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts/{receipt_id}", wrapper.GetReceipt)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/receipts/{receipt_id}/content", wrapper.GetReceiptContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/expenses", wrapper.ListExpenses)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/expenses", wrapper.RecordExpense)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.DeleteLogo)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.GetLogo)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.SetLogo)
 
 	return m
 }
@@ -5511,6 +6376,168 @@ func (response UnarchiveCustomer404ApplicationProblemPlusJSONResponse) VisitUnar
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExpensesRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListExpensesParams
+}
+
+type ListExpensesResponseObject interface {
+	VisitListExpensesResponse(w http.ResponseWriter) error
+}
+
+type ListExpenses200JSONResponse BookingList
+
+func (response ListExpenses200JSONResponse) VisitListExpensesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExpenses400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListExpenses400ApplicationProblemPlusJSONResponse) VisitListExpensesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExpenses401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExpenses401ApplicationProblemPlusJSONResponse) VisitListExpensesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExpenses404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListExpenses404ApplicationProblemPlusJSONResponse) VisitListExpensesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordExpenseRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *RecordExpenseJSONRequestBody
+}
+
+type RecordExpenseResponseObject interface {
+	VisitRecordExpenseResponse(w http.ResponseWriter) error
+}
+
+type RecordExpense201JSONResponse Booking
+
+func (response RecordExpense201JSONResponse) VisitRecordExpenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordExpense400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RecordExpense400ApplicationProblemPlusJSONResponse) VisitRecordExpenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordExpense401ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordExpense401ApplicationProblemPlusJSONResponse) VisitRecordExpenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordExpense403ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordExpense403ApplicationProblemPlusJSONResponse) VisitRecordExpenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordExpense404ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordExpense404ApplicationProblemPlusJSONResponse) VisitRecordExpenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordExpense409ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordExpense409ApplicationProblemPlusJSONResponse) VisitRecordExpenseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -6919,6 +7946,304 @@ func (response WriteOffInvoice409ApplicationProblemPlusJSONResponse) VisitWriteO
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLogoRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+}
+
+type DeleteLogoResponseObject interface {
+	VisitDeleteLogoResponse(w http.ResponseWriter) error
+}
+
+type DeleteLogo204Response struct {
+}
+
+func (response DeleteLogo204Response) VisitDeleteLogoResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteLogo401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteLogo401ApplicationProblemPlusJSONResponse) VisitDeleteLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLogo403ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteLogo403ApplicationProblemPlusJSONResponse) VisitDeleteLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLogo404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteLogo404ApplicationProblemPlusJSONResponse) VisitDeleteLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteLogo503ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteLogo503ApplicationProblemPlusJSONResponse) VisitDeleteLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogoRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+}
+
+type GetLogoResponseObject interface {
+	VisitGetLogoResponse(w http.ResponseWriter) error
+}
+
+type GetLogo200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type GetLogo200AsteriskResponse struct {
+	Body          io.Reader
+	Headers       GetLogo200ResponseHeaders
+	ContentType   string
+	ContentLength int64
+}
+
+func (response GetLogo200AsteriskResponse) VisitGetLogoResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", response.ContentType)
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetLogo401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetLogo401ApplicationProblemPlusJSONResponse) VisitGetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogo404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLogo404ApplicationProblemPlusJSONResponse) VisitGetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogo500ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLogo500ApplicationProblemPlusJSONResponse) VisitGetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLogo503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetLogo503ApplicationProblemPlusJSONResponse) VisitGetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLogoRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *multipart.Reader
+}
+
+type SetLogoResponseObject interface {
+	VisitSetLogoResponse(w http.ResponseWriter) error
+}
+
+type SetLogo200JSONResponse Business
+
+func (response SetLogo200JSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLogo400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetLogo400ApplicationProblemPlusJSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLogo401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetLogo401ApplicationProblemPlusJSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLogo403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetLogo403ApplicationProblemPlusJSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLogo404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetLogo404ApplicationProblemPlusJSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLogo413ApplicationProblemPlusJSONResponse Problem
+
+func (response SetLogo413ApplicationProblemPlusJSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLogo415ApplicationProblemPlusJSONResponse Problem
+
+func (response SetLogo415ApplicationProblemPlusJSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetLogo503ApplicationProblemPlusJSONResponse Problem
+
+func (response SetLogo503ApplicationProblemPlusJSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -8668,6 +9993,379 @@ func (response GetQuotePdf503ApplicationProblemPlusJSONResponse) VisitGetQuotePd
 	return err
 }
 
+type ListReceiptsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListReceiptsParams
+}
+
+type ListReceiptsResponseObject interface {
+	VisitListReceiptsResponse(w http.ResponseWriter) error
+}
+
+type ListReceipts200JSONResponse ReceiptList
+
+func (response ListReceipts200JSONResponse) VisitListReceiptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReceipts400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListReceipts400ApplicationProblemPlusJSONResponse) VisitListReceiptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReceipts401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReceipts401ApplicationProblemPlusJSONResponse) VisitListReceiptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReceipts404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReceipts404ApplicationProblemPlusJSONResponse) VisitListReceiptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListReceipts503ApplicationProblemPlusJSONResponse Problem
+
+func (response ListReceipts503ApplicationProblemPlusJSONResponse) VisitListReceiptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadReceiptRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *multipart.Reader
+}
+
+type UploadReceiptResponseObject interface {
+	VisitUploadReceiptResponse(w http.ResponseWriter) error
+}
+
+type UploadReceipt201JSONResponse Receipt
+
+func (response UploadReceipt201JSONResponse) VisitUploadReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadReceipt400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UploadReceipt400ApplicationProblemPlusJSONResponse) VisitUploadReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadReceipt401ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadReceipt401ApplicationProblemPlusJSONResponse) VisitUploadReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadReceipt403ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadReceipt403ApplicationProblemPlusJSONResponse) VisitUploadReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadReceipt404ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadReceipt404ApplicationProblemPlusJSONResponse) VisitUploadReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadReceipt413ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadReceipt413ApplicationProblemPlusJSONResponse) VisitUploadReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadReceipt415ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadReceipt415ApplicationProblemPlusJSONResponse) VisitUploadReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UploadReceipt503ApplicationProblemPlusJSONResponse Problem
+
+func (response UploadReceipt503ApplicationProblemPlusJSONResponse) VisitUploadReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	ReceiptId  ReceiptId  `json:"receipt_id"`
+}
+
+type GetReceiptResponseObject interface {
+	VisitGetReceiptResponse(w http.ResponseWriter) error
+}
+
+type GetReceipt200JSONResponse Receipt
+
+func (response GetReceipt200JSONResponse) VisitGetReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceipt401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReceipt401ApplicationProblemPlusJSONResponse) VisitGetReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceipt404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceipt404ApplicationProblemPlusJSONResponse) VisitGetReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceipt503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceipt503ApplicationProblemPlusJSONResponse) VisitGetReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptContentRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	ReceiptId  ReceiptId  `json:"receipt_id"`
+}
+
+type GetReceiptContentResponseObject interface {
+	VisitGetReceiptContentResponse(w http.ResponseWriter) error
+}
+
+type GetReceiptContent200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type GetReceiptContent200AsteriskResponse struct {
+	Body          io.Reader
+	Headers       GetReceiptContent200ResponseHeaders
+	ContentType   string
+	ContentLength int64
+}
+
+func (response GetReceiptContent200AsteriskResponse) VisitGetReceiptContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", response.ContentType)
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetReceiptContent401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetReceiptContent401ApplicationProblemPlusJSONResponse) VisitGetReceiptContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptContent404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptContent404ApplicationProblemPlusJSONResponse) VisitGetReceiptContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptContent500ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptContent500ApplicationProblemPlusJSONResponse) VisitGetReceiptContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetReceiptContent503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetReceiptContent503ApplicationProblemPlusJSONResponse) VisitGetReceiptContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListVatRegimePeriodsRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Params     ListVatRegimePeriodsParams
@@ -8925,6 +10623,43 @@ func (response ReverseWriteOff409ApplicationProblemPlusJSONResponse) VisitRevers
 	return err
 }
 
+type GetFileStoreRequestObject struct {
+}
+
+type GetFileStoreResponseObject interface {
+	VisitGetFileStoreResponse(w http.ResponseWriter) error
+}
+
+type GetFileStore200JSONResponse FileStore
+
+func (response GetFileStore200JSONResponse) VisitGetFileStoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFileStore401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetFileStore401ApplicationProblemPlusJSONResponse) VisitGetFileStoreResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMeRequestObject struct {
 }
 
@@ -8997,6 +10732,12 @@ type StrictServerInterface interface {
 	// UnarchiveCustomer Restore a customer
 	// (POST /v1/businesses/{business_id}/customers/{customer_id}/unarchive)
 	UnarchiveCustomer(ctx context.Context, request UnarchiveCustomerRequestObject) (UnarchiveCustomerResponseObject, error)
+	// ListExpenses List the expenses
+	// (GET /v1/businesses/{business_id}/expenses)
+	ListExpenses(ctx context.Context, request ListExpensesRequestObject) (ListExpensesResponseObject, error)
+	// RecordExpense Book an expense
+	// (POST /v1/businesses/{business_id}/expenses)
+	RecordExpense(ctx context.Context, request RecordExpenseRequestObject) (RecordExpenseResponseObject, error)
 	// ListInvitations List the open invitations
 	// (GET /v1/businesses/{business_id}/invitations)
 	ListInvitations(ctx context.Context, request ListInvitationsRequestObject) (ListInvitationsResponseObject, error)
@@ -9045,6 +10786,15 @@ type StrictServerInterface interface {
 	// WriteOffInvoice Write off the rest of an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs)
 	WriteOffInvoice(ctx context.Context, request WriteOffInvoiceRequestObject) (WriteOffInvoiceResponseObject, error)
+	// DeleteLogo Take the logo off the documents
+	// (DELETE /v1/businesses/{business_id}/logo)
+	DeleteLogo(ctx context.Context, request DeleteLogoRequestObject) (DeleteLogoResponseObject, error)
+	// GetLogo Download the logo
+	// (GET /v1/businesses/{business_id}/logo)
+	GetLogo(ctx context.Context, request GetLogoRequestObject) (GetLogoResponseObject, error)
+	// SetLogo Set the logo
+	// (PUT /v1/businesses/{business_id}/logo)
+	SetLogo(ctx context.Context, request SetLogoRequestObject) (SetLogoResponseObject, error)
 	// ListMembers List the members
 	// (GET /v1/businesses/{business_id}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -9105,6 +10855,18 @@ type StrictServerInterface interface {
 	// GetQuotePdf Download the PDF
 	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/pdf)
 	GetQuotePdf(ctx context.Context, request GetQuotePdfRequestObject) (GetQuotePdfResponseObject, error)
+	// ListReceipts List the receipts
+	// (GET /v1/businesses/{business_id}/receipts)
+	ListReceipts(ctx context.Context, request ListReceiptsRequestObject) (ListReceiptsResponseObject, error)
+	// UploadReceipt Upload a receipt
+	// (POST /v1/businesses/{business_id}/receipts)
+	UploadReceipt(ctx context.Context, request UploadReceiptRequestObject) (UploadReceiptResponseObject, error)
+	// GetReceipt Read a receipt
+	// (GET /v1/businesses/{business_id}/receipts/{receipt_id})
+	GetReceipt(ctx context.Context, request GetReceiptRequestObject) (GetReceiptResponseObject, error)
+	// GetReceiptContent Download a receipt
+	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/content)
+	GetReceiptContent(ctx context.Context, request GetReceiptContentRequestObject) (GetReceiptContentResponseObject, error)
 	// ListVatRegimePeriods List the VAT periods
 	// (GET /v1/businesses/{business_id}/vat-regime-periods)
 	ListVatRegimePeriods(ctx context.Context, request ListVatRegimePeriodsRequestObject) (ListVatRegimePeriodsResponseObject, error)
@@ -9114,6 +10876,9 @@ type StrictServerInterface interface {
 	// ReverseWriteOff Reverse a write-off
 	// (POST /v1/businesses/{business_id}/write-offs/{write_off_id}/reverse)
 	ReverseWriteOff(ctx context.Context, request ReverseWriteOffRequestObject) (ReverseWriteOffResponseObject, error)
+	// GetFileStore Say whether files can be stored
+	// (GET /v1/file-store)
+	GetFileStore(ctx context.Context, request GetFileStoreRequestObject) (GetFileStoreResponseObject, error)
 	// GetMe The signed-in person
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
@@ -9472,6 +11237,66 @@ func (sh *strictHandler) UnarchiveCustomer(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnarchiveCustomerResponseObject); ok {
 		if err := validResponse.VisitUnarchiveCustomerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListExpenses operation middleware
+func (sh *strictHandler) ListExpenses(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListExpensesParams) {
+	var request ListExpensesRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListExpenses(ctx, request.(ListExpensesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListExpenses")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListExpensesResponseObject); ok {
+		if err := validResponse.VisitListExpensesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordExpense operation middleware
+func (sh *strictHandler) RecordExpense(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request RecordExpenseRequestObject
+
+	request.BusinessId = businessId
+
+	var body RecordExpenseJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RecordExpense(ctx, request.(RecordExpenseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordExpense")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordExpenseResponseObject); ok {
+		if err := validResponse.VisitRecordExpenseResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -9946,6 +11771,91 @@ func (sh *strictHandler) WriteOffInvoice(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(WriteOffInvoiceResponseObject); ok {
 		if err := validResponse.VisitWriteOffInvoiceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteLogo operation middleware
+func (sh *strictHandler) DeleteLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request DeleteLogoRequestObject
+
+	request.BusinessId = businessId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteLogo(ctx, request.(DeleteLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteLogoResponseObject); ok {
+		if err := validResponse.VisitDeleteLogoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLogo operation middleware
+func (sh *strictHandler) GetLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request GetLogoRequestObject
+
+	request.BusinessId = businessId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetLogo(ctx, request.(GetLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLogoResponseObject); ok {
+		if err := validResponse.VisitGetLogoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetLogo operation middleware
+func (sh *strictHandler) SetLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request SetLogoRequestObject
+
+	request.BusinessId = businessId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetLogo(ctx, request.(SetLogoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetLogo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetLogoResponseObject); ok {
+		if err := validResponse.VisitSetLogoResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -10546,6 +12456,120 @@ func (sh *strictHandler) GetQuotePdf(w http.ResponseWriter, r *http.Request, bus
 	}
 }
 
+// ListReceipts operation middleware
+func (sh *strictHandler) ListReceipts(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListReceiptsParams) {
+	var request ListReceiptsRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListReceipts(ctx, request.(ListReceiptsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListReceipts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListReceiptsResponseObject); ok {
+		if err := validResponse.VisitListReceiptsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UploadReceipt operation middleware
+func (sh *strictHandler) UploadReceipt(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request UploadReceiptRequestObject
+
+	request.BusinessId = businessId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UploadReceipt(ctx, request.(UploadReceiptRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UploadReceipt")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UploadReceiptResponseObject); ok {
+		if err := validResponse.VisitUploadReceiptResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReceipt operation middleware
+func (sh *strictHandler) GetReceipt(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId) {
+	var request GetReceiptRequestObject
+
+	request.BusinessId = businessId
+	request.ReceiptId = receiptId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReceipt(ctx, request.(GetReceiptRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReceipt")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReceiptResponseObject); ok {
+		if err := validResponse.VisitGetReceiptResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetReceiptContent operation middleware
+func (sh *strictHandler) GetReceiptContent(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId) {
+	var request GetReceiptContentRequestObject
+
+	request.BusinessId = businessId
+	request.ReceiptId = receiptId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetReceiptContent(ctx, request.(GetReceiptContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetReceiptContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetReceiptContentResponseObject); ok {
+		if err := validResponse.VisitGetReceiptContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListVatRegimePeriods operation middleware
 func (sh *strictHandler) ListVatRegimePeriods(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListVatRegimePeriodsParams) {
 	var request ListVatRegimePeriodsRequestObject
@@ -10626,6 +12650,30 @@ func (sh *strictHandler) ReverseWriteOff(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReverseWriteOffResponseObject); ok {
 		if err := validResponse.VisitReverseWriteOffResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetFileStore operation middleware
+func (sh *strictHandler) GetFileStore(w http.ResponseWriter, r *http.Request) {
+	var request GetFileStoreRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFileStore(ctx, request.(GetFileStoreRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFileStore")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFileStoreResponseObject); ok {
+		if err := validResponse.VisitGetFileStoreResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
