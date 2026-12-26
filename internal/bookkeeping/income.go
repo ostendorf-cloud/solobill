@@ -4,9 +4,7 @@ package bookkeeping
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -15,7 +13,6 @@ import (
 
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/category"
-	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
@@ -64,16 +61,8 @@ func (s *Service) checkIncome(in *Income) error {
 	if err := checkAmount("gross_cents", in.GrossCents); err != nil {
 		return err
 	}
-	if (in.ServiceFrom == nil) != (in.ServiceTo == nil) {
-		return problem.Invalid("service_date_to", "both dates of the service period or neither")
-	}
-	if in.ServiceFrom != nil {
-		if err := errors.Join(checkCentury("service_date_from", *in.ServiceFrom), checkCentury("service_date_to", *in.ServiceTo)); err != nil {
-			return err
-		}
-		if in.ServiceTo.Before(*in.ServiceFrom) {
-			return problem.Invalid("service_date_to", "before the start of the service period")
-		}
+	if err := checkServicePeriod(in.ServiceFrom, in.ServiceTo); err != nil {
+		return err
 	}
 	return s.checkDate(in.PaymentDate)
 }
@@ -85,17 +74,9 @@ func (s *Service) RecordIncome(ctx context.Context, businessID, user uuid.UUID, 
 	}
 	var out Booking
 	err := s.tx(ctx, businessID, user, business.Member, func(q *sqlcgen.Queries) error {
-		// The regime of the end of the service counts, and of the payment without a period.
-		on := in.PaymentDate
-		if in.ServiceTo != nil {
-			on = *in.ServiceTo
-		}
-		regime, err := q.RegimeOn(ctx, sqlcgen.RegimeOnParams{BusinessID: businessID, Day: on})
-		if db.IsNoRows(err) {
-			return problem.New(http.StatusBadRequest, problem.VatRegimeMissing, "No VAT period covers the day")
-		}
+		regime, err := regimeOfService(ctx, q, businessID, in.PaymentDate, in.ServiceTo)
 		if err != nil {
-			return fmt.Errorf("read the VAT regime: %w", err)
+			return err
 		}
 		rates, ok := incomeRates[regime][in.Category]
 		if !ok {

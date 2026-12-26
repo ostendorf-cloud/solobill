@@ -20,6 +20,7 @@ import (
 const (
 	KindPayment     = "payment"
 	KindOtherIncome = "other_income"
+	KindExpense     = "expense"
 )
 
 // Line is the part of a booking in one category at one VAT rate.
@@ -29,13 +30,16 @@ type Line struct {
 	NetCents, VATCents, GrossCents int64
 }
 
-// Booking is one movement of money. A refund and a reversal of income have negative amounts.
+// Booking is one movement of money. A refund, an expense and a reversal of income have negative
+// amounts.
 type Booking struct {
 	ID   uuid.UUID
 	Kind string
 	// DocumentID is the original invoice of a payment.
-	DocumentID             *uuid.UUID
-	MoneyAccountID         uuid.UUID
+	DocumentID     *uuid.UUID
+	MoneyAccountID uuid.UUID
+	// ReceiptID is the file of an expense.
+	ReceiptID              *uuid.UUID
 	PaymentDate            time.Time
 	ServiceFrom, ServiceTo *time.Time
 	GrossCents             int64
@@ -51,7 +55,7 @@ func booking(r sqlcgen.GetBookingRow) Booking {
 	return Booking{
 		ID: r.ID, Kind: r.Kind, DocumentID: r.DocumentID, MoneyAccountID: r.MoneyAccountID, PaymentDate: r.PaymentDate,
 		ServiceFrom: r.ServiceDateFrom, ServiceTo: r.ServiceDateTo, GrossCents: r.GrossCents, Description: r.Description,
-		ReversesID: r.ReversesID, Reversed: r.Reversed, CreatedAt: r.CreatedAt,
+		ReversesID: r.ReversesID, Reversed: r.Reversed, CreatedAt: r.CreatedAt, ReceiptID: r.ReceiptID,
 	}
 }
 
@@ -108,6 +112,7 @@ func insert(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID,
 		ID: id, BusinessID: businessID, Kind: b.Kind, DocumentID: b.DocumentID, MoneyAccountID: b.MoneyAccountID,
 		PaymentDate: b.PaymentDate, ServiceDateFrom: b.ServiceFrom, ServiceDateTo: b.ServiceTo, GrossCents: b.GrossCents,
 		LineCount: int32(len(b.Lines)), Description: b.Description, ReversesID: b.ReversesID, CreatedBy: user, //nolint:gosec // A few lines.
+		ReceiptID: b.ReceiptID,
 	})
 	if err != nil {
 		return Booking{}, fmt.Errorf("store the booking: %w", err)
@@ -138,6 +143,9 @@ func insert(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID,
 	}
 	if b.ReversesID != nil {
 		changes["reverses_id"] = *b.ReversesID
+	}
+	if b.ReceiptID != nil {
+		changes["receipt_id"] = *b.ReceiptID
 	}
 	err = audit.Record(ctx, q, audit.Event{Business: businessID, Actor: user, Action: action, Entity: "booking", EntityID: id, Changes: changes})
 	if err != nil {
