@@ -95,3 +95,37 @@ test('an asset from before solobill is entered', async ({ page }) => {
   await expect(page.getByRole('main')).toContainText('Depreciation of movable assets')
   await expectAccessible(page)
 })
+
+// The page of the form keeps the list it has read. After a reversal it must not start from that one.
+test('the form starts with what the purchase has left after a reversal', async ({ page, request }) => {
+  await request.post(`${apiOrigin}/v1/businesses/${business}/money-accounts`, {
+    headers: { cookie: 'mock_session=1' },
+    data: { name: 'Business account', type: 'bank' },
+  })
+  await page.goto(`/en-US/businesses/${business}/expenses`)
+  await page.getByRole('button', { name: 'Upload receipt' }).first().click()
+  const upload = page.getByRole('dialog')
+  await upload.getByLabel('File', { exact: true }).setInputFiles(receipt)
+  await upload.getByRole('checkbox', { name: 'I know that I cannot remove this file.' }).check()
+  await upload.getByRole('button', { name: 'Upload receipt' }).click()
+  await page.getByRole('textbox', { name: 'Description' }).fill('Laptop')
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('asset_purchase')
+  await page.getByRole('textbox', { name: 'Amount' }).fill('1000.00')
+  await page.getByRole('button', { name: 'Book expense' }).click()
+
+  // From here on without a page load, which would empty the cache.
+  await page.getByRole('link', { name: 'Add €1,000.00 to the register' }).click()
+  await page.getByRole('textbox', { name: 'Amount' }).fill('300.00')
+  await page.getByRole('textbox', { name: 'Useful life in months' }).fill('36')
+  await page.getByRole('button', { name: 'Add to the register' }).click()
+  await expect(page).toHaveURL(/assets$/)
+  await page.getByRole('link', { name: 'Laptop', exact: true }).click()
+  await page.getByRole('button', { name: 'Reverse entry' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Reverse entry' }).click()
+  await expect(page.getByText('Entry reversed')).toBeVisible()
+  await page.getByRole('link', { name: 'Assets' }).last().click()
+  await page.getByRole('link', { name: 'Add to the register Laptop' }).click()
+
+  await expect(page.getByRole('main')).toContainText('€1,000.00 of this purchase have no entry.')
+  await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('1000.00')
+})

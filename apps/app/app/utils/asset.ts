@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { depreciationMethods, type AssetGroup, type DepreciationMethod } from '@solobill/api-client'
+import { taxInGross } from './expense'
 
 // The windows and limits of the law, only to offer the methods that can apply. The API decides.
 const degressive: [string, string][] = [
@@ -39,4 +40,23 @@ export function methodsFor({ group, day, net, older }: MethodQuestion): Deprecia
 /** Only these methods spread the price over a useful life. */
 export function needsLife(method: string): boolean {
   return method === 'linear' || method === 'degressive'
+}
+
+export interface NetQuestion {
+  /** The price of the entry in cents. */
+  gross: number
+  /** The VAT rate of the line, 0 without one. */
+  ratePermyriad: number
+  /** What the line of the purchase has without an entry, and the VAT of it. */
+  remaining?: { cents: number; vatCents: number }
+  /** The VAT a person entered, for a line without a rate. */
+  enteredVat: number
+}
+
+/** The price without VAT as the API computes it, which the limits are compared with. */
+export function netOf({ gross, ratePermyriad, remaining, enteredVat }: NetQuestion): number {
+  if (ratePermyriad === 0) return gross - enteredVat
+  // The entry that uses up the line takes the VAT that is left, which can differ by some cents.
+  if (gross === remaining?.cents) return gross - Math.min(Math.max(remaining.vatCents, 0), gross - 1)
+  return gross - taxInGross(gross, ratePermyriad)
 }

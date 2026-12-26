@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { describe, expect, it } from 'vitest'
-import { methodsFor, needsLife } from '../app/utils/asset'
+import { methodsFor, needsLife, netOf } from '../app/utils/asset'
 
 const bought = { group: 'other_movable' as const, day: '2026-03-01', net: 50_000, older: false }
 
@@ -36,5 +36,24 @@ describe('methodsFor', () => {
 
   it('asks the useful life for linear and degressive', () => {
     expect(['linear', 'degressive', 'pool'].map(needsLife)).toEqual([true, true, false])
+  })
+})
+
+describe('netOf', () => {
+  // 952.01 at 19 % holds 152.00, but the receipt and so the line can say 152.01.
+  const entry = { gross: 95_201, ratePermyriad: 1900, enteredVat: 0 }
+
+  it('takes the VAT that is left for the entry that uses up the line', () => {
+    const net = netOf({ ...entry, remaining: { cents: 95_201, vatCents: 15_201 } })
+    expect(net).toBe(80_000)
+    expect(methodsFor({ ...bought, net })).toContain('low_value')
+  })
+
+  it('computes the VAT of a part of the line', () => {
+    expect(netOf({ ...entry, remaining: { cents: 100_000, vatCents: 15_966 } })).toBe(80_001)
+  })
+
+  it('takes the entered VAT of a line without a rate', () => {
+    expect(netOf({ gross: 95_200, ratePermyriad: 0, enteredVat: 15_200 })).toBe(80_000)
   })
 })

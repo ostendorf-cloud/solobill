@@ -38,8 +38,13 @@ const enteredVat = computed(() => (vat.value ? parseDecimal(vat.value, locale.va
 // The limits of the law are compared without VAT.
 const net = computed(() => {
   if (!amount.value) return null
-  if (rated) return amount.value - taxInGross(amount.value, props.purchase!.vat_rate_permyriad)
-  return amount.value - (enteredVat.value ?? 0)
+  const line = props.purchase
+  return netOf({
+    gross: amount.value,
+    ratePermyriad: line?.vat_rate_permyriad ?? 0,
+    ...(line ? { remaining: { cents: line.remaining_cents, vatCents: line.remaining_vat_cents } } : {}),
+    enteredVat: enteredVat.value ?? 0,
+  })
 })
 const methods = computed(() =>
   methodsFor({ group: group.value as AssetGroup, day: acquired.value, net: net.value, older }),
@@ -54,17 +59,20 @@ const methodOptions = computed(() =>
 )
 
 const saved = ref(false)
-const initial = [name.value, acquired.value, gross.value]
-const dirty = computed(
-  () =>
-    !saved.value &&
-    (name.value !== initial[0] ||
-      acquired.value !== initial[1] ||
-      gross.value !== initial[2] ||
-      life.value !== '' ||
-      vat.value !== '' ||
-      openingValue.value !== ''),
-)
+// Taken after the method has settled on one that the fields allow.
+const fields = () => [
+  name.value,
+  group.value,
+  method.value,
+  acquired.value,
+  gross.value,
+  life.value,
+  vat.value,
+  openingYear.value,
+  openingValue.value,
+]
+const initial = fields()
+const dirty = computed(() => !saved.value && fields().some((value, i) => value !== initial[i]))
 const { open: leaving, leave } = useUnsavedGuard(dirty)
 
 const months = () => (/^\d{1,3}$/.test(life.value) ? Number(life.value) : 0)

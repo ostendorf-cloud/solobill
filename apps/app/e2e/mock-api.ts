@@ -434,10 +434,11 @@ function purchases(): Schemas['AssetPurchase'][] {
       item.lines
         .filter((line) => line.category === 'asset_purchase')
         .map((line) => {
-          const used = state.assets
+          const entries = state.assets
             .filter((e) => !e.asset.reversed && e.asset.booking_id === item.id)
             .filter((e) => e.asset.booking_position === line.position)
-            .reduce((sum, e) => sum + e.asset.gross_cents, 0)
+          const used = entries.reduce((sum, e) => sum + e.asset.gross_cents, 0)
+          const usedVat = entries.reduce((sum, e) => sum + e.asset.vat_cents, 0)
           return {
             booking_id: item.id,
             position: line.position,
@@ -447,7 +448,7 @@ function purchases(): Schemas['AssetPurchase'][] {
             gross_cents: -line.gross_cents,
             vat_cents: -line.vat_cents,
             remaining_cents: -line.gross_cents - used,
-            remaining_vat_cents: -line.vat_cents,
+            remaining_vat_cents: -line.vat_cents - usedVat,
           }
         })
         .filter((line) => line.remaining_cents > 0),
