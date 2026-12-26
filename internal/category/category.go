@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+// Package category is the closed set of the categories of the bookkeeping. A key says what an
+// amount is and is never renamed, because stored bookings hold it. It never holds a line number:
+// the lines of the form Anlage EÜR change between years. The comments name the lines of 2025.
+package category
+
+import "slices"
+
+// Kind says who books a category.
+type Kind string
+
+// The kinds. A derived category is never booked: it is summed from the tax of the lines.
+const (
+	Income  Kind = "income"
+	Expense Kind = "expense"
+	Derived Kind = "derived"
+)
+
+// Category is one of the set. SKR03 and SKR04 are the account numbers of these charts, empty as
+// long as solobill has no DATEV export.
+type Category struct {
+	Key          string
+	Kind         Kind
+	SKR03, SKR04 string
+}
+
+// The income categories.
+const (
+	// SmallBusinessIncome is line 12.
+	SmallBusinessIncome = "small_business_income"
+	// TaxableIncome is line 15.
+	TaxableIncome = "taxable_income"
+	// TaxFreeIncome is line 16.
+	TaxFreeIncome = "tax_free_income"
+	// VATRefund is line 18.
+	VATRefund = "vat_refund"
+	// AssetSale is line 19.
+	AssetSale = "asset_sale"
+)
+
+var all = []Category{
+	{Key: SmallBusinessIncome, Kind: Income},             // Line 12.
+	{Key: TaxableIncome, Kind: Income},                   // Line 15.
+	{Key: TaxFreeIncome, Kind: Income},                   // Line 16.
+	{Key: VATRefund, Kind: Income},                       // Line 18.
+	{Key: AssetSale, Kind: Income},                       // Line 19.
+	{Key: "vat_received", Kind: Derived},                 // Line 17.
+	{Key: "input_vat", Kind: Derived},                    // Line 57.
+	{Key: "goods", Kind: Expense},                        // Line 27.
+	{Key: "external_services", Kind: Expense},            // Line 29.
+	{Key: "staff", Kind: Expense},                        // Line 30.
+	{Key: "rent", Kind: Expense},                         // Line 39.
+	{Key: "double_household", Kind: Expense},             // Line 40.
+	{Key: "other_property_costs", Kind: Expense},         // Line 41.
+	{Key: "telecommunication", Kind: Expense},            // Line 43.
+	{Key: "travel", Kind: Expense},                       // Line 44.
+	{Key: "training", Kind: Expense},                     // Line 45.
+	{Key: "legal_and_tax_advice", Kind: Expense},         // Line 46.
+	{Key: "equipment_leasing", Kind: Expense},            // Line 47.
+	{Key: "maintenance", Kind: Expense},                  // Line 48.
+	{Key: "fees_and_insurance", Kind: Expense},           // Line 49.
+	{Key: "it_costs", Kind: Expense},                     // Line 50.
+	{Key: "work_equipment", Kind: Expense},               // Line 51.
+	{Key: "waste_disposal", Kind: Expense},               // Line 52.
+	{Key: "packaging_and_transport", Kind: Expense},      // Line 53.
+	{Key: "advertising", Kind: Expense},                  // Line 54.
+	{Key: "interest_on_assets", Kind: Expense},           // Line 55.
+	{Key: "other_interest", Kind: Expense},               // Line 56.
+	{Key: "vat_payment", Kind: Expense},                  // Line 58.
+	{Key: "other_expenses", Kind: Expense},               // Line 60.
+	{Key: "gifts_non_deductible", Kind: Expense},         // Line 62.
+	{Key: "gifts_deductible", Kind: Expense},             // Line 62.
+	{Key: "meals_non_deductible", Kind: Expense},         // Line 63.
+	{Key: "meals_deductible", Kind: Expense},             // Line 63.
+	{Key: "home_office_non_deductible", Kind: Expense},   // Line 65.
+	{Key: "home_office_deductible", Kind: Expense},       // Line 65.
+	{Key: "other_limited_non_deductible", Kind: Expense}, // Line 67.
+	{Key: "other_limited_deductible", Kind: Expense},     // Line 67.
+	{Key: "car_leasing", Kind: Expense},                  // Line 68.
+	{Key: "car_taxes_and_insurance", Kind: Expense},      // Line 69.
+	{Key: "other_travel_costs", Kind: Expense},           // Line 70.
+}
+
+// All returns the categories.
+func All() []Category { return slices.Clone(all) }
+
+// Find returns the category of a key.
+func Find(key string) (Category, bool) {
+	i := slices.IndexFunc(all, func(c Category) bool { return c.Key == key })
+	if i < 0 {
+		return Category{}, false
+	}
+	return all[i], true
+}
