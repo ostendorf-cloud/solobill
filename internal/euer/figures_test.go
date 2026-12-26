@@ -51,6 +51,29 @@ func TestEveryMappingHoldsEveryCategory(t *testing.T) {
 	}
 }
 
+// The forms of 2024 and 2025 number these lines alike and word them differently, and a close stores
+// the words.
+func TestWordingOfEachForm(t *testing.T) {
+	t.Parallel()
+	const (
+		small = "Betriebseinnahmen als umsatzsteuerlicher Kleinunternehmer (nach § 19 Abs. 1 UStG)"
+		free  = "Betriebseinnahmen, die umsatzsteuerfrei"
+		rest  = " oder nicht umsatzsteuerbar sind oder nach § 12 Abs. 3 UStG dem ermäßigten Steuersatz von 0 % " +
+			"unterliegen oder für die der Leistungsempfänger die Umsatzsteuer nach § 13b UStG schuldet"
+	)
+	for year, want := range map[int]map[string]string{
+		2024: {category.SmallBusinessIncome: small, category.TaxFreeIncome: free + rest},
+		2025: {category.SmallBusinessIncome: small + " ohne Beträge laut Zeilen 18 bis 22", category.TaxFreeIncome: free + " (§ 4 UStG)" + rest},
+	} {
+		m, _ := MappingOf(year)
+		for key, label := range want {
+			if got := m.Keys[key].Label; got != label {
+				t.Errorf("%d %s: %q, want %q", year, key, got, label)
+			}
+		}
+	}
+}
+
 // show gives the rows with an amount as "line key amount".
 func show(f FiguresV1) []string {
 	out := []string{}

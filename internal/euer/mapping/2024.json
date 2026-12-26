@@ -6,9 +6,9 @@
   "income_total": { "line": 23, "code": "159" },
   "expense_total": { "line": 75, "code": "199" },
   "keys": {
-    "small_business_income": { "line": 12, "code": "111", "side": "income", "sign": 1, "label": "Betriebseinnahmen als umsatzsteuerlicher Kleinunternehmer (nach § 19 Abs. 1 UStG) ohne Beträge laut Zeilen 18 bis 22" },
+    "small_business_income": { "line": 12, "code": "111", "side": "income", "sign": 1, "label": "Betriebseinnahmen als umsatzsteuerlicher Kleinunternehmer (nach § 19 Abs. 1 UStG)" },
     "taxable_income": { "line": 15, "code": "112", "side": "income", "sign": 1, "label": "Umsatzsteuerpflichtige Betriebseinnahmen (ohne solche zum ermäßigten Steuersatz von 0 %)" },
-    "tax_free_income": { "line": 16, "code": "103", "side": "income", "sign": 1, "label": "Betriebseinnahmen, die umsatzsteuerfrei (§ 4 UStG) oder nicht umsatzsteuerbar sind oder nach § 12 Abs. 3 UStG dem ermäßigten Steuersatz von 0 % unterliegen oder für die der Leistungsempfänger die Umsatzsteuer nach § 13b UStG schuldet" },
+    "tax_free_income": { "line": 16, "code": "103", "side": "income", "sign": 1, "label": "Betriebseinnahmen, die umsatzsteuerfrei oder nicht umsatzsteuerbar sind oder nach § 12 Abs. 3 UStG dem ermäßigten Steuersatz von 0 % unterliegen oder für die der Leistungsempfänger die Umsatzsteuer nach § 13b UStG schuldet" },
     "vat_received": { "line": 17, "code": "140", "side": "income", "sign": 1, "label": "Vereinnahmte Umsatzsteuer sowie Umsatzsteuer auf unentgeltliche Wertabgaben" },
     "withdrawal_vat": { "line": 17, "code": "140", "side": "income", "sign": 1, "label": "Vereinnahmte Umsatzsteuer sowie Umsatzsteuer auf unentgeltliche Wertabgaben" },
     "vat_refund": { "line": 18, "code": "141", "side": "income", "sign": 1, "label": "Vom Finanzamt erstattete und ggf. verrechnete Umsatzsteuer" },
