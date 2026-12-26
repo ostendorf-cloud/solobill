@@ -106,6 +106,23 @@ func TestCAMT(t *testing.T) {
 	}
 }
 
+// Two statements of one day follow each other in the file.
+func TestCAMTStatementsOfOneDay(t *testing.T) {
+	t.Parallel()
+	got, err := read(t, camt("02",
+		statement(iban, balance("OPBD", "1.00", "2026-01-01")+balance("CLBD", "2.00", "2026-01-01"))+
+			statement(iban, balance("OPBD", "2.00", "2026-01-01")+balance("CLBD", "5.00", "2026-01-01"))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(&bank.Balance{Cents: 100, Date: date("2026-01-01")}, got.Opening); diff != "" {
+		t.Error(diff)
+	}
+	if diff := cmp.Diff(&bank.Balance{Cents: 500, Date: date("2026-01-01")}, got.Closing); diff != "" {
+		t.Error(diff)
+	}
+}
+
 // PRCD is the closing balance of the day before, so what it starts is the day after.
 func TestCAMTOpeningFromThePreviousClosing(t *testing.T) {
 	t.Parallel()
