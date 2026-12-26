@@ -297,6 +297,11 @@ func (s *Service) ReverseBooking(ctx context.Context, businessID, user, id uuid.
 				return refundTooHigh()
 			}
 		}
+		if slices.ContainsFunc(b.Lines, func(l Line) bool { return l.Category == category.AssetPurchase }) {
+			if b, err = withoutAssets(ctx, q, businessID, id); err != nil {
+				return err
+			}
+		}
 		if b.Reversed {
 			return alreadyReversed()
 		}
@@ -307,4 +312,20 @@ func (s *Service) ReverseBooking(ctx context.Context, businessID, user, id uuid.
 		return err
 	})
 	return out, err
+}
+
+// withoutAssets refuses a booking that the register of assets still has an entry of. It locks the
+// business, as every write of the register does, and reads the booking again after that.
+func withoutAssets(ctx context.Context, q *sqlcgen.Queries, businessID, id uuid.UUID) (Booking, error) {
+	if _, err := q.LockBusiness(ctx, businessID); err != nil {
+		return Booking{}, fmt.Errorf("lock the business: %w", err)
+	}
+	n, err := q.CountAssetsOfBooking(ctx, sqlcgen.CountAssetsOfBookingParams{BusinessID: businessID, BookingID: id})
+	if err != nil {
+		return Booking{}, fmt.Errorf("count the assets of the booking: %w", err)
+	}
+	if n > 0 {
+		return Booking{}, conflict(problem.AssetExists, "The register of assets has an entry of this purchase. Reverse it first")
+	}
+	return getBooking(ctx, q, businessID, id)
 }

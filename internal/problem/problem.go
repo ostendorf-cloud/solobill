@@ -40,6 +40,10 @@ const (
 	OpenAmountChanged  = "open_amount_changed"
 	FileStoreDown      = "file_store_unavailable"
 	FileTypeNotAllowed = "file_type_not_allowed"
+	PoolMixed          = "pool_mixed"
+	AssetExists        = "asset_exists"
+	AssetDisposed      = "asset_disposed"
+	AssetLimitReached  = "asset_limit_reached"
 )
 
 // The codes of a field.

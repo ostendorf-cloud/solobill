@@ -2,6 +2,9 @@
 
 import { useQueryCache } from '@pinia/colada'
 import type {
+  AssetDetail,
+  AssetDisposalInput,
+  AssetInput,
   BusinessCreate,
   BusinessInput,
   CustomerInput,
@@ -262,7 +265,16 @@ export function useMutations() {
   // What is paid and open changes with every booking and write-off.
   // So do the receipts without an expense.
   const booked = () =>
-    refresh('invoice', 'invoices', 'payments', 'writeOffs', 'otherIncome', 'expenses', 'receipts')
+    refresh(
+      'invoice',
+      'invoices',
+      'payments',
+      'writeOffs',
+      'otherIncome',
+      'expenses',
+      'receipts',
+      'assetPurchases',
+    )
 
   async function uploadReceipt(businessId: string, file: File) {
     const created = body(
@@ -276,11 +288,57 @@ export function useMutations() {
   }
 
   async function recordExpense(businessId: string, input: ExpenseInput) {
-    await $api.POST('/v1/businesses/{business_id}/expenses', {
-      params: { path: { business_id: businessId } },
-      body: input,
-    })
+    const created = body(
+      await $api.POST('/v1/businesses/{business_id}/expenses', {
+        params: { path: { business_id: businessId } },
+        body: input,
+      }),
+    )
     await booked()
+    return created
+  }
+
+  // An entry of the register changes the purchases without one and the figures of every year.
+  async function storeAsset(businessId: string, detail: AssetDetail) {
+    cache.setQueryData(['asset', businessId, detail.asset.id], detail)
+    await refresh('assets', 'assetPurchases', 'depreciation')
+    // The schedule of a pool changes with its other entries.
+    await cache.invalidateQueries({ key: ['asset', businessId] })
+    return detail
+  }
+
+  async function createAsset(businessId: string, input: AssetInput) {
+    const created = body(
+      await $api.POST('/v1/businesses/{business_id}/assets', {
+        params: { path: { business_id: businessId } },
+        body: input,
+      }),
+    )
+    return storeAsset(businessId, created)
+  }
+
+  async function reverseAsset(businessId: string, assetId: string) {
+    const params = { params: { path: { business_id: businessId, asset_id: assetId } } }
+    const saved = body(await $api.POST('/v1/businesses/{business_id}/assets/{asset_id}/reverse', params))
+    return storeAsset(businessId, saved)
+  }
+
+  async function disposeAsset(businessId: string, assetId: string, input: AssetDisposalInput) {
+    const saved = body(
+      await $api.POST('/v1/businesses/{business_id}/assets/{asset_id}/dispose', {
+        params: { path: { business_id: businessId, asset_id: assetId } },
+        body: input,
+      }),
+    )
+    return storeAsset(businessId, saved)
+  }
+
+  async function reverseAssetDisposal(businessId: string, assetId: string) {
+    const params = { params: { path: { business_id: businessId, asset_id: assetId } } }
+    const saved = body(
+      await $api.POST('/v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal', params),
+    )
+    return storeAsset(businessId, saved)
   }
 
   async function setLogo(businessId: string, file: File) {
@@ -345,6 +403,10 @@ export function useMutations() {
   return {
     uploadReceipt,
     recordExpense,
+    createAsset,
+    reverseAsset,
+    disposeAsset,
+    reverseAssetDisposal,
     setLogo,
     removeLogo,
     saveMoneyAccount,

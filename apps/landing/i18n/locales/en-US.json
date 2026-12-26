@@ -43,7 +43,7 @@
   "features": {
     "eyebrow": "What it does",
     "title": "An invoice stays as you sent it",
-    "intro": "solobill writes invoices and records what you were paid and what you paid.",
+    "intro": "solobill writes invoices, records what you were paid and what you paid, and computes your depreciation.",
     "numbers": {
       "title": "Numbers without gaps",
       "text": "Issuing takes the next number of the year in the same transaction. If issuing fails, no number is used."
@@ -77,8 +77,8 @@
       "text": "The server computes every amount in cents, so the browser cannot send a total of its own."
     },
     "payments": {
-      "title": "Payments and expenses",
-      "text": "Record payments and refunds and see what is open. Book expenses by category and VAT rate, each with its receipt, which stays locked in your store."
+      "title": "Payments, expenses and assets",
+      "text": "Record payments and refunds and see what is open. Book expenses by category and VAT rate, each with its receipt, which stays locked in your store. The asset register computes the depreciation of each year."
     }
   },
   "how": {
@@ -106,7 +106,8 @@
     "currency": "It knows no currency but the euro.",
     "mail": "It sends no mail.",
     "advice": "solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.",
-    "adviceLink": "Read what a tax advisor must check."
+    "adviceLink": "Read what a tax advisor must check.",
+    "assets": "The asset register computes no deduction under section 7g EStG and no schedule for electric vehicles, and it takes no buildings and no assets from private property."
   },
   "hosting": {
     "eyebrow": "Self hosting",

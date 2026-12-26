@@ -49,6 +49,15 @@ export type FileStoreState = FileStore['state']
 export type ExpenseInput = Schemas['ExpenseInput']
 export type ExpenseLineInput = Schemas['ExpenseLineInput']
 export type ExpenseCategory = ExpenseLineInput['category']
+export type Asset = Schemas['Asset']
+export type AssetDetail = Schemas['AssetDetail']
+export type AssetInput = Schemas['AssetInput']
+export type AssetDisposalInput = Schemas['AssetDisposalInput']
+export type AssetPurchase = Schemas['AssetPurchase']
+export type AssetGroup = Asset['asset_group']
+export type DepreciationMethod = Asset['method']
+export type DisposalKind = AssetDisposalInput['kind']
+export type DepreciationYear = Schemas['DepreciationYear']
 export type Unit = LineInput['unit']
 export type Language = Customer['language']
 
@@ -122,7 +131,22 @@ export const expenseCategories = [
   'car_leasing',
   'car_taxes_and_insurance',
   'other_travel_costs',
+  'asset_purchase',
 ] as const satisfies readonly ExpenseCategory[]
+export const assetGroups = [
+  'intangible',
+  'vehicle',
+  'office_equipment',
+  'other_movable',
+] as const satisfies readonly AssetGroup[]
+export const depreciationMethods = [
+  'linear',
+  'degressive',
+  'low_value',
+  'pool',
+  'one_year',
+] as const satisfies readonly DepreciationMethod[]
+export const disposalKinds = ['sale', 'loss', 'withdrawal'] as const satisfies readonly DisposalKind[]
 export const fileStoreStates = [
   'ready',
   'not_configured',

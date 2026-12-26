@@ -290,8 +290,8 @@ func TestExpenses(t *testing.T) {
 	got := call[gen.Booking](b.person, http.MethodPost, path,
 		b.expense(id, expenseLine("goods", 1900, 11900), expenseLine("goods", 700, 1070)), http.StatusCreated)
 	want := []gen.BookingLine{
-		{Category: "goods", VatRatePermyriad: 1900, NetCents: -10000, VatCents: -1900, GrossCents: -11900},
-		{Category: "goods", VatRatePermyriad: 700, NetCents: -1000, VatCents: -70, GrossCents: -1070},
+		{Position: 1, Category: "goods", VatRatePermyriad: 1900, NetCents: -10000, VatCents: -1900, GrossCents: -11900},
+		{Position: 2, Category: "goods", VatRatePermyriad: 700, NetCents: -1000, VatCents: -70, GrossCents: -1070},
 	}
 	if diff := cmp.Diff(want, got.Lines); diff != "" {
 		t.Errorf("lines (-want +got):\n%s", diff)

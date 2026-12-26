@@ -18,6 +18,7 @@ tags:
   - { name: invoices, description: "Invoices, their corrections and cancellations." }
   - { name: quotes, description: Quotes. }
   - { name: bookkeeping, description: "Money accounts, payments, other income, expenses and write-offs." }
+  - { name: assets, description: "The register of assets and its depreciation." }
   - { name: files, description: "Receipts, the logo and the store that keeps them." }
 paths:
   /v1/auth/login:
@@ -1082,6 +1083,159 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/assets:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: listAssets
+      tags: [assets]
+      summary: List the register of assets
+      description: "Every entry, reversed ones included, newest first."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: Found.
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssetList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createAsset
+      tags: [assets]
+      summary: Add an asset to the register
+      description: "Owners and members. Either from the line of a purchase or with what is left of an older asset."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AssetInput" } } }
+      responses:
+        "201":
+          description: Done.
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssetDetail" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/assets/{asset_id}:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/asset_id" }
+    get:
+      operationId: getAsset
+      tags: [assets]
+      summary: An entry with its schedule
+      description: "A pool entry has the schedule of its pool. A reversed entry has none."
+      responses:
+        "200":
+          description: Found.
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssetDetail" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/assets/{asset_id}/reverse:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/asset_id" }
+    post:
+      operationId: reverseAsset
+      tags: [assets]
+      summary: Reverse an entry
+      description: "Owners and members. An entry with a disposal is reversed after its disposal is."
+      responses:
+        "201":
+          description: Done.
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssetDetail" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/assets/{asset_id}/dispose:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/asset_id" }
+    post:
+      operationId: disposeAsset
+      tags: [assets]
+      summary: Record a disposal
+      description: "Owners and members. A sale, a loss or a private withdrawal. The money of a sale is booked as other income."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AssetDisposalInput" } } }
+      responses:
+        "201":
+          description: Done.
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssetDetail" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/asset_id" }
+    post:
+      operationId: reverseAssetDisposal
+      tags: [assets]
+      summary: Reverse a disposal
+      description: "Owners and members. A new row repeats the disposal and takes it back."
+      responses:
+        "201":
+          description: Done.
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssetDetail" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/asset-purchases:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: listAssetPurchases
+      tags: [assets]
+      summary: Purchases without an entry
+      description: "Lines of expenses with the category asset_purchase that entries do not cover, newest first."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+        - name: booking_id
+          in: query
+          required: false
+          description: Only the lines of this expense.
+          example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Found.
+          content: { application/json: { schema: { $ref: "#/components/schemas/AssetPurchaseList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/depreciation/{year}:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    get:
+      operationId: getDepreciation
+      tags: [assets]
+      summary: The figures of a year
+      description: "What the register adds to a year, per category, with the assets behind each sum."
+      responses:
+        "200":
+          description: Found.
+          content: { application/json: { schema: { $ref: "#/components/schemas/DepreciationYear" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/logo:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -1199,6 +1353,13 @@ components:
       description: The booking.
       example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
       schema: { type: string, format: uuid }
+    asset_id:
+      name: asset_id
+      in: path
+      required: true
+      description: The entry of the register.
+      example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+      schema: { type: string, format: uuid }
     write_off_id:
       name: write_off_id
       in: path
@@ -1279,6 +1440,10 @@ components:
             - open_amount_changed
             - file_store_unavailable
             - file_type_not_allowed
+            - pool_mixed
+            - asset_exists
+            - asset_disposed
+            - asset_limit_reached
           description: The stable name of the error.
           example: vat_regime_mismatch
         detail: { type: string, example: Save the draft again. }
@@ -1782,12 +1947,13 @@ components:
       type: object
       description: The part of a booking in one category at one VAT rate.
       properties:
-        category: { type: string, enum: [small_business_income, taxable_income, tax_free_income, vat_refund, asset_sale, goods, external_services, staff, rent, double_household, other_property_costs, telecommunication, travel, training, legal_and_tax_advice, equipment_leasing, maintenance, fees_and_insurance, it_costs, work_equipment, waste_disposal, packaging_and_transport, advertising, interest_on_assets, other_interest, vat_payment, other_expenses, gifts_non_deductible, gifts_deductible, meals_non_deductible, meals_deductible, home_office_non_deductible, home_office_deductible, other_limited_non_deductible, other_limited_deductible, car_leasing, car_taxes_and_insurance, other_travel_costs], example: taxable_income }
+        category: { type: string, enum: [small_business_income, taxable_income, tax_free_income, vat_refund, asset_sale, goods, external_services, staff, rent, double_household, other_property_costs, telecommunication, travel, training, legal_and_tax_advice, equipment_leasing, maintenance, fees_and_insurance, it_costs, work_equipment, waste_disposal, packaging_and_transport, advertising, interest_on_assets, other_interest, vat_payment, other_expenses, gifts_non_deductible, gifts_deductible, meals_non_deductible, meals_deductible, home_office_non_deductible, home_office_deductible, other_limited_non_deductible, other_limited_deductible, car_leasing, car_taxes_and_insurance, other_travel_costs, asset_purchase], example: taxable_income }
         vat_rate_permyriad: { type: integer, format: int32, example: 1900 }
         net_cents: { type: integer, format: int64, example: 10000 }
         vat_cents: { type: integer, format: int64, example: 1900 }
         gross_cents: { type: integer, format: int64, example: 11900 }
-      required: [category, vat_rate_permyriad, net_cents, vat_cents, gross_cents]
+        position: { type: integer, format: int32, example: 1, description: The place of the line in its booking. }
+      required: [category, vat_rate_permyriad, net_cents, vat_cents, gross_cents, position]
     Booking:
       type: object
       description: One movement of money. It is never changed; a reversal undoes it.
@@ -1818,7 +1984,7 @@ components:
       type: object
       description: The part of an expense in one category at one VAT rate. There is one line for each category and rate.
       properties:
-        category: { type: string, enum: [goods, external_services, staff, rent, double_household, other_property_costs, telecommunication, travel, training, legal_and_tax_advice, equipment_leasing, maintenance, fees_and_insurance, it_costs, work_equipment, waste_disposal, packaging_and_transport, advertising, interest_on_assets, other_interest, vat_payment, other_expenses, gifts_non_deductible, gifts_deductible, meals_non_deductible, meals_deductible, home_office_non_deductible, home_office_deductible, other_limited_non_deductible, other_limited_deductible, car_leasing, car_taxes_and_insurance, other_travel_costs], example: goods }
+        category: { type: string, enum: [goods, external_services, staff, rent, double_household, other_property_costs, telecommunication, travel, training, legal_and_tax_advice, equipment_leasing, maintenance, fees_and_insurance, it_costs, work_equipment, waste_disposal, packaging_and_transport, advertising, interest_on_assets, other_interest, vat_payment, other_expenses, gifts_non_deductible, gifts_deductible, meals_non_deductible, meals_deductible, home_office_non_deductible, home_office_deductible, other_limited_non_deductible, other_limited_deductible, car_leasing, car_taxes_and_insurance, other_travel_costs, asset_purchase], example: goods }
         vat_rate_permyriad: { type: integer, format: int32, example: 1900, description: "1900 is 19 %. It depends on the category and the VAT regime." }
         gross_cents: { type: integer, format: int64, minimum: 1, maximum: 1000000000000, example: 11900 }
         vat_cents: { type: integer, format: int64, minimum: 0, maximum: 1000000000000, example: 1900, description: "The tax as the receipt shows it, at most 5 cents from the computed one. Absent for the computed one." }
@@ -2054,3 +2220,153 @@ components:
         items: { type: array, items: { $ref: "#/components/schemas/QuoteSummary" } }
         next_cursor: { type: string, description: Empty on the last page., example: "" }
       required: [items, next_cursor]
+    AssetPurchaseInput:
+      type: object
+      description: "The line of an expense an entry comes from."
+      properties:
+        booking_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        position: { type: integer, format: int32, example: 1 }
+        gross_cents: { type: integer, format: int64, example: 119000, minimum: 1, maximum: 1000000000000, description: The price with VAT. }
+        vat_cents: { type: integer, format: int64, example: 19000, minimum: 0, maximum: 1000000000000, description: "For a line at 0 % only: the VAT printed on the receipt. It decides the limits." }
+      required: [booking_id, position, gross_cents]
+    AssetOpeningInput:
+      type: object
+      description: "What is left of an asset that was bought before the books."
+      properties:
+        cost_cents: { type: integer, format: int64, example: 1000000, minimum: 1, maximum: 1000000000000, description: The base of the depreciation. }
+        opening_year: { type: integer, format: int32, example: 2026 }
+        opening_value_cents: { type: integer, format: int64, example: 680000, minimum: 0, maximum: 1000000000000, description: What is left on January 1 of the opening year. }
+      required: [cost_cents, opening_year, opening_value_cents]
+    AssetInput:
+      type: object
+      description: "A new entry, with either purchase or opening."
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200, example: Laptop }
+        asset_group: { type: string, enum: [intangible, vehicle, office_equipment, other_movable], example: other_movable }
+        method: { type: string, enum: [linear, degressive, low_value, pool, one_year], example: linear }
+        acquired_on: { type: string, format: date, example: "2026-03-04" }
+        useful_life_months: { type: integer, format: int32, minimum: 1, maximum: 600, example: 36, description: For linear and degressive only. }
+        purchase: { $ref: "#/components/schemas/AssetPurchaseInput" }
+        opening: { $ref: "#/components/schemas/AssetOpeningInput" }
+      required: [name, asset_group, method, acquired_on]
+    AssetDisposal:
+      type: object
+      description: "How an asset left the business."
+      properties:
+        kind: { type: string, enum: [sale, loss, withdrawal], example: sale }
+        disposed_on: { type: string, format: date, example: "2026-03-04" }
+        value_cents: { type: integer, format: int64, example: 20000, description: The value of a withdrawal. }
+      required: [kind, disposed_on]
+    AssetDisposalInput:
+      type: object
+      description: "A disposal to record."
+      properties:
+        kind: { type: string, enum: [sale, loss, withdrawal], example: sale }
+        disposed_on: { type: string, format: date, example: "2026-03-04" }
+        value_cents: { type: integer, format: int64, example: 20000, minimum: 0, maximum: 1000000000000, description: The value of a withdrawal and only of it. }
+      required: [kind, disposed_on]
+    Asset:
+      type: object
+      description: "An entry of the register. It is never changed; a reversal undoes it."
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        name: { type: string, example: Laptop }
+        asset_group: { type: string, enum: [intangible, vehicle, office_equipment, other_movable], example: other_movable }
+        method: { type: string, enum: [linear, degressive, low_value, pool, one_year], example: linear }
+        acquired_on: { type: string, format: date, example: "2026-03-04" }
+        useful_life_months: { type: integer, format: int32, minimum: 1, maximum: 600, example: 36, description: For linear and degressive only. }
+        gross_cents: { type: integer, format: int64, example: 119000 }
+        vat_cents: { type: integer, format: int64, example: 19000 }
+        cost_cents: { type: integer, format: int64, example: 100000, description: The base of the depreciation. }
+        booking_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        booking_position: { type: integer, format: int32, example: 1 }
+        opening_year: { type: integer, format: int32, example: 2026 }
+        opening_value_cents: { type: integer, format: int64, example: 680000 }
+        reversed: { type: boolean, example: false }
+        disposal: { $ref: "#/components/schemas/AssetDisposal" }
+        created_at: { type: string, format: date-time, example: "2026-03-04T09:15:00Z" }
+      required: [id, name, asset_group, method, acquired_on, gross_cents, vat_cents, cost_cents, reversed, created_at]
+    AssetList:
+      type: object
+      description: "One page, the newest first."
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Asset" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    AssetName:
+      type: object
+      description: "An asset a figure comes from."
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        name: { type: string, example: Laptop }
+      required: [id, name]
+    ScheduleYear:
+      type: object
+      description: "One year of a schedule."
+      properties:
+        year: { type: integer, format: int32, example: 2026 }
+        category: { type: string, enum: [depreciation_intangible, depreciation_movable, low_value_assets, pool_release], example: depreciation_movable }
+        opening_cents: { type: integer, format: int64, example: 100000 }
+        depreciation_cents: { type: integer, format: int64, example: 33333 }
+        remaining_value_cents: { type: integer, format: int64, example: 0, description: What a disposal leaves. It is an expense of the year. }
+        closing_cents: { type: integer, format: int64, example: 66667 }
+      required: [year, category, opening_cents, depreciation_cents, remaining_value_cents, closing_cents]
+    AssetPool:
+      type: object
+      description: "The pool of an entry."
+      properties:
+        acquired_year: { type: integer, format: int32, example: 2026 }
+        sum_cents: { type: integer, format: int64, example: 73334, description: What the schedule of the pool releases. }
+        assets: { type: array, items: { $ref: "#/components/schemas/AssetName" } }
+      required: [acquired_year, sum_cents, assets]
+    AssetDetail:
+      type: object
+      description: "An entry with its schedule."
+      properties:
+        asset: { $ref: "#/components/schemas/Asset" }
+        schedule: { type: array, items: { $ref: "#/components/schemas/ScheduleYear" } }
+        pool: { $ref: "#/components/schemas/AssetPool" }
+      required: [asset, schedule]
+    AssetPurchase:
+      type: object
+      description: "A line of an expense that entries do not cover."
+      properties:
+        booking_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        position: { type: integer, format: int32, example: 1 }
+        payment_date: { type: string, format: date, example: "2026-03-04" }
+        description: { type: string, example: Laptop }
+        vat_rate_permyriad: { type: integer, format: int32, example: 1900 }
+        gross_cents: { type: integer, format: int64, example: 119000 }
+        vat_cents: { type: integer, format: int64, example: 19000 }
+        remaining_cents: { type: integer, format: int64, example: 119000, description: What has no entry yet. }
+        remaining_vat_cents: { type: integer, format: int64, example: 19000 }
+      required: [booking_id, position, payment_date, description, vat_rate_permyriad, gross_cents, vat_cents, remaining_cents, remaining_vat_cents]
+    AssetPurchaseList:
+      type: object
+      description: "One page, the newest first."
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AssetPurchase" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    DepreciationItem:
+      type: object
+      description: "An amount of one asset, or of a pool and its assets."
+      properties:
+        amount_cents: { type: integer, format: int64, example: 33333 }
+        assets: { type: array, items: { $ref: "#/components/schemas/AssetName" } }
+      required: [amount_cents, assets]
+    DepreciationSum:
+      type: object
+      description: "What a category gets from the register in a year."
+      properties:
+        category: { type: string, enum: [asset_sale, depreciation_intangible, depreciation_movable, low_value_assets, pool_release, asset_remaining_value], example: depreciation_movable }
+        amount_cents: { type: integer, format: int64, example: 33333 }
+        items: { type: array, items: { $ref: "#/components/schemas/DepreciationItem" } }
+      required: [category, amount_cents, items]
+    DepreciationYear:
+      type: object
+      description: "What the register adds to a year."
+      properties:
+        year: { type: integer, format: int32, example: 2026 }
+        categories: { type: array, items: { $ref: "#/components/schemas/DepreciationSum" } }
+      required: [year, categories]

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A sole trader in Germany needs invoices with a number without gaps that stay as they were sent, and needs to know which of them are paid and what the business paid for. solobill writes them and records income and expenses on a server of the trader's own.
+A sole trader in Germany needs invoices with a number without gaps that stay as they were sent, and needs to know which of them are paid and what the business paid for. solobill writes them and records income, expenses and assets on a server of the trader's own.
 
 ## Users
 
@@ -16,13 +16,18 @@ A quote has a number series of its own and a validity date, and becomes a draft 
 
 A person records payments and refunds of an invoice on a money account, also in parts, and writes off a rest. The invoice shows what is open. Income without an invoice is recorded as well. A booking is never changed: a reversal undoes it.
 
-A person uploads a receipt and books the expense by category and VAT rate. Every expense has a receipt. Receipts and logos are kept in a store of the user that locks each file for years.
+A person uploads a receipt and books the expense by category and VAT rate. Every expense has a receipt.
+
+The purchase of an asset is booked as an expense that is not deducted. The person enters it in a register of assets, or enters an older asset with its remaining value. solobill computes for each year the linear, degressive, low-value, pool or one-year depreciation, the value left at a disposal and the value of a private withdrawal. An entry is never edited: a reversal undoes it.
+
+Receipts and logos are kept in a store of the user that locks each file for years.
 
 ## What it does not do
 
 - No hosted service: whoever uses solobill runs it.
 - No double-entry bookkeeping: an income surplus statement needs none. See [decisions/0003](decisions/0003-single-entry-bookkeeping.md).
 - No income surplus statement (EÜR) yet, and no unpaid expenses, money back from a supplier, reverse charge on purchases or foreign VAT.
+- No forms of the EÜR, no deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property, no buildings or land.
 - No removal of a stored file: a receipt has to be kept unchanged.
 - No tax advice: it cannot judge the case of a person.
 - No change of an issued invoice: the recipient has that document. A correction or a cancellation is a new document.

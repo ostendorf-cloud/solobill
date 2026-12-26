@@ -43,7 +43,7 @@
   "features": {
     "eyebrow": "Funktionen",
     "title": "Eine Rechnung bleibt, wie du sie verschickt hast",
-    "intro": "Mit solobill schreibst du Rechnungen und hältst fest, was du bekommen und was du bezahlt hast.",
+    "intro": "Mit solobill schreibst du Rechnungen, hältst fest, was du bekommen und bezahlt hast, und rechnest deine Abschreibung aus.",
     "numbers": {
       "title": "Lückenlose Nummern",
       "text": "Die Rechnung bekommt die nächste Nummer des Jahres in derselben Transaktion, in der sie ausgestellt wird. Deshalb ist keine Nummer verbraucht, wenn das Ausstellen fehlschlägt."
@@ -77,8 +77,8 @@
       "text": "Alle Beträge rechnet der Server in Cent, sodass der Browser keine eigene Summe schicken kann."
     },
     "payments": {
-      "title": "Zahlungen und Ausgaben",
-      "text": "Du erfasst Zahlungen und Erstattungen und siehst, was offen ist. Ausgaben buchst du nach Kategorie und Steuersatz, jede mit Beleg, der in deinem Speicher gesperrt bleibt."
+      "title": "Zahlungen, Ausgaben und Anlagen",
+      "text": "Du erfasst Zahlungen und Erstattungen und siehst, was offen ist. Ausgaben buchst du nach Kategorie und Steuersatz, jede mit Beleg, der in deinem Speicher gesperrt bleibt. Aus dem Anlagenverzeichnis rechnet solobill die Abschreibung je Jahr aus."
     }
   },
   "how": {
@@ -106,7 +106,8 @@
     "currency": "Andere Währungen als den Euro gibt es nicht.",
     "mail": "Mails verschickt solobill nicht.",
     "advice": "solobill ist keine Steuerberatung. Für Software dieser Art gibt es kein Zertifikat einer Behörde, und geprüft hat solobill auch niemand.",
-    "adviceLink": "Was eine Steuerberatung prüfen muss"
+    "adviceLink": "Was eine Steuerberatung prüfen muss",
+    "assets": "Das Anlagenverzeichnis rechnet weder Abzüge nach § 7g EStG noch die Staffel für Elektrofahrzeuge. Gebäude und Güter aus dem Privatvermögen nimmt es nicht auf."
   },
   "hosting": {
     "eyebrow": "Selbsthosting",
