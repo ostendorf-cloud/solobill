@@ -662,6 +662,93 @@ func (q *Queries) ExportCustomers(ctx context.Context, arg ExportCustomersParams
 	return items, nil
 }
 
+const exportDataImportRows = `-- name: ExportDataImportRows :many
+SELECT id, business_id, data_import_id, kind, reference, content, file_sha256, entity_id, created_at, updated_at
+FROM data_import_rows WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportDataImportRowsParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+func (q *Queries) ExportDataImportRows(ctx context.Context, arg ExportDataImportRowsParams) ([]DataImportRow, error) {
+	rows, err := q.db.Query(ctx, exportDataImportRows, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DataImportRow{}
+	for rows.Next() {
+		var i DataImportRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.DataImportID,
+			&i.Kind,
+			&i.Reference,
+			&i.Content,
+			&i.FileSha256,
+			&i.EntityID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportDataImports = `-- name: ExportDataImports :many
+SELECT id, business_id, original_name, content_sha256, added_count, known_count, created_by, created_at, updated_at
+FROM data_imports WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportDataImportsParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+func (q *Queries) ExportDataImports(ctx context.Context, arg ExportDataImportsParams) ([]DataImport, error) {
+	rows, err := q.db.Query(ctx, exportDataImports, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DataImport{}
+	for rows.Next() {
+		var i DataImport
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.OriginalName,
+			&i.ContentSha256,
+			&i.AddedCount,
+			&i.KnownCount,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const exportDocumentLines = `-- name: ExportDocumentLines :many
 SELECT id, business_id, document_id, position, description, quantity_thousandths, unit, unit_price_cents,
     vat_rate_permyriad, created_at, updated_at, discount_percent_permyriad, discount_amount_cents
@@ -860,7 +947,7 @@ SELECT id, business_id, type, state, customer_id, vat_regime, language, service_
     due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload_sha256, issue_date, issued_at, issued_by, created_at, updated_at, valid_until,
     source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation, discount_percent_permyriad,
-    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason
+    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported
 FROM documents WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -907,6 +994,7 @@ type ExportDocumentsRow struct {
 	BuyerReference           string
 	TaxCase                  string
 	TaxExemptionReason       string
+	Imported                 bool
 }
 
 func (q *Queries) ExportDocuments(ctx context.Context, arg ExportDocumentsParams) ([]ExportDocumentsRow, error) {
@@ -953,6 +1041,76 @@ func (q *Queries) ExportDocuments(ctx context.Context, arg ExportDocumentsParams
 			&i.BuyerReference,
 			&i.TaxCase,
 			&i.TaxExemptionReason,
+			&i.Imported,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportFiledFigures = `-- name: ExportFiledFigures :one
+SELECT figures FROM filed_statements WHERE business_id = $1 AND id = $2
+`
+
+type ExportFiledFiguresParams struct {
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) ExportFiledFigures(ctx context.Context, arg ExportFiledFiguresParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, exportFiledFigures, arg.BusinessID, arg.ID)
+	var figures []byte
+	err := row.Scan(&figures)
+	return figures, err
+}
+
+const exportFiledStatements = `-- name: ExportFiledStatements :many
+SELECT id, business_id, tax_year, revision, figures_sha256, created_by, created_at, updated_at
+FROM filed_statements WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportFiledStatementsParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+type ExportFiledStatementsRow struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	TaxYear       int32
+	Revision      int32
+	FiguresSha256 []byte
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+func (q *Queries) ExportFiledStatements(ctx context.Context, arg ExportFiledStatementsParams) ([]ExportFiledStatementsRow, error) {
+	rows, err := q.db.Query(ctx, exportFiledStatements, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExportFiledStatementsRow{}
+	for rows.Next() {
+		var i ExportFiledStatementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.TaxYear,
+			&i.Revision,
+			&i.FiguresSha256,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1452,7 +1610,8 @@ func (q *Queries) ExportXMLContent(ctx context.Context, arg ExportXMLContentPara
 }
 
 const exportYearClosings = `-- name: ExportYearClosings :many
-SELECT id, business_id, tax_year, revision, figures_sha256, asset_schedule_sha256, note, created_by, created_at, updated_at
+SELECT id, business_id, tax_year, revision, figures_sha256, asset_schedule_sha256, note, created_by, created_at, updated_at,
+    filed_statement_id
 FROM year_closings WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -1475,6 +1634,7 @@ type ExportYearClosingsRow struct {
 	CreatedBy           uuid.UUID
 	CreatedAt           time.Time
 	UpdatedAt           time.Time
+	FiledStatementID    *uuid.UUID
 }
 
 func (q *Queries) ExportYearClosings(ctx context.Context, arg ExportYearClosingsParams) ([]ExportYearClosingsRow, error) {
@@ -1497,6 +1657,7 @@ func (q *Queries) ExportYearClosings(ctx context.Context, arg ExportYearClosings
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.FiledStatementID,
 		); err != nil {
 			return nil, err
 		}

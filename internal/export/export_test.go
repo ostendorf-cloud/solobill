@@ -45,6 +45,7 @@ var exceptions = map[string]string{
 	"year_closings.figures":        "written as closings/<year>-<revision>.json",
 	"year_closings.asset_schedule": "written as closings/<year>-<revision>-aveuer.json",
 	"bank_imports.content":         "written as bank-imports/<id>.csv, .xml or .json",
+	"filed_statements.figures":     "written as filed/<year>-<revision>.json",
 }
 
 // internalTables have a business_id and are not exported: they hold how solobill reaches the bank,

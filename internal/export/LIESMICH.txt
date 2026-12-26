@@ -18,11 +18,14 @@ documents/               je ausgestelltem Dokument die PDF-Datei, die XML-Datei 
                          gibt) und die eingefrorenen Daten (JSON), benannt nach der Spalte id
                          in documents.csv. solobill erzeugt die PDF-Datei eines Dokuments
                          beim ersten Öffnen. Für ein nie geöffnetes Dokument gibt es keine,
-                         seine Daten stehen in der JSON-Datei
+                         seine Daten stehen in der JSON-Datei. Ein importiertes Dokument
+                         (Spalte imported) hat immer die PDF-Datei des Originals
 closings/                die bei jedem Jahresabschluss gespeicherten Zahlen (JSON), benannt
                          nach Jahr und Nummer des Abschlusses. Die Zahlen der Anlage AVEÜR
                          stehen in der Datei mit der Endung -aveuer.json. Abschlüsse aus der
                          Zeit, bevor solobill sie gespeichert hat, haben keine
+filed/                   die eingetragenen Zahlen der abgegebenen Anlage EÜR (JSON),
+                         benannt nach Jahr und Stand
 bank-imports/            die importierten Dateien der Bank, wie sie hochgeladen wurden, und
                          für die Bankanbindung je Abruf die Einträge, wie die Bank sie
                          geliefert hat (JSON), benannt nach der Spalte id in bank_imports.csv

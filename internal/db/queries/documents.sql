@@ -5,7 +5,7 @@
 -- is issued.
 SELECT d.id, d.type, d.state, d.cancellation, d.display_number, d.customer_id, c.name AS customer_name,
     d.issue_date, d.valid_until, d.due_date, d.corrects_id, d.vat_regime, d.discount_percent_permyriad, d.discount_amount_cents,
-    d.frozen_payload, d.created_at,
+    d.frozen_payload, d.created_at, d.imported,
     (d.state = 'issued' AND EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
         AND s.corrects_id = COALESCE(d.corrects_id, d.id) AND s.state = 'issued'
         AND s.correction_seq > COALESCE(d.correction_seq, 0)))::boolean AS superseded
@@ -26,14 +26,14 @@ LIMIT 40000;
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason
+    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY(sqlc.arg(types)::text[]);
 
 -- name: LockDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason
+    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY(sqlc.arg(types)::text[])
 FOR UPDATE;
 

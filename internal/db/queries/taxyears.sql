@@ -76,7 +76,8 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: GetOpenClosing :one
 -- The closing of a year that is not reopened, when the year is closed.
-SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.created_at
+SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.created_at,
+    c.filed_statement_id
 FROM year_closings c
 WHERE c.business_id = $1 AND c.tax_year = $2
     AND NOT EXISTS (SELECT 1 FROM year_reopenings r WHERE r.business_id = c.business_id AND r.closing_id = c.id)
@@ -87,8 +88,9 @@ LIMIT 1;
 SELECT (COALESCE(max(revision), 0) + 1)::integer FROM year_closings WHERE business_id = $1 AND tax_year = $2;
 
 -- name: InsertClosing :exec
-INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, asset_schedule, asset_schedule_sha256, note, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
+INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, asset_schedule, asset_schedule_sha256, note, created_by,
+    filed_statement_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, sqlc.arg(filed_statement_id));
 
 -- name: InsertReopening :exec
 INSERT INTO year_reopenings (id, business_id, closing_id, reason, created_by) VALUES ($1, $2, $3, $4, $5);
@@ -97,11 +99,12 @@ INSERT INTO year_reopenings (id, business_id, closing_id, reason, created_by) VA
 -- The closes of a year with what reopened them, the newest first. With only_id, one of them.
 SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.note, c.created_at,
     u.name AS created_by_name,
-    r.reason AS reopen_reason, r.created_at AS reopened_at, ru.name AS reopened_by_name
+    r.reason AS reopen_reason, r.created_at AS reopened_at, ru.name AS reopened_by_name, f.figures AS filed_figures
 FROM year_closings c
 JOIN users u ON u.id = c.created_by
 LEFT JOIN year_reopenings r ON r.business_id = c.business_id AND r.closing_id = c.id
 LEFT JOIN users ru ON ru.id = r.created_by
+LEFT JOIN filed_statements f ON f.business_id = c.business_id AND f.id = c.filed_statement_id
 WHERE c.business_id = $1 AND c.tax_year = $2 AND c.id < sqlc.arg(before)::uuid
     AND (sqlc.narg(only_id)::uuid IS NULL OR c.id = sqlc.narg(only_id)::uuid)
 ORDER BY c.id DESC
@@ -139,3 +142,27 @@ WHERE f.business_id = $1 AND f.purpose = 'receipt' AND NOT EXISTS (
     SELECT 1 FROM bookings e
     WHERE e.business_id = f.business_id AND e.receipt_id = f.id AND e.reverses_id IS NULL
         AND NOT EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = e.business_id AND r.reverses_id = e.id));
+
+-- name: GetNewestFiledStatement :one
+SELECT id, revision, figures, figures_sha256, created_at
+FROM filed_statements WHERE business_id = $1 AND tax_year = $2
+ORDER BY revision DESC
+LIMIT 1;
+
+-- name: GetFiledStatement :one
+SELECT id, revision, figures, figures_sha256, created_at
+FROM filed_statements WHERE business_id = $1 AND id = $2;
+
+-- name: InsertFiledStatement :exec
+INSERT INTO filed_statements (id, business_id, tax_year, revision, figures, figures_sha256, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7);
+
+-- name: HasImportedBookings :one
+-- Whether an imported booking that is not reversed counts in the year.
+SELECT EXISTS (
+    SELECT 1 FROM data_import_rows i
+    JOIN bookings b ON b.business_id = i.business_id AND b.id = i.entity_id
+    WHERE i.business_id = $1 AND i.kind IN ('payment', 'other_income', 'expense')
+        AND solobill_tax_year(b.business_id, b.id) = sqlc.arg(tax_year)::integer
+        AND NOT EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+);
