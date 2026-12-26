@@ -22,7 +22,7 @@ The purchase of an asset is booked as an expense that is not deducted. The perso
 
 Receipts and logos are kept in a store of the user that locks each file for years.
 
-The income surplus statement of a year shows the amounts by line of Anlage EÜR, with the depreciation of the register and amounts a person enters by hand. A person assigns a payment around the turn of the year to the year it belongs to. An owner closes a year, after which the database refuses every change of its figures, and can open it again with a reason. Every role exports all data and files of a business for a tax audit.
+The income surplus statement of a year shows the amounts by line of Anlage EÜR, with the depreciation of the register and amounts a person enters by hand. The asset schedule shows the assets and pools of the register by line of Anlage AVEÜR, and closing a year stores it. A person assigns a payment around the turn of the year to the year it belongs to. An owner closes a year, after which the database refuses every change of its figures, and can open it again with a reason. Every role exports all data and files of a business for a tax audit.
 
 An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers an XRechnung where the data for it is complete too. A document can be taxed as domestic, as reverse charge under § 13b UStG, as a service to a business in the EU or outside it, or as exempt. A received e-invoice is shown readably and proposes the expense.
 
@@ -32,7 +32,7 @@ An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers a
 - No double-entry bookkeeping: an income surplus statement needs none. See [decisions/0003](decisions/0003-single-entry-bookkeeping.md).
 - No unpaid expenses, money back from a supplier, reverse charge on purchases or foreign VAT.
 - No invoice with several tax cases, no export or intra-Community supply of goods, no recapitulative statement, and no sending or receiving by mail or Peppol.
-- No Anlage AVEÜR or other annex of the EÜR, no lines below the sum of expenses and so no taxable profit, and no transfer to ELSTER.
+- No annex of the EÜR besides Anlage AVEÜR, and in it no land, buildings, financial or current assets and no special depreciation. No lines below the sum of expenses and so no taxable profit, and no transfer to ELSTER.
 - No deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property, no buildings or land.
 - No removal of a stored file: a receipt has to be kept unchanged.
 - No tax advice: it cannot judge the case of a person.
