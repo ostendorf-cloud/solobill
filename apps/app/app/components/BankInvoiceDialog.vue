@@ -20,9 +20,14 @@ const options = computed(() =>
   })),
 )
 const chosen = ref('')
-watch([open, usable], () => {
-  if (!usable.value.some((invoice) => invoice.id === chosen.value)) chosen.value = usable.value[0]?.id ?? ''
-})
+// Immediate: the dialog mounts open, and the invoices may be in the cache already.
+watch(
+  [open, usable],
+  () => {
+    if (!usable.value.some((invoice) => invoice.id === chosen.value)) chosen.value = usable.value[0]?.id ?? ''
+  },
+  { immediate: true },
+)
 
 function submit() {
   const invoice = usable.value.find((item) => item.id === chosen.value)

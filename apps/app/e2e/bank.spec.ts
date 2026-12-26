@@ -80,6 +80,33 @@ test('a file is imported and its transactions are matched, split and marked', as
   await expectAccessible(page)
 })
 
+test('another invoice is chosen by hand, also when the dialog opens again', async ({ page, request }) => {
+  const account = await request.get(`${apiOrigin}/v1/businesses/${business}/money-accounts`, { headers })
+  const id = (await account.json()).items[0].id
+  await request.post(`${apiOrigin}/v1/businesses/${business}/money-accounts/${id}/bank-imports`, {
+    headers,
+    multipart: { file: file('march.xml') },
+  })
+  await page.goto(`/en-US/businesses/${business}/bank`)
+  await page.getByRole('link', { name: /Testbäckerei/ }).click()
+  const dialog = page.getByRole('dialog')
+  const invoice = dialog.getByRole('combobox', { name: 'Invoice' })
+  await page.getByRole('button', { name: 'Pay another invoice' }).click()
+  await expect(invoice).not.toHaveValue('')
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+
+  // The invoices are in the cache now.
+  await page.getByRole('button', { name: 'Pay another invoice' }).click()
+  await expect(invoice).not.toHaveValue('')
+  const option = invoice.getByRole('option', { name: /RE-20260003/ })
+  await invoice.selectOption((await option.getAttribute('value'))!)
+  await dialog.getByRole('button', { name: 'Use invoice' }).click()
+  // The invoice has more open than the transaction, so the whole transaction is proposed.
+  await expect(dialog.getByRole('textbox', { name: 'Amount (EUR)' })).toHaveValue('223.13')
+})
+
 test('the filter is in the address', async ({ page, request }) => {
   const account = await request.get(`${apiOrigin}/v1/businesses/${business}/money-accounts`, { headers })
   const id = (await account.json()).items[0].id
