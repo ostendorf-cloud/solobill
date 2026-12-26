@@ -201,6 +201,9 @@ func (s *Service) showDraft(ctx context.Context, q *sqlcgen.Queries, business uu
 	if err != nil && !db.IsNoRows(err) {
 		return fmt.Errorf("read the VAT regime: %w", err)
 	}
+	if view.SaveRegime != "" {
+		view.SaveRegime = keptRegime(view.SaveRegime, doc.VatRegime, doc.TaxCase, doc.Cancellation)
+	}
 	return s.showFormats(ctx, q, business, view, doc)
 }
 

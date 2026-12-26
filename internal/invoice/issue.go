@@ -244,7 +244,7 @@ func (s *Service) prepare(ctx context.Context, q *sqlcgen.Queries, business sqlc
 	if err != nil {
 		return out, err
 	}
-	if err := s.matches(ctx, q, business.ID, doc.VatRegime, day); err != nil {
+	if err := s.matches(ctx, q, business.ID, doc, day); err != nil {
 		return out, err
 	}
 	if out.payload, err = snapshot(ctx, q, business, doc, today); err != nil {
@@ -403,12 +403,12 @@ func sameContent(a, b docpayload.FrozenPayloadV2) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-func (s *Service) matches(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, draft string, day time.Time) error {
+func (s *Service) matches(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, doc sqlcgen.LockDocumentRow, day time.Time) error {
 	regime, err := regimeOn(ctx, q, business, day)
 	if err != nil {
 		return err
 	}
-	if regime != draft {
+	if keptRegime(regime, doc.VatRegime, doc.TaxCase, doc.Cancellation) != doc.VatRegime {
 		return problem.New(http.StatusConflict, problem.VatRegimeMismatch, "The draft has another VAT regime, save it again")
 	}
 	return nil

@@ -107,6 +107,16 @@ func regimeOn(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, day t
 	return regime, nil
 }
 
+// keptRegime is the regime a draft takes when the one of its day is regime, and own is the one it
+// has. A cancellation keeps the tax case of its invoice: when the day's regime does not know that
+// case, it also keeps the regime of the invoice, or it could never be issued.
+func keptRegime(regime, own, taxCase string, cancellation bool) string {
+	if cancellation && !docpayload.TaxCaseAllowed(regime, taxCase) {
+		return own
+	}
+	return regime
+}
+
 // original reads the invoice that a correction replaces.
 func original(ctx context.Context, q *sqlcgen.Queries, business, id uuid.UUID) (sqlcgen.GetDocumentRow, error) {
 	doc, err := q.GetDocument(ctx, sqlcgen.GetDocumentParams{BusinessID: business, ID: id, Types: []string{docpayload.TypeInvoice}})
@@ -210,6 +220,7 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 		if err != nil {
 			return err
 		}
+		regime = keptRegime(regime, before.VatRegime, before.TaxCase, before.Cancellation)
 		d.TaxCase = d.taxCase()
 		if s.Kind == Quotes {
 			d.BuyerReference = ""

@@ -186,3 +186,33 @@ func TestAReceivedEInvoiceProposesItsExpense(t *testing.T) {
 	refused(theirs.person, http.MethodGet, theirs.base+"/receipts/"+plain.Id.String()+"/e-invoice", nil, http.StatusNotFound, gen.NotFound)
 	refused(theirs.person, http.MethodGet, theirs.base+"/invoices/"+issued.Id.String()+"/xrechnung", nil, http.StatusNotFound, gen.NotFound)
 }
+
+// A change of the regime after the issue must not leave an invoice that cannot be canceled.
+func TestACancellationKeepsACaseTheNewRegimeDoesNotKnow(t *testing.T) {
+	for _, taxCase := range []string{"reverse_charge", "exempt"} {
+		t.Run(taxCase, func(t *testing.T) {
+			f := newFixture(t)
+			s := f.person(ada).eShop().shop
+			change := object{"tax_case": taxCase, "lines": s.input(0)["lines"]}
+			if taxCase == "exempt" {
+				change["tax_exemption_reason"] = "Steuerfrei nach § 4 Nr. 21 UStG."
+			}
+			issued := s.issue(s.eDraft(change))
+			call[gen.VatRegimePeriod](s.person, http.MethodPost, s.base+"/vat-regime-periods",
+				object{"valid_from": s.f.today(), "regime": "kleinunternehmer"}, http.StatusCreated)
+
+			draft := s.follow(issued, "cancel")
+			if draft.VatRegime != "standard" || draft.SaveVatRegime == nil || *draft.SaveVatRegime != "standard" {
+				t.Fatalf("regime %s, on save %v", draft.VatRegime, draft.SaveVatRegime)
+			}
+			saved := call[gen.Invoice](s.person, http.MethodPut, s.base+"/invoices/"+draft.Id.String(), object{
+				"customer_id": s.customer, "tax_case": taxCase, "tax_exemption_reason": issued.TaxExemptionReason,
+				"service_date_from": s.f.today(), "service_date_to": s.f.today(), "buyer_reference": issued.BuyerReference,
+				"lines": []object{}, "revision": draft.Revision,
+			}, http.StatusOK)
+			if canceled := s.issue(saved); string(canceled.TaxCase) != taxCase || canceled.VatRegime != "standard" {
+				t.Errorf("canceled: case %s, regime %s", canceled.TaxCase, canceled.VatRegime)
+			}
+		})
+	}
+}
