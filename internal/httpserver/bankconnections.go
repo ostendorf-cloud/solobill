@@ -218,16 +218,21 @@ func (s *server) finishBankConsent(w http.ResponseWriter, r *http.Request) {
 		s.toApp(w, r, language, "")
 		return
 	}
-	result := connection.Failed
+	result, connected := connection.Failed, uuid.Nil
 	if cookie, err := r.Cookie(s.Auth.SessionCookieName()); err == nil {
 		if user, err := s.Auth.Authenticate(r.Context(), cookie.Value); err == nil {
-			result, err = s.Connections.Finish(r.Context(), businessID, user.ID, state, query.Get("code"))
+			result, connected, err = s.Connections.Finish(r.Context(), businessID, user.ID, state, query.Get("code"))
 			if err != nil {
 				loggerFrom(r.Context()).WarnContext(r.Context(), "the return from a bank failed", "error", err)
 			}
 		}
 	}
+	values := url.Values{"result": {result}}
+	// The page opens the assignment of the connection that the consent was given for.
+	if connected != uuid.Nil {
+		values.Set("connection", connected.String())
+	}
 	target := s.AppURL + "/" + locale(language) + "/businesses/" + businessID.String() + "/bank/connection?" +
-		url.Values{"result": {result}}.Encode()
+		values.Encode()
 	http.Redirect(w, r, target, http.StatusFound) //nolint:gosec // G710: the address is the configured one.
 }

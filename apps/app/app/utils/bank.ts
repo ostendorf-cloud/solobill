@@ -91,13 +91,13 @@ export function unassignedAccounts(connection: BankConnection) {
   return connection.accounts.filter((account) => account.currency === 'EUR' && !account.money_account_id)
 }
 
-/** The connection whose consent was just given, if it has an account to assign: the newest consent. */
-export function justConnected(connections: BankConnection[]): BankConnection | undefined {
-  const active = connections.filter((connection) => connection.state === 'active')
-  const newest = active.sort((a, b) =>
-    (b.consent_expires_at ?? '').localeCompare(a.consent_expires_at ?? ''),
-  )[0]
-  return newest && unassignedAccounts(newest).length > 0 ? newest : undefined
+/**
+ * The connection that the return from the bank names, if it has an account to assign. The name is
+ * from the address, so one that is not in the list is ignored.
+ */
+export function justConnected(connections: BankConnection[], id: unknown): BankConnection | undefined {
+  const found = connections.find((connection) => connection.id === id && connection.state === 'active')
+  return found && unassignedAccounts(found).length > 0 ? found : undefined
 }
 
 export type ConsentResult = 'connected' | 'refused' | 'failed'

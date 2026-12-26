@@ -4,6 +4,7 @@ package httpserver_test
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
@@ -50,7 +51,14 @@ type banking struct {
 	worker      *worker.Worker
 	// secrets are values that no log line may hold.
 	secrets []string
+	// counted are the results of the syncs that were counted.
+	counted tally
 }
+
+// tally is a counter of syncs for the service and the worker.
+type tally []string
+
+func (t *tally) BankSync(_ context.Context, result string) { *t = append(*t, result) }
 
 func newBanking(t *testing.T) *banking {
 	t.Helper()
@@ -66,10 +74,10 @@ func newBanking(t *testing.T) *banking {
 	}
 	f := newFixture(t, func(o *httpserver.Options) {
 		b.connections = &connection.Service{
-			Pool: o.Pool, Secrets: cipher, Provider: enablebanking.New(server.URL, nil), PublicURL: apiURL, Now: o.Now,
+			Pool: o.Pool, Secrets: cipher, Provider: enablebanking.New(server.URL, nil), PublicURL: apiURL, Counter: &b.counted, Now: o.Now,
 		}
 		o.Connections = b.connections
-		b.worker = &worker.Worker{Pool: o.Pool, Connections: b.connections, Now: o.Now}
+		b.worker = &worker.Worker{Pool: o.Pool, Connections: b.connections, Counter: &b.counted, Now: o.Now}
 	})
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
 	b.connections.Logger, b.worker.Logger = logger, logger
@@ -426,6 +434,51 @@ func TestARenewalKeepsTheAssignment(t *testing.T) {
 	b.back(b.consent(c), b.cookie)
 	if got := b.connection(c).Accounts; len(got) != 1 {
 		t.Errorf("accounts = %+v", got)
+	}
+	b.clean()
+}
+
+func TestTheReturnNamesTheConnection(t *testing.T) {
+	b := newBanking(t)
+	b.addApplication()
+	for _, c := range []gen.BankConnection{b.add(), b.add()} {
+		w := b.f.do(request{method: http.MethodGet, path: b.consent(c).RequestURI(), cookies: []*http.Cookie{b.cookie}})
+		want := appURL + "/de-DE/businesses/" + strings.TrimPrefix(b.base, "/v1/businesses/") +
+			"/bank/connection?connection=" + c.Id.String() + "&result=connected"
+		if got := w.Header().Get("Location"); got != want {
+			t.Errorf("redirected to %q, want %q", got, want)
+		}
+	}
+	// Without a consent there is no connection to name.
+	w := b.f.do(request{method: http.MethodGet, path: b.consent(b.add()).RequestURI()})
+	if got := w.Header().Get("Location"); !strings.HasSuffix(got, "/bank/connection?result=failed") {
+		t.Errorf("redirected to %q", got)
+	}
+}
+
+// A sync that a renewal or a removal ends is counted once, with the code that is stored.
+func TestAnEndedRunningSyncIsCounted(t *testing.T) {
+	b := newBanking(t)
+	b.addApplication()
+	c := b.assign(b.connect())
+	start := func() {
+		b.owner("UPDATE bank_sync_runs SET state = 'running', lease_expires_at = now() + interval '1 hour' WHERE state = 'queued'")
+	}
+	start()
+	if got := b.back(b.consent(c), b.cookie); got != connection.Connected {
+		t.Fatalf("renewal: %s", got)
+	}
+	if want := []string{connection.CodeRenewed}; !slices.Equal(b.counted, want) {
+		t.Errorf("after the renewal %v, want %v", b.counted, want)
+	}
+	b.synced(c, "succeeded  7")
+
+	b.sync(c)
+	start()
+	call[any](b.person, http.MethodDelete, b.path(c), nil, http.StatusNoContent)
+	b.work()
+	if want := []string{connection.CodeRenewed, "succeeded", connection.CodeUnavailable}; !slices.Equal(b.counted, want) {
+		t.Errorf("after the removal %v, want %v", b.counted, want)
 	}
 	b.clean()
 }

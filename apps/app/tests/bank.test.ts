@@ -117,14 +117,22 @@ describe('the notice of a connection', () => {
 })
 
 describe('the return from a bank', () => {
-  it('offers the newest consent with an account to assign', () => {
+  it('offers the connection that the return names, whatever the consents last', () => {
     const account = { currency: 'EUR', money_account_id: null } as BankConnection['accounts'][number]
-    const old = connection({ id: 'old', consent_expires_at: '2026-04-01T00:00:00Z', accounts: [account] })
-    const assigned = connection({ id: 'new', accounts: [{ ...account, money_account_id: 'm' }] })
-    expect(justConnected([old])?.id).toBe('old')
-    expect(justConnected([old, assigned])).toBeUndefined()
-    expect(justConnected([connection({ accounts: [{ ...account, currency: 'CHF' }] })])).toBeUndefined()
-    expect(justConnected([])).toBeUndefined()
+    const long = connection({ id: 'long', consent_expires_at: '2026-08-28T00:00:00Z', accounts: [account] })
+    const short = connection({ id: 'short', consent_expires_at: '2026-05-30T00:00:00Z', accounts: [account] })
+    const endless = connection({ id: 'endless', consent_expires_at: null, accounts: [account] })
+    expect(justConnected([long, short, endless], 'short')?.id).toBe('short')
+    expect(justConnected([long, short, endless], 'endless')?.id).toBe('endless')
+  })
+
+  it('offers nothing without an account to assign or a known connection', () => {
+    const account = { currency: 'EUR', money_account_id: null } as BankConnection['accounts'][number]
+    const open = connection({ id: 'open', accounts: [account] })
+    const assigned = connection({ id: 'assigned', accounts: [{ ...account, money_account_id: 'm' }] })
+    const foreign = connection({ id: 'foreign', accounts: [{ ...account, currency: 'CHF' }] })
+    for (const id of ['assigned', 'foreign', 'unknown', undefined, ['open']])
+      expect(justConnected([open, assigned, foreign], id)).toBeUndefined()
   })
 
   it('reads only known values and addresses', () => {

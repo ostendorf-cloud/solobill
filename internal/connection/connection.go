@@ -59,6 +59,11 @@ func applicationContext(id uuid.UUID) string { return "bank_application:" + id.S
 
 func sessionContext(id uuid.UUID) string { return "bank_connection:" + id.String() }
 
+// Counter counts the finished syncs.
+type Counter interface {
+	BankSync(ctx context.Context, result string)
+}
+
 // Service keeps the bank connection.
 type Service struct {
 	Pool *pgxpool.Pool
@@ -67,8 +72,10 @@ type Service struct {
 	Provider *enablebanking.Provider
 	// PublicURL is the address of the API.
 	PublicURL string
-	Logger    *slog.Logger
-	Now       func() time.Time
+	// Counter counts the syncs that a renewal or a removal ends. Nil counts nothing.
+	Counter Counter
+	Logger  *slog.Logger
+	Now     func() time.Time
 }
 
 // Application is the application of a business at Enable Banking, without its key.
@@ -523,11 +530,11 @@ func (s *Service) Authorize(ctx context.Context, businessID, user, id uuid.UUID,
 }
 
 // Finish completes a consent: the person who started it, still an owner, uses the state once, the
-// session is stored sealed and the session it replaces is ended. It returns Connected, Refused or
-// Failed, with the cause of a failure.
-func (s *Service) Finish(ctx context.Context, businessID, user uuid.UUID, state, code string) (string, error) {
+// session is stored sealed and the session it replaces is ended. It returns Connected with the
+// connection, or Refused or Failed with no connection and the cause of a failure.
+func (s *Service) Finish(ctx context.Context, businessID, user uuid.UUID, state, code string) (string, uuid.UUID, error) {
 	if !s.Enabled() {
-		return Failed, off()
+		return Failed, uuid.Nil, off()
 	}
 	var id uuid.UUID
 	err := s.write(ctx, businessID, user, business.Owner, func(q *sqlcgen.Queries) error {
@@ -546,47 +553,50 @@ func (s *Service) Finish(ctx context.Context, businessID, user uuid.UUID, state,
 		return nil
 	})
 	if err != nil {
-		return Failed, err
+		return Failed, uuid.Nil, err
 	}
 	if id == uuid.Nil {
-		return Failed, nil
+		return Failed, uuid.Nil, nil
 	}
 	if code == "" {
-		return Refused, nil
+		return Refused, uuid.Nil, nil
 	}
 	client, _, err := s.Client(ctx, businessID)
 	if err != nil {
-		return Failed, err
+		return Failed, uuid.Nil, err
 	}
 	session, err := client.CreateSession(ctx, code)
 	if err != nil {
-		return Failed, s.bankError(ctx, "creating a bank session failed", err)
+		return Failed, uuid.Nil, s.bankError(ctx, "creating a bank session failed", err)
 	}
 	var old secret.String
+	var ended int64
 	err = s.write(ctx, businessID, user, business.Owner, func(q *sqlcgen.Queries) error {
-		old, err = s.store(ctx, q, businessID, user, id, session)
+		old, ended, err = s.store(ctx, q, businessID, user, id, session)
 		return err
 	})
 	if err != nil {
 		s.end(ctx, client, session.ID)
-		return Failed, err
+		return Failed, uuid.Nil, err
 	}
+	s.count(ctx, ended, CodeRenewed)
 	if old != "" && old != session.ID {
 		s.end(ctx, client, old)
 	}
-	return Connected, nil
+	return Connected, id, nil
 }
 
-// store keeps a new session and its accounts, and returns the session it replaces.
-func (s *Service) store(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID, session enablebanking.Session) (secret.String, error) {
+// store keeps a new session and its accounts. It returns the session it replaces and how many
+// running syncs it ended.
+func (s *Service) store(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID, session enablebanking.Session) (secret.String, int64, error) {
 	row, err := s.find(ctx, q, businessID, id)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	old := s.openSession(id, row.SessionID, row.KeyID)
 	sealed, keyID, err := s.Secrets.Seal(session.ID, sessionContext(id))
 	if err != nil {
-		return "", fmt.Errorf("seal the session: %w", err)
+		return "", 0, fmt.Errorf("seal the session: %w", err)
 	}
 	// Without an end date from the bank, the end of the consent is not known.
 	var validUntil *time.Time
@@ -596,25 +606,26 @@ func (s *Service) store(ctx context.Context, q *sqlcgen.Queries, businessID, use
 	if err := q.ActivateBankConnection(ctx, sqlcgen.ActivateBankConnectionParams{
 		BusinessID: businessID, ID: id, SessionID: sealed, KeyID: &keyID, ConsentBy: &user, ConsentExpiresAt: validUntil,
 	}); err != nil {
-		return "", fmt.Errorf("activate the connection: %w", err)
+		return "", 0, fmt.Errorf("activate the connection: %w", err)
 	}
 	if err := storeAccounts(ctx, q, businessID, row, session.Accounts); err != nil {
-		return "", err
+		return "", 0, err
 	}
 	// A running sync reads with the replaced session, so it ends and a new one takes its place.
-	if err := endRunning(ctx, q, businessID, id, CodeRenewed); err != nil {
-		return "", err
+	ended, err := endRunning(ctx, q, businessID, id, CodeRenewed)
+	if err != nil {
+		return "", 0, err
 	}
 	after, err := s.find(ctx, q, businessID, id)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	if assigned(after.Accounts) {
 		if err := s.queueNow(ctx, q, businessID, id); err != nil {
-			return "", err
+			return "", 0, err
 		}
 	}
-	return old, audit.Record(ctx, q, audit.Event{
+	return old, ended, audit.Record(ctx, q, audit.Event{
 		Business: businessID, Actor: user, Action: "bank_connection.consented", Entity: "bank_connection", EntityID: id,
 		Changes: map[string]any{"account_count": len(after.Accounts)},
 	})
@@ -691,11 +702,24 @@ func storeAccounts(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID
 	return nil
 }
 
-func endRunning(ctx context.Context, q *sqlcgen.Queries, businessID, id uuid.UUID, code string) error {
-	if err := q.EndRunningBankSync(ctx, sqlcgen.EndRunningBankSyncParams{BusinessID: businessID, BankConnectionID: id, ErrorCode: &code}); err != nil {
-		return fmt.Errorf("end the running sync: %w", err)
+// endRunning ends the running sync of a connection and returns how many it ended.
+func endRunning(ctx context.Context, q *sqlcgen.Queries, businessID, id uuid.UUID, code string) (int64, error) {
+	n, err := q.EndRunningBankSync(ctx, sqlcgen.EndRunningBankSyncParams{BusinessID: businessID, BankConnectionID: id, ErrorCode: &code})
+	if err != nil {
+		return 0, fmt.Errorf("end the running sync: %w", err)
 	}
-	return nil
+	return n, nil
+}
+
+// count counts the syncs that a renewal or a removal ended, after its transaction. The worker
+// finds no running sync then and counts nothing.
+func (s *Service) count(ctx context.Context, ended int64, code string) {
+	if s.Counter == nil {
+		return
+	}
+	for range ended {
+		s.Counter.BankSync(ctx, code)
+	}
 }
 
 func insertRun(ctx context.Context, q *sqlcgen.Queries, businessID, id uuid.UUID, scheduled bool) error {
@@ -920,11 +944,12 @@ func (s *Service) Remove(ctx context.Context, businessID, user, id uuid.UUID) er
 			s.end(ctx, client, session)
 		}
 	}
-	return s.write(ctx, businessID, user, business.Owner, func(q *sqlcgen.Queries) error {
+	var ended int64
+	err := s.write(ctx, businessID, user, business.Owner, func(q *sqlcgen.Queries) (err error) {
 		if _, err := s.find(ctx, q, businessID, id); err != nil {
 			return err
 		}
-		if err := endRunning(ctx, q, businessID, id, CodeUnavailable); err != nil {
+		if ended, err = endRunning(ctx, q, businessID, id, CodeUnavailable); err != nil {
 			return err
 		}
 		if err := q.DeleteBankConnectionAccounts(ctx, sqlcgen.DeleteBankConnectionAccountsParams{
@@ -940,6 +965,11 @@ func (s *Service) Remove(ctx context.Context, businessID, user, id uuid.UUID) er
 			Changes: map[string]any{},
 		})
 	})
+	if err != nil {
+		return err
+	}
+	s.count(ctx, ended, CodeUnavailable)
+	return nil
 }
 
 func inactive() error {

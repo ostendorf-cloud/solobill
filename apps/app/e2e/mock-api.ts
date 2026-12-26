@@ -1021,7 +1021,7 @@ createServer(async (request, response) => {
       90,
     )
     response.writeHead(302, {
-      Location: `${appOrigin}/${url.searchParams.get('locale')}/businesses/${url.searchParams.get('business')}/bank/connection?result=connected`,
+      Location: `${appOrigin}/${url.searchParams.get('locale')}/businesses/${url.searchParams.get('business')}/bank/connection?result=connected&connection=${url.searchParams.get('connection')}`,
     })
     return void response.end()
   }

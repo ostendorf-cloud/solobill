@@ -196,7 +196,7 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 
 	connections := &connection.Service{
 		Pool: pool, Secrets: service.Secrets, Provider: enablebanking.New(service.EnableBankingURL, nil),
-		PublicURL: service.PublicURL, Logger: logger,
+		PublicURL: service.PublicURL, Counter: counters, Logger: logger,
 	}
 	// Without an encryption key the bank connection is off and nothing reads a bank.
 	if connections.Enabled() {

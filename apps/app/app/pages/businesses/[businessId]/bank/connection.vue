@@ -60,13 +60,14 @@ watch(
     // The connections may still be the ones from before the return.
     if (connections.asyncStatus.value !== 'idle' || !canManage(role.value)) return
     offered = true
-    assigning.value = justConnected([...rows.value])?.id ?? null
+    assigning.value = justConnected(rows.value, route.query.connection)?.id ?? null
   },
   { immediate: true },
 )
 function dismiss() {
   const query = { ...route.query }
   delete query.result
+  delete query.connection
   void router.replace({ query })
 }
 </script>

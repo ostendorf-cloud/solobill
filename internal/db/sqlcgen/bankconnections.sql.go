@@ -112,7 +112,7 @@ func (q *Queries) DeleteBankConnectionAccounts(ctx context.Context, arg DeleteBa
 	return err
 }
 
-const endRunningBankSync = `-- name: EndRunningBankSync :exec
+const endRunningBankSync = `-- name: EndRunningBankSync :execrows
 UPDATE bank_sync_runs SET state = 'failed', error_code = $3, lease_expires_at = NULL, finished_at = now(),
     updated_at = now()
 WHERE business_id = $1 AND bank_connection_id = $2 AND state = 'running'
@@ -125,9 +125,12 @@ type EndRunningBankSyncParams struct {
 }
 
 // The session the sync reads with is replaced or removed, so it writes nothing more.
-func (q *Queries) EndRunningBankSync(ctx context.Context, arg EndRunningBankSyncParams) error {
-	_, err := q.db.Exec(ctx, endRunningBankSync, arg.BusinessID, arg.BankConnectionID, arg.ErrorCode)
-	return err
+func (q *Queries) EndRunningBankSync(ctx context.Context, arg EndRunningBankSyncParams) (int64, error) {
+	result, err := q.db.Exec(ctx, endRunningBankSync, arg.BusinessID, arg.BankConnectionID, arg.ErrorCode)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const extendBankSyncLease = `-- name: ExtendBankSyncLease :execrows

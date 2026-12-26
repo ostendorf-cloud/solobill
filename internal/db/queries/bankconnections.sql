@@ -135,7 +135,7 @@ UPDATE bank_sync_runs SET state = $3, error_code = sqlc.narg(error_code), lease_
     updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'running';
 
--- name: EndRunningBankSync :exec
+-- name: EndRunningBankSync :execrows
 -- The session the sync reads with is replaced or removed, so it writes nothing more.
 UPDATE bank_sync_runs SET state = 'failed', error_code = sqlc.arg(error_code), lease_expires_at = NULL, finished_at = now(),
     updated_at = now()

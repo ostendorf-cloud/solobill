@@ -1952,7 +1952,7 @@ paths:
       operationId: finishBankConsent
       tags: [auth]
       summary: Return from the bank
-      description: The redirect address of the application at Enable Banking. It needs the session of the person who started the consent and redirects to the page of the business with result connected, refused or failed.
+      description: The redirect address of the application at Enable Banking. It needs the session of the person who started the consent and redirects to the page of the business with result connected, refused or failed. With connected, the query also holds connection, the ID of the connection the consent was given for.
       parameters:
         - name: state
           in: query

@@ -42,17 +42,12 @@ var errGone = errors.New("the sync has no active connection")
 // errBank marks a failed request to a bank, so that it is told apart from a fault of solobill.
 var errBank = errors.New("the bank request failed")
 
-// Counter counts the finished syncs.
-type Counter interface {
-	BankSync(ctx context.Context, result string)
-}
-
 // Worker runs syncs.
 type Worker struct {
 	Pool        *pgxpool.Pool
 	Connections *connection.Service
 	// Counter counts the syncs. Nil counts nothing.
-	Counter Counter
+	Counter connection.Counter
 	Logger  *slog.Logger
 	Now     func() time.Time
 }
