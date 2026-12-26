@@ -75,7 +75,7 @@ func TestVerifyFiles(t *testing.T) {
 	}
 
 	store(t, conn, folder, firmA, good, "a receipt", "a receipt")
-	if code, out := verify(); code != 0 || !strings.Contains(out, `"files":1,"bad":0`) {
+	if code, out := verify(); code != 0 || !strings.Contains(out, `"files":1,"bad":0,"restored":0`) {
 		t.Fatalf("with a good file: %d %s", code, out)
 	}
 
@@ -96,6 +96,12 @@ func TestVerifyFiles(t *testing.T) {
 	}
 	if strings.Contains(out, "private-name") || strings.Contains(out, good) {
 		t.Errorf("the log says too much: %s", out)
+	}
+
+	var out2, errOut bytes.Buffer
+	getenv := func(k string) (string, bool) { v, ok := env[k]; return v, ok }
+	if code := run([]string{"lock-files"}, getenv, &out2, &errOut); code != 1 || !strings.Contains(out2.String(), "the file store locks nothing") {
+		t.Errorf("lock-files with a folder: %d %s", code, out2.String())
 	}
 
 	delete(env, "SOLOBILL_FILE_FOLDER")

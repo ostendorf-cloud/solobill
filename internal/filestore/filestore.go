@@ -67,12 +67,25 @@ type Stored struct {
 	Lock    Lock
 }
 
+// Content is a file as the store holds it.
+type Content struct {
+	Body []byte
+	// Version is the version that was read. It differs from the one asked for when that one is gone
+	// and the latest object of the key was read instead. Empty for a folder.
+	Version string
+}
+
 // Store keeps files.
 type Store interface {
 	// Put stores a new file. It returns only when the lock it reports is confirmed.
 	Put(ctx context.Context, o Object) (Stored, error)
-	// Get reads one version of a file, at most MaxSize+1 bytes of it.
-	Get(ctx context.Context, key, version string) ([]byte, error)
+	// Get reads one version of a file, at most MaxSize+1 bytes of it. When that version is gone, as
+	// after a restore from a copy, it reads the latest object of the key. The caller has to compare
+	// size and hash, because this fallback returns whatever lies under the key.
+	Get(ctx context.Context, key, version string) (Content, error)
+	// Retain locks one version until the date at least, and reports whether it had to change the lock.
+	// It never shortens or weakens a lock, and returns only when the lock is confirmed.
+	Retain(ctx context.Context, key, version string, lock Lock, until time.Time) (bool, error)
 	// Check looks at the store now.
 	Check(ctx context.Context) State
 	// Lock is the lock of a file stored today.

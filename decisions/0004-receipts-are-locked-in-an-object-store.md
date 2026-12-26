@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded_by: 0012-a-restored-receipt-is-found-by-its-key
 date: 2026-12-26
 ---
 

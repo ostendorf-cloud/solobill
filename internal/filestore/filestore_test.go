@@ -87,8 +87,11 @@ func TestFolder(t *testing.T) {
 		t.Errorf("stored (-want +got):\n%s", diff)
 	}
 	read, err := store.Get(t.Context(), "business/file", "")
-	if err != nil || !bytes.Equal(read, body) {
-		t.Errorf("Get = %q, %v", read, err)
+	if err != nil || !bytes.Equal(read.Body, body) || read.Version != "" {
+		t.Errorf("Get = %+v, %v", read, err)
+	}
+	if _, err := store.Retain(t.Context(), "business/file", "1", filestore.LockGovernance, time.Now()); err == nil {
+		t.Error("a folder locked a file")
 	}
 	if _, err := store.Put(t.Context(), object("business/file", []byte("other"))); err == nil {
 		t.Error("an existing name was taken again")

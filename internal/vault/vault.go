@@ -179,10 +179,10 @@ func (v *Vault) Read(ctx context.Context, f File) ([]byte, error) {
 		v.Logger.ErrorContext(ctx, "the file store cannot be read", "file_id", f.ID, "error", err)
 		return nil, unavailable()
 	}
-	if err := Verify(f, content); err != nil {
+	if err := Verify(f, content.Body); err != nil {
 		return nil, fmt.Errorf("file %s: %w", f.ID, err)
 	}
-	return content, nil
+	return content.Body, nil
 }
 
 // Verify compares the bytes with the row.

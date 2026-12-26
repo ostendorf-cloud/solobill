@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"time"
 
@@ -97,30 +98,120 @@ func (s *S3) Put(ctx context.Context, o Object) (Stored, error) {
 	if info.VersionID == "" || info.VersionID == "null" {
 		return Stored{}, errors.New("the file store gave no version: is versioning on?")
 	}
-	mode, until, err := s.client.GetObjectRetention(ctx, s.bucket, o.Key, info.VersionID)
-	if err != nil {
-		return Stored{}, fmt.Errorf("read the lock back: %w", err)
-	}
-	if mode == nil || *mode != s.retention() || until == nil || until.Before(o.RetainUntil) {
-		return Stored{}, errors.New("the file store did not confirm the lock")
+	if err := s.confirmLock(ctx, o.Key, info.VersionID, s.retention(), o.RetainUntil); err != nil {
+		return Stored{}, err
 	}
 	return Stored{Version: info.VersionID, Lock: s.mode}, nil
 }
 
-// Get implements Store.
-func (s *S3) Get(ctx context.Context, key, version string) ([]byte, error) {
+// confirmLock reads the lock of a version back.
+func (s *S3) confirmLock(ctx context.Context, key, version string, want minio.RetentionMode, atLeast time.Time) error {
+	mode, until, err := s.client.GetObjectRetention(ctx, s.bucket, key, version)
+	if err != nil {
+		return fmt.Errorf("read the lock back: %w", err)
+	}
+	if mode == nil || *mode != want || until == nil || until.Before(atLeast) {
+		return errors.New("the file store did not confirm the lock")
+	}
+	return nil
+}
+
+// Retain implements Store. It does not ask to bypass governance, so the store refuses whatever
+// would weaken a lock.
+func (s *S3) Retain(ctx context.Context, key, version string, lock Lock, until time.Time) (bool, error) {
+	if version == "" {
+		return false, errors.New("a lock needs a version")
+	}
+	if lock != LockGovernance && lock != LockCompliance {
+		return false, fmt.Errorf("the lock mode %q is unknown", lock)
+	}
 	ctx, cancel := context.WithTimeout(ctx, transferTimeout)
 	defer cancel()
+	mode, date, err := s.client.GetObjectRetention(ctx, s.bucket, key, version)
+	switch {
+	case minio.ToErrorResponse(err).Code == "NoSuchObjectLockConfiguration":
+		mode, date = nil, nil
+	case err != nil:
+		return false, fmt.Errorf("read the lock: %w", err)
+	case mode == nil || *mode == "":
+		mode, date = nil, nil
+	}
+	want := minio.Governance
+	if lock == LockCompliance || (mode != nil && *mode == minio.Compliance) {
+		want = minio.Compliance
+	}
+	end := until
+	if date != nil && date.After(end) {
+		end = *date
+	}
+	if mode != nil && *mode == want && date != nil && !date.Before(end) {
+		return false, nil
+	}
+	end = end.UTC()
+	err = s.client.PutObjectRetention(ctx, s.bucket, key, minio.PutObjectRetentionOptions{
+		VersionID: version, Mode: &want, RetainUntilDate: &end,
+	})
+	if err != nil {
+		return false, fmt.Errorf("lock the file: %w", err)
+	}
+	if err := s.confirmLock(ctx, key, version, want, end); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// Get implements Store.
+func (s *S3) Get(ctx context.Context, key, version string) (Content, error) {
+	ctx, cancel := context.WithTimeout(ctx, transferTimeout)
+	defer cancel()
+	content, err := s.read(ctx, key, version)
+	if err == nil {
+		content.Version = version
+		return content, nil
+	}
+	if version == "" || !mayBeGone(err) {
+		return Content{}, readError(err)
+	}
+	// A copy of a bucket has version IDs of its own.
+	latest, latestErr := s.read(ctx, key, "")
+	switch {
+	case latestErr == nil:
+		return latest, nil
+	case mayBeGone(latestErr) && (errors.Is(readError(err), ErrNotFound) || errors.Is(readError(latestErr), ErrNotFound)):
+		return Content{}, ErrNotFound
+	}
+	return Content{}, readError(latestErr)
+}
+
+// read reads one version of a key, or the latest one when version is empty. Its error is the one of
+// the client.
+func (s *S3) read(ctx context.Context, key, version string) (Content, error) {
 	object, err := s.client.GetObject(ctx, s.bucket, key, minio.GetObjectOptions{VersionID: version})
 	if err != nil {
-		return nil, readError(err)
+		return Content{}, err
 	}
 	defer func() { _ = object.Close() }()
 	data, err := io.ReadAll(io.LimitReader(object, MaxSize+1))
 	if err != nil {
-		return nil, readError(err)
+		return Content{}, err
 	}
-	return data, nil
+	// The headers of the response that carried the body: no second request goes out.
+	info, err := object.Stat()
+	if err != nil {
+		return Content{}, err
+	}
+	return Content{Body: data, Version: info.VersionID}, nil
+}
+
+// mayBeGone reports whether a failed read can mean that the version is not there. A store may
+// answer 403 for something missing when the user may not list the bucket, and 400 for a version ID
+// in the format of another provider.
+func mayBeGone(err error) bool {
+	switch minio.ToErrorResponse(err).StatusCode {
+	case http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound:
+		return true
+	}
+	return false
 }
 
 func readError(err error) error {

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -39,6 +40,12 @@ type fakeS3 struct {
 	forget bool
 	// shorten answers with an earlier date than the one that was asked for.
 	shorten bool
+	// missingStatus and missingCode answer a read of a version that is not there, by default 404
+	// NoSuchVersion.
+	missingStatus int
+	missingCode   string
+	// broken answers every read with 500.
+	broken bool
 }
 
 func (f *fakeS3) fail(w http.ResponseWriter, status int, code string) {
@@ -68,6 +75,8 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = io.WriteString(w, "<ObjectLockConfiguration><ObjectLockEnabled>Enabled</ObjectLockEnabled></ObjectLockConfiguration>")
+	case r.Method == http.MethodPut && q.Has("retention"):
+		f.putRetention(w, r, key)
 	case r.Method == http.MethodPut:
 		f.put(w, r, key)
 	default:
@@ -92,10 +101,44 @@ func (f *fakeS3) put(w http.ResponseWriter, r *http.Request, key string) {
 	}
 }
 
-func (f *fakeS3) read(w http.ResponseWriter, r *http.Request, key string) {
+func (f *fakeS3) putRetention(w http.ResponseWriter, r *http.Request, key string) {
+	var retention struct {
+		Mode            string
+		RetainUntilDate string
+	}
 	n, err := strconv.Atoi(r.URL.Query().Get("versionId"))
-	if err != nil || n < 1 || n > len(f.objects[key]) {
-		f.fail(w, http.StatusNotFound, "NoSuchVersion")
+	if err != nil || n < 1 || n > len(f.objects[key]) || r.Header.Get("X-Amz-Bypass-Governance-Retention") != "" {
+		f.fail(w, http.StatusForbidden, "AccessDenied")
+		return
+	}
+	if err := xml.NewDecoder(r.Body).Decode(&retention); err != nil {
+		f.fail(w, http.StatusBadRequest, "MalformedXML")
+		return
+	}
+	if !f.forget {
+		f.objects[key][n-1].mode, f.objects[key][n-1].until = retention.Mode, retention.RetainUntilDate
+	}
+}
+
+func (f *fakeS3) read(w http.ResponseWriter, r *http.Request, key string) {
+	if f.broken {
+		f.fail(w, http.StatusInternalServerError, "InternalError")
+		return
+	}
+	n, err := strconv.Atoi(r.URL.Query().Get("versionId"))
+	switch {
+	// Without a version ID the latest object of the key is read.
+	case !r.URL.Query().Has("versionId") && len(f.objects[key]) > 0:
+		n = len(f.objects[key])
+	case !r.URL.Query().Has("versionId"):
+		f.fail(w, http.StatusNotFound, "NoSuchKey")
+		return
+	case err != nil || n < 1 || n > len(f.objects[key]):
+		status, code := f.missingStatus, f.missingCode
+		if status == 0 {
+			status, code = http.StatusNotFound, "NoSuchVersion"
+		}
+		f.fail(w, status, code)
 		return
 	}
 	v := f.objects[key][n-1]
@@ -115,6 +158,7 @@ func (f *fakeS3) read(w http.ResponseWriter, r *http.Request, key string) {
 	w.Header().Set("Content-Length", strconv.Itoa(len(v.body)))
 	w.Header().Set("Last-Modified", time.Now().UTC().Format(http.TimeFormat))
 	w.Header().Set("Etag", `"0"`)
+	w.Header().Set("X-Amz-Version-Id", strconv.Itoa(n))
 	if r.Method == http.MethodGet {
 		_, _ = w.Write(v.body)
 	}
@@ -204,11 +248,120 @@ func TestS3GetReadsTheRecordedVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := store.Get(t.Context(), "business/file", first.Version)
-	if err != nil || string(got) != "first" {
-		t.Errorf("Get = %q, %v", got, err)
+	if err != nil || string(got.Body) != "first" || got.Version != first.Version {
+		t.Errorf("Get = %+v, %v", got, err)
 	}
-	if _, err := store.Get(t.Context(), "business/file", "9"); !errors.Is(err, filestore.ErrNotFound) {
-		t.Errorf("a missing version: %v", err)
+}
+
+func TestS3GetReadsByKeyWhenTheVersionIsGone(t *testing.T) {
+	t.Parallel()
+	for name, fake := range map[string]*fakeS3{
+		"no such version":    {},
+		"no list permission": {missingStatus: http.StatusForbidden, missingCode: "AccessDenied"},
+		"a foreign format":   {missingStatus: http.StatusBadRequest, missingCode: "InvalidArgument"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			store := s3(t, fake, filestore.LockGovernance)
+			for _, body := range []string{"first", "latest"} {
+				if _, err := store.Put(t.Context(), object("business/file", []byte(body))); err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, err := store.Get(t.Context(), "business/file", "from-another-bucket")
+			if err != nil || string(got.Body) != "latest" || got.Version != "2" {
+				t.Errorf("Get = %+v, %v", got, err)
+			}
+		})
+	}
+}
+
+func TestS3GetWithoutAFile(t *testing.T) {
+	t.Parallel()
+	for name, fake := range map[string]*fakeS3{
+		"no such version":    {},
+		"no list permission": {missingStatus: http.StatusForbidden, missingCode: "AccessDenied"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			_, err := s3(t, fake, filestore.LockGovernance).Get(t.Context(), "business/none", "1")
+			if !errors.Is(err, filestore.ErrNotFound) {
+				t.Errorf("Get: %v", err)
+			}
+		})
+	}
+	t.Run("a broken store", func(t *testing.T) {
+		t.Parallel()
+		fake := &fakeS3{broken: true}
+		_, err := s3(t, fake, filestore.LockGovernance).Get(t.Context(), "business/file", "1")
+		if err == nil || errors.Is(err, filestore.ErrNotFound) {
+			t.Errorf("Get: %v", err)
+		}
+		if len(fake.requests) != 1 {
+			t.Errorf("requests %v", fake.requests)
+		}
+	})
+}
+
+func TestS3Retain(t *testing.T) {
+	t.Parallel()
+	until := time.Date(2035, 1, 1, 0, 0, 0, 0, time.UTC)
+	const asked, later, earlier = "2035-01-01T00:00:00Z", "2040-01-01T00:00:00Z", "2030-01-01T00:00:00Z"
+	for _, tt := range []struct {
+		name               string
+		mode, until        string
+		lock               filestore.Lock
+		changed            bool
+		wantMode, wantDate string
+	}{
+		{"unlocked", "", "", filestore.LockGovernance, true, "GOVERNANCE", asked},
+		{"unlocked, compliance", "", "", filestore.LockCompliance, true, "COMPLIANCE", asked},
+		{"long enough", "GOVERNANCE", asked, filestore.LockGovernance, false, "GOVERNANCE", asked},
+		{"stronger and longer", "COMPLIANCE", later, filestore.LockGovernance, false, "COMPLIANCE", later},
+		{"shorter", "GOVERNANCE", earlier, filestore.LockGovernance, true, "GOVERNANCE", asked},
+		{"weaker and longer", "GOVERNANCE", later, filestore.LockCompliance, true, "COMPLIANCE", later},
+		{"stronger and shorter", "COMPLIANCE", earlier, filestore.LockGovernance, true, "COMPLIANCE", asked},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			fake := &fakeS3{}
+			store := s3(t, fake, filestore.LockGovernance)
+			fake.objects["business/file"] = []version{{body: []byte("x"), mode: tt.mode, until: tt.until}}
+			changed, err := store.Retain(t.Context(), "business/file", "1", tt.lock, until)
+			if err != nil || changed != tt.changed {
+				t.Fatalf("Retain = %v, %v", changed, err)
+			}
+			if got := fake.objects["business/file"][0]; got.mode != tt.wantMode || got.until != tt.wantDate {
+				t.Errorf("locked %s until %s", got.mode, got.until)
+			}
+		})
+	}
+}
+
+func TestS3RetainRefuses(t *testing.T) {
+	t.Parallel()
+	until := time.Date(2035, 1, 1, 0, 0, 0, 0, time.UTC)
+	for _, tt := range []struct {
+		name    string
+		fake    *fakeS3
+		version string
+		lock    filestore.Lock
+	}{
+		{"the store forgets the lock", &fakeS3{forget: true}, "1", filestore.LockGovernance},
+		{"the store shortens the lock", &fakeS3{shorten: true}, "1", filestore.LockGovernance},
+		{"no version", &fakeS3{}, "", filestore.LockGovernance},
+		{"no lock", &fakeS3{}, "1", filestore.LockNone},
+		{"the lock cannot be read", &fakeS3{broken: true}, "1", filestore.LockGovernance},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			store := s3(t, tt.fake, filestore.LockGovernance)
+			tt.fake.objects["business/file"] = []version{{body: []byte("x")}}
+			changed, err := store.Retain(t.Context(), "business/file", tt.version, tt.lock, until)
+			if err == nil || changed {
+				t.Errorf("Retain = %v, %v", changed, err)
+			}
+		})
 	}
 }
 

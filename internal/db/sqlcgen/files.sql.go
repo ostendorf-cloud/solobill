@@ -175,7 +175,7 @@ func (q *Queries) InsertFile(ctx context.Context, arg InsertFileParams) (time.Ti
 }
 
 const listFilesToVerify = `-- name: ListFilesToVerify :many
-SELECT id, object_key, object_version, sha256, size_bytes
+SELECT id, object_key, object_version, sha256, size_bytes, lock_mode, retain_until
 FROM files
 WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
@@ -194,6 +194,8 @@ type ListFilesToVerifyRow struct {
 	ObjectVersion string
 	Sha256        []byte
 	SizeBytes     int64
+	LockMode      string
+	RetainUntil   time.Time
 }
 
 func (q *Queries) ListFilesToVerify(ctx context.Context, arg ListFilesToVerifyParams) ([]ListFilesToVerifyRow, error) {
@@ -211,6 +213,8 @@ func (q *Queries) ListFilesToVerify(ctx context.Context, arg ListFilesToVerifyPa
 			&i.ObjectVersion,
 			&i.Sha256,
 			&i.SizeBytes,
+			&i.LockMode,
+			&i.RetainUntil,
 		); err != nil {
 			return nil, err
 		}

@@ -65,8 +65,8 @@ func (r *reader) files() Files {
 	return f
 }
 
-// LoadFiles reads the settings of the file store, which `serve` and `verify-files` need. The error
-// holds no secret.
+// LoadFiles reads the settings of the file store, which `serve`, `verify-files` and `lock-files` need.
+// The error holds no secret.
 func LoadFiles(getenv Getenv) (Files, error) {
 	r := &reader{getenv: getenv}
 	f := r.files()

@@ -37,7 +37,7 @@ SELECT EXISTS (
 );
 
 -- name: ListFilesToVerify :many
-SELECT id, object_key, object_version, sha256, size_bytes
+SELECT id, object_key, object_version, sha256, size_bytes, lock_mode, retain_until
 FROM files
 WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
