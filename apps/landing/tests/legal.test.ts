@@ -7,7 +7,11 @@ import { browserStorage, privacySections } from '../app/legal/text'
 // paragraphs with the same names of cookies and of what the browser stores.
 const names = (paragraphs: readonly string[]) =>
   paragraphs.map((text) =>
-    [...text.matchAll(/[„"]((?:__Host-|solobill_|sidebar_|duxt|nuxt|content_|ui-)[A-Za-z0-9_:-]*)[“"]/g)]
+    [
+      ...text.matchAll(
+        /[„"]((?:__Host-|solobill-|solobill_|sidebar_|duxt|nuxt|content_|ui-)[A-Za-z0-9_:-]*)[“"]/g,
+      ),
+    ]
       .map((match) => match[1])
       .sort(),
   )
@@ -43,6 +47,7 @@ describe('the own text of the privacy page', () => {
         'duxt-request-sample',
         'duxt-request-body-view',
         'ui-locale',
+        'solobill-push-subscription',
         'nuxt-color-mode',
         'duxt:recent-pages',
         'duxt:announcements',

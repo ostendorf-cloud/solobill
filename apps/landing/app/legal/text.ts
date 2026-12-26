@@ -48,6 +48,14 @@ export const privacySections: Record<'de-DE' | 'en-US', readonly PrivacySection[
       ],
     },
     {
+      id: 'push',
+      title: 'Push-Mitteilungen',
+      paragraphs: [
+        'Wer ein Unternehmen als Inhaberin oder Inhaber führt, kann für ein Gerät Mitteilungen zur Bankanbindung einschalten. Dann speichern wir zu Ihrem Konto die Adresse, die der Push-Dienst für Ihren Browser vergibt, die Schlüssel zum Verschlüsseln der Mitteilungen, die Sprache und die Zeitpunkte, zu denen der Eintrag angelegt und geändert wurde. Eine Mitteilung läuft über den Push-Dienst des Herstellers Ihres Browsers. Sie ist verschlüsselt und nennt weder Bank noch Unternehmen, Betrag oder IBAN.',
+        'Wir löschen den Eintrag, wenn Sie den Schalter ausschalten oder sich abmelden oder wenn der Push-Dienst meldet, dass es das Gerät nicht mehr gibt. Je Konto speichern wir höchstens 20 Geräte, mit einem weiteren fällt das älteste weg. Eine abgelaufene Sitzung löscht den Eintrag nicht. Grundlage ist Art. 6 Abs. 1 lit. b DSGVO.',
+      ],
+    },
+    {
       id: 'address',
       title: 'IP-Adresse',
       paragraphs: [
@@ -100,6 +108,14 @@ export const privacySections: Record<'de-DE' | 'en-US', readonly PrivacySection[
       ],
     },
     {
+      id: 'push',
+      title: 'Push messages',
+      paragraphs: [
+        'Whoever is an owner of a business can turn on messages about the bank connection for a device. We then store with your account the address that the push service assigns to your browser, the keys to encrypt the messages, the language and the times at which the entry was created and changed. A message goes through the push service of the maker of your browser. It is encrypted and names no bank, business, amount or IBAN.',
+        'We delete the entry when you turn the switch off or sign out, or when the push service reports that the device no longer exists. We store at most 20 devices for an account, and with one more the oldest one goes. An expired session does not delete the entry. The basis is Art. 6(1)(b) GDPR.',
+      ],
+    },
+    {
       id: 'address',
       title: 'IP address',
       paragraphs: [
@@ -121,10 +137,12 @@ export const privacySections: Record<'de-DE' | 'en-US', readonly PrivacySection[
 export const browserStorage: Record<'de-DE' | 'en-US', readonly string[]> = {
   'de-DE': [
     'Die Web-App und die Dokumentation von solobill speichern die gewählte Sprache nicht unter „ui-locale“, sondern in den Cookies, die im Abschnitt „Cookies“ stehen.',
+    'Wenn Sie in der Web-App Push-Mitteilungen einschalten, registriert Ihr Browser ein Hintergrundskript (Service Worker), das die Mitteilungen anzeigt, und legt beim Push-Dienst ein Abonnement an. Im lokalen Speicher steht dann unter „solobill-push-subscription“ die Kennung des Eintrags, Ihr Konto und die Sprache. Wenn Sie den Schalter ausschalten oder sich abmelden, endet das Abonnement. Den Eintrag im lokalen Speicher entfernt Ihr Browser, sobald der Server seinen Eintrag gelöscht hat.',
     'Die Dokumentation legt eigene Einträge im lokalen Speicher an. Schon beim ersten Aufruf speichert Ihr Browser unter „nuxt-color-mode“ die Farbdarstellung, unter „duxt:recent-pages“ die Adressen und Titel der Seiten, die Sie zuletzt gelesen haben, und unter „duxt:announcements“ die Hinweise, die Sie geschlossen haben. Wenn Sie die Suche öffnen, speichert Ihr Browser den Suchindex unter Schlüsseln, die mit „content_“ beginnen. Die Suche läuft in Ihrem Browser, und Ihre Suchbegriffe werden nicht an unseren Server gesendet. Die Einträge bleiben gespeichert, bis Sie sie in den Einstellungen Ihres Browsers löschen.',
   ],
   'en-US': [
     'The web app and the documentation of solobill do not store the chosen language under "ui-locale" but in the cookies named in the section "Cookies".',
+    'If you turn on push messages in the web app, your browser registers a background script (service worker) that shows the messages, and creates a subscription at the push service. The local storage then holds under "solobill-push-subscription" the identifier of the entry, your account and the language. When you turn the switch off or sign out, the subscription ends. Your browser removes the entry in the local storage as soon as the server has deleted its own entry.',
     'The documentation creates entries of its own in the local storage. From the first visit on, your browser stores the color scheme under "nuxt-color-mode", the addresses and titles of the pages you read last under "duxt:recent-pages", and the notices you have closed under "duxt:announcements". If you open the search, your browser stores the search index under keys that start with "content_". The search runs in your browser, and your search terms are not sent to our server. The entries stay stored until you delete them in the settings of your browser.',
   ],
 }
