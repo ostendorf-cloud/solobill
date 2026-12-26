@@ -54,3 +54,54 @@ tests:
         template: templates/tests/test-health.yaml
       - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
         template: templates/deployment-app.yaml
+
+  - it: gives the landing page the contexts of its own values
+    set:
+      landing.enabled: true
+      landing.host: www.example.com
+      landing.hardeningEnabled: false
+      landing.podSecurityContext: { runAsUser: 1234 }
+      landing.securityContext: { readOnlyRootFilesystem: false }
+    asserts:
+      - equal: { path: spec.template.spec.securityContext, value: { runAsUser: 1234 } }
+        template: templates/deployment-landing.yaml
+      - equal: { path: "spec.template.spec.containers[0].securityContext", value: { readOnlyRootFilesystem: false } }
+        template: templates/deployment-landing.yaml
+      - equal: { path: spec.template.spec.securityContext.runAsUser, value: 65532 }
+        template: templates/deployment-app.yaml
+      - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+        template: templates/deployment-app.yaml
+
+  - it: gives the documentation site the contexts of its own values
+    set:
+      docs.enabled: true
+      docs.host: docs.example.com
+      docs.hardeningEnabled: false
+      docs.podSecurityContext: { runAsUser: 1234 }
+      docs.securityContext: { readOnlyRootFilesystem: false }
+    asserts:
+      - equal: { path: spec.template.spec.securityContext, value: { runAsUser: 1234 } }
+        template: templates/deployment-docs.yaml
+      - equal: { path: "spec.template.spec.containers[0].securityContext", value: { readOnlyRootFilesystem: false } }
+        template: templates/deployment-docs.yaml
+      - equal: { path: spec.template.spec.securityContext.runAsUser, value: 65532 }
+        template: templates/deployment-app.yaml
+      - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+        template: templates/deployment-app.yaml
+
+  - it: keeps the landing page and the documentation site hardened without the hardening of the web app
+    set:
+      app.hardeningEnabled: false
+      landing.enabled: true
+      landing.host: www.example.com
+      docs.enabled: true
+      docs.host: docs.example.com
+    asserts:
+      - equal: { path: spec.template.spec.securityContext.runAsNonRoot, value: true }
+        template: templates/deployment-landing.yaml
+      - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+        template: templates/deployment-landing.yaml
+      - equal: { path: spec.template.spec.securityContext.runAsNonRoot, value: true }
+        template: templates/deployment-docs.yaml
+      - equal: { path: "spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem", value: true }
+        template: templates/deployment-docs.yaml

@@ -35,7 +35,7 @@ spec:
       {{- with .Values.landing.priorityClassName }}
       priorityClassName: {{ . | quote }}
       {{- end }}
-      {{- with include "solobill.podSecurityContext" .Values.app }}
+      {{- with include "solobill.podSecurityContext" .Values.landing }}
       securityContext:
         {{- . | nindent 8 }}
       {{- end }}
@@ -43,7 +43,7 @@ spec:
         - name: landing
           image: {{ include "solobill.image" (dict "root" . "values" .Values.landing) | quote }}
           imagePullPolicy: {{ .Values.landing.imagePullPolicy }}
-          {{- with include "solobill.securityContext" .Values.app }}
+          {{- with include "solobill.securityContext" .Values.landing }}
           securityContext:
             {{- . | nindent 12 }}
           {{- end }}

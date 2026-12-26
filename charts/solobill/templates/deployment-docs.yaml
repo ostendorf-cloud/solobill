@@ -35,7 +35,7 @@ spec:
       {{- with .Values.docs.priorityClassName }}
       priorityClassName: {{ . | quote }}
       {{- end }}
-      {{- with include "solobill.podSecurityContext" .Values.app }}
+      {{- with include "solobill.podSecurityContext" .Values.docs }}
       securityContext:
         {{- . | nindent 8 }}
       {{- end }}
@@ -43,7 +43,7 @@ spec:
         - name: docs
           image: {{ include "solobill.image" (dict "root" . "values" .Values.docs) | quote }}
           imagePullPolicy: {{ .Values.docs.imagePullPolicy }}
-          {{- with include "solobill.securityContext" .Values.app }}
+          {{- with include "solobill.securityContext" .Values.docs }}
           securityContext:
             {{- . | nindent 12 }}
           {{- end }}
