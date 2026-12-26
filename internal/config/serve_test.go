@@ -3,6 +3,8 @@
 package config_test
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
 	"maps"
 	"os"
@@ -86,5 +88,55 @@ func TestLoadServiceRefuses(t *testing.T) {
 	local["SOLOBILL_OIDC_ISSUER"] = "http://oidc-stub:8090"
 	if got, err := load(local); err != nil || !got.InsecureCookies {
 		t.Errorf("loopback: %v", err)
+	}
+}
+
+func TestLoadServiceReadsTheEncryptionKey(t *testing.T) {
+	t.Parallel()
+	got, err := load(complete())
+	if err != nil || got.Secrets != nil || got.EnableBankingURL != "https://api.enablebanking.com" {
+		t.Fatalf("without a key: %v, %v, %q", err, got.Secrets != nil, got.EnableBankingURL)
+	}
+
+	key := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 32))
+	env := complete()
+	env["SOLOBILL_SECRETS_ENCRYPTION_KEY"] = key
+	if got, err = load(env); err != nil || got.Secrets == nil {
+		t.Fatalf("with a key: %v", err)
+	}
+	if printed := fmt.Sprintf("%v %+v", got, got); strings.Contains(printed, key) {
+		t.Error("the key is printed")
+	}
+
+	file := filepath.Join(t.TempDir(), "key")
+	if err := os.WriteFile(file, []byte(key+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env = complete()
+	env["SOLOBILL_SECRETS_ENCRYPTION_KEY_FILE"] = file
+	if got, err = load(env); err != nil || got.Secrets == nil {
+		t.Fatalf("with a key from a file: %v", err)
+	}
+
+	for name, value := range map[string]string{"no base64": "not base64!", "too short": "c2hvcnQ="} {
+		env := complete()
+		env["SOLOBILL_SECRETS_ENCRYPTION_KEY"] = value
+		if _, err := load(env); err == nil || !strings.Contains(err.Error(), "SOLOBILL_SECRETS_ENCRYPTION_KEY") || strings.Contains(err.Error(), value) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+func TestLoadServiceChecksTheAddressOfTheBank(t *testing.T) {
+	t.Parallel()
+	env := complete()
+	env["SOLOBILL_ENABLEBANKING_URL"] = "http://bank-stub:8091"
+	if _, err := load(env); err == nil || !strings.Contains(err.Error(), "SOLOBILL_ENABLEBANKING_URL") {
+		t.Errorf("plain HTTP behind a public address: %v", err)
+	}
+	env["SOLOBILL_PUBLIC_URL"], env["SOLOBILL_APP_URL"] = "http://localhost:8080", "http://localhost:3000"
+	env["SOLOBILL_OIDC_ISSUER"] = "http://localhost:8090"
+	if got, err := load(env); err != nil || got.EnableBankingURL != "http://bank-stub:8091" {
+		t.Errorf("plain HTTP on this machine: %v", err)
 	}
 }
