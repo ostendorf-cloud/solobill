@@ -265,6 +265,29 @@ func TestTwoEntriesForTheRestOfALine(t *testing.T) {
 	}
 }
 
+func TestAnEntryAndTheReversalOfItsExpense(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	booking := b.bought("2026-03-01", 1900, 119000)
+	requests := []struct {
+		path string
+		body any
+	}{
+		{b.base + "/assets", fromPurchase("linear", "2026-03-01", 36, booking, 119000)},
+		{b.base + "/bookings/" + booking.Id.String() + "/reverse", nil},
+	}
+	codes := make([]int, len(requests))
+	var both sync.WaitGroup
+	for i, r := range requests {
+		both.Go(func() { codes[i] = b.do(http.MethodPost, r.path, r.body).Code })
+	}
+	both.Wait()
+	// The one that comes second finds what the first did: the entry, or the reversal.
+	if codes[0]+codes[1] != http.StatusCreated+http.StatusConflict {
+		t.Errorf("answers = %v", codes)
+	}
+}
+
 func TestAssetsOfAnotherBusinessDoNotExist(t *testing.T) {
 	f := newFixture(t)
 	mine := f.person(ada).shop().books()
