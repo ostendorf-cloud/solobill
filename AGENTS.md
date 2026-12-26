@@ -35,6 +35,7 @@ A feature changes what it needs of:
 - Every table with `business_id` has a row-level policy. Only `db.InBusinessTx` sets the business.
 - Amounts are integers in cents, computed by `internal/money`.
 - A template version that has shipped stays, with its limits.
+- A legal row of `internal/depreciation` that has shipped never changes.
 
 ## Rules
 

@@ -15,6 +15,7 @@ solobill schreibt Rechnungen für Einzelunternehmer in Deutschland. Du betreibst
 - [Zahlungen erfassen](/guides/record-payments).
 - [Sonstige Einnahmen erfassen](/guides/record-other-income).
 - [Ausgaben erfassen](/guides/record-expenses), mit ihren Belegen.
+- [Das Anlagenverzeichnis führen](/guides/keep-the-asset-register) und die Abschreibung je Jahr sehen.
 - [Was eine Steuerberatung prüfen muss](/concepts/what-a-tax-advisor-must-check), bevor du dich darauf verlässt.
 
 solobill gibt keine Steuerberatung. Keine Behörde zertifiziert Software dieser Art, und niemand hat solobill geprüft.
