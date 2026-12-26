@@ -94,6 +94,7 @@ var operations = map[string]operation{
 	"SetLogo":                   {"PUT", "/v1/businesses/{b}/logo", "owner", upload{name: "l.png", content: []byte("no image")}},
 	"DeleteLogo":                {"DELETE", "/v1/businesses/{b}/logo", "owner", nil},
 	"GetIncomeSurplusStatement": {"GET", "/v1/businesses/{b}/tax-years/2025/income-surplus-statement", "read_only", nil},
+	"GetAssetSchedule":          {"GET", "/v1/businesses/{b}/tax-years/2025/asset-schedule", "read_only", nil},
 	"ListTaxYearEntries":        {"GET", "/v1/businesses/{b}/tax-years/2025/entries?category=goods", "read_only", nil},
 	"ListTurnOfYearEntries":     {"GET", "/v1/businesses/{b}/tax-years/2025/turn-of-year-entries", "read_only", nil},
 	"AssignTaxYear":             {"POST", "/v1/businesses/{b}/bookings/{x}/assign-tax-year", "member", object{"tax_year": 2025}},

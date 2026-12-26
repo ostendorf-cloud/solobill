@@ -163,6 +163,69 @@ func (e AssetInputMethod) Valid() bool {
 	}
 }
 
+// Defines values for AssetScheduleRowItem.
+const (
+	Additions    AssetScheduleRowItem = "additions"
+	Closing      AssetScheduleRowItem = "closing"
+	Cost         AssetScheduleRowItem = "cost"
+	Depreciation AssetScheduleRowItem = "depreciation"
+	Disposals    AssetScheduleRowItem = "disposals"
+	Opening      AssetScheduleRowItem = "opening"
+)
+
+// Valid indicates whether the value is a known member of the AssetScheduleRowItem enum.
+func (e AssetScheduleRowItem) Valid() bool {
+	switch e {
+	case Additions:
+		return true
+	case Closing:
+		return true
+	case Cost:
+		return true
+	case Depreciation:
+		return true
+	case Disposals:
+		return true
+	case Opening:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetScheduleRowSection.
+const (
+	AssetScheduleRowSectionIntangible      AssetScheduleRowSection = "intangible"
+	AssetScheduleRowSectionMovableTotal    AssetScheduleRowSection = "movable_total"
+	AssetScheduleRowSectionOfficeEquipment AssetScheduleRowSection = "office_equipment"
+	AssetScheduleRowSectionOtherMovable    AssetScheduleRowSection = "other_movable"
+	AssetScheduleRowSectionPool            AssetScheduleRowSection = "pool"
+	AssetScheduleRowSectionPoolTotal       AssetScheduleRowSection = "pool_total"
+	AssetScheduleRowSectionVehicle         AssetScheduleRowSection = "vehicle"
+)
+
+// Valid indicates whether the value is a known member of the AssetScheduleRowSection enum.
+func (e AssetScheduleRowSection) Valid() bool {
+	switch e {
+	case AssetScheduleRowSectionIntangible:
+		return true
+	case AssetScheduleRowSectionMovableTotal:
+		return true
+	case AssetScheduleRowSectionOfficeEquipment:
+		return true
+	case AssetScheduleRowSectionOtherMovable:
+		return true
+	case AssetScheduleRowSectionPool:
+		return true
+	case AssetScheduleRowSectionPoolTotal:
+		return true
+	case AssetScheduleRowSectionVehicle:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BookingKind.
 const (
 	BookingKindExpense     BookingKind = "expense"
@@ -2064,6 +2127,78 @@ type AssetPurchaseList struct {
 	NextCursor string `json:"next_cursor"`
 }
 
+// AssetSchedule The asset schedule of a year.
+type AssetSchedule struct {
+	// Closed Example: false
+	Closed bool `json:"closed"`
+
+	// Figures The figures of the asset schedule of a year, as a close stores them.
+	Figures AssetScheduleFigures `json:"figures"`
+
+	// Stored The figures are the ones the close stored.
+	//
+	// Example: false
+	Stored bool `json:"stored"`
+}
+
+// AssetScheduleFigures The figures of the asset schedule of a year, as a close stores them.
+type AssetScheduleFigures struct {
+	// Checked The lines were compared with the official form.
+	//
+	// Example: true
+	Checked bool               `json:"checked"`
+	Rows    []AssetScheduleRow `json:"rows"`
+
+	// Source The form the lines are from.
+	//
+	// Example: BMF, Anlage EÜR 2025
+	Source string `json:"source"`
+
+	// Version Example: 1
+	Version int32 `json:"version"`
+
+	// Year Example: 2025
+	Year int32 `json:"year"`
+}
+
+// AssetScheduleRow One line of the form Anlage AVEÜR. A year without a form has no line, code or label.
+type AssetScheduleRow struct {
+	// AmountCents Positive, as the form prints the signs itself.
+	//
+	// Example: 250000
+	AmountCents int64 `json:"amount_cents"`
+
+	// Code The Kennzahl of the form.
+	//
+	// Example: 404
+	Code string `json:"code"`
+
+	// Item Example: depreciation
+	Item AssetScheduleRowItem `json:"item"`
+
+	// Label The German wording of the form.
+	//
+	// Example: Summe AfA
+	Label string `json:"label"`
+
+	// Line Example: 44
+	Line int32 `json:"line"`
+
+	// PoolYear The year of purchase of the assets of a pool, 0 outside a pool.
+	//
+	// Example: 0
+	PoolYear int32 `json:"pool_year"`
+
+	// Section Example: vehicle
+	Section AssetScheduleRowSection `json:"section"`
+}
+
+// AssetScheduleRowItem Example: depreciation
+type AssetScheduleRowItem string
+
+// AssetScheduleRowSection Example: vehicle
+type AssetScheduleRowSection string
+
 // Booking One movement of money. It is never changed; a reversal undoes it.
 type Booking struct {
 	// CreatedAt Example: 2026-03-04T09:15:00Z
@@ -2411,7 +2546,9 @@ type BusinessList struct {
 
 // CloseTaxYearInput A close of a year.
 type CloseTaxYearInput struct {
-	// FiguresSha256 Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	// FiguresSha256 The hash of the closing check, as received. It covers both sets of figures.
+	//
+	// Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
 	FiguresSha256 string `json:"figures_sha256"`
 
 	// Note Example:
@@ -2426,7 +2563,9 @@ type ClosingCheck struct {
 	// Closed Example: false
 	Closed bool `json:"closed"`
 
-	// FiguresSha256 Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	// FiguresSha256 Covers the figures of Anlage EÜR and of the asset schedule of an open year. Send it back as received to close the year.
+	//
+	// Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
 	FiguresSha256 string `json:"figures_sha256"`
 
 	// Warnings Example: []
@@ -3889,6 +4028,14 @@ type TaxYearAssignmentInput struct {
 
 // TaxYearClosing One close of a year.
 type TaxYearClosing struct {
+	// AssetSchedule The figures of the asset schedule of a year, as a close stores them.
+	AssetSchedule *AssetScheduleFigures `json:"asset_schedule,omitempty"`
+
+	// AssetScheduleSha256 Absent for a close from before the asset schedule was stored.
+	//
+	// Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	AssetScheduleSha256 *string `json:"asset_schedule_sha256,omitempty"`
+
 	// ClosedAt Example: 2026-02-01T09:15:00Z
 	ClosedAt time.Time `json:"closed_at"`
 
@@ -4790,6 +4937,9 @@ type ServerInterface interface {
 	// GetReceiptEInvoice Read the e-invoice of a receipt
 	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice)
 	GetReceiptEInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId)
+	// GetAssetSchedule The asset schedule of a year
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/asset-schedule)
+	GetAssetSchedule(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
 	// CloseTaxYear Close a year
 	// (POST /v1/businesses/{business_id}/tax-years/{year}/close)
 	CloseTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
@@ -7402,6 +7552,41 @@ func (siw *ServerInterfaceWrapper) GetReceiptEInvoice(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetAssetSchedule operation middleware
+func (siw *ServerInterfaceWrapper) GetAssetSchedule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssetSchedule(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // CloseTaxYear operation middleware
 func (siw *ServerInterfaceWrapper) CloseTaxYear(w http.ResponseWriter, r *http.Request) {
 
@@ -8182,6 +8367,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.GetLogo)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.SetLogo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement", wrapper.GetIncomeSurplusStatement)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/asset-schedule", wrapper.GetAssetSchedule)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/entries", wrapper.ListTaxYearEntries)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/turn-of-year-entries", wrapper.ListTurnOfYearEntries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year", wrapper.AssignTaxYear)
@@ -14044,6 +14230,73 @@ func (response GetReceiptEInvoice503ApplicationProblemPlusJSONResponse) VisitGet
 	return err
 }
 
+type GetAssetScheduleRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+}
+
+type GetAssetScheduleResponseObject interface {
+	VisitGetAssetScheduleResponse(w http.ResponseWriter) error
+}
+
+type GetAssetSchedule200JSONResponse AssetSchedule
+
+func (response GetAssetSchedule200JSONResponse) VisitGetAssetScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetSchedule400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetAssetSchedule400ApplicationProblemPlusJSONResponse) VisitGetAssetScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetSchedule401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAssetSchedule401ApplicationProblemPlusJSONResponse) VisitGetAssetScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetSchedule404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetAssetSchedule404ApplicationProblemPlusJSONResponse) VisitGetAssetScheduleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CloseTaxYearRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Year       int32      `json:"year"`
@@ -15275,6 +15528,9 @@ type StrictServerInterface interface {
 	// GetReceiptEInvoice Read the e-invoice of a receipt
 	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice)
 	GetReceiptEInvoice(ctx context.Context, request GetReceiptEInvoiceRequestObject) (GetReceiptEInvoiceResponseObject, error)
+	// GetAssetSchedule The asset schedule of a year
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/asset-schedule)
+	GetAssetSchedule(ctx context.Context, request GetAssetScheduleRequestObject) (GetAssetScheduleResponseObject, error)
 	// CloseTaxYear Close a year
 	// (POST /v1/businesses/{business_id}/tax-years/{year}/close)
 	CloseTaxYear(ctx context.Context, request CloseTaxYearRequestObject) (CloseTaxYearResponseObject, error)
@@ -17341,6 +17597,33 @@ func (sh *strictHandler) GetReceiptEInvoice(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetReceiptEInvoiceResponseObject); ok {
 		if err := validResponse.VisitGetReceiptEInvoiceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssetSchedule operation middleware
+func (sh *strictHandler) GetAssetSchedule(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request GetAssetScheduleRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssetSchedule(ctx, request.(GetAssetScheduleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssetSchedule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssetScheduleResponseObject); ok {
+		if err := validResponse.VisitGetAssetScheduleResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/ostendorf-cloud/solobill/internal/asset"
+	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 )
 
@@ -142,6 +143,47 @@ func ComputeAssetSchedule(ctx context.Context, q *sqlcgen.Queries, businessID uu
 		return AssetScheduleV1{}, fmt.Errorf("compute the movements of the register: %w", err)
 	}
 	return composeAssetSchedule(movements), nil
+}
+
+// AssetScheduleStatement is the asset schedule of a year.
+type AssetScheduleStatement struct {
+	Schedule AssetScheduleV1
+	// Closed says that the year is closed now, and Stored that the schedule is the one its close
+	// stored. A year closed before solobill stored it has a computed one, which the lock keeps
+	// unchanged.
+	Closed, Stored bool
+}
+
+// AssetScheduleOf returns the stored asset schedule of a closed year, and computes it otherwise, in
+// an open transaction of the business.
+func AssetScheduleOf(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, year int) (AssetScheduleStatement, error) {
+	var out AssetScheduleStatement
+	closing, closed, err := openClosing(ctx, q, businessID, year)
+	if err != nil {
+		return out, err
+	}
+	out.Closed = closed
+	if closed && closing.AssetSchedule != nil {
+		out.Stored = true
+		out.Schedule, err = DecodeAssetSchedule(closing.AssetSchedule)
+		return out, err
+	}
+	out.Schedule, err = ComputeAssetSchedule(ctx, q, businessID, year)
+	return out, err
+}
+
+// AssetSchedule returns the asset schedule of a year.
+func (s *Service) AssetSchedule(ctx context.Context, businessID, user uuid.UUID, year int) (AssetScheduleStatement, error) {
+	var out AssetScheduleStatement
+	if err := checkYear("year", year); err != nil {
+		return out, err
+	}
+	err := s.tx(ctx, businessID, user, business.ReadOnly, func(q *sqlcgen.Queries) error {
+		var err error
+		out, err = AssetScheduleOf(ctx, q, businessID, year)
+		return err
+	})
+	return out, err
 }
 
 // DecodeAssetSchedule reads a stored asset schedule.
