@@ -12,6 +12,8 @@ solobill schreibt Rechnungen für Einzelunternehmer in Deutschland. Du betreibst
 - [Eine Rechnung schreiben und ausstellen](/guides/write-and-issue-an-invoice).
 - [Ein Angebot schreiben und daraus eine Rechnung machen](/guides/write-a-quote).
 - [Eine Rechnung korrigieren oder stornieren](/guides/correct-or-cancel-an-invoice).
+- [Zahlungen erfassen](/guides/record-payments).
+- [Sonstige Einnahmen erfassen](/guides/record-other-income).
 - [Was eine Steuerberatung prüfen muss](/concepts/what-a-tax-advisor-must-check), bevor du dich darauf verlässt.
 
 solobill gibt keine Steuerberatung. Keine Behörde zertifiziert Software dieser Art, und niemand hat solobill geprüft.
@@ -20,5 +22,6 @@ solobill gibt keine Steuerberatung. Keine Behörde zertifiziert Software dieser 
 
 - Eine ausgestellte Rechnung lässt sich nicht ändern. Eine [Korrektur oder Stornierung](/guides/correct-or-cancel-an-invoice) ist ein neues Dokument.
 - Die einzige Währung ist der Euro.
-- solobill führt keine Buchhaltung und verschickt keine Mails.
+- solobill erfasst Einnahmen, aber keine Ausgaben, und erstellt noch keine EÜR.
+- Es verschickt keine Mails.
 - Es gibt keinen gehosteten Dienst.

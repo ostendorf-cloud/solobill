@@ -12,6 +12,7 @@ const tabs = [
   { id: 'business', labelKey: 'settings.tabs.business' },
   { id: 'vat', labelKey: 'settings.tabs.vat' },
   { id: 'numbers', labelKey: 'settings.tabs.numbers' },
+  { id: 'accounts', labelKey: 'settings.tabs.accounts' },
   { id: 'members', labelKey: 'settings.tabs.members' },
   { id: 'appearance', labelKey: 'settings.tabs.appearance' },
 ] as const
@@ -35,6 +36,7 @@ const tab = computed(() => tabs.find((item) => item.id === route.query.tab)?.id 
       <SettingsBusiness v-if="tab === 'business'" :business="business.data.value" />
       <SettingsVat v-else-if="tab === 'vat'" :business="business.data.value" />
       <SettingsNumbers v-else-if="tab === 'numbers'" :business="business.data.value" />
+      <SettingsMoneyAccounts v-else-if="tab === 'accounts'" :business="business.data.value" />
       <SettingsMembers v-else-if="tab === 'members'" :business="business.data.value" />
       <SettingsAppearance v-else />
     </template>

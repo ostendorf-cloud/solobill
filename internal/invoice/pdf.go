@@ -61,7 +61,7 @@ func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allo
 		if file.Content, err = stored(ctx, q, businessID, id); err != nil || file.Content != nil {
 			return err
 		}
-		payload, err = frozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
+		payload, err = Frozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
 		return err
 	})
 	if err != nil || file.Content != nil {

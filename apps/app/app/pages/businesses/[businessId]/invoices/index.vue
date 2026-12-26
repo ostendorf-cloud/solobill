@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
+import type { InvoiceSummary } from '@solobill/api-client'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -14,6 +15,14 @@ const items = computed(() => query.data.value ?? [])
 const writes = computed(() => canWrite(business.data.value?.role))
 const listStatus = useViewState(query, () => items.value.length)
 const status = computed(() => (business.status.value === 'pending' ? 'loading' : listStatus.value))
+// The open amount says something only when it is neither nothing nor the whole invoice.
+function openText(invoice: InvoiceSummary) {
+  const open = invoice.settlement?.open_cents ?? 0
+  if (open === 0 || open === invoice.gross_cents) return ''
+  return open < 0
+    ? t('invoices.toRefund', { amount: money(-open) })
+    : t('invoices.open', { amount: money(open) })
+}
 const create = computed(() => localePath(`/businesses/${businessId}/invoices/new`))
 </script>
 
@@ -62,7 +71,11 @@ const create = computed(() => localePath(`/businesses/${businessId}/invoices/new
             <UiBadge :variant="invoice.state === 'issued' ? 'default' : 'secondary'">
               {{ t(`invoiceState.${invoice.state}`) }}
             </UiBadge>
-            <span class="font-medium tabular-nums">{{ money(invoice.gross_cents) }}</span>
+            <SettlementBadge v-if="invoice.settlement?.status" :status="invoice.settlement.status" />
+            <span class="flex flex-col items-end">
+              <span class="font-medium tabular-nums">{{ money(invoice.gross_cents) }}</span>
+              <span v-if="openText(invoice)" class="text-sm tabular-nums">{{ openText(invoice) }}</span>
+            </span>
           </span>
         </NuxtLink>
       </li>

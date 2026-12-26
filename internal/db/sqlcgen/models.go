@@ -22,6 +22,38 @@ type AuditEvent struct {
 	UpdatedAt  time.Time
 }
 
+type Booking struct {
+	ID              uuid.UUID
+	BusinessID      uuid.UUID
+	Kind            string
+	DocumentID      *uuid.UUID
+	MoneyAccountID  uuid.UUID
+	PaymentDate     time.Time
+	ServiceDateFrom *time.Time
+	ServiceDateTo   *time.Time
+	GrossCents      int64
+	LineCount       int32
+	Description     string
+	ReversesID      *uuid.UUID
+	CreatedBy       uuid.UUID
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type BookingLine struct {
+	ID               uuid.UUID
+	BusinessID       uuid.UUID
+	BookingID        uuid.UUID
+	Position         int32
+	Category         string
+	VatRatePermyriad int32
+	NetCents         int64
+	VatCents         int64
+	GrossCents       int64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
 type Business struct {
 	ID                  uuid.UUID
 	LegalName           string
@@ -169,6 +201,16 @@ type Membership struct {
 	UpdatedAt  time.Time
 }
 
+type MoneyAccount struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	Type       string
+	Name       string
+	ArchivedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type User struct {
 	ID        uuid.UUID
 	Email     string
@@ -204,4 +246,16 @@ type WebSession struct {
 	ExpiresAt time.Time
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type WriteOff struct {
+	ID          uuid.UUID
+	BusinessID  uuid.UUID
+	DocumentID  uuid.UUID
+	AmountCents int64
+	Reason      string
+	ReversesID  *uuid.UUID
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }

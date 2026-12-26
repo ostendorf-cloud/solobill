@@ -413,7 +413,7 @@ func (q *Queries) ListCounters(ctx context.Context, arg ListCountersParams) ([]L
 const listDocuments = `-- name: ListDocuments :many
 
 SELECT d.id, d.type, d.state, d.cancellation, d.display_number, d.customer_id, c.name AS customer_name,
-    d.issue_date, d.valid_until, d.vat_regime, d.discount_percent_permyriad, d.discount_amount_cents,
+    d.issue_date, d.valid_until, d.due_date, d.corrects_id, d.vat_regime, d.discount_percent_permyriad, d.discount_amount_cents,
     d.frozen_payload, d.created_at,
     (d.state = 'issued' AND EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
         AND s.corrects_id = COALESCE(d.corrects_id, d.id) AND s.state = 'issued'
@@ -441,6 +441,8 @@ type ListDocumentsRow struct {
 	CustomerName             string
 	IssueDate                *time.Time
 	ValidUntil               *time.Time
+	DueDate                  *time.Time
+	CorrectsID               *uuid.UUID
 	VatRegime                string
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
@@ -476,6 +478,8 @@ func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([
 			&i.CustomerName,
 			&i.IssueDate,
 			&i.ValidUntil,
+			&i.DueDate,
+			&i.CorrectsID,
 			&i.VatRegime,
 			&i.DiscountPercentPermyriad,
 			&i.DiscountAmountCents,

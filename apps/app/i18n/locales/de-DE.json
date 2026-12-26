@@ -13,7 +13,8 @@
     "customers": "Kunden",
     "settings": "Einstellungen",
     "businesses": "Unternehmen wechseln",
-    "quotes": "Angebote"
+    "quotes": "Angebote",
+    "otherIncome": "Sonstige Einnahmen"
   },
   "userMenu": {
     "label": "Dein Menü öffnen",
@@ -86,7 +87,7 @@
       "tooLarge": "Die Eingabe ist zu groß. Kürze sie und speichere erneut.",
       "rateLimited": "Zu viele Anfragen. Warte eine Minute und versuche es erneut.",
       "unavailable": "Der Server kann das gerade nicht ausführen. Versuche es in ein paar Minuten erneut.",
-      "vatRegimeMissing": "Für diesen Entwurf gilt kein Umsatzsteuer-Zeitraum. Ein Inhaber muss unter Einstellungen, Umsatzsteuer einen anlegen.",
+      "vatRegimeMissing": "Für diesen Tag gilt kein Umsatzsteuer-Zeitraum. Ein Inhaber muss unter Einstellungen, Umsatzsteuer einen anlegen.",
       "vatRegimeMismatch": "Die Umsatzsteuer-Regelung hat sich seit dem Speichern geändert. Speichere den Entwurf erneut, prüfe die Summen und stelle ihn dann aus.",
       "draftChanged": "Jemand anderes hat diesen Entwurf inzwischen gespeichert. Lade ihn neu und wiederhole deine Änderungen.",
       "notDraft": "Dieses Dokument ist schon ausgestellt und lässt sich nicht mehr ändern.",
@@ -98,10 +99,13 @@
       "numberSeriesLower": "Der Zähler lässt sich nur erhöhen. Gib eine höhere Nummer ein.",
       "numberFormatLocked": "Ein Dokument mit dieser Art von Nummer ist schon ausgestellt. Am Nummernformat lässt sich nur noch das Präfix ändern.",
       "numberTaken": "Die nächste Nummer ist schon vergeben. Ändere in den Einstellungen das Nummernformat oder den Zähler.",
-      "archived": "Der Kunde ist archiviert. Stelle ihn wieder her oder wähle einen anderen.",
+      "archived": "Der Kunde oder das Geldkonto ist archiviert. Stelle den Eintrag wieder her oder wähle einen anderen.",
       "notIssued": "Das ist noch ein Entwurf. Stelle ihn zuerst aus.",
       "invoiceCanceled": "Diese Rechnung ist storniert. Sie lässt sich weder korrigieren noch erneut stornieren. Schreib stattdessen eine neue Rechnung.",
-      "correctionBaseChanged": "Inzwischen wurde eine neuere Korrektur dieser Rechnung ausgestellt. Lösche diesen Entwurf und beginne beim neuesten Dokument erneut."
+      "correctionBaseChanged": "Inzwischen wurde eine neuere Korrektur dieser Rechnung ausgestellt. Lösche diesen Entwurf und beginne beim neuesten Dokument erneut.",
+      "alreadyReversed": "Dieser Eintrag ist schon storniert. Lade die Seite neu, dann siehst du die Stornobuchung.",
+      "refundTooHigh": "Dann wäre weniger als nichts bezahlt. Gib eine kleinere Erstattung ein oder storniere zuerst die Erstattung.",
+      "openAmountChanged": "Der offene Betrag hat sich inzwischen geändert. Schließe den Dialog, prüfe den Betrag und buche ihn erneut aus."
     }
   },
   "form": {
@@ -113,7 +117,9 @@
     "number": "Gib eine ganze Zahl ab 1 ein.",
     "email": "Gib eine E-Mail-Adresse ein.",
     "percent": "Gib einen Prozentsatz über 0 bis 100 mit höchstens 2 Nachkommastellen ein, zum Beispiel 2,5.",
-    "discountAmount": "Gib einen Betrag über 0 mit höchstens 2 Nachkommastellen ein, zum Beispiel 10,00."
+    "discountAmount": "Gib einen Betrag über 0 mit höchstens 2 Nachkommastellen ein, zum Beispiel 10,00.",
+    "amount": "Gib einen Betrag über 0 mit höchstens 2 Nachkommastellen ein, zum Beispiel 90,00.",
+    "period": "Fülle beide Daten des Leistungszeitraums aus oder keines."
   },
   "fieldError": {
     "required": "fehlt.",
@@ -172,7 +178,14 @@
     "quoteNumber": "Angebotsnummer",
     "validUntil": "Gültig bis",
     "discount": "Rabatt",
-    "quoteNumberFormat": "Format der Angebotsnummer"
+    "quoteNumberFormat": "Format der Angebotsnummer",
+    "amount": "Betrag (EUR)",
+    "paymentDate": "Zahlungsdatum",
+    "moneyAccount": "Geldkonto",
+    "note": "Notiz",
+    "reason": "Grund",
+    "category": "Kategorie",
+    "accountType": "Art des Kontos"
   },
   "role": {
     "owner": "Inhaber",
@@ -232,7 +245,8 @@
       "vat": "Umsatzsteuer",
       "numbers": "Rechnungsnummern",
       "members": "Mitglieder",
-      "appearance": "Darstellung"
+      "appearance": "Darstellung",
+      "accounts": "Geldkonten"
     },
     "appearance": {
       "title": "Darstellung",
@@ -385,7 +399,9 @@
     },
     "corrects": "Korrigiert Rechnung {number}",
     "supersededBy": "Ersetzt durch {number}. Neuestes Dokument öffnen",
-    "fromQuote": "Aus Angebot {number}"
+    "fromQuote": "Aus Angebot {number}",
+    "open": "Offen: {amount}",
+    "toRefund": "Zu erstatten: {amount}"
   },
   "totals": {
     "title": "Summen",
@@ -469,5 +485,103 @@
     "delete": {
       "done": "Entwurf gelöscht"
     }
+  },
+  "settlementStatus": {
+    "open": "Offen",
+    "partly_paid": "Teilweise bezahlt",
+    "paid": "Bezahlt",
+    "overdue": "Überfällig",
+    "written_off": "Rest ausgebucht",
+    "refund_due": "Erstattung offen"
+  },
+  "accountType": {
+    "bank": "Bankkonto",
+    "cash": "Bargeld",
+    "other": "Sonstiges"
+  },
+  "incomeCategory": {
+    "small_business_income": "Einnahme als Kleinunternehmer",
+    "taxable_income": "Einnahme mit Umsatzsteuer",
+    "tax_free_income": "Einnahme ohne Umsatzsteuer",
+    "vat_refund": "Umsatzsteuer-Erstattung vom Finanzamt",
+    "asset_sale": "Verkauf von Anlagevermögen"
+  },
+  "payments": {
+    "title": "Zahlungen",
+    "paid": "Bezahlt",
+    "writtenOff": "Ausgebucht",
+    "open": "Offen",
+    "toRefund": "Zu erstatten",
+    "record": "Zahlung erfassen",
+    "recordText": "Trag ein, was der Kunde bezahlt hat. Die Zahlung zählt in dem Jahr, in dem ihr Zahlungsdatum liegt.",
+    "saved": "Zahlung erfasst",
+    "refund": "Erstattung erfassen",
+    "refundText": "Trag ein, was du dem Kunden zurückgezahlt hast. Die Erstattung zählt in dem Jahr, in dem ihr Zahlungsdatum liegt.",
+    "refundSaved": "Erstattung erfasst",
+    "payment": "Zahlung",
+    "refundKind": "Erstattung",
+    "reversal": "Stornobuchung",
+    "reversed": "Storniert",
+    "dateHint": "Der Tag, an dem das Geld einging oder abging. Er darf nicht in der Zukunft liegen.",
+    "noteHint": "Für deine Unterlagen, zum Beispiel der Verwendungszweck. Ohne Eingabe bleibt die Notiz leer.",
+    "writeOff": "Rest ausbuchen",
+    "writeOffText": "Damit sind die offenen {amount} erledigt. Es fließt kein Geld, und die Rechnung bleibt unverändert.",
+    "reasonHint": "Schreib auf, warum der Rest nicht mehr bezahlt wird, zum Beispiel „Bankgebühr“.",
+    "writeOffSaved": "Rest ausgebucht",
+    "writeOffs": "Ausbuchungen",
+    "writeOffKind": "Ausbuchung",
+    "reverse": "Stornieren",
+    "reverseTitle": "Diesen Eintrag stornieren?",
+    "reverseText": "Eine zweite Buchung mit demselben Zahlungsdatum hebt {amount} auf. Beide bleiben in der Liste. Eine Stornobuchung lässt sich nicht rückgängig machen.",
+    "reverseWriteOffText": "Die ausgebuchten {amount} sind dann wieder offen. Beide Einträge bleiben in der Liste. Eine Stornobuchung lässt sich nicht rückgängig machen.",
+    "reversedDone": "Eintrag storniert",
+    "empty": {
+      "title": "Noch keine Zahlung",
+      "text": "Erfasse eine Zahlung, sobald das Geld da ist.",
+      "readOnly": "Hier erscheinen Zahlungen, sobald ein Inhaber oder Mitglied sie erfasst."
+    }
+  },
+  "otherIncome": {
+    "title": "Sonstige Einnahmen",
+    "text": "Geld, das du ohne Rechnung bekommen hast, zum Beispiel eine Umsatzsteuer-Erstattung.",
+    "record": "Einnahme erfassen",
+    "recordText": "Trag Geld ein, das du ohne Rechnung bekommen hast.",
+    "saved": "Einnahme erfasst",
+    "amountHint": "Der Betrag, den du bekommen hast, mit Umsatzsteuer.",
+    "categoryHint": "Wähle, wofür du das Geld bekommen hast.",
+    "periodHint": "Der Zeitraum, zu dem die Einnahme gehört. Gibt es keinen, lass beide Daten leer.",
+    "empty": {
+      "title": "Noch keine sonstigen Einnahmen",
+      "text": "Erfasse Geld, das du ohne Rechnung bekommen hast.",
+      "readOnly": "Hier erscheinen sonstige Einnahmen, sobald ein Inhaber oder Mitglied sie erfasst."
+    }
+  },
+  "accounts": {
+    "text": "Ein Geldkonto sagt, wo Geld eingegangen ist, zum Beispiel auf deinem Bankkonto oder in deiner Kasse.",
+    "create": "Geldkonto anlegen",
+    "change": "Ändern",
+    "changeTitle": "Geldkonto ändern",
+    "save": "Geldkonto speichern",
+    "saved": "Geldkonto gespeichert",
+    "formText": "solobill führt keinen Kontostand. Das Konto benennt nur, wo das Geld ist.",
+    "nameHint": "Zum Beispiel „Geschäftskonto“.",
+    "archived": "Archiviert",
+    "archive": {
+      "action": "Archivieren",
+      "title": "{name} archivieren?",
+      "text": "Bis du das Konto wiederherstellst, kannst du darauf nichts Neues buchen. Vorhandene Einträge bleiben und lassen sich weiter stornieren.",
+      "done": "Geldkonto archiviert"
+    },
+    "restore": {
+      "action": "Wiederherstellen",
+      "done": "Geldkonto wiederhergestellt"
+    },
+    "empty": {
+      "title": "Noch kein Geldkonto",
+      "text": "Lege für jedes Bankkonto und jede Kasse, in die dein Geld fließt, ein Konto an."
+    },
+    "missingOwner": "Bevor du Geld erfassen kannst, brauchst du ein Geldkonto.",
+    "missingMember": "Zuerst muss ein Inhaber ein Geldkonto anlegen.",
+    "toSettings": "Geldkonten öffnen"
   }
 }

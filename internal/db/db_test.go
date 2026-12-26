@@ -63,8 +63,8 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 `
 
 var tenantTables = []string{
-	"audit_events", "businesses", "customers", "document_lines", "document_numbers", "document_pdfs", "documents",
-	"invitations", "memberships", "vat_regime_periods",
+	"audit_events", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
+	"document_pdfs", "documents", "invitations", "memberships", "money_accounts", "vat_regime_periods", "write_offs",
 }
 
 func connect(t *testing.T, url string) *pgx.Conn {
@@ -89,6 +89,35 @@ func seeded(t *testing.T) dbtest.Database {
 	database := dbtest.NewMigrated(t)
 	conn := connect(t, database.Owner)
 	exec(t, conn, seedUsers+seedBusiness(bizA)+seedBusiness(bizB))
+	return database
+}
+
+// seedBookkeeping adds one row to each table of the bookkeeping. It is apart from seedBusiness,
+// which the older migration tests run on schemas without these tables.
+func seedBookkeeping(business string) string {
+	n := business[len(business)-1:]
+	id := func(kind string) string { return "'" + kind + "000000-0000-7000-8000-00000000000" + n + "'" }
+	b := "'" + business + "'"
+	return `
+BEGIN;
+INSERT INTO money_accounts (id, business_id, type, name) VALUES (` + id("30") + `, ` + b + `, 'bank', 'Bank');
+INSERT INTO bookings (id, business_id, kind, document_id, money_account_id, payment_date, gross_cents, line_count, description, created_by)
+    VALUES (` + id("31") + `, ` + b + `, 'payment', ` + id("14") + `, ` + id("30") + `, '2026-01-03', 100, 1, '', '` + userID + `');
+INSERT INTO booking_lines (id, business_id, booking_id, position, category, vat_rate_permyriad, net_cents, vat_cents, gross_cents)
+    VALUES (` + id("32") + `, ` + b + `, ` + id("31") + `, 1, 'small_business_income', 0, 100, 0, 100);
+INSERT INTO write_offs (id, business_id, document_id, amount_cents, reason, created_by)
+    VALUES (` + id("33") + `, ` + b + `, ` + id("14") + `, 1, 'r', '` + userID + `');
+COMMIT;
+`
+}
+
+// seededBooks is seeded with the rows of the bookkeeping.
+func seededBooks(t *testing.T) dbtest.Database {
+	t.Helper()
+	database := seeded(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, seedBookkeeping(bizA))
+	exec(t, conn, seedBookkeeping(bizB))
 	return database
 }
 
@@ -153,7 +182,7 @@ func TestSchemaRules(t *testing.T) {
 
 func TestRowLevelSecurity(t *testing.T) {
 	t.Parallel()
-	database := seeded(t)
+	database := seededBooks(t)
 	conn := connect(t, database.App)
 
 	for _, table := range tenantTables {
@@ -202,7 +231,7 @@ func TestRowLevelSecurity(t *testing.T) {
 
 func TestWhatNeverChanges(t *testing.T) {
 	t.Parallel()
-	database := seeded(t)
+	database := seededBooks(t)
 	const issued, pdf, period, event = "14000000-0000-7000-8000-00000000000a", "19000000-0000-7000-8000-00000000000a",
 		"12000000-0000-7000-8000-00000000000a", "20000000-0000-7000-8000-00000000000a"
 	statements := []string{
@@ -228,6 +257,15 @@ func TestWhatNeverChanges(t *testing.T) {
 		"TRUNCATE vat_regime_periods",
 		"TRUNCATE audit_events",
 		"TRUNCATE document_numbers",
+		"UPDATE bookings SET description = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM bookings WHERE business_id = '" + bizA + "'",
+		"UPDATE booking_lines SET net_cents = 1 WHERE business_id = '" + bizA + "'",
+		"DELETE FROM booking_lines WHERE business_id = '" + bizA + "'",
+		"UPDATE write_offs SET reason = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM write_offs WHERE business_id = '" + bizA + "'",
+		"TRUNCATE bookings CASCADE",
+		"TRUNCATE booking_lines",
+		"TRUNCATE write_offs",
 	}
 	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
 		t.Run(name, func(t *testing.T) {

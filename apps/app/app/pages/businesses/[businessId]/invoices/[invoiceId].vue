@@ -113,6 +113,12 @@ async function reload() {
           {{ t('invoices.frozen') }}
         </p>
         <InvoiceView :invoice="invoice" />
+        <InvoicePayments
+          v-if="invoice.settlement"
+          :key="invoice.id"
+          :business="business.data.value"
+          :invoice="invoice"
+        />
       </template>
     </template>
   </ViewFrame>

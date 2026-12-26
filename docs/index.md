@@ -12,6 +12,8 @@ solobill writes invoices for a sole trader in Germany. You run it on your own se
 - [Write and issue an invoice](/guides/write-and-issue-an-invoice).
 - [Write a quote and turn it into an invoice](/guides/write-a-quote).
 - [Correct or cancel an invoice](/guides/correct-or-cancel-an-invoice).
+- [Record payments](/guides/record-payments).
+- [Record other income](/guides/record-other-income).
 - [What a tax advisor must check](/concepts/what-a-tax-advisor-must-check) before you rely on it.
 
 solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.
@@ -20,5 +22,6 @@ solobill gives no tax advice. No authority certifies software of this kind, and 
 
 - An issued invoice cannot be changed. A [correction or a cancellation](/guides/correct-or-cancel-an-invoice) is a new document.
 - The only currency is the euro.
-- solobill does no bookkeeping and sends no mail.
+- solobill records income, but no expenses, and makes no EÜR yet.
+- It sends no mail.
 - There is no hosted service.

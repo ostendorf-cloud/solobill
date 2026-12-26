@@ -43,7 +43,7 @@
   "features": {
     "eyebrow": "What it does",
     "title": "An invoice stays as you sent it",
-    "intro": "solobill writes invoices and leaves the books to other tools.",
+    "intro": "solobill writes invoices and records what you were paid.",
     "numbers": {
       "title": "Numbers without gaps",
       "text": "Issuing takes the next number of the year in the same transaction. If issuing fails, no number is used."
@@ -75,6 +75,10 @@
     "cents": {
       "title": "Amounts in cents",
       "text": "The server computes every amount in cents, so the browser cannot send a total of its own."
+    },
+    "payments": {
+      "title": "Payments",
+      "text": "Record full or partial payments and refunds, and see what is open and overdue. Income without an invoice has a list of its own."
     }
   },
   "how": {
@@ -98,7 +102,7 @@
     "eyebrow": "Limits",
     "title": "What it leaves out",
     "hosted": "There is no hosted service. Whoever uses solobill runs it.",
-    "bookkeeping": "It does no bookkeeping.",
+    "bookkeeping": "It records no expenses and makes no income surplus statement.",
     "currency": "It knows no currency but the euro.",
     "mail": "It sends no mail.",
     "advice": "solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.",

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A sole trader in Germany needs invoices with a number without gaps that stay as they were sent. solobill writes them on a server of the trader's own.
+A sole trader in Germany needs invoices with a number without gaps that stay as they were sent, and needs to know which of them are paid. solobill writes them and records the income on a server of the trader's own.
 
 ## Users
 
@@ -14,10 +14,13 @@ A person signs in through an OpenID provider and sets up a business, with its ta
 
 A quote has a number series of its own and a validity date, and becomes a draft invoice on request. Lines and whole documents can have a discount, as a percentage or an amount. A correction replaces an issued invoice with a document of its own, and a cancellation cancels it in full.
 
+A person records payments and refunds of an invoice on a money account, also in parts, and writes off a rest. The invoice shows what is open. Income without an invoice is recorded as well. A booking is never changed: a reversal undoes it.
+
 ## What it does not do
 
 - No hosted service: whoever uses solobill runs it.
-- No double-entry bookkeeping: it writes invoices and leaves the books to other tools.
+- No double-entry bookkeeping: an income surplus statement needs none. See [decisions/0003](decisions/0003-single-entry-bookkeeping.md).
+- No expenses and no income surplus statement (EÜR) yet.
 - No tax advice: it cannot judge the case of a person.
 - No change of an issued invoice: the recipient has that document. A correction or a cancellation is a new document.
 - No currency but the euro: amounts and tax notes are made for Germany.
@@ -29,3 +32,4 @@ A quote has a number series of its own and a validity date, and becomes a draft 
 - A correction replaces the invoice in full. See [decisions/0002](decisions/0002-a-correction-replaces-the-invoice.md).
 - A number is taken in the transaction that issues, so no number is lost or given twice.
 - The server computes every amount, in cents.
+- Bookkeeping is single entry on a cash basis: the payment date decides the tax year.
