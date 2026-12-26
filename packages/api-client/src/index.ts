@@ -58,6 +58,10 @@ export type AssetGroup = Asset['asset_group']
 export type DepreciationMethod = Asset['method']
 export type DisposalKind = AssetDisposalInput['kind']
 export type DepreciationYear = Schemas['DepreciationYear']
+export type TaxCase = Invoice['tax_case']
+export type EInvoiceFormats = NonNullable<Invoice['e_invoice']>
+export type ReceivedEInvoice = Schemas['ReceivedEInvoice']
+export type ExpenseProposal = Schemas['ExpenseProposal']
 export type Unit = LineInput['unit']
 export type Language = Customer['language']
 
@@ -73,6 +77,13 @@ export const units = [
   'flat_rate',
 ] as const satisfies readonly Unit[]
 export const languages = ['de-DE', 'en-US'] as const satisfies readonly Language[]
+export const taxCases = [
+  'domestic',
+  'reverse_charge',
+  'eu_service',
+  'third_country_service',
+  'exempt',
+] as const satisfies readonly TaxCase[]
 export const invoiceStates = ['draft', 'issued'] as const satisfies readonly InvoiceState[]
 export const fieldErrorCodes = [
   'required',

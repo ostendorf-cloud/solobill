@@ -21,6 +21,10 @@ const facts = computed(() => {
       value: languages.value.find((item) => item.code === quote.language)?.name ?? '',
     },
     { label: t('vat.regime'), value: t(`vatRegime.${quote.vat_regime}`) },
+    { label: t('fields.taxCase'), value: t(`taxCase.${quote.tax_case}.label`) },
+    ...(quote.tax_case === 'exempt'
+      ? [{ label: t('fields.taxExemptionReason'), value: quote.tax_exemption_reason }]
+      : []),
     { label: t('fields.customerReference'), value: quote.customer_reference },
     { label: t('fields.notes'), value: quote.notes },
   ]
@@ -28,5 +32,11 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <DocumentView :facts="facts" :lines="quote.lines" :totals="quote.totals" :regime="quote.vat_regime" />
+  <DocumentView
+    :facts="facts"
+    :lines="quote.lines"
+    :totals="quote.totals"
+    :regime="quote.vat_regime"
+    :tax-case="quote.tax_case"
+  />
 </template>

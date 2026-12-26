@@ -325,6 +325,21 @@ export function useReceiptQuery(businessId: string, receiptId: MaybeRefOrGetter<
   })
 }
 
+/** What the e-invoice in the file of a receipt says, and the expense it proposes. */
+export function useReceivedEInvoiceQuery(businessId: string, receiptId: MaybeRefOrGetter<string>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['receipts', businessId, toValue(receiptId), 'e-invoice'],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice', {
+          params: { path: { business_id: businessId, receipt_id: toValue(receiptId) } },
+          signal,
+        }),
+      ),
+  })
+}
+
 /**
  * The logo as a data URL, which the Content-Security-Policy lets an image show. It is read while
  * the business has one and the file store is ready.

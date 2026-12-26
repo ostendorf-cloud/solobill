@@ -10,14 +10,14 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 )
 
-func complete(regime string) docpayload.FrozenPayloadV1 {
+func complete(regime string) docpayload.FrozenPayloadV2 {
 	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
 	rate, vat := int32(1900), int64(19)
 	note := ""
 	if regime == docpayload.RegimeKleinunternehmer {
 		rate, vat, note = 0, 0, "Note of section 19 UStG"
 	}
-	return docpayload.FrozenPayloadV1{
+	return docpayload.FromV1(docpayload.FrozenPayloadV1{
 		Version: docpayload.Version1, Type: docpayload.TypeInvoice, Language: docpayload.LanguageGerman, VATRegime: regime,
 		TemplateVersion: docpayload.TemplateCurrent, Currency: docpayload.CurrencyEUR, Number: "RE-20260001",
 		NumberValue: 1, NumberYear: 2026, IssueDate: "2026-03-04",
@@ -33,31 +33,31 @@ func complete(regime string) docpayload.FrozenPayloadV1 {
 			VAT: []docpayload.VATBucket{{RatePermyriad: rate, NetCents: 100, VATCents: vat}},
 		},
 		TaxNote: note,
-	}
+	})
 }
 
 func TestValidate(t *testing.T) {
 	for name, tt := range map[string]struct {
 		regime string
-		change func(*docpayload.FrozenPayloadV1)
+		change func(*docpayload.FrozenPayloadV2)
 		want   []string
 	}{
-		"standard":          {"standard", func(*docpayload.FrozenPayloadV1) {}, []string{}},
-		"kleinunternehmer":  {"kleinunternehmer", func(*docpayload.FrozenPayloadV1) {}, []string{}},
-		"no tax identity":   {"standard", func(p *docpayload.FrozenPayloadV1) { p.Seller.TaxNumber = "" }, []string{"seller.tax_number"}},
-		"own identifier":    {"kleinunternehmer", func(p *docpayload.FrozenPayloadV1) { p.Seller.TaxNumber, p.Seller.KleinunternehmerID = "", "DE-KU" }, []string{}},
-		"no supply date":    {"standard", func(p *docpayload.FrozenPayloadV1) { p.ServicePeriod = nil }, []string{"service_period"}},
-		"not asked of them": {"kleinunternehmer", func(p *docpayload.FrozenPayloadV1) { p.ServicePeriod = nil }, []string{}},
-		"no note":           {"kleinunternehmer", func(p *docpayload.FrozenPayloadV1) { p.TaxNote = "" }, []string{"tax_note"}},
-		"no customer town":  {"standard", func(p *docpayload.FrozenPayloadV1) { p.Customer.Address.City = "" }, []string{"customer.address.city"}},
-		"blank address": {"standard", func(p *docpayload.FrozenPayloadV1) {
+		"standard":          {"standard", func(*docpayload.FrozenPayloadV2) {}, []string{}},
+		"kleinunternehmer":  {"kleinunternehmer", func(*docpayload.FrozenPayloadV2) {}, []string{}},
+		"no tax identity":   {"standard", func(p *docpayload.FrozenPayloadV2) { p.Seller.TaxNumber = "" }, []string{"seller.tax_number"}},
+		"own identifier":    {"kleinunternehmer", func(p *docpayload.FrozenPayloadV2) { p.Seller.TaxNumber, p.Seller.KleinunternehmerID = "", "DE-KU" }, []string{}},
+		"no supply date":    {"standard", func(p *docpayload.FrozenPayloadV2) { p.ServicePeriod = nil }, []string{"service_period"}},
+		"not asked of them": {"kleinunternehmer", func(p *docpayload.FrozenPayloadV2) { p.ServicePeriod = nil }, []string{}},
+		"no note":           {"kleinunternehmer", func(p *docpayload.FrozenPayloadV2) { p.TaxNote = "" }, []string{"tax_note"}},
+		"no customer town":  {"standard", func(p *docpayload.FrozenPayloadV2) { p.Customer.Address.City = "" }, []string{"customer.address.city"}},
+		"blank address": {"standard", func(p *docpayload.FrozenPayloadV2) {
 			p.Customer.Address.Street, p.Customer.Address.PostalCode, p.Customer.Address.City = " ", "\t", "\u00a0"
 		}, []string{"customer.address.city", "customer.address.postal_code", "customer.address.street"}},
-		"blank line":         {"standard", func(p *docpayload.FrozenPayloadV1) { p.Lines[0].Description = "  " }, []string{"lines[0].description"}},
-		"blank tax identity": {"standard", func(p *docpayload.FrozenPayloadV1) { p.Seller.TaxNumber = " " }, []string{"seller.tax_number"}},
-		"blank note":         {"kleinunternehmer", func(p *docpayload.FrozenPayloadV1) { p.TaxNote = " " }, []string{"tax_note"}},
-		"wrong total":        {"standard", func(p *docpayload.FrozenPayloadV1) { p.Totals.GrandTotalCents++ }, []string{"totals.grand_total_cents"}},
-		"no lines":           {"standard", func(p *docpayload.FrozenPayloadV1) { p.Lines = nil }, []string{"lines"}},
+		"blank line":         {"standard", func(p *docpayload.FrozenPayloadV2) { p.Lines[0].Description = "  " }, []string{"lines[0].description"}},
+		"blank tax identity": {"standard", func(p *docpayload.FrozenPayloadV2) { p.Seller.TaxNumber = " " }, []string{"seller.tax_number"}},
+		"blank note":         {"kleinunternehmer", func(p *docpayload.FrozenPayloadV2) { p.TaxNote = " " }, []string{"tax_note"}},
+		"wrong total":        {"standard", func(p *docpayload.FrozenPayloadV2) { p.Totals.GrandTotalCents++ }, []string{"totals.grand_total_cents"}},
+		"no lines":           {"standard", func(p *docpayload.FrozenPayloadV2) { p.Lines = nil }, []string{"lines"}},
 	} {
 		p := complete(tt.regime)
 		tt.change(&p)
@@ -68,7 +68,9 @@ func TestValidate(t *testing.T) {
 }
 
 func TestUnmarshalIsStrict(t *testing.T) {
-	data, err := docpayload.Marshal(complete("standard"))
+	written := complete("standard")
+	written.Version = docpayload.Version2
+	data, err := docpayload.Marshal(written)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,10 +78,10 @@ func TestUnmarshalIsStrict(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(complete("standard"), p); diff != "" {
+	if diff := cmp.Diff(written, p); diff != "" {
 		t.Errorf("round trip:\n%s", diff)
 	}
-	for _, bad := range []string{`{"version":2}`, `{"version":1,"unknown":true}`, `[]`} {
+	for _, bad := range []string{`{"version":3}`, `{"version":1,"unknown":true}`, `{"version":1,"tax_case":"exempt"}`, `{"version":2,"unknown":true}`, `[]`} {
 		if _, err := docpayload.Unmarshal([]byte(bad)); err == nil {
 			t.Errorf("%s was read", bad)
 		}
@@ -87,28 +89,28 @@ func TestUnmarshalIsStrict(t *testing.T) {
 }
 
 // quote and correction are complete documents of the other two types.
-func quote(regime string) docpayload.FrozenPayloadV1 {
+func quote(regime string) docpayload.FrozenPayloadV2 {
 	p := complete(regime)
 	p.Type, p.Number, p.ValidUntil, p.ServicePeriod = docpayload.TypeOffer, "AN-20260001", "2026-04-04", nil
 	p.Seller.TaxNumber = ""
 	return p
 }
 
-func correction(regime string) docpayload.FrozenPayloadV1 {
+func correction(regime string) docpayload.FrozenPayloadV2 {
 	p := complete(regime)
 	p.Type, p.Number, p.CorrectionSeq = docpayload.TypeCorrection, "RE-20260001-1", 1
 	p.Corrects = &docpayload.DocumentReference{ID: "1", Number: "RE-20260001", IssueDate: "2026-03-01"}
 	return p
 }
 
-func cancellation(regime string) docpayload.FrozenPayloadV1 {
+func cancellation(regime string) docpayload.FrozenPayloadV2 {
 	p := correction(regime)
 	p.ServicePeriod, p.Lines, p.Totals = nil, nil, docpayload.Totals{VAT: []docpayload.VATBucket{}}
 	return p
 }
 
 func TestValidateOtherTypes(t *testing.T) {
-	type payload = docpayload.FrozenPayloadV1
+	type payload = docpayload.FrozenPayloadV2
 	longest := "RE-2026000000000000000000000000000000"[:36]
 	for name, tt := range map[string]struct {
 		p      payload
@@ -157,5 +159,72 @@ func TestValidateOtherTypes(t *testing.T) {
 		if diff := cmp.Diff(tt.want, docpayload.SortedPaths(docpayload.Validate(tt.p))); diff != "" {
 			t.Errorf("%s (-want +got):\n%s", name, diff)
 		}
+	}
+}
+
+// inCase turns a complete document into a tax case that it fulfills.
+func inCase(p docpayload.FrozenPayloadV2, taxCase string) docpayload.FrozenPayloadV2 {
+	p.Version, p.TaxCase, p.TaxNote = docpayload.Version2, taxCase, "Note"
+	for i := range p.Lines {
+		p.Lines[i].VATRatePermyriad = 0
+	}
+	if len(p.Lines) > 0 {
+		p.Totals.VATTotalCents, p.Totals.GrandTotalCents = 0, p.Totals.NetTotalCents
+		p.Totals.VAT = []docpayload.VATBucket{{NetCents: p.Totals.NetTotalCents}}
+	}
+	switch taxCase {
+	case docpayload.TaxCaseEUService:
+		p.Seller.VATID, p.Customer.VATID, p.Customer.Address.CountryCode = "DE123456789", "FR123", "FR"
+	case docpayload.TaxCaseThirdCountryService:
+		p.Customer.Address.CountryCode = "CH"
+	case docpayload.TaxCaseExempt:
+		p.TaxExemptionReason = "Note"
+	}
+	return p
+}
+
+func TestValidateTaxCases(t *testing.T) {
+	type payload = docpayload.FrozenPayloadV2
+	country := func(c string) func(*payload) { return func(p *payload) { p.Customer.Address.CountryCode = c } }
+	for name, tt := range map[string]struct {
+		regime, taxCase string
+		change          func(*payload)
+		want            []string
+	}{
+		"reverse charge":            {"standard", docpayload.TaxCaseReverseCharge, func(*payload) {}, []string{}},
+		"reverse charge abroad":     {"standard", docpayload.TaxCaseReverseCharge, country("FR"), []string{"customer.address.country_code"}},
+		"EU service":                {"standard", docpayload.TaxCaseEUService, func(*payload) {}, []string{}},
+		"EU service, small":         {"kleinunternehmer", docpayload.TaxCaseEUService, func(*payload) {}, []string{}},
+		"EU service at home":        {"standard", docpayload.TaxCaseEUService, country("DE"), []string{"customer.address.country_code"}},
+		"EU service outside the EU": {"standard", docpayload.TaxCaseEUService, country("CH"), []string{"customer.address.country_code"}},
+		"EU service without VAT IDs": {
+			"standard", docpayload.TaxCaseEUService, func(p *payload) { p.Seller.VATID, p.Customer.VATID = "", "" },
+			[]string{"customer.vat_id", "seller.vat_id"},
+		},
+		"third country":           {"standard", docpayload.TaxCaseThirdCountryService, func(*payload) {}, []string{}},
+		"third country in the EU": {"standard", docpayload.TaxCaseThirdCountryService, country("AT"), []string{"customer.address.country_code"}},
+		"exempt":                  {"standard", docpayload.TaxCaseExempt, func(*payload) {}, []string{}},
+		"exempt without a reason": {"standard", docpayload.TaxCaseExempt, func(p *payload) { p.TaxExemptionReason = "" }, []string{"tax_exemption_reason"}},
+		"a reason without a case": {"standard", docpayload.TaxCaseReverseCharge, func(p *payload) { p.TaxExemptionReason = "x" }, []string{"tax_exemption_reason"}},
+		"no note":                 {"standard", docpayload.TaxCaseReverseCharge, func(p *payload) { p.TaxNote = "" }, []string{"tax_note"}},
+		"exempt, small":           {"kleinunternehmer", docpayload.TaxCaseExempt, func(*payload) {}, []string{"tax_case"}},
+		"reverse charge, small":   {"kleinunternehmer", docpayload.TaxCaseReverseCharge, func(*payload) {}, []string{"tax_case"}},
+		"unknown case":            {"standard", "export", func(*payload) {}, []string{"tax_case"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := inCase(complete(tt.regime), tt.taxCase)
+			tt.change(&p)
+			if diff := cmp.Diff(tt.want, docpayload.SortedPaths(docpayload.Validate(p))); diff != "" {
+				t.Errorf("Validate() paths (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestValidateTaxCaseHasNoRate(t *testing.T) {
+	p := inCase(complete("standard"), docpayload.TaxCaseReverseCharge)
+	p.Lines[0].VATRatePermyriad = 1900
+	if _, ok := docpayload.Validate(p)["lines[0].vat_rate_permyriad"]; !ok {
+		t.Error("a rate in reverse charge passed")
 	}
 }

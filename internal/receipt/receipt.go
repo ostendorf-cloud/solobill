@@ -6,8 +6,10 @@ package receipt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -15,6 +17,8 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 	"github.com/ostendorf-cloud/solobill/internal/vault"
@@ -31,7 +35,51 @@ type Receipt struct {
 }
 
 // Service works on receipts.
-type Service struct{ Vault *vault.Vault }
+type Service struct {
+	Vault *vault.Vault
+	// EInvoices reads what a receipt holds.
+	EInvoices *einvoice.Reader
+}
+
+// EInvoice reads the e-invoice that a receipt holds. It is read again at each call: the file is
+// the record, and nothing read from it is stored. The proposal follows the VAT regime of the
+// business at the end of the service period, as the booking does, and at today without one.
+func (s *Service) EInvoice(ctx context.Context, businessID, user, id uuid.UUID, today time.Time) (einvoice.Received, error) {
+	_, content, err := s.Content(ctx, businessID, user, id)
+	if err != nil {
+		return einvoice.Received{}, err
+	}
+	received, err := s.EInvoices.Read(ctx, content)
+	if errors.Is(err, einvoice.ErrBusy) {
+		return einvoice.Received{}, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "Files cannot be read right now")
+	}
+	if err != nil {
+		return einvoice.Received{}, err
+	}
+	if received.Invoice == nil {
+		return received, nil
+	}
+	day := today
+	if end := received.Invoice.ServiceTo; end != nil {
+		day = *end
+	}
+	var regime string
+	err = db.InBusinessTx(ctx, s.Vault.Pool, businessID, func(q *sqlcgen.Queries) error {
+		var err error
+		regime, err = q.RegimeOn(ctx, sqlcgen.RegimeOnParams{BusinessID: businessID, Day: day})
+		if db.IsNoRows(err) {
+			return nil
+		}
+		return err
+	})
+	if err != nil {
+		return einvoice.Received{}, fmt.Errorf("read the VAT regime: %w", err)
+	}
+	if regime == docpayload.RegimeKleinunternehmer {
+		return received.ForSmallBusiness(), nil
+	}
+	return received, nil
+}
 
 // TooLarge is the answer for a receipt above MaxSize.
 func TooLarge() error {

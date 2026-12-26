@@ -19,11 +19,12 @@ function confirm() {
 
 <template>
   <UiAlertDialog v-model:open="open">
-    <UiAlertDialogContent>
+    <UiAlertDialogContent class="max-h-[90dvh] overflow-y-auto">
       <UiAlertDialogHeader>
         <UiAlertDialogTitle>{{ title }}</UiAlertDialogTitle>
         <UiAlertDialogDescription>{{ description }}</UiAlertDialogDescription>
       </UiAlertDialogHeader>
+      <slot />
       <UiAlertDialogFooter>
         <UiAlertDialogCancel>{{ t('dialog.cancel') }}</UiAlertDialogCancel>
         <UiButton :variant="destructive ? 'destructive' : 'default'" @click="confirm">

@@ -23,6 +23,8 @@ import (
 // Fields are what a person enters about a customer.
 type Fields struct {
 	Name, NameLine2, Street, PostalCode, City, CountryCode, Email, VATID, Language string
+	// BuyerReference is the default of the buyer reference of this customer's documents.
+	BuyerReference string
 }
 
 // View is a customer.
@@ -56,6 +58,7 @@ func (f *Fields) check() error {
 		{"city", f.City, 200},
 		{"email", f.Email, 254},
 		{"vat_id", f.VATID, 200},
+		{"buyer_reference", f.BuyerReference, 200},
 	} {
 		if err := problem.Text(v.field, v.value, v.limit); err != nil {
 			return err
@@ -67,7 +70,7 @@ func (f *Fields) check() error {
 func view(r sqlcgen.GetCustomerRow) View {
 	return View{ID: r.ID, Archived: r.ArchivedAt != nil, Fields: Fields{
 		Name: r.Name, NameLine2: r.NameLine2, Street: r.Street, PostalCode: r.PostalCode, City: r.City,
-		CountryCode: r.CountryCode, Email: r.Email, VATID: r.VatID, Language: r.Language,
+		CountryCode: r.CountryCode, Email: r.Email, VATID: r.VatID, Language: r.Language, BuyerReference: r.BuyerReference,
 	}}
 }
 
@@ -76,6 +79,7 @@ func (f Fields) audited() map[string]any {
 	return map[string]any{
 		"name": f.Name, "name_line2": f.NameLine2, "street": f.Street, "postal_code": f.PostalCode, "city": f.City,
 		"country_code": f.CountryCode, "email": f.Email, "vat_id": f.VATID, "language": f.Language,
+		"buyer_reference": f.BuyerReference,
 	}
 }
 
@@ -172,11 +176,13 @@ func (s *Service) save(ctx context.Context, businessID, user, id uuid.UUID, f Fi
 			err = q.InsertCustomer(ctx, sqlcgen.InsertCustomerParams{
 				ID: target, BusinessID: businessID, Name: f.Name, NameLine2: f.NameLine2, Street: f.Street,
 				PostalCode: f.PostalCode, City: f.City, CountryCode: f.CountryCode, Email: f.Email, VatID: f.VATID, Language: f.Language,
+				BuyerReference: f.BuyerReference,
 			})
 		} else {
 			err = q.UpdateCustomer(ctx, sqlcgen.UpdateCustomerParams{
 				BusinessID: businessID, ID: target, Name: f.Name, NameLine2: f.NameLine2, Street: f.Street,
 				PostalCode: f.PostalCode, City: f.City, CountryCode: f.CountryCode, Email: f.Email, VatID: f.VATID, Language: f.Language,
+				BuyerReference: f.BuyerReference,
 			})
 		}
 		if err != nil {

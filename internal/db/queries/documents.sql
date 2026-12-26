@@ -26,14 +26,14 @@ LIMIT 40000;
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents
+    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY(sqlc.arg(types)::text[]);
 
 -- name: LockDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents
+    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY(sqlc.arg(types)::text[])
 FOR UPDATE;
 
@@ -47,16 +47,19 @@ LIMIT 200;
 -- name: InsertDocument :exec
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
     service_date_to, due_date, payment_terms, notes, customer_reference, revision, valid_until, source_quote_id,
-    corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents)
+    corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents,
+    buyer_reference, tax_case, tax_exemption_reason)
 VALUES ($1, $2, sqlc.arg(type), 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, sqlc.arg(valid_until),
     sqlc.arg(source_quote_id), sqlc.arg(corrects_id), sqlc.arg(correction_base_id), sqlc.arg(cancellation),
-    sqlc.arg(discount_percent_permyriad), sqlc.arg(discount_amount_cents));
+    sqlc.arg(discount_percent_permyriad), sqlc.arg(discount_amount_cents), sqlc.arg(buyer_reference), sqlc.arg(tax_case),
+    sqlc.arg(tax_exemption_reason));
 
 -- name: UpdateDraft :exec
 UPDATE documents SET customer_id = $3, vat_regime = $4, language = $5, service_date_from = $6, service_date_to = $7,
     due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, valid_until = sqlc.arg(valid_until),
     discount_percent_permyriad = sqlc.arg(discount_percent_permyriad),
-    discount_amount_cents = sqlc.arg(discount_amount_cents), revision = revision + 1, updated_at = now()
+    discount_amount_cents = sqlc.arg(discount_amount_cents), buyer_reference = sqlc.arg(buyer_reference),
+    tax_case = sqlc.arg(tax_case), tax_exemption_reason = sqlc.arg(tax_exemption_reason), revision = revision + 1, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft';
 
 -- name: InsertLine :exec
@@ -115,6 +118,14 @@ SELECT content, sha256 FROM document_pdfs WHERE business_id = $1 AND document_id
 -- name: InsertPDF :execrows
 INSERT INTO document_pdfs (id, business_id, document_id, content, sha256, template_version, typst_version)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (business_id, document_id) DO NOTHING;
+
+-- name: GetDocumentXML :one
+SELECT specification, content, sha256 FROM document_xmls WHERE business_id = $1 AND document_id = $2;
+
+-- name: InsertDocumentXML :execrows
+INSERT INTO document_xmls (id, business_id, document_id, specification, content, sha256)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (business_id, document_id) DO NOTHING;
 
 -- name: NewestInChain :one

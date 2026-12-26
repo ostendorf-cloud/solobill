@@ -578,6 +578,23 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/invoices/{invoice_id}/xrechnung:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/invoice_id" }
+    get:
+      operationId: getInvoiceXrechnung
+      tags: [invoices]
+      summary: Download the XRechnung
+      description: An invoice that was issued as XRechnung has one XML, made at the first download and returned unchanged ever after.
+      responses:
+        "200":
+          description: The XML.
+          headers: { Content-Disposition: { schema: { type: string }, description: The file name. } }
+          content: { application/xml: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/quotes:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -1048,6 +1065,23 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/receipt_id" }
+    get:
+      operationId: getReceiptEInvoice
+      tags: [files]
+      summary: Read the e-invoice of a receipt
+      description: "Reads the XML of a receipt, or the one attached to its PDF, with the expense it proposes."
+      responses:
+        "200":
+          description: What the file holds.
+          content: { application/json: { schema: { $ref: "#/components/schemas/ReceivedEInvoice" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/expenses:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -1433,6 +1467,7 @@ components:
             - number_taken
             - archived
             - not_issued
+            - not_an_e_invoice
             - invoice_canceled
             - correction_base_changed
             - already_reversed
@@ -1501,6 +1536,7 @@ components:
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
         quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
+        contact_name: { type: string, maxLength: 80, example: "", description: The contact person of an e-invoice. Empty for the legal name. }
       required: [legal_name]
     BusinessCreate:
       type: object
@@ -1530,6 +1566,7 @@ components:
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
         quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
+        contact_name: { type: string, maxLength: 80, example: "", description: The contact person of an e-invoice. Empty for the legal name. }
         vat_regime_period: { $ref: "#/components/schemas/VatRegimePeriodInput" }
       required: [legal_name]
     Business:
@@ -1561,6 +1598,7 @@ components:
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
         quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
+        contact_name: { type: string, maxLength: 80, example: "", description: The contact person of an e-invoice. Empty for the legal name. }
         role: { type: string, enum: [owner, member, read_only], example: member }
         logo_sha256: { type: string, example: "", description: The SHA-256 of the logo that new documents print. Empty without a logo. }
         current_vat_regime:
@@ -1591,6 +1629,7 @@ components:
         - default_language
         - invoice_number_format
         - quote_number_format
+        - contact_name
         - logo_sha256
     BusinessList:
       type: object
@@ -1723,6 +1762,7 @@ components:
           example: DE
         email: { type: string, maxLength: 254, example: "" }
         vat_id: { type: string, maxLength: 200, example: "" }
+        buyer_reference: { type: string, maxLength: 200, example: "", description: "The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer." }
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
       required: [name]
     Customer:
@@ -1743,6 +1783,7 @@ components:
           example: DE
         email: { type: string, maxLength: 254, example: "" }
         vat_id: { type: string, maxLength: 200, example: "" }
+        buyer_reference: { type: string, maxLength: 200, example: "", description: "The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer." }
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
         archived: { type: boolean, example: false }
       required:
@@ -1756,6 +1797,7 @@ components:
         - country_code
         - email
         - vat_id
+        - buyer_reference
         - language
     CustomerList:
       type: object
@@ -1845,6 +1887,9 @@ components:
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
         notes: { type: string, maxLength: 1000, example: "" }
         customer_reference: { type: string, maxLength: 200, example: "" }
+        tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
+        tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
+        buyer_reference: { type: string, maxLength: 200, example: "", description: The reference of the buyer (BT-10). }
         lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
         discount: { $ref: "#/components/schemas/Discount" }
       required: [customer_id, lines]
@@ -1860,6 +1905,9 @@ components:
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
         notes: { type: string, maxLength: 1000, example: "" }
         customer_reference: { type: string, maxLength: 200, example: "" }
+        tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
+        tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
+        buyer_reference: { type: string, maxLength: 200, example: "", description: The reference of the buyer (BT-10). }
         lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
         revision: { type: integer, format: int64, example: 1 }
         discount: { $ref: "#/components/schemas/Discount" }
@@ -2093,6 +2141,89 @@ components:
         items: { type: array, items: { $ref: "#/components/schemas/InvoiceSummary" } }
         next_cursor: { type: string, description: Empty on the last page., example: "" }
       required: [items, next_cursor]
+    ReceivedEInvoice:
+      type: object
+      description: The e-invoice that a receipt holds, read from the file at each call.
+      properties:
+        state: { type: string, enum: [none, unreadable, read], example: read }
+        invoice: { $ref: "#/components/schemas/ReceivedContent" }
+        rules_checked: { type: boolean, example: true, description: False when the rules were not run, for example above 500 lines. }
+        violated_rules: { type: array, items: { type: string }, example: [BR-CO-25], description: A hint. A broken rule never rejects an invoice. }
+        proposal: { $ref: "#/components/schemas/ExpenseProposal" }
+        no_proposal_reason: { type: string, enum: [reverse_charge, intra_community, foreign_vat, currency, vat_rate, credit_note, self_billed], example: currency }
+      required: [state, rules_checked, violated_rules]
+    ReceivedParty:
+      type: object
+      description: The seller or the buyer of a received invoice.
+      properties:
+        name: { type: string, example: Muster GmbH }
+        street: { type: string, example: Weg 2 }
+        postal_code: { type: string, example: "20095" }
+        city: { type: string, example: Hamburg }
+        country_code: { type: string, example: DE }
+        vat_id: { type: string, example: DE987654321 }
+        tax_number: { type: string, example: "" }
+      required: [name, street, postal_code, city, country_code, vat_id, tax_number]
+    ReceivedContent:
+      type: object
+      description: A received invoice as it is shown. Every text is what the sender wrote.
+      properties:
+        number: { type: string, example: RE-20260001 }
+        type_code: { type: string, example: "380" }
+        currency: { type: string, example: EUR }
+        issue_date: { type: string, format: date, example: "2026-03-02" }
+        due_date: { type: string, format: date, example: "2026-03-16" }
+        service_date_from: { type: string, format: date, example: "2026-03-01" }
+        service_date_to: { type: string, format: date, example: "2026-03-01" }
+        seller: { $ref: "#/components/schemas/ReceivedParty" }
+        buyer: { $ref: "#/components/schemas/ReceivedParty" }
+        lines: { type: array, maxItems: 500, items: { $ref: "#/components/schemas/ReceivedLine" } }
+        line_count: { type: integer, format: int32, example: 1, description: "The number of lines of the invoice, of which at most 500 are listed." }
+        taxes: { type: array, items: { $ref: "#/components/schemas/ReceivedTax" } }
+        net_cents: { type: integer, format: int64, example: 10000 }
+        tax_cents: { type: integer, format: int64, example: 1900 }
+        gross_cents: { type: integer, format: int64, example: 11900 }
+        notes: { type: array, items: { type: string }, example: [] }
+        payment_terms: { type: string, example: "" }
+        iban: { type: string, example: DE02120300000000202051 }
+      required: [number, type_code, currency, seller, buyer, lines, line_count, taxes, net_cents, tax_cents, gross_cents, notes, payment_terms, iban]
+    ReceivedLine:
+      type: object
+      description: One line of a received invoice.
+      properties:
+        name: { type: string, example: Consulting }
+        description: { type: string, example: "" }
+        quantity: { type: string, example: "2.5", description: A decimal number. }
+        unit: { type: string, example: HUR, description: The UN/ECE code. }
+        net_cents: { type: integer, format: int64, example: 10000 }
+      required: [name, description, quantity, unit, net_cents]
+    ReceivedTax:
+      type: object
+      description: The VAT of one category and rate of a received invoice.
+      properties:
+        category: { type: string, example: S }
+        vat_rate_permyriad: { type: integer, format: int32, example: 1900 }
+        basis_cents: { type: integer, format: int64, example: 10000 }
+        tax_cents: { type: integer, format: int64, example: 1900 }
+        reason: { type: string, example: "" }
+      required: [category, vat_rate_permyriad, basis_cents, tax_cents, reason]
+    ExpenseProposal:
+      type: object
+      description: What a received invoice fills in of an expense. The person chooses the category, the account and the day of the payment.
+      properties:
+        description: { type: string, example: Muster GmbH RE-20260001 }
+        service_date_from: { type: string, format: date, example: "2026-03-01" }
+        service_date_to: { type: string, format: date, example: "2026-03-01" }
+        lines: { type: array, items: { $ref: "#/components/schemas/ExpenseProposalLine" } }
+      required: [description, lines]
+    ExpenseProposalLine:
+      type: object
+      description: The part of a proposed expense at one VAT rate.
+      properties:
+        vat_rate_permyriad: { type: integer, format: int32, example: 1900 }
+        gross_cents: { type: integer, format: int64, example: 11900 }
+        vat_cents: { type: integer, format: int64, example: 1900 }
+      required: [vat_rate_permyriad, gross_cents, vat_cents]
     Invoice:
       type: object
       description: An invoice. An issued one shows what it was frozen with.
@@ -2111,6 +2242,9 @@ components:
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
         notes: { type: string, maxLength: 1000, example: "" }
         customer_reference: { type: string, maxLength: 200, example: "" }
+        tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
+        tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
+        buyer_reference: { type: string, maxLength: 200, example: "", description: The reference of the buyer (BT-10). }
         customer_name: { type: string, example: Beispiel GmbH }
         lines: { type: array, items: { $ref: "#/components/schemas/Line" } }
         totals: { $ref: "#/components/schemas/Totals" }
@@ -2121,6 +2255,7 @@ components:
         superseded_by: { $ref: "#/components/schemas/DocumentReference" }
         source_quote: { $ref: "#/components/schemas/DocumentReference" }
         settlement: { $ref: "#/components/schemas/Settlement" }
+        e_invoice: { $ref: "#/components/schemas/EInvoiceFormats" }
         save_vat_regime:
           type: string
           enum: [standard, kleinunternehmer]
@@ -2140,8 +2275,25 @@ components:
         - payment_terms
         - notes
         - customer_reference
+        - tax_case
+        - tax_exemption_reason
+        - buyer_reference
         - lines
         - totals
+    EInvoiceFormats:
+      type: object
+      description: "For an issued document the formats it was issued in. For a draft the formats it would be issued in today. A document that was issued in a format stays in it, and no other one gets it later."
+      properties:
+        zugferd: { $ref: "#/components/schemas/EInvoiceFormat" }
+        xrechnung: { $ref: "#/components/schemas/EInvoiceFormat" }
+      required: [zugferd, xrechnung]
+    EInvoiceFormat:
+      type: object
+      description: One format of an e-invoice.
+      properties:
+        available: { type: boolean, example: false }
+        missing: { type: array, items: { type: string }, example: [seller.phone], description: "Drafts only. The paths of the missing fields, or the codes of the rules that are broken." }
+      required: [available, missing]
     IssueInput:
       type: object
       description: The revision the person saw.
@@ -2157,6 +2309,8 @@ components:
         valid_until: { type: string, format: date, example: "2026-04-04", description: Needed to issue the quote. }
         notes: { type: string, maxLength: 1000, example: "" }
         customer_reference: { type: string, maxLength: 200, example: "" }
+        tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
+        tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
         lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
         discount: { $ref: "#/components/schemas/Discount" }
       required: [customer_id, lines]
@@ -2169,6 +2323,8 @@ components:
         valid_until: { type: string, format: date, example: "2026-04-04", description: Needed to issue the quote. }
         notes: { type: string, maxLength: 1000, example: "" }
         customer_reference: { type: string, maxLength: 200, example: "" }
+        tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
+        tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
         lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
         discount: { $ref: "#/components/schemas/Discount" }
         revision: { type: integer, format: int64, example: 1 }
@@ -2189,6 +2345,8 @@ components:
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
         notes: { type: string, maxLength: 1000, example: "" }
         customer_reference: { type: string, maxLength: 200, example: "" }
+        tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
+        tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
         lines: { type: array, items: { $ref: "#/components/schemas/Line" } }
         discount: { $ref: "#/components/schemas/Discount" }
         totals: { $ref: "#/components/schemas/Totals" }
@@ -2198,7 +2356,7 @@ components:
           enum: [standard, kleinunternehmer]
           description: Drafts only. The regime the next save applies.
           example: kleinunternehmer
-      required: [id, state, revision, vat_regime, number, customer_id, customer_name, language, notes, customer_reference, lines, totals, invoices]
+      required: [id, state, revision, vat_regime, number, customer_id, customer_name, language, notes, customer_reference, lines, totals, invoices, tax_case, tax_exemption_reason]
     QuoteSummary:
       type: object
       description: A quote in a list.

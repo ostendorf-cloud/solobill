@@ -88,6 +88,7 @@ func (a *api) UpdateQuote(ctx context.Context, req gen.UpdateQuoteRequestObject)
 	d := quoteDraftOf(gen.QuoteInput{
 		CustomerId: b.CustomerId, ValidUntil: b.ValidUntil, Notes: b.Notes, CustomerReference: b.CustomerReference,
 		Lines: b.Lines, Discount: b.Discount, Language: (*gen.QuoteInputLanguage)(b.Language),
+		TaxCase: (*gen.QuoteInputTaxCase)(b.TaxCase), TaxExemptionReason: b.TaxExemptionReason,
 	})
 	v, err := a.quotes.Update(ctx, req.BusinessId, userFrom(ctx).ID, req.QuoteId, b.Revision, d, may(ctx, req.BusinessId, business.Member))
 	if err != nil {

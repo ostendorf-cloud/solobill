@@ -664,6 +664,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/invoices/{invoice_id}/xrechnung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The invoice.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                invoice_id: components["parameters"]["invoice_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Download the XRechnung
+         * @description An invoice that was issued as XRechnung has one XML, made at the first download and returned unchanged ever after.
+         */
+        get: operations["getInvoiceXrechnung"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/quotes": {
         parameters: {
             query?: never;
@@ -1223,6 +1254,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The receipt.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                receipt_id: components["parameters"]["receipt_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the e-invoice of a receipt
+         * @description Reads the XML of a receipt, or the one attached to its PDF, with the expense it proposes.
+         */
+        get: operations["getReceiptEInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/expenses": {
         parameters: {
             query?: never;
@@ -1516,7 +1578,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -1603,6 +1665,11 @@ export interface components {
              * @example AN-{year}{seq:4}
              */
             quote_number_format?: string;
+            /**
+             * @description The contact person of an e-invoice. Empty for the legal name.
+             * @example
+             */
+            contact_name?: string;
         };
         /** @description A new business. */
         BusinessCreate: {
@@ -1653,6 +1720,11 @@ export interface components {
              * @example AN-{year}{seq:4}
              */
             quote_number_format?: string;
+            /**
+             * @description The contact person of an e-invoice. Empty for the legal name.
+             * @example
+             */
+            contact_name?: string;
             vat_regime_period?: components["schemas"]["VatRegimePeriodInput"];
         };
         /** @description A business with the role of the signed-in person. */
@@ -1709,6 +1781,11 @@ export interface components {
              * @example AN-{year}{seq:4}
              */
             quote_number_format: string;
+            /**
+             * @description The contact person of an e-invoice. Empty for the legal name.
+             * @example
+             */
+            contact_name: string;
             /**
              * @example member
              * @enum {string}
@@ -1934,6 +2011,11 @@ export interface components {
             /** @example  */
             vat_id?: string;
             /**
+             * @description The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer.
+             * @example
+             */
+            buyer_reference?: string;
+            /**
              * @example de-DE
              * @enum {string}
              */
@@ -1965,6 +2047,11 @@ export interface components {
             email: string;
             /** @example  */
             vat_id: string;
+            /**
+             * @description The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer.
+             * @example
+             */
+            buyer_reference: string;
             /**
              * @example de-DE
              * @enum {string}
@@ -2084,6 +2171,22 @@ export interface components {
             notes?: string;
             /** @example  */
             customer_reference?: string;
+            /**
+             * @description Left out it is domestic. Every other case has the rate 0 on every line.
+             * @example domestic
+             * @enum {string}
+             */
+            tax_case?: "domestic" | "reverse_charge" | "eu_service" | "third_country_service" | "exempt";
+            /**
+             * @description The printed reason of the case exempt.
+             * @example
+             */
+            tax_exemption_reason?: string;
+            /**
+             * @description The reference of the buyer (BT-10).
+             * @example
+             */
+            buyer_reference?: string;
             lines: components["schemas"]["LineInput"][];
             discount?: components["schemas"]["Discount"];
         };
@@ -2120,6 +2223,22 @@ export interface components {
             notes?: string;
             /** @example  */
             customer_reference?: string;
+            /**
+             * @description Left out it is domestic. Every other case has the rate 0 on every line.
+             * @example domestic
+             * @enum {string}
+             */
+            tax_case?: "domestic" | "reverse_charge" | "eu_service" | "third_country_service" | "exempt";
+            /**
+             * @description The printed reason of the case exempt.
+             * @example
+             */
+            tax_exemption_reason?: string;
+            /**
+             * @description The reference of the buyer (BT-10).
+             * @example
+             */
+            buyer_reference?: string;
             lines: components["schemas"]["LineInput"][];
             /**
              * Format: int64
@@ -2705,6 +2824,188 @@ export interface components {
              */
             next_cursor: string;
         };
+        /** @description The e-invoice that a receipt holds, read from the file at each call. */
+        ReceivedEInvoice: {
+            /**
+             * @example read
+             * @enum {string}
+             */
+            state: "none" | "unreadable" | "read";
+            invoice?: components["schemas"]["ReceivedContent"];
+            /**
+             * @description False when the rules were not run
+             * @example true
+             */
+            rules_checked: boolean;
+            /**
+             * @description A hint. A broken rule never rejects an invoice.
+             * @example [
+             *       "BR-CO-25"
+             *     ]
+             */
+            violated_rules: string[];
+            proposal?: components["schemas"]["ExpenseProposal"];
+            /**
+             * @example currency
+             * @enum {string}
+             */
+            no_proposal_reason?: "reverse_charge" | "intra_community" | "foreign_vat" | "currency" | "vat_rate" | "credit_note" | "self_billed";
+        };
+        /** @description The seller or the buyer of a received invoice. */
+        ReceivedParty: {
+            /** @example Muster GmbH */
+            name: string;
+            /** @example Weg 2 */
+            street: string;
+            /** @example 20095 */
+            postal_code: string;
+            /** @example Hamburg */
+            city: string;
+            /** @example DE */
+            country_code: string;
+            /** @example DE987654321 */
+            vat_id: string;
+            /** @example  */
+            tax_number: string;
+        };
+        /** @description A received invoice as it is shown. Every text is what the sender wrote. */
+        ReceivedContent: {
+            /** @example RE-20260001 */
+            number: string;
+            /** @example 380 */
+            type_code: string;
+            /** @example EUR */
+            currency: string;
+            /**
+             * Format: date
+             * @example 2026-03-02
+             */
+            issue_date?: string;
+            /**
+             * Format: date
+             * @example 2026-03-16
+             */
+            due_date?: string;
+            /**
+             * Format: date
+             * @example 2026-03-01
+             */
+            service_date_from?: string;
+            /**
+             * Format: date
+             * @example 2026-03-01
+             */
+            service_date_to?: string;
+            seller: components["schemas"]["ReceivedParty"];
+            buyer: components["schemas"]["ReceivedParty"];
+            lines: components["schemas"]["ReceivedLine"][];
+            /**
+             * Format: int32
+             * @description The number of lines of the invoice, of which at most 500 are listed.
+             * @example 1
+             */
+            line_count: number;
+            taxes: components["schemas"]["ReceivedTax"][];
+            /**
+             * Format: int64
+             * @example 10000
+             */
+            net_cents: number;
+            /**
+             * Format: int64
+             * @example 1900
+             */
+            tax_cents: number;
+            /**
+             * Format: int64
+             * @example 11900
+             */
+            gross_cents: number;
+            /** @example [] */
+            notes: string[];
+            /** @example  */
+            payment_terms: string;
+            /** @example DE02120300000000202051 */
+            iban: string;
+        };
+        /** @description One line of a received invoice. */
+        ReceivedLine: {
+            /** @example Consulting */
+            name: string;
+            /** @example  */
+            description: string;
+            /**
+             * @description A decimal number.
+             * @example 2.5
+             */
+            quantity: string;
+            /**
+             * @description The UN/ECE code.
+             * @example HUR
+             */
+            unit: string;
+            /**
+             * Format: int64
+             * @example 10000
+             */
+            net_cents: number;
+        };
+        /** @description The VAT of one category and rate of a received invoice. */
+        ReceivedTax: {
+            /** @example S */
+            category: string;
+            /**
+             * Format: int32
+             * @example 1900
+             */
+            vat_rate_permyriad: number;
+            /**
+             * Format: int64
+             * @example 10000
+             */
+            basis_cents: number;
+            /**
+             * Format: int64
+             * @example 1900
+             */
+            tax_cents: number;
+            /** @example  */
+            reason: string;
+        };
+        /** @description What a received invoice fills in of an expense. The person chooses the category, the account and the day of the payment. */
+        ExpenseProposal: {
+            /** @example Muster GmbH RE-20260001 */
+            description: string;
+            /**
+             * Format: date
+             * @example 2026-03-01
+             */
+            service_date_from?: string;
+            /**
+             * Format: date
+             * @example 2026-03-01
+             */
+            service_date_to?: string;
+            lines: components["schemas"]["ExpenseProposalLine"][];
+        };
+        /** @description The part of a proposed expense at one VAT rate. */
+        ExpenseProposalLine: {
+            /**
+             * Format: int32
+             * @example 1900
+             */
+            vat_rate_permyriad: number;
+            /**
+             * Format: int64
+             * @example 11900
+             */
+            gross_cents: number;
+            /**
+             * Format: int64
+             * @example 1900
+             */
+            vat_cents: number;
+        };
         /** @description An invoice. An issued one shows what it was frozen with. */
         Invoice: {
             /**
@@ -2768,6 +3069,22 @@ export interface components {
             notes: string;
             /** @example  */
             customer_reference: string;
+            /**
+             * @description Left out it is domestic. Every other case has the rate 0 on every line.
+             * @example domestic
+             * @enum {string}
+             */
+            tax_case: "domestic" | "reverse_charge" | "eu_service" | "third_country_service" | "exempt";
+            /**
+             * @description The printed reason of the case exempt.
+             * @example
+             */
+            tax_exemption_reason: string;
+            /**
+             * @description The reference of the buyer (BT-10).
+             * @example
+             */
+            buyer_reference: string;
             /** @example Beispiel GmbH */
             customer_name: string;
             lines: components["schemas"]["Line"][];
@@ -2784,12 +3101,30 @@ export interface components {
             superseded_by?: components["schemas"]["DocumentReference"];
             source_quote?: components["schemas"]["DocumentReference"];
             settlement?: components["schemas"]["Settlement"];
+            e_invoice?: components["schemas"]["EInvoiceFormats"];
             /**
              * @description Drafts only. The regime the next save applies.
              * @example kleinunternehmer
              * @enum {string}
              */
             save_vat_regime?: "standard" | "kleinunternehmer";
+        };
+        /** @description For an issued document the formats it was issued in. For a draft the formats it would be issued in today. A document that was issued in a format stays in it, and no other one gets it later. */
+        EInvoiceFormats: {
+            zugferd: components["schemas"]["EInvoiceFormat"];
+            xrechnung: components["schemas"]["EInvoiceFormat"];
+        };
+        /** @description One format of an e-invoice. */
+        EInvoiceFormat: {
+            /** @example false */
+            available: boolean;
+            /**
+             * @description Drafts only. The paths of the missing fields, or the codes of the rules that are broken.
+             * @example [
+             *       "seller.phone"
+             *     ]
+             */
+            missing: string[];
         };
         /** @description The revision the person saw. */
         IssueInput: {
@@ -2821,6 +3156,17 @@ export interface components {
             notes?: string;
             /** @example  */
             customer_reference?: string;
+            /**
+             * @description Left out it is domestic. Every other case has the rate 0 on every line.
+             * @example domestic
+             * @enum {string}
+             */
+            tax_case?: "domestic" | "reverse_charge" | "eu_service" | "third_country_service" | "exempt";
+            /**
+             * @description The printed reason of the case exempt.
+             * @example
+             */
+            tax_exemption_reason?: string;
             lines: components["schemas"]["LineInput"][];
             discount?: components["schemas"]["Discount"];
         };
@@ -2846,6 +3192,17 @@ export interface components {
             notes?: string;
             /** @example  */
             customer_reference?: string;
+            /**
+             * @description Left out it is domestic. Every other case has the rate 0 on every line.
+             * @example domestic
+             * @enum {string}
+             */
+            tax_case?: "domestic" | "reverse_charge" | "eu_service" | "third_country_service" | "exempt";
+            /**
+             * @description The printed reason of the case exempt.
+             * @example
+             */
+            tax_exemption_reason?: string;
             lines: components["schemas"]["LineInput"][];
             discount?: components["schemas"]["Discount"];
             /**
@@ -2907,6 +3264,17 @@ export interface components {
             notes: string;
             /** @example  */
             customer_reference: string;
+            /**
+             * @description Left out it is domestic. Every other case has the rate 0 on every line.
+             * @example domestic
+             * @enum {string}
+             */
+            tax_case: "domestic" | "reverse_charge" | "eu_service" | "third_country_service" | "exempt";
+            /**
+             * @description The printed reason of the case exempt.
+             * @example
+             */
+            tax_exemption_reason: string;
             lines: components["schemas"]["Line"][];
             discount?: components["schemas"]["Discount"];
             totals: components["schemas"]["Totals"];
@@ -4557,6 +4925,42 @@ export interface operations {
             503: components["responses"]["Problem"];
         };
     };
+    getInvoiceXrechnung: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The invoice.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                invoice_id: components["parameters"]["invoice_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The XML. */
+            200: {
+                headers: {
+                    /** @description The file name. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/xml": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
     listQuotes: {
         parameters: {
             query?: {
@@ -5533,6 +5937,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getReceiptEInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The receipt.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                receipt_id: components["parameters"]["receipt_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the file holds. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivedEInvoice"];
                 };
             };
             401: components["responses"]["Problem"];

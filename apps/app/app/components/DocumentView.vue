@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import type { Discount, Totals, VatRegime, Invoice } from '@solobill/api-client'
+import type { Discount, TaxCase, Totals, VatRegime, Invoice } from '@solobill/api-client'
 
 // The lines and totals of a document without write controls, below its facts.
 defineProps<{
@@ -8,6 +8,7 @@ defineProps<{
   lines: Invoice['lines']
   totals: Totals
   regime: VatRegime
+  taxCase: TaxCase
 }>()
 const { t } = useI18n()
 const { money, quantity, rate } = useFormat()
@@ -30,7 +31,7 @@ const discountText = (discount: Discount) =>
             <span class="text-sm text-muted-foreground">
               {{ quantity(line.quantity_thousandths) }} {{ t(`unit.${line.unit}`) }} ×
               {{ money(line.unit_price_cents) }}
-              <template v-if="regime === 'standard'">
+              <template v-if="regime === 'standard' && taxCase === 'domestic'">
                 · {{ t('invoices.lineVat', { rate: rate(line.vat_rate_permyriad) }) }}
               </template>
               <template v-if="line.discount"> · {{ discountText(line.discount) }}</template>
@@ -40,6 +41,6 @@ const discountText = (discount: Discount) =>
         </li>
       </ol>
     </section>
-    <TotalsList :totals="totals" :regime="regime" />
+    <TotalsList :totals="totals" :regime="regime" :tax-case="taxCase" />
   </div>
 </template>

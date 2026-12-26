@@ -61,6 +61,7 @@ const labels: Record<(typeof businessFields)[number], string> = {
   email: messageKey('fields.email'),
   phone: messageKey('fields.phone'),
   website: messageKey('fields.website'),
+  contact_name: messageKey('fields.contactName'),
   footer_text: messageKey('fields.footerText'),
   invoice_number_format: messageKey('fields.numberFormat'),
   quote_number_format: messageKey('fields.quoteNumberFormat'),

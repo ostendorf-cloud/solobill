@@ -65,7 +65,7 @@ func lock(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUI
 // issued is an issued document of an invoice with its checked payload.
 type issued struct {
 	sqlcgen.ListIssuedOfInvoiceRow
-	payload docpayload.FrozenPayloadV1
+	payload docpayload.FrozenPayloadV2
 }
 
 // documents returns the issued documents of an invoice, the one that counts first.
@@ -122,7 +122,7 @@ func categoryOf(regime string, rate money.Permyriad) string {
 // split turns an amount, negative for a refund, into the lines of a booking. At a rate that the
 // document charges nothing at, the whole balance is taken back in the categories it is booked in:
 // after a change of the VAT regime, the document alone would name another one.
-func split(doc docpayload.FrozenPayloadV1, balance []sqlcgen.InvoiceBalanceRow, amount int64) ([]Line, error) {
+func split(doc docpayload.FrozenPayloadV2, balance []sqlcgen.InvoiceBalanceRow, amount int64) ([]Line, error) {
 	charged := map[money.Permyriad]bool{}
 	document := make([]money.RateAmount, len(doc.Totals.VAT))
 	for i, b := range doc.Totals.VAT {

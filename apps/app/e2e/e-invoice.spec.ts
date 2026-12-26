@@ -1,0 +1,128 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+import type { APIRequestContext, Page } from '@playwright/test'
+import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
+
+let seeded: { business: string; customer: string; invoice: string }
+test.beforeEach(async ({ page, context, request }) => {
+  void page
+  seeded = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+  await signIn(context)
+})
+
+test('the issue dialog says what an e-invoice lacks, and the XRechnung is downloaded', async ({ page }) => {
+  const invoice = `/en-US/businesses/${seeded.business}/invoices/${seeded.invoice}`
+  await page.goto(invoice)
+  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('issued as a PDF only')
+  await expect(dialog.getByRole('link', { name: 'Tax number in the settings' })).toBeVisible()
+  await expectAccessible(page)
+  await dialog.getByRole('link', { name: 'Tax number in the settings' }).click()
+  await page.getByRole('textbox', { name: 'Tax number' }).fill('12/345/67890')
+  await page.getByRole('textbox', { name: 'Phone' }).fill('+49 30 1234567')
+  await page.getByRole('textbox', { name: 'Contact person' }).fill('Erika Muster')
+  await page.getByRole('button', { name: 'Save business data' }).click()
+  await expect(page.getByText('Business data saved')).toBeVisible()
+
+  await page.goto(invoice)
+  await page.getByRole('textbox', { name: 'Buyer reference' }).fill('PO-7')
+  await page.getByLabel('Service date from').fill('2026-03-01')
+  // The dialog speaks about the saved draft, so the change is saved first.
+  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  await expect(dialog).toContainText('issued as a ZUGFeRD e-invoice')
+  await expect(dialog).not.toContainText('cannot be added after issuing')
+  await expectAccessible(page)
+  await dialog.getByRole('button', { name: 'Issue invoice' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download XRechnung' }).click()
+  expect((await download).suggestedFilename()).toBe('RE-20260001.xml')
+  await expectAccessible(page)
+})
+
+test('a reverse charge has no VAT rate', async ({ page }) => {
+  await page.goto(`/en-US/businesses/${seeded.business}/invoices/${seeded.invoice}`)
+  await expect(page.getByRole('combobox', { name: 'VAT rate' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Taxation' }).selectOption('reverse_charge')
+  await expect(page.getByRole('combobox', { name: 'VAT rate' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByRole('main')).toContainText('the recipient owes it (section 13b UStG)')
+  await expectAccessible(page)
+})
+
+test('an exempt supply names its reason', async ({ page }) => {
+  await page.goto(`/en-US/businesses/${seeded.business}/invoices/${seeded.invoice}`)
+  await page.getByRole('combobox', { name: 'Taxation' }).selectOption('exempt')
+  await page
+    .getByRole('textbox', { name: 'Reason for the exemption' })
+    .fill('Exempt under section 4 no. 21 UStG')
+  await expect(page.getByRole('combobox', { name: 'VAT rate' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByRole('main')).toContainText('the service is exempt')
+  await expect(page.getByRole('textbox', { name: 'Reason for the exemption' })).toHaveValue(
+    'Exempt under section 4 no. 21 UStG',
+  )
+  await expectAccessible(page)
+})
+
+test('a changed customer brings their buyer reference, unless one was typed', async ({ page, request }) => {
+  for (const [name, reference] of [
+    ['First office', 'REF-1'],
+    ['Second office', 'REF-2'],
+  ]) {
+    await request.post(`${apiOrigin}/v1/businesses/${seeded.business}/customers`, {
+      headers: { cookie: 'mock_session=1' },
+      data: { name, buyer_reference: reference },
+    })
+  }
+  await page.goto(`/en-US/businesses/${seeded.business}/invoices/${seeded.invoice}`)
+  const customer = page.getByRole('combobox', { name: 'Customer' })
+  const reference = page.getByRole('textbox', { name: 'Buyer reference' })
+  await customer.selectOption({ label: 'First office' })
+  await expect(reference).toHaveValue('REF-1')
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page.getByText('Draft saved')).toBeVisible()
+  await customer.selectOption({ label: 'Second office' })
+  await expect(reference).toHaveValue('REF-2')
+  await reference.fill('PO-7')
+  await customer.selectOption({ label: 'First office' })
+  await expect(reference).toHaveValue('PO-7')
+})
+
+async function uploadReceipt(page: Page, request: APIRequestContext, name: string) {
+  await request.post(`${apiOrigin}/v1/businesses/${seeded.business}/money-accounts`, {
+    headers: { cookie: 'mock_session=1' },
+    data: { name: 'Business account', type: 'bank' },
+  })
+  await page.goto(`/en-US/businesses/${seeded.business}/expenses`)
+  await page.getByRole('button', { name: 'Upload receipt' }).first().click()
+  const upload = page.getByRole('dialog')
+  await upload
+    .getByLabel('File', { exact: true })
+    .setInputFiles({ name, mimeType: 'application/xml', buffer: Buffer.from('<Invoice/>') })
+  await upload.getByRole('checkbox', { name: 'I know that I cannot remove this file.' }).check()
+  await upload.getByRole('button', { name: 'Upload receipt' }).click()
+}
+
+test('a received e-invoice fills the expense, and its text stays text', async ({ page, request }) => {
+  await uploadReceipt(page, request, 'r.xml')
+  await expect(page.getByRole('heading', { name: 'From the e-invoice' })).toBeVisible()
+  await expect(page.getByRole('main')).toContainText('Muster <b>Supplier</b>')
+  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('Muster Supplier S-7')
+  await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('119.00')
+  await expectAccessible(page)
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
+  await page.getByRole('button', { name: 'Book expense' }).click()
+  await expect(page).toHaveURL(/expenses$/)
+})
+
+test('a received e-invoice without a proposal says why and leaves the form empty', async ({
+  page,
+  request,
+}) => {
+  await uploadReceipt(page, request, 'owed.xml')
+  await expect(page.getByRole('main')).toContainText('You owe the VAT yourself (reverse charge).')
+  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('')
+  await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('')
+  await expectAccessible(page)
+})

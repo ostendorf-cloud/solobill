@@ -61,9 +61,17 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
       />
     </div>
 
+    <TaxCaseFields
+      v-model:tax-case="form.values.taxCase"
+      v-model:reason="form.values.taxExemptionReason"
+      :regime="form.regime"
+      :error-of="form.errorOf"
+    />
+
     <LineFields
       v-model:lines="form.values.lines"
       :regime="form.regime"
+      :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
       :amounts="amounts"
       :error-of="form.errorOf"
       @removed="form.clearErrors"
@@ -96,6 +104,7 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
       :customer-id="form.values.customerId"
       :totals="form.saved?.totals"
       :totals-regime="form.saved?.vat_regime"
+      :tax-case="form.saved?.tax_case"
       :issue-label="t('quotes.issue.action')"
       :issue-title="t('quotes.issue.title')"
       :issue-text="t('quotes.issue.text')"

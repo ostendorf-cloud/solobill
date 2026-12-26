@@ -34,6 +34,7 @@ import (
 	"time"
 
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 )
 
 // CurrentTemplateVersion is the template a new document is issued
@@ -72,6 +73,7 @@ var templates = map[string]string{
 	"document-v1": "templates/document-v1.typ",
 	"document-v2": "templates/document-v2.typ",
 	"document-v3": "templates/document-v3.typ",
+	"document-v4": "templates/document-v4.typ",
 }
 
 // Errors of Render.
@@ -164,7 +166,7 @@ func (r *Renderer) acquire(ctx context.Context) (func(), error) {
 	}
 }
 
-// Render decodes a stored docpayload.FrozenPayloadV1 and renders it with the template version it
+// Render decodes a stored docpayload.FrozenPayloadV2 and renders it with the template version it
 // names. draft prints the watermark and no number. logo is the image the payload names, nil
 // without one.
 func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool, logo []byte) ([]byte, error) {
@@ -177,7 +179,7 @@ func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool, logo 
 }
 
 // RenderPayload renders a decoded payload.
-func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV1, draft bool, logo []byte) ([]byte, error) {
+func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV2, draft bool, logo []byte) ([]byte, error) {
 	src, err := BuildSource(p, draft)
 	if err != nil {
 		return nil, err
@@ -205,10 +207,10 @@ func (r *Renderer) CheckLogo(ctx context.Context, logo []byte) error {
 }
 
 // samplePayload is a small invoice that holds made up data only.
-func samplePayload() docpayload.FrozenPayloadV1 {
+func samplePayload() docpayload.FrozenPayloadV2 {
 	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
 
-	return docpayload.FrozenPayloadV1{
+	return docpayload.FromV1(docpayload.FrozenPayloadV1{
 		Version: docpayload.Version1, Type: docpayload.TypeInvoice, Language: docpayload.LanguageGerman,
 		VATRegime: docpayload.RegimeKleinunternehmer, TemplateVersion: docpayload.TemplateCurrent,
 		Currency: docpayload.CurrencyEUR, Number: "RE-20260001", NumberValue: 1, NumberYear: 2026, IssueDate: "2026-01-01",
@@ -218,13 +220,13 @@ func samplePayload() docpayload.FrozenPayloadV1 {
 			Position: 1, Description: "Sample", QuantityThousandths: 1000, Unit: "hour",
 		}},
 		Totals: docpayload.Totals{VAT: []docpayload.VATBucket{{}}},
-	}
+	})
 }
 
 // CheckPayload is called before a payload is frozen, so an issued document can always be rendered
 // later. It runs CheckPrintable and then Typst itself, the authority on the layout, and reports
 // what cannot be printed by field. Any other failure, such as a missing Typst binary, is an error.
-func (r *Renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV1) (map[string]string, error) {
+func (r *Renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2) (map[string]string, error) {
 	details, err := checkDetails(CheckPrintable(p))
 	if details != nil || err != nil {
 		return details, err
@@ -268,11 +270,13 @@ type Source struct {
 	MaxPages int
 	// Logo is the image of the logo, nil without one.
 	Logo []byte
+	// XML is the e-invoice the PDF holds, nil without one.
+	XML []byte
 }
 
 // BuildSource resolves the template and formats the payload into the data file, without running
 // Typst. The golden tests compare its Data.
-func BuildSource(p docpayload.FrozenPayloadV1, draft bool) (Source, error) {
+func BuildSource(p docpayload.FrozenPayloadV2, draft bool) (Source, error) {
 	in, data, err := buildData(p, draft)
 	if err != nil {
 		return Source{}, err
@@ -281,20 +285,26 @@ func BuildSource(p docpayload.FrozenPayloadV1, draft bool) (Source, error) {
 	if err != nil {
 		return Source{}, fmt.Errorf("pdf: read template %s: %w", in.TemplateVersion, err)
 	}
+	var xml []byte
+	if in.Attachment != "" {
+		if xml, err = einvoice.Write(p, docpayload.ProfileZUGFeRD); err != nil {
+			return Source{}, fmt.Errorf("pdf: %w", err)
+		}
+	}
 	created := time.Unix(0, 0).UTC()
 	if t, err := time.Parse(docpayload.DateLayout, p.IssueDate); err == nil {
 		created = t
 	}
 
 	return Source{
-		Template: tmpl, Data: data, CreationTime: created,
+		Template: tmpl, Data: data, XML: xml, CreationTime: created,
 		MaxPages: limitsByTemplate[in.TemplateVersion].Pages,
 	}, nil
 }
 
 // templateVersion returns the version to render: the payload's, or the
 // current one for a draft that names none.
-func templateVersion(p docpayload.FrozenPayloadV1, draft bool) (string, error) {
+func templateVersion(p docpayload.FrozenPayloadV2, draft bool) (string, error) {
 	v := p.TemplateVersion
 	if v == "" && draft {
 		v = CurrentTemplateVersion
@@ -368,6 +378,14 @@ func (r *Renderer) compile(ctx context.Context, src Source) ([]byte, error) {
 	}
 
 	pdf := out.buf.Bytes()
+	if src.XML != nil {
+		if pdf, err = addFacturX(pdf); err != nil {
+			return nil, err
+		}
+		if int64(len(pdf)) > r.opts.MaxOutputBytes {
+			return nil, fmt.Errorf("%w: more than %d bytes", ErrOutputTooLarge, r.opts.MaxOutputBytes)
+		}
+	}
 	if src.MaxPages > 0 {
 		pages, err := pageCount(pdf)
 		if err != nil {
@@ -506,6 +524,9 @@ func writeProject(dir string, src Source) error {
 	}
 	if src.Logo != nil {
 		files[logoFile] = src.Logo
+	}
+	if src.XML != nil {
+		files[attachmentFile] = src.XML
 	}
 	fonts, err := fs.Glob(assets, "fonts/*.ttf")
 	if err != nil {

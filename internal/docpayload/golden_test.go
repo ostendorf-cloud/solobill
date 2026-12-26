@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
+
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 )
 
@@ -99,7 +101,8 @@ func everyField() docpayload.FrozenPayloadV1 {
 func TestGoldenFieldNames(t *testing.T) {
 	t.Parallel()
 
-	data, err := docpayload.Marshal(everyField())
+	// Version 1 is no longer written, so its encoding is the one of its type.
+	data, err := json.Marshal(everyField())
 	if err != nil {
 		t.Fatalf("Marshal() error = %v", err)
 	}
@@ -125,5 +128,66 @@ func TestGoldenFieldNames(t *testing.T) {
 
 	if _, err := docpayload.Unmarshal(want); err != nil {
 		t.Errorf("Unmarshal(golden) error = %v", err)
+	}
+}
+
+func TestGoldenFieldNamesOfVersion2(t *testing.T) {
+	t.Parallel()
+
+	every := docpayload.FrozenPayloadV2{
+		FrozenPayloadV1: everyField(), TaxCase: docpayload.TaxCaseExempt, TaxExemptionReason: "reason",
+		EInvoice: docpayload.EInvoice{
+			Profiles: []string{docpayload.ProfileZUGFeRD, docpayload.ProfileXRechnung}, BuyerReference: "04011000-1234512345-06",
+			SellerContact: "Erika Muster",
+			SellerAddress: docpayload.ElectronicAddress{Scheme: docpayload.SchemeEmail, Address: "seller@example.com"},
+			BuyerAddress:  docpayload.ElectronicAddress{Scheme: docpayload.SchemeLeitwegID, Address: "04011000-1234512345-06"},
+		},
+	}
+	every.Version = docpayload.Version2
+	data, err := docpayload.Marshal(every)
+	if err != nil {
+		t.Fatalf("Marshal() error = %v", err)
+	}
+	var got bytes.Buffer
+	if err := json.Indent(&got, data, "", "  "); err != nil {
+		t.Fatalf("indent: %v", err)
+	}
+	got.WriteByte('\n')
+
+	const path = "testdata/frozen_payload_v2.golden.json"
+	if *update {
+		if err := os.WriteFile(path, got.Bytes(), 0o600); err != nil {
+			t.Fatalf("write golden: %v", err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read golden: %v", err)
+	}
+	if !bytes.Equal(got.Bytes(), want) {
+		t.Errorf("FrozenPayloadV2 JSON differs from %s; a version 2 field must never change\n got: %s\nwant: %s", path, got.Bytes(), want)
+	}
+	read, err := docpayload.Unmarshal(want)
+	if err != nil {
+		t.Fatalf("Unmarshal(golden) error = %v", err)
+	}
+	if diff := cmp.Diff(every, read); diff != "" {
+		t.Errorf("Unmarshal(golden) differs (-want +got):\n%s", diff)
+	}
+}
+
+func TestVersion1ReadsAsDomesticWithoutFormats(t *testing.T) {
+	t.Parallel()
+
+	data, err := os.ReadFile(goldenPath) //nolint:gosec // A file of the repository.
+	if err != nil {
+		t.Fatalf("read golden: %v", err)
+	}
+	got, err := docpayload.Unmarshal(data)
+	if err != nil {
+		t.Fatalf("Unmarshal() error = %v", err)
+	}
+	if got.Version != docpayload.Version1 || got.TaxCase != docpayload.TaxCaseDomestic || len(got.EInvoice.Profiles) != 0 {
+		t.Errorf("version %d, case %q, formats %v", got.Version, got.TaxCase, got.EInvoice.Profiles)
 	}
 }

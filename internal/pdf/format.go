@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 )
@@ -110,26 +109,11 @@ func formatPercent(permyriad int64, lang string) string {
 	return n + "%"
 }
 
-var monthsEnglish = [...]string{
-	"January", "February", "March", "April", "May", "June",
-	"July", "August", "September", "October", "November", "December",
-}
-
 // formatDate prints a docpayload.DateLayout date: "05.12.2026" in German,
 // "5 December 2026" in English, with no-break spaces so a date never
 // wraps inside. An unparsable date is printed unchanged, so a renderer
 // never hides what the payload holds.
-func formatDate(s, lang string) string {
-	t, err := time.Parse(docpayload.DateLayout, s)
-	if err != nil {
-		return s
-	}
-	if lang == docpayload.LanguageGerman {
-		return t.Format("02.01.2006")
-	}
-
-	return fmt.Sprintf("%d%c%s%c%d", t.Day(), noBreakSpace, monthsEnglish[t.Month()-1], noBreakSpace, t.Year())
-}
+func formatDate(s, lang string) string { return docpayload.PrintedDate(s, lang) }
 
 // groupIBAN prints an IBAN in groups of four characters (DIN 5008), so
 // it never forms a token long enough to get a break opportunity.

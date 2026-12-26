@@ -162,7 +162,7 @@ func TestLimitsPinned(t *testing.T) {
 		FooterTextChars: 300, FooterTextLines: 4, TextChars: 1000, TextLines: 20,
 		Pages: 200, DataBytes: 2 << 20,
 	}
-	for _, version := range []string{"document-v1", "document-v2", "document-v3"} {
+	for _, version := range []string{"document-v1", "document-v2", "document-v3", "document-v4"} {
 		if got, ok := TemplateLimits(version); !ok || got != want {
 			t.Errorf("%s limits = %+v, want %+v: a shipped version's limits never change", version, got, want)
 		}

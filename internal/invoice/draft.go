@@ -25,6 +25,17 @@ func (d Draft) check(regime string) error {
 	errs := []error{
 		problem.Text("payment_terms", d.PaymentTerms, maxText), problem.Text("notes", d.Notes, maxText),
 		problem.Text("customer_reference", d.CustomerReference, maxReference),
+		problem.Text("buyer_reference", d.BuyerReference, maxReference),
+		problem.Text("tax_exemption_reason", d.TaxExemptionReason, maxText),
+	}
+	switch {
+	case !slices.Contains(docpayload.TaxCases, d.TaxCase):
+		errs = append(errs, problem.Invalid("tax_case", "unknown tax case"))
+	case !docpayload.TaxCaseAllowed(regime, d.TaxCase):
+		errs = append(errs, problem.Invalid("tax_case", "not a case of the VAT regime "+regime))
+	}
+	if d.TaxExemptionReason != "" && d.TaxCase != docpayload.TaxCaseExempt {
+		errs = append(errs, problem.Invalid("tax_exemption_reason", "only a tax-free supply has one"))
 	}
 	if d.Language != "" && d.Language != docpayload.LanguageGerman && d.Language != docpayload.LanguageEnglish {
 		errs = append(errs, problem.Invalid("language", "de-DE or en-US"))
@@ -56,13 +67,13 @@ func (d Draft) check(regime string) error {
 		if _, ok := docpayload.UnitCodes[l.Unit]; !ok {
 			errs = append(errs, problem.Invalid(path+"unit", "unknown unit"))
 		}
-		// Tax-free and reverse charge supplies are not part of this version.
+		// Only a domestic supply under standard VAT charges it.
 		allowed := []int32{0}
-		if regime == docpayload.RegimeStandard {
+		if regime == docpayload.RegimeStandard && d.TaxCase == docpayload.TaxCaseDomestic {
 			allowed = []int32{VATStandard, VATReduced}
 		}
 		if !slices.Contains(allowed, l.VATRatePermyriad) {
-			errs = append(errs, problem.Invalid(path+"vat_rate_permyriad", "not a rate of the VAT regime "+regime))
+			errs = append(errs, problem.Invalid(path+"vat_rate_permyriad", "not a rate of the VAT regime "+regime+" in this tax case"))
 		}
 	}
 	for _, err := range errs {
@@ -94,6 +105,16 @@ func regimeOn(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, day t
 		return "", fmt.Errorf("read the VAT regime: %w", err)
 	}
 	return regime, nil
+}
+
+// keptRegime is the regime a draft takes when the one of its day is regime, and own is the one it
+// has. A cancellation keeps the tax case of its invoice: when the day's regime does not know that
+// case, it also keeps the regime of the invoice, or it could never be issued.
+func keptRegime(regime, own, taxCase string, cancellation bool) string {
+	if cancellation && !docpayload.TaxCaseAllowed(regime, taxCase) {
+		return own
+	}
+	return regime
 }
 
 // original reads the invoice that a correction replaces.
@@ -131,6 +152,14 @@ func (s *Service) Update(ctx context.Context, business, actor, id uuid.UUID, rev
 	return s.save(ctx, business, actor, id, revision, d, allowed)
 }
 
+// taxCase is the tax case of the draft: a field that is left out is the domestic one.
+func (d Draft) taxCase() string {
+	if d.TaxCase == "" {
+		return docpayload.TaxCaseDomestic
+	}
+	return d.TaxCase
+}
+
 // keepsChain refuses a change that a correction or a cancellation does not take: the customer
 // stays the one of the invoice, and a cancellation charges nothing.
 func keepsChain(before sqlcgen.LockDocumentRow, d Draft) error {
@@ -152,6 +181,10 @@ func keepsChain(before sqlcgen.LockDocumentRow, d Draft) error {
 		return problem.Invalid("due_date", "a cancellation has none")
 	case d.PaymentTerms != "":
 		return problem.Invalid("payment_terms", "a cancellation has none")
+	case d.taxCase() != before.TaxCase:
+		return problem.Invalid("tax_case", "a cancellation keeps the tax case of the invoice")
+	case d.TaxExemptionReason != before.TaxExemptionReason:
+		return problem.Invalid("tax_exemption_reason", "a cancellation keeps the reason of the invoice")
 	}
 	return nil
 }
@@ -187,6 +220,11 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 		if err != nil {
 			return err
 		}
+		regime = keptRegime(regime, before.VatRegime, before.TaxCase, before.Cancellation)
+		d.TaxCase = d.taxCase()
+		if s.Kind == Quotes {
+			d.BuyerReference = ""
+		}
 		if err := d.check(regime); err != nil {
 			return err
 		}
@@ -219,6 +257,7 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 				ServiceDateFrom: d.ServiceDateFrom, ServiceDateTo: d.ServiceDateTo, DueDate: d.DueDate,
 				PaymentTerms: d.PaymentTerms, Notes: d.Notes, CustomerReference: d.CustomerReference, ValidUntil: d.ValidUntil,
 				DiscountPercentPermyriad: d.Discount.PercentPermyriad, DiscountAmountCents: d.Discount.AmountCents,
+				BuyerReference: d.BuyerReference, TaxCase: d.TaxCase, TaxExemptionReason: d.TaxExemptionReason,
 			})
 			if err == nil {
 				err = replaceLines(ctx, q, business, id, d.Lines)
@@ -249,6 +288,7 @@ func insert(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, d Draft
 	with.PaymentTerms, with.Notes, with.CustomerReference = d.PaymentTerms, d.Notes, d.CustomerReference
 	with.ValidUntil = d.ValidUntil
 	with.DiscountPercentPermyriad, with.DiscountAmountCents = d.Discount.PercentPermyriad, d.Discount.AmountCents
+	with.BuyerReference, with.TaxCase, with.TaxExemptionReason = d.BuyerReference, d.taxCase(), d.TaxExemptionReason
 	if err := q.InsertDocument(ctx, with); err != nil {
 		return with.ID, err
 	}
@@ -280,6 +320,7 @@ func draftOf(doc sqlcgen.LockDocumentRow, entered []Line) Draft {
 		ServiceDateTo: doc.ServiceDateTo, DueDate: doc.DueDate, ValidUntil: doc.ValidUntil,
 		PaymentTerms: doc.PaymentTerms, Notes: doc.Notes, CustomerReference: doc.CustomerReference, Lines: entered,
 		Discount: docpayload.Discount{PercentPermyriad: doc.DiscountPercentPermyriad, AmountCents: doc.DiscountAmountCents},
+		TaxCase:  doc.TaxCase, TaxExemptionReason: doc.TaxExemptionReason, BuyerReference: doc.BuyerReference,
 	}
 }
 
@@ -290,6 +331,7 @@ func (d Draft) audited(regime string) map[string]any {
 		"service_date_to": date(d.ServiceDateTo), "due_date": date(d.DueDate), "valid_until": date(d.ValidUntil),
 		"payment_terms": d.PaymentTerms, "notes": d.Notes, "customer_reference": d.CustomerReference,
 		"vat_regime": regime, "discount": d.Discount,
+		"tax_case": d.TaxCase, "tax_exemption_reason": d.TaxExemptionReason, "buyer_reference": d.BuyerReference,
 		// Copied into a list that is never nil, so that no line and an empty list count as the same.
 		"lines": append([]Line{}, d.Lines...),
 	}

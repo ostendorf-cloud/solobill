@@ -33,6 +33,7 @@ const (
 	NumberTaken        = "number_taken"
 	Archived           = "archived"
 	NotIssued          = "not_issued"
+	NotAnEInvoice      = "not_an_e_invoice"
 	InvoiceCanceled    = "invoice_canceled"
 	CorrectionBase     = "correction_base_changed"
 	AlreadyReversed    = "already_reversed"

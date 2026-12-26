@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { Ban, Download, PencilLine } from '@lucide/vue'
+import { Ban, Download, FileCode, PencilLine } from '@lucide/vue'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -43,6 +43,8 @@ const { followInvoice } = useMutations()
 const { busy, failure, run } = useAction()
 const pdf = () =>
   run(() => download(businessId, invoiceId, invoice.value?.number || t('invoices.draftFileName')))
+const downloadXrechnung = useXrechnungDownload()
+const xrechnung = () => run(() => downloadXrechnung(businessId, invoiceId, invoice.value!.number))
 const follow = (action: 'correct' | 'cancel') =>
   run(async () => {
     const created = await followInvoice(businessId, invoiceId, action)
@@ -69,6 +71,16 @@ async function reload() {
       <UiButton class="max-md:h-11" :disabled="busy" @click="pdf">
         <Download aria-hidden="true" />
         {{ invoice.state === 'issued' ? t('invoices.download') : t('invoices.preview') }}
+      </UiButton>
+      <UiButton
+        v-if="invoice.state === 'issued' && invoice.e_invoice?.xrechnung.available"
+        variant="outline"
+        class="max-md:h-11"
+        :disabled="busy"
+        @click="xrechnung"
+      >
+        <FileCode aria-hidden="true" />
+        {{ t('eInvoice.download') }}
       </UiButton>
       <template v-if="followable">
         <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="follow('correct')">

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,14 +21,15 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/numbering"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
 
 // snapshot builds the payload of a draft, without a number.
-func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, issueDate time.Time) (docpayload.FrozenPayloadV1, error) {
-	var p docpayload.FrozenPayloadV1
+func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, issueDate time.Time) (docpayload.FrozenPayloadV2, error) {
+	var p docpayload.FrozenPayloadV2
 	customer, err := q.GetCustomer(ctx, sqlcgen.GetCustomerParams{BusinessID: business.ID, ID: doc.CustomerID})
 	if err != nil {
 		return p, fmt.Errorf("read the customer: %w", err)
@@ -53,8 +55,8 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 		}
 		logo = hex.EncodeToString(file.Sha256)
 	}
-	p = docpayload.FrozenPayloadV1{
-		Version: docpayload.Version1, Type: doc.Type, Language: doc.Language, VATRegime: doc.VatRegime,
+	p.FrozenPayloadV1 = docpayload.FrozenPayloadV1{
+		Version: docpayload.Version2, Type: doc.Type, Language: doc.Language, VATRegime: doc.VatRegime,
 		TemplateVersion: docpayload.TemplateCurrent, Currency: docpayload.CurrencyEUR,
 		IssueDate: date(&issueDate), DueDate: date(doc.DueDate), ValidUntil: date(doc.ValidUntil), CustomerReference: doc.CustomerReference,
 		Seller: docpayload.SellerSnapshot{
@@ -80,9 +82,8 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 	if doc.ServiceDateFrom != nil {
 		p.ServicePeriod = &docpayload.ServicePeriod{From: date(doc.ServiceDateFrom), To: date(doc.ServiceDateTo)}
 	}
-	if doc.VatRegime == docpayload.RegimeKleinunternehmer {
-		p.TaxNote = taxNotes[doc.Language]
-	}
+	p.TaxCase, p.TaxExemptionReason = doc.TaxCase, doc.TaxExemptionReason
+	p.TaxNote = taxNote(doc.VatRegime, doc.TaxCase, doc.TaxExemptionReason, doc.Language)
 	for i, l := range entered {
 		p.Lines[i] = docpayload.Line{
 			Position: int32(i) + 1, Description: l.Description, QuantityThousandths: l.QuantityThousandths, //nolint:gosec // At most MaxLines.
@@ -100,7 +101,41 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 		}
 		p.Corrects = &docpayload.DocumentReference{ID: from.ID.String(), Number: *from.DisplayNumber, IssueDate: date(from.IssueDate)}
 	}
+	if doc.Type != docpayload.TypeOffer {
+		p.EInvoice = electronicData(business, customer.Email, doc.BuyerReference)
+		p.EInvoice.Profiles = issuable(p)
+	}
 	return p, nil
+}
+
+// electronicData is what an e-invoice holds and a plain invoice does not, without the formats.
+func electronicData(business sqlcgen.Business, buyerEmail, buyerReference string) docpayload.EInvoice {
+	e := docpayload.EInvoice{BuyerReference: buyerReference, SellerContact: business.ContactName}
+	if e.SellerContact == "" {
+		e.SellerContact = business.LegalName
+	}
+	e.SellerAddress, e.BuyerAddress = einvoice.Addresses(business.Email, buyerReference, buyerEmail)
+	return e
+}
+
+// availability checks a payload for every format. The number is not yet taken when a payload is
+// built, and none of the checks depends on it, so a placeholder stands in.
+func availability(p docpayload.FrozenPayloadV2) []einvoice.Availability {
+	if p.Number == "" {
+		p.Number = strconv.Itoa(placeholderSeq)
+	}
+	return einvoice.Profiles(p)
+}
+
+// issuable are the formats a payload can be issued in.
+func issuable(p docpayload.FrozenPayloadV2) []string {
+	var out []string
+	for _, a := range availability(p) {
+		if a.Available {
+			out = append(out, a.Profile)
+		}
+	}
+	return out
 }
 
 func failed(details map[string]string) error {
@@ -119,7 +154,7 @@ func failed(details map[string]string) error {
 }
 
 // complete refuses a payload that lacks a field the law asks for, or that cannot be printed.
-func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV1) error {
+func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV2) error {
 	if details := docpayload.Validate(p); len(details) > 0 {
 		return failed(details)
 	}
@@ -151,7 +186,7 @@ func number(format string, year int, seq int64) (string, error) {
 // candidate is a draft as it was read for an issue.
 type candidate struct {
 	business sqlcgen.Business
-	payload  docpayload.FrozenPayloadV1
+	payload  docpayload.FrozenPayloadV2
 }
 
 // errOutdated rolls back an issue whose content is no longer the one that was checked.
@@ -185,7 +220,7 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 // draft is a document that is about to be issued: its payload without a number, and what decides
 // the number.
 type draft struct {
-	payload docpayload.FrozenPayloadV1
+	payload docpayload.FrozenPayloadV2
 	// original is set for a correction: the number and its year are those of the original.
 	original *sqlcgen.GetDocumentRow
 }
@@ -209,7 +244,7 @@ func (s *Service) prepare(ctx context.Context, q *sqlcgen.Queries, business sqlc
 	if err != nil {
 		return out, err
 	}
-	if err := s.matches(ctx, q, business.ID, doc.VatRegime, day); err != nil {
+	if err := s.matches(ctx, q, business.ID, doc, day); err != nil {
 		return out, err
 	}
 	if out.payload, err = snapshot(ctx, q, business, doc, today); err != nil {
@@ -363,17 +398,17 @@ func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, r
 }
 
 // sameContent reports whether two payloads differ at most in their number and issue date.
-func sameContent(a, b docpayload.FrozenPayloadV1) bool {
+func sameContent(a, b docpayload.FrozenPayloadV2) bool {
 	a.Number, a.NumberValue, a.NumberYear, a.IssueDate = b.Number, b.NumberValue, b.NumberYear, b.IssueDate
 	return reflect.DeepEqual(a, b)
 }
 
-func (s *Service) matches(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, draft string, day time.Time) error {
+func (s *Service) matches(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, doc sqlcgen.LockDocumentRow, day time.Time) error {
 	regime, err := regimeOn(ctx, q, business, day)
 	if err != nil {
 		return err
 	}
-	if regime != draft {
+	if keptRegime(regime, doc.VatRegime, doc.TaxCase, doc.Cancellation) != doc.VatRegime {
 		return problem.New(http.StatusConflict, problem.VatRegimeMismatch, "The draft has another VAT regime, save it again")
 	}
 	return nil

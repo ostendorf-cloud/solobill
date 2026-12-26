@@ -3,7 +3,8 @@
 // Package docpayload defines the frozen payload of an issued document: the complete snapshot that
 // is stored in documents.frozen_payload, hashed, and rendered into its PDF.
 //
-// The payload is versioned. FrozenPayloadV1 is version 1, and its shape never changes. A new shape
+// The payload is versioned. FrozenPayloadV1 is version 1 and FrozenPayloadV2 version 2, and their
+// shapes never change. A new shape
 // is a new type with a new version number, and the renderer keeps reading every version it ever
 // wrote. Every figure is precomputed with internal/money: the renderer formats and never
 // calculates.
@@ -258,9 +259,9 @@ func TotalsFromMoney(r money.Result) Totals {
 
 // Marshal encodes p as the bytes that are frozen and hashed. It sets
 // nothing on p: the caller sets Version.
-func Marshal(p FrozenPayloadV1) ([]byte, error) {
-	if p.Version != Version1 {
-		return nil, fmt.Errorf("docpayload: version %d, want %d", p.Version, Version1)
+func Marshal(p FrozenPayloadV2) ([]byte, error) {
+	if p.Version != Version2 {
+		return nil, fmt.Errorf("docpayload: version %d, want %d", p.Version, Version2)
 	}
 
 	data, err := json.Marshal(p)
@@ -275,25 +276,38 @@ func Marshal(p FrozenPayloadV1) ([]byte, error) {
 // version this package does not know.
 var ErrUnsupportedVersion = errors.New("docpayload: unsupported payload version")
 
-// Unmarshal decodes a stored version 1 payload strictly: an unknown
-// field or a different version is an error, never silently dropped.
-func Unmarshal(data []byte) (FrozenPayloadV1, error) {
+// Unmarshal decodes a stored payload strictly: an unknown field or
+// version is an error, never silently dropped. A version 1 payload is
+// returned as FromV1 reads it.
+func Unmarshal(data []byte) (FrozenPayloadV2, error) {
 	var head struct {
 		Version int `json:"version"`
 	}
 	if err := json.Unmarshal(data, &head); err != nil {
-		return FrozenPayloadV1{}, fmt.Errorf("docpayload: read version: %w", err)
-	}
-	if head.Version != Version1 {
-		return FrozenPayloadV1{}, fmt.Errorf("%w: %d", ErrUnsupportedVersion, head.Version)
+		return FrozenPayloadV2{}, fmt.Errorf("docpayload: read version: %w", err)
 	}
 
+	switch head.Version {
+	case Version1:
+		p, err := decode[FrozenPayloadV1](data)
+
+		return FromV1(p), err
+	case Version2:
+		return decode[FrozenPayloadV2](data)
+	default:
+		return FrozenPayloadV2{}, fmt.Errorf("%w: %d", ErrUnsupportedVersion, head.Version)
+	}
+}
+
+func decode[T FrozenPayloadV1 | FrozenPayloadV2](data []byte) (T, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 
-	var p FrozenPayloadV1
+	var p T
 	if err := dec.Decode(&p); err != nil {
-		return FrozenPayloadV1{}, fmt.Errorf("docpayload: decode: %w", err)
+		var zero T
+
+		return zero, fmt.Errorf("docpayload: decode: %w", err)
 	}
 
 	return p, nil
@@ -308,7 +322,7 @@ func validDate(s string) bool {
 
 // TemplateCurrent is the template version issuing writes into a payload. internal/pdf keeps every
 // version it ever shipped.
-const TemplateCurrent = "document-v3"
+const TemplateCurrent = "document-v4"
 
 // The units of a line. An e-invoice needs their UN/ECE codes.
 const (

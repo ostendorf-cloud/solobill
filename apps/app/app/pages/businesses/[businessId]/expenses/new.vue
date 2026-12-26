@@ -11,6 +11,8 @@ const receiptId = computed(() => String(route.query.receipt ?? ''))
 const business = useBusinessQuery(businessId)
 const receipt = useReceiptQuery(businessId, receiptId)
 const { status, error, retry } = useCombinedState(business, receipt)
+// A file that cannot be read still becomes an expense, so its failure does not fail the page.
+const received = useReceivedEInvoiceQuery(businessId, receiptId)
 const writes = computed(() => canWrite(business.data.value?.role))
 
 const download = useReceiptDownload()
@@ -37,12 +39,14 @@ const save = () => run(() => download(businessId, receiptId.value))
       </div>
       <ProblemAlert :error="failure" />
     </template>
+    <ReceivedInvoice v-if="received.data.value" :received="received.data.value" />
     <ExpenseForm
-      v-if="writes && business.data.value && receipt.data.value"
+      v-if="writes && business.data.value && receipt.data.value && received.status.value !== 'pending'"
       :key="receiptId"
+      :proposal="received.data.value?.proposal"
       :business="business.data.value"
       :receipt="receipt.data.value"
     />
-    <p v-else class="text-muted-foreground">{{ t('states.readOnly') }}</p>
+    <p v-else-if="!writes" class="text-muted-foreground">{{ t('states.readOnly') }}</p>
   </ViewFrame>
 </template>

@@ -82,6 +82,12 @@ async function submit() {
       :maxlength="254"
     />
     <TextField v-model="values.vat_id" :label="t('fields.vatId')" :maxlength="200" />
+    <TextField
+      v-model="values.buyer_reference"
+      :label="t('fields.buyerReference')"
+      :hint="t('customers.buyerReferenceHint')"
+      :maxlength="200"
+    />
     <SelectField
       v-model="values.language"
       :label="t('fields.invoiceLanguage')"

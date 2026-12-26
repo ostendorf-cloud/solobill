@@ -32,6 +32,19 @@ const form = useDraftForm({
     draftFileName: t('invoices.draftFileName'),
   }),
 })
+// A chosen customer brings their reference, unless the field holds one that was typed.
+watch(
+  () => form.values.customerId,
+  (id, previous) => {
+    const referenceOf = (wanted: string) =>
+      props.customers.find((item) => item.id === wanted)?.buyer_reference
+    const reference = referenceOf(id)
+    const held = form.values.buyerReference
+    if (reference !== undefined && (held === '' || held === referenceOf(previous))) {
+      form.values.buyerReference = reference
+    }
+  },
+)
 const { customerOptions, languageOptions } = useDocumentOptions({
   customers: () => props.customers,
   values: () => form.values,
@@ -111,12 +124,28 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
         :maxlength="200"
         :error="form.errorOf('customer_reference')"
       />
+      <TextField
+        v-model="form.values.buyerReference"
+        :label="t('fields.buyerReference')"
+        :hint="t('invoices.buyerReferenceHint')"
+        :maxlength="200"
+        :error="form.errorOf('buyer_reference')"
+      />
     </div>
+
+    <TaxCaseFields
+      v-if="!cancellation"
+      v-model:tax-case="form.values.taxCase"
+      v-model:reason="form.values.taxExemptionReason"
+      :regime="form.regime"
+      :error-of="form.errorOf"
+    />
 
     <template v-if="!cancellation">
       <LineFields
         v-model:lines="form.values.lines"
         :regime="form.regime"
+        :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
         :amounts="amounts"
         :error-of="form.errorOf"
         @removed="form.clearErrors"
@@ -159,6 +188,8 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
       :customer-id="form.values.customerId"
       :totals="form.saved?.totals"
       :totals-regime="form.saved?.vat_regime"
+      :tax-case="form.saved?.tax_case"
+      :formats="form.saved?.e_invoice"
       :issue-label="t(issueTexts[kind].action)"
       :issue-title="t(issueTexts[kind].title)"
       :issue-text="t(issueTexts[kind].text)"

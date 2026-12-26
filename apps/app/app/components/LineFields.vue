@@ -1,11 +1,13 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import { Plus, Trash2 } from '@lucide/vue'
-import { units, type VatRegime } from '@solobill/api-client'
+import { units, type TaxCase, type VatRegime } from '@solobill/api-client'
 
 // The lines in the form of a draft.
 const props = defineProps<{
   regime: VatRegime | null
+  /** A line outside the domestic case has no VAT rate. */
+  taxCase: TaxCase
   /** The net amounts the API computed, empty while the form has unsaved changes. */
   amounts: number[]
   errorOf: (path: string) => string | undefined
@@ -63,7 +65,7 @@ function remove(index: number) {
           :error="errorOf(`lines[${index}].unit_price_cents`)"
         />
         <SelectField
-          v-if="regime === 'standard'"
+          v-if="regime === 'standard' && taxCase === 'domestic'"
           v-model="line.rate"
           :label="t('fields.vatRate')"
           :options="rateOptions"

@@ -29,10 +29,10 @@ var update = flag.Bool("update", false, "write the golden files")
 var fixtures = []string{
 	"invoice-kleinunternehmer-de", "invoice-kleinunternehmer-en", "invoice-standard-de", "invoice-standard-en",
 	"quote-standard-de", "correction-kleinunternehmer-en", "cancellation-standard-en", "invoice-discounts-standard-de",
-	"invoice-logo-standard-de",
+	"invoice-logo-standard-de", "invoice-reverse-charge-standard-de",
 }
 
-func loadFixture(t *testing.T, name string) docpayload.FrozenPayloadV1 {
+func loadFixture(t *testing.T, name string) docpayload.FrozenPayloadV2 {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", "fixtures", name+".json")) //nolint:gosec // A file of the repository.
 	if err != nil {
@@ -119,7 +119,7 @@ func TestRenderNeedsOnlyTheTemporaryFolder(t *testing.T) {
 	}
 	t.Setenv("HOME", "/nonexistent")
 	r := New(Options{TempDir: temp})
-	p, err := docpayload.Marshal(sample())
+	p, err := docpayload.Marshal(version2(sample()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,10 +132,16 @@ func TestRenderNeedsOnlyTheTemporaryFolder(t *testing.T) {
 	}
 }
 
+// version2 is a payload as it is frozen.
+func version2(p docpayload.FrozenPayloadV2) docpayload.FrozenPayloadV2 {
+	p.Version = docpayload.Version2
+	return p
+}
+
 // sample is a small payload that needs no file of the repository.
-func sample() docpayload.FrozenPayloadV1 {
+func sample() docpayload.FrozenPayloadV2 {
 	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
-	return docpayload.FrozenPayloadV1{
+	return docpayload.FromV1(docpayload.FrozenPayloadV1{
 		Version: 1, Type: docpayload.TypeInvoice, Language: docpayload.LanguageGerman,
 		VATRegime: docpayload.RegimeKleinunternehmer, TemplateVersion: docpayload.TemplateCurrent, Currency: "EUR",
 		Number: "RE-20260001", NumberValue: 1, NumberYear: 2026, IssueDate: "2026-03-04",
@@ -150,7 +156,7 @@ func sample() docpayload.FrozenPayloadV1 {
 			VAT: []docpayload.VATBucket{{NetCents: 100}},
 		},
 		TaxNote: "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.",
-	}
+	})
 }
 
 // Customer text reaches Typst as data and is never read as markup or code.
@@ -193,13 +199,13 @@ func TestCheckPayload(t *testing.T) {
 		t.Fatalf("a good payload: %v, %v", details, err)
 	}
 	for name, tt := range map[string]struct {
-		change func(*docpayload.FrozenPayloadV1)
+		change func(*docpayload.FrozenPayloadV2)
 		field  string
 	}{
-		"no glyph":      {func(p *docpayload.FrozenPayloadV1) { p.Customer.Name = "漢" }, "customer.name"},
-		"bidi":          {func(p *docpayload.FrozenPayloadV1) { p.Notes = "a\u202eb" }, "notes"},
-		"too wide":      {func(p *docpayload.FrozenPayloadV1) { p.Seller.LegalName = strings.Repeat("W", 80) }, "seller.legal_name"},
-		"too many rows": {func(p *docpayload.FrozenPayloadV1) { p.Notes = strings.Repeat("a\n", 30) + "a" }, "notes"},
+		"no glyph":      {func(p *docpayload.FrozenPayloadV2) { p.Customer.Name = "漢" }, "customer.name"},
+		"bidi":          {func(p *docpayload.FrozenPayloadV2) { p.Notes = "a\u202eb" }, "notes"},
+		"too wide":      {func(p *docpayload.FrozenPayloadV2) { p.Seller.LegalName = strings.Repeat("W", 80) }, "seller.legal_name"},
+		"too many rows": {func(p *docpayload.FrozenPayloadV2) { p.Notes = strings.Repeat("a\n", 30) + "a" }, "notes"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := sample()
@@ -213,7 +219,7 @@ func TestCheckPayload(t *testing.T) {
 }
 
 func TestBounds(t *testing.T) {
-	payload, err := docpayload.Marshal(sample())
+	payload, err := docpayload.Marshal(version2(sample()))
 	if err != nil {
 		t.Fatal(err)
 	}

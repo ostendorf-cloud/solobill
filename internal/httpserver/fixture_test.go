@@ -26,13 +26,17 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/httpserver"
 	"github.com/ostendorf-cloud/solobill/internal/oidcstub"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
 )
 
-func TestMain(m *testing.M) { os.Exit(dbtest.Run(m)) }
+func TestMain(m *testing.M) {
+	einvoice.ServeWorker()
+	os.Exit(dbtest.Run(m))
+}
 
 const (
 	apiURL = "https://api.example.com"
@@ -153,7 +157,7 @@ type renderer struct {
 	f *fixture
 }
 
-func (r renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV1) (map[string]string, error) {
+func (r renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2) (map[string]string, error) {
 	if r.f.check != nil {
 		if err := r.f.check(); err != nil {
 			return nil, err

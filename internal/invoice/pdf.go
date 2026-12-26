@@ -33,7 +33,7 @@ type File struct {
 func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allowed tenant.Check) (File, error) {
 	var (
 		file    File
-		payload docpayload.FrozenPayloadV1
+		payload docpayload.FrozenPayloadV2
 		isDraft bool
 	)
 	err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
