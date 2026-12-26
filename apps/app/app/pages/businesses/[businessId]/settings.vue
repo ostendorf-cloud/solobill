@@ -8,16 +8,26 @@ useHead({ title: () => t('nav.settings') })
 const business = useBusinessQuery(businessId)
 const { status, error, retry } = useCombinedState(business)
 
-const tabs = [
+const push = usePushConfigQuery()
+// Notifications are for owners, and only while the server can send them.
+const notifications = computed(
+  () => business.data.value?.role === 'owner' && Boolean(push.data.value?.public_key),
+)
+
+const allTabs = [
   { id: 'business', labelKey: 'settings.tabs.business' },
   { id: 'vat', labelKey: 'settings.tabs.vat' },
   { id: 'numbers', labelKey: 'settings.tabs.numbers' },
   { id: 'accounts', labelKey: 'settings.tabs.accounts' },
   { id: 'members', labelKey: 'settings.tabs.members' },
   { id: 'export', labelKey: 'settings.tabs.export' },
+  { id: 'notifications', labelKey: 'settings.tabs.notifications' },
   { id: 'appearance', labelKey: 'settings.tabs.appearance' },
 ] as const
-const tab = computed(() => tabs.find((item) => item.id === route.query.tab)?.id ?? 'business')
+const tabs = computed(() => allTabs.filter((item) => item.id !== 'notifications' || notifications.value))
+const tab = computed(() => tabs.value.find((item) => item.id === route.query.tab)?.id ?? 'business')
+// Until the answer is there, nobody knows whether this tab exists.
+const undecided = computed(() => route.query.tab === 'notifications' && push.status.value === 'pending')
 </script>
 
 <template>
@@ -33,13 +43,14 @@ const tab = computed(() => tabs.find((item) => item.id === route.query.tab)?.id 
         </li>
       </ul>
     </nav>
-    <template v-if="business.data.value">
+    <template v-if="business.data.value && !undecided">
       <SettingsBusiness v-if="tab === 'business'" :business="business.data.value" />
       <SettingsVat v-else-if="tab === 'vat'" :business="business.data.value" />
       <SettingsNumbers v-else-if="tab === 'numbers'" :business="business.data.value" />
       <SettingsMoneyAccounts v-else-if="tab === 'accounts'" :business="business.data.value" />
       <SettingsMembers v-else-if="tab === 'members'" :business="business.data.value" />
       <SettingsExport v-else-if="tab === 'export'" :business="business.data.value" />
+      <SettingsNotifications v-else-if="tab === 'notifications'" />
       <SettingsAppearance v-else />
     </template>
   </ViewFrame>

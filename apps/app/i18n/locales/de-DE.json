@@ -140,7 +140,8 @@
       "bankRateLimited": "Die Bank nimmt gerade keine Anfragen mehr an. Versuche es später wieder.",
       "bankConnectionNotActive": "Diese Verbindung hat keine gültige Zustimmung. Ein Inhaber muss sie erneuern.",
       "bankAccountMismatch": "Dieses Geldkonto gehört zu einem anderen Bankkonto, oder dieses Bankkonto ist schon zugeordnet. Wähle ein anderes.",
-      "bankSyncLimit": "Diese Bank wurde vorerst oft genug gelesen. Versuche es später wieder."
+      "bankSyncLimit": "Diese Bank wurde vorerst oft genug gelesen. Versuche es später wieder.",
+      "pushOff": "Diese Installation sendet keine Mitteilungen. Wer sie betreibt, muss das einrichten."
     }
   },
   "form": {
@@ -302,11 +303,22 @@
       "members": "Mitglieder",
       "appearance": "Darstellung",
       "accounts": "Geldkonten",
-      "export": "Export"
+      "export": "Export",
+      "notifications": "Mitteilungen"
     },
     "appearance": {
       "title": "Darstellung",
       "text": "Wähle Sprache und Farbmodus der App auf diesem Gerät. Deine Rechnungen ändern sich dadurch nicht."
+    },
+    "notifications": {
+      "title": "Mitteilungen",
+      "label": "Auf diesem Gerät benachrichtigen",
+      "off": "Aus. Schalte sie ein, um auf diesem Gerät zu erfahren, wenn eine Bank-Zustimmung endet oder ein Bankabruf wiederholt fehlschlägt.",
+      "on": "An. Dieses Gerät bekommt eine Mitteilung, wenn eine Bank-Zustimmung bald endet oder geendet hat oder ein Bankabruf wiederholt fehlschlägt. Beim Abmelden geht sie aus.",
+      "unsupported": "Dieser Browser kann keine Mitteilungen von solobill anzeigen. Nutze einen anderen Browser oder ein anderes Gerät.",
+      "install": "Füge solobill auf dem iPhone oder iPad zum Home-Bildschirm hinzu und öffne es von dort. Danach kannst du das hier einschalten.",
+      "denied": "Dein Browser blockiert die Mitteilungen von solobill. Erlaube sie in den Einstellungen des Browsers und schalte sie dann hier ein.",
+      "failed": "Die Mitteilungen dieses Geräts ließen sich nicht lesen oder ändern. Prüfe deine Verbindung und lade die Seite neu."
     }
   },
   "vat": {
@@ -1278,6 +1290,13 @@
       "failed": "Der letzte Abruf von {bank} ist fehlgeschlagen.",
       "endingCard": "Die Zustimmung endet bald. Erneuere sie, damit weiter gelesen wird.",
       "goneCard": "Wer diese Zustimmung gegeben hat, ist kein Mitglied mehr. Ein Inhaber muss sie erneuern."
+    }
+  },
+  "push": {
+    "message": {
+      "consent_ending": "Eine Bank-Zustimmung endet bald. Erneuere sie in solobill.",
+      "consent_ended": "solobill kann eine Bank nicht mehr lesen. Erneuere die Zustimmung.",
+      "sync_failing": "Ein Bankabruf schlägt wiederholt fehl. Sieh in solobill nach."
     }
   }
 }

@@ -6,7 +6,8 @@
 // a draft in, `POST /__mock/role?role=` sets the role in it, `POST /__mock/older-close` closes 2024 without an asset schedule, `POST /__mock/outsider` makes a person
 // who may not create a business, `POST /__mock/tax-number` gives the business one. `POST /__mock/example` fills it with the made up data that the
 // screenshots of the landing page show (screenshot.ts). `POST /__mock/bank` switches the bank connection
-// on, and with `?consent=ending`, `ended` or `failed` it adds a connection in that state.
+// on, and with `?consent=ending`, `ended` or `failed` it adds a connection in that state. `POST /__mock/push`
+// gives the server a key for notifications.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
 
@@ -58,6 +59,8 @@ interface State {
   closings: Schemas['TaxYearClosing'][]
   /** The year the one payment around the turn of 2025 counts in, once a person has chosen. */
   assigned?: number
+  pushKey: string | null
+  devices: string[]
 }
 const empty = (): State => ({
   bank: { enabled: false, connections: [] },
@@ -80,6 +83,8 @@ const empty = (): State => ({
   matches: {},
   manual: [],
   closings: [],
+  pushKey: null,
+  devices: [],
 })
 let state = empty()
 
@@ -1001,6 +1006,7 @@ createServer(async (request, response) => {
   if (path === '/__mock/reset') return ((state = empty()), send(response, 200, {}))
   if (path === '/__mock/seed') return send(response, 200, seed())
   if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
+  if (path === '/__mock/push') return ((state.pushKey = 'AQIDBA'), send(response, 200, {}))
   if (path === '/__mock/bank') {
     state.bank.enabled = true
     const wanted = url.searchParams.get('consent')
@@ -1074,6 +1080,19 @@ createServer(async (request, response) => {
     return void response.end()
   }
   if (path === '/v1/me') return send(response, 200, state.me)
+
+  if (path === '/v1/push/config') return send(response, 200, { public_key: state.pushKey })
+  if (path === '/v1/push/subscriptions' && method === 'POST') {
+    const device = id()
+    state.devices.push(device)
+    return send(response, 201, { id: device })
+  }
+  if (path.startsWith('/v1/push/subscriptions/') && method === 'DELETE') {
+    const device = path.split('/').at(-1)!
+    if (!state.devices.includes(device)) return problem(response, 404, 'not_found')
+    state.devices = state.devices.filter((item) => item !== device)
+    return send(response, 204)
+  }
 
   if (path === '/v1/file-store')
     return send(response, 200, {

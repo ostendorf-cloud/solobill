@@ -140,7 +140,8 @@
       "bankRateLimited": "The bank takes no more requests for now. Try again later.",
       "bankConnectionNotActive": "This connection has no valid consent. An owner has to renew it.",
       "bankAccountMismatch": "This money account belongs to another account at a bank, or this bank account is assigned already. Choose another one.",
-      "bankSyncLimit": "This bank was read often enough for now. Try again later."
+      "bankSyncLimit": "This bank was read often enough for now. Try again later.",
+      "pushOff": "This installation sends no notifications. Whoever runs it has to set them up."
     }
   },
   "form": {
@@ -302,11 +303,22 @@
       "members": "Members",
       "appearance": "Appearance",
       "accounts": "Money accounts",
-      "export": "Export"
+      "export": "Export",
+      "notifications": "Notifications"
     },
     "appearance": {
       "title": "Appearance",
       "text": "Choose the language and the color mode of the app on this device. They do not change your invoices."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "label": "Notify me on this device",
+      "off": "Off. Switch it on to hear on this device when a bank consent ends or a bank sync keeps failing.",
+      "on": "On. This device gets a message when a bank consent ends soon or has ended, or when a bank sync keeps failing. Signing out switches it off.",
+      "unsupported": "This browser cannot show notifications of solobill. Use another browser or device.",
+      "install": "On an iPhone or iPad, add solobill to the Home Screen and open it from there. Then switch this on.",
+      "denied": "Your browser blocks notifications of solobill. Allow them in the browser settings, then switch this on.",
+      "failed": "The notifications of this device could not be read or changed. Check your connection and reload the page."
     }
   },
   "vat": {
@@ -1278,6 +1290,13 @@
       "failed": "The last sync of {bank} failed.",
       "endingCard": "The consent ends soon. Renew it to keep reading.",
       "goneCard": "The person who gave this consent is no longer a member. An owner has to renew it."
+    }
+  },
+  "push": {
+    "message": {
+      "consent_ending": "A bank consent ends soon. Renew it in solobill.",
+      "consent_ended": "solobill can no longer read a bank. Renew the consent.",
+      "sync_failing": "A bank sync keeps failing. See what is wrong in solobill."
     }
   }
 }

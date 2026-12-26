@@ -4,6 +4,7 @@ import { useQueryCache } from '@pinia/colada'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { ApiError, type Me } from '@solobill/api-client'
+import { forgetSubscription } from '~/utils/push-device'
 
 // The session of the person, filled from GET /v1/me.
 export const useSessionStore = defineStore('session', () => {
@@ -40,9 +41,14 @@ export const useSessionStore = defineStore('session', () => {
     for (const entry of cache.getEntries()) cache.remove(entry)
   }
 
-  /** Ends the session on the server, then forgets it. Throws when the server does not answer. */
+  /**
+   * Ends the session on the server, then forgets it. Throws when the server does not answer. The
+   * notifications of this device end first, and a failure there does not stop the sign-out.
+   */
   async function signOut() {
     const { $api } = useNuxtApp()
+    const base = useRuntimeConfig().app.baseURL
+    await forgetSubscription($api, base).catch(() => {})
     await $api.POST('/v1/auth/logout')
     clear()
   }
