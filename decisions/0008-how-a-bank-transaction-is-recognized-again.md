@@ -22,6 +22,7 @@ Within a format, a row is known by the reference of the bank with day and amount
 ## Consequences
 
 - A double stays when the two formats give different days for one payment.
+- A payment is dropped as known when the other format holds only another payment with the same day and amount.
 - A changed text of a transaction without a bank reference adds it again.
 - The key of a stored row never changes, so a change of how it is computed needs a new way to know the old rows.
 - The imported files are kept in PostgreSQL, so that the rows can be read again from their source.
