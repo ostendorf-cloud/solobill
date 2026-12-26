@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package dataimport
+
+import (
+	"archive/zip"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"path"
+	"strings"
+
+	"golang.org/x/text/unicode/norm"
+
+	"github.com/ostendorf-cloud/solobill/internal/problem"
+)
+
+// The limits of one ZIP. A larger stock is split over several.
+const (
+	MaxArchiveSize  = 90 << 20
+	MaxEntries      = 2000
+	MaxUnpackedSize = 400 << 20
+	MaxTableSize    = 5 << 20
+	MaxTableRows    = 10_000
+)
+
+// entry is one file of the archive. Its size and hash are those of the bytes as they unpack.
+type entry struct {
+	name string
+	file *zip.File
+	size int64
+	sum  [sha256.Size]byte
+	used bool
+}
+
+// read returns the bytes of an entry of at most limit.
+func (e *entry) read(limit int64) ([]byte, error) {
+	if e.size > limit {
+		return nil, fmt.Errorf("%s has %d bytes, at most %d are read", e.name, e.size, limit)
+	}
+	r, err := e.file.Open()
+	if err != nil {
+		return nil, fmt.Errorf("open an entry: %w", err)
+	}
+	defer func() { _ = r.Close() }()
+	content, err := io.ReadAll(io.LimitReader(r, e.size+1))
+	if err != nil {
+		return nil, fmt.Errorf("read an entry: %w", err)
+	}
+	return content, nil
+}
+
+// archive is an uploaded ZIP. It lies in a temporary file, so it is not held in memory, and no name
+// in it ever becomes a path on the disk.
+type archive struct {
+	sum  []byte
+	temp *os.File
+	// files are the files by their name in NFC: macOS writes NFD.
+	files map[string]*entry
+	names []string
+	// folder is the folder of the tables, empty for the root, else with a slash at its end.
+	folder string
+}
+
+func unreadable(detail string) error {
+	p := problem.New(http.StatusBadRequest, problem.ImportUnreadable, "The file cannot be read as an import")
+	p.Detail = detail
+	return p
+}
+
+func tooLarge() error {
+	return problem.New(http.StatusRequestEntityTooLarge, problem.TooLarge, "The request is too large")
+}
+
+func (a *archive) close() {
+	_ = a.temp.Close()
+	_ = os.Remove(a.temp.Name())
+}
+
+// open writes the upload to a temporary file and reads every entry once, which checks the limits
+// against the bytes and not against what the headers say.
+func open(upload io.Reader) (_ *archive, err error) {
+	temp, err := os.CreateTemp("", "solobill-import-*.zip")
+	if err != nil {
+		return nil, fmt.Errorf("make a temporary file: %w", err)
+	}
+	a := &archive{temp: temp, files: map[string]*entry{}}
+	defer func() {
+		if err != nil {
+			a.close()
+		}
+	}()
+	hash := sha256.New()
+	size, err := io.Copy(io.MultiWriter(temp, hash), io.LimitReader(upload, MaxArchiveSize+1))
+	var maxBytes *http.MaxBytesError
+	if errors.As(err, &maxBytes) || size > MaxArchiveSize {
+		return nil, tooLarge()
+	}
+	if err != nil {
+		return nil, unreadable("the upload broke off")
+	}
+	a.sum = hash.Sum(nil)
+	z, err := zip.NewReader(temp, size)
+	if err != nil {
+		return nil, unreadable("not a ZIP file")
+	}
+	if len(z.File) > MaxEntries {
+		return nil, unreadable(fmt.Sprintf("more than %d entries", MaxEntries))
+	}
+	unpacked := int64(0)
+	for _, f := range z.File {
+		name := norm.NFC.String(f.Name)
+		if strings.HasSuffix(name, "/") || ignored(name) {
+			continue
+		}
+		if a.files[name] != nil {
+			return nil, unreadable("two entries have the same name")
+		}
+		e := &entry{name: name, file: f}
+		if e.size, err = measure(f, MaxUnpackedSize-unpacked, &e.sum); err != nil {
+			return nil, err
+		}
+		unpacked += e.size
+		a.files[name] = e
+		a.names = append(a.names, name)
+	}
+	return a, a.findFolder()
+}
+
+func ignored(name string) bool {
+	return strings.HasPrefix(name, "__MACOSX/") || strings.Contains(name, "/__MACOSX/") || path.Base(name) == ".DS_Store"
+}
+
+// measure unpacks an entry and returns its size and hash.
+func measure(f *zip.File, limit int64, sum *[sha256.Size]byte) (int64, error) {
+	r, err := f.Open()
+	if err != nil {
+		return 0, unreadable("an entry cannot be unpacked")
+	}
+	defer func() { _ = r.Close() }()
+	hash := sha256.New()
+	n, err := io.Copy(hash, io.LimitReader(r, limit+1))
+	if n > limit {
+		return 0, unreadable(fmt.Sprintf("more than %d MiB unpacked", MaxUnpackedSize>>20))
+	}
+	if err != nil {
+		return 0, unreadable("an entry cannot be unpacked")
+	}
+	hash.Sum(sum[:0])
+	return n, nil
+}
+
+func isTable(name string) bool { return strings.EqualFold(path.Ext(name), ".csv") }
+
+// findFolder takes the one folder of the CSV files: the root or a single folder.
+func (a *archive) findFolder() error {
+	found := false
+	for _, name := range a.names {
+		if !isTable(name) {
+			continue
+		}
+		folder, _ := path.Split(name)
+		if found && folder != a.folder {
+			return unreadable("the tables lie in more than one folder")
+		}
+		a.folder, found = folder, true
+	}
+	if !found {
+		return unreadable("no table")
+	}
+	if strings.Count(a.folder, "/") > 1 {
+		return unreadable("the tables lie deeper than one folder")
+	}
+	return nil
+}
+
+// find returns the file a column names, relative to the folder of the tables.
+func (a *archive) find(name string) *entry {
+	name = strings.TrimPrefix(norm.NFC.String(strings.ReplaceAll(name, `\`, "/")), "./")
+	return a.files[a.folder+name]
+}

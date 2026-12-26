@@ -39,7 +39,8 @@ CREATE TABLE data_import_rows (
     updated_at     timestamptz NOT NULL DEFAULT now(),
     UNIQUE (business_id, id),
     UNIQUE (business_id, kind, reference),
-    FOREIGN KEY (business_id, data_import_id) REFERENCES data_imports (business_id, id)
+    -- Checked at commit: the row of the import is written after its rows, when its counts are known.
+    FOREIGN KEY (business_id, data_import_id) REFERENCES data_imports (business_id, id) DEFERRABLE INITIALLY DEFERRED
 );
 CREATE INDEX data_import_rows_import_idx ON data_import_rows (business_id, data_import_id);
 

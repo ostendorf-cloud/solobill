@@ -59,6 +59,9 @@ const (
 	BankFileCurrency   = "bank_file_currency"
 	AlreadyImported    = "already_imported"
 	AlreadyMatched     = "already_matched"
+	ImportRefused      = "import_refused"
+	ImportUnreadable   = "import_unreadable"
+	FiledFiguresDiffer = "filed_figures_differ"
 
 	BankConnectionOff         = "bank_connection_off"
 	BankApplicationMissing    = "bank_application_missing"

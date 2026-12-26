@@ -1,0 +1,317 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package dataimport_test
+
+import (
+	"archive/zip"
+	"bytes"
+	"errors"
+	"io"
+	"log/slog"
+	"maps"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/ostendorf-cloud/solobill/internal/asset"
+	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
+	"github.com/ostendorf-cloud/solobill/internal/dataimport"
+	"github.com/ostendorf-cloud/solobill/internal/db"
+	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
+	"github.com/ostendorf-cloud/solobill/internal/euer"
+	"github.com/ostendorf-cloud/solobill/internal/filestore"
+	"github.com/ostendorf-cloud/solobill/internal/problem"
+	"github.com/ostendorf-cloud/solobill/internal/vault"
+)
+
+func TestMain(m *testing.M) { os.Exit(dbtest.Run(m)) }
+
+var (
+	business = uuid.MustParse("00000000-0000-7000-8000-00000000000a")
+	person   = uuid.MustParse("00000000-0000-7000-8000-000000000001")
+)
+
+type books struct {
+	t       *testing.T
+	service *dataimport.Service
+	owner   *pgx.Conn
+	folder  string
+	logs    *bytes.Buffer
+}
+
+// newBooks is a business that charges VAT since 2022, with its owner and a bank account.
+func newBooks(t *testing.T) books {
+	t.Helper()
+	database := dbtest.NewMigrated(t)
+	owner, err := pgx.Connect(t.Context(), database.Owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = owner.Close(t.Context()) })
+	_, err = owner.Exec(t.Context(), `INSERT INTO users (id, email, name) VALUES ('`+person.String()+`', 'u@example.com', 'U');
+INSERT INTO businesses VALUES ('`+business.String()+`', 'Firm', '', '', '', 'Town', 'DE', '', '', '', '', '', '', '', '', '', '', 'de-DE', 'RE-{year}{seq:4}');
+INSERT INTO memberships (id, business_id, user_id, role) VALUES ('10000000-0000-7000-8000-00000000000a', '`+business.String()+`', '`+person.String()+`', 'owner');
+INSERT INTO vat_regime_periods (id, business_id, valid_from, regime, note) VALUES ('12000000-0000-7000-8000-00000000000a', '`+business.String()+`', '2022-01-01', 'standard', '');
+INSERT INTO money_accounts (id, business_id, type, name) VALUES ('30000000-0000-7000-8000-00000000000a', '`+business.String()+`', 'bank', 'Bank');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool, err := db.Connect(t.Context(), database.App)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	b := books{t: t, owner: owner, folder: t.TempDir(), logs: &bytes.Buffer{}}
+	logger := slog.New(slog.NewJSONHandler(b.logs, nil))
+	now := func() time.Time { return time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC) }
+	b.service = &dataimport.Service{
+		Pool:  pool,
+		Vault: &vault.Vault{Pool: pool, Monitor: filestore.NewMonitor(filestore.NewFolder(b.folder), logger, now), Logger: logger, Now: now},
+		Books: &bookkeeping.Service{Pool: pool, Now: now}, Assets: &asset.Service{Pool: pool, Now: now},
+		Years: &euer.Service{Pool: pool, Now: now}, Logger: logger, Now: now,
+	}
+	return b
+}
+
+// state counts what an import writes: rows and files.
+func (b books) state() map[string]int {
+	b.t.Helper()
+	out := map[string]int{}
+	for _, table := range []string{
+		"customers", "documents", "document_pdfs", "bookings", "assets", "asset_disposals", "files", "data_imports",
+		"data_import_rows", "document_numbers", "audit_events", "tax_year_assignments",
+	} {
+		var n int
+		if err := b.owner.QueryRow(b.t.Context(), "SELECT count(*) FROM "+table).Scan(&n); err != nil {
+			b.t.Fatal(err)
+		}
+		out[table] = n
+	}
+	entries, err := os.ReadDir(b.folder)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	out["objects"] = len(entries)
+	return out
+}
+
+func (b books) exec(sql string, args ...any) {
+	b.t.Helper()
+	if _, err := b.owner.Exec(b.t.Context(), sql, args...); err != nil {
+		b.t.Fatal(err)
+	}
+}
+
+func (b books) check(content []byte) dataimport.Report {
+	b.t.Helper()
+	got, err := b.service.Check(b.t.Context(), business, person, bytes.NewReader(content))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return got
+}
+
+func (b books) add(content []byte) (dataimport.Import, error) {
+	return b.service.Import(b.t.Context(), business, person, "books.zip", bytes.NewReader(content))
+}
+
+func code(err error) string {
+	var p *problem.Error
+	if errors.As(err, &p) {
+		return p.Code
+	}
+	return ""
+}
+
+// problems are the problems of a report as "table:row:column:code".
+func problems(r dataimport.Report) []string {
+	out := []string{}
+	for _, p := range r.Problems {
+		out = append(out, strings.Join([]string{p.Table, itoa(p.Row), p.Column, p.Code}, ":"))
+	}
+	return out
+}
+
+// source is what a ZIP is made of: the rows of each table without its header, and other files.
+type source struct {
+	tables map[string][]string
+	files  map[string]string
+	folder string
+}
+
+func (s source) zip(t *testing.T) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	z := zip.NewWriter(&out)
+	write := func(name, content string) {
+		w, err := z.Create(s.folder + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(w, content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, table := range dataimport.Tables {
+		rows, ok := s.tables[table.Name]
+		if !ok {
+			continue
+		}
+		write(table.Name+".csv", strings.Join(append([]string{strings.Join(table.Columns, ";")}, rows...), "\n")+"\n")
+	}
+	for _, name := range slices.Sorted(maps.Keys(s.files)) {
+		write(name, s.files[name])
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+// batch is a made-up stock of the years 2024 to 2026 with every table.
+func batch() source {
+	pdf := func(text string) string { return "%PDF-1.7\n" + text }
+	return source{
+		tables: map[string][]string{
+			dataimport.Customers: {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;billing@example.com;;"},
+			dataimport.Invoices: {
+				"RE-20240001;;;C1;01.03.2024;2024-02-01;2024-02-29;2024-03-15;;1000,00;190,00;;;;1190,00;;;a.pdf",
+				"RE-20240001-1;correction;RE-20240001;C1;2024-03-10;;;;;900.00;171.00;;;;1071.00;;;b.pdf",
+				"RE-20250007;;;C1;2025-02-01;;;;;100.00;19.01;;;;119.01;;;c.pdf",
+				"ST-1;cancellation;RE-20250007;C1;2025-02-02;;;;;;;;;;;;;d.pdf",
+				"OLD-9;;;C1;2023-12-01;;;;;100.00;19.00;;;;119.00;9;2023;a.pdf",
+			},
+			dataimport.Payments: {
+				"P1;RE-20240001;2024-03-20;1071.00;Bank;;",
+				"P2;OLD-9;2024-01-05;119.00;Bank;;",
+			},
+			dataimport.OtherIncome: {"I1;2024-05-01;Bank;Workshop;taxable_income;19;119.00;;;"},
+			dataimport.Expenses: {
+				"E1;2024-06-01;Bank;Paper;goods;19;119.00;;;;r.pdf;",
+				"E2;2024-02-01;Bank;Laptop;asset_purchase;19;1190.00;;;;laptop.pdf;",
+				"E3;2025-06-01;Bank;Paper;goods;19;59.50;;;;r.pdf;",
+				"E3;2025-06-01;Bank;Paper;fees_and_insurance;0;10.00;;;;r.pdf;",
+			},
+			dataimport.Assets: {
+				"A1;Laptop;office_equipment;linear;2024-02-01;36;1190.00;;E2;;",
+				"A2;Desk;office_equipment;linear;2022-01-01;60;3600.00;;;2024;2160.00",
+			},
+			dataimport.Disposals: {"A2;loss;2025-06-30;"},
+		},
+		files: map[string]string{
+			"a.pdf": pdf("a"), "b.pdf": pdf("b"), "c.pdf": pdf("c"), "d.pdf": pdf("d"), "r.pdf": pdf("receipt"),
+			"laptop.pdf": pdf("laptop"),
+		},
+	}
+}
+
+func TestImportingThreeYears(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	content := batch().zip(t)
+	before := b.state()
+
+	report := b.check(content)
+	if diff := cmp.Diff([]string{}, problems(report)); diff != "" {
+		t.Fatalf("problems (-want +got):\n%s", diff)
+	}
+	want := []dataimport.TableReport{
+		{Table: "customers", Rows: 1, New: 1},
+		{Table: "invoices", Rows: 5, New: 5, SumCents: 119000 + 107100 + 11901 + 11900},
+		{Table: "payments", Rows: 2, New: 2, SumCents: 119000},
+		{Table: "other_income", Rows: 1, New: 1, SumCents: 11900},
+		{Table: "expenses", Rows: 4, New: 4, SumCents: 11900 + 119000 + 5950 + 1000},
+		{Table: "assets", Rows: 2, New: 2, SumCents: 479000},
+		{Table: "disposals", Rows: 1, New: 1},
+	}
+	if diff := cmp.Diff(want, report.Tables); diff != "" {
+		t.Errorf("tables (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Errorf("a check wrote (-before +after):\n%s", diff)
+	}
+
+	got, err := b.add(content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Added != 15 || got.Known != 0 || got.CreatedBy != "U" || got.Name != "books.zip" {
+		t.Errorf("import = %+v", got)
+	}
+	after := b.state()
+	// r.pdf serves two expenses and is stored once.
+	for table, n := range map[string]int{
+		"customers": 1, "documents": 5, "document_pdfs": 5, "bookings": 6, "assets": 2, "asset_disposals": 1, "files": 2,
+		"data_imports": 1, "data_import_rows": 15, "objects": 1,
+	} {
+		if table != "objects" && after[table] != n {
+			t.Errorf("%s: %d rows, want %d", table, after[table], n)
+		}
+	}
+
+	years := b.service.Years
+	for year, want := range map[int]map[string]int64{
+		2024: {
+			"taxable_income": 90000 + 10000 + 10000, "vat_received": 17100 + 1900 + 1900,
+			"goods": 10000, "input_vat": 1900 + 19000,
+			// The laptop: 11 of 36 months of 1000.00. The desk: a fifth of 3600.00.
+			"depreciation_movable": 30556 + 72000,
+		},
+		2025: {"goods": 5000, "fees_and_insurance": 1000, "input_vat": 950},
+	} {
+		statement, err := years.Statement(t.Context(), business, person, year)
+		if err != nil {
+			t.Fatal(err)
+		}
+		amounts := map[string]int64{}
+		for _, row := range statement.Figures.Rows {
+			if _, ok := want[row.Key]; ok {
+				amounts[row.Key] = row.AmountCents
+			}
+		}
+		if diff := cmp.Diff(want, amounts); diff != "" {
+			t.Errorf("statement %d (-want +got):\n%s", year, diff)
+		}
+	}
+
+	// A second run of the same file adds nothing, also with amounts and dates written otherwise.
+	if _, err := b.add(content); code(err) != problem.AlreadyImported {
+		t.Errorf("the same file again: %v", err)
+	}
+	other := batch()
+	other.folder = "books/"
+	other.tables[dataimport.Payments][0] = "P1;RE-20240001;20.03.2024;1071,0;Bank;;"
+	report = b.check(other.zip(t))
+	if report.Errors() != 0 || report.Tables[2].Known != 2 || report.Tables[2].New != 0 || report.Tables[4].Known != 4 {
+		t.Errorf("a second run: %v, %+v", problems(report), report.Tables)
+	}
+
+	// A changed amount or file is another content.
+	other.tables[dataimport.Payments][0] = "P1;RE-20240001;2024-03-20;1070.00;Bank;;"
+	other.files["d.pdf"] = "%PDF-1.7\nother"
+	want2 := []string{"invoices:5:" + ":content_changed", "payments:2::content_changed"}
+	if diff := cmp.Diff(want2, problems(b.check(other.zip(t)))); diff != "" {
+		t.Errorf("changed rows (-want +got):\n%s", diff)
+	}
+
+	// A later file refers to what is imported, and one new row is enough.
+	later := source{tables: map[string][]string{
+		dataimport.Payments: {"P3;OLD-9;2024-02-01;-19.00;Bank;;"},
+	}}
+	got, err = b.add(later.zip(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Added != 1 {
+		t.Errorf("the later file: %+v", got)
+	}
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }

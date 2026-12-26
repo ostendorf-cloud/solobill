@@ -2220,6 +2220,9 @@ components:
             - bank_file_currency
             - already_imported
             - already_matched
+            - import_refused
+            - import_unreadable
+            - filed_figures_differ
             - bank_connection_off
             - bank_application_missing
             - bank_application_exists

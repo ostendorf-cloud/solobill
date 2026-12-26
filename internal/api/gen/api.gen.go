@@ -1591,7 +1591,10 @@ const (
 	FiguresChanged            ProblemCode = "figures_changed"
 	FileStoreUnavailable      ProblemCode = "file_store_unavailable"
 	FileTypeNotAllowed        ProblemCode = "file_type_not_allowed"
+	FiledFiguresDiffer        ProblemCode = "filed_figures_differ"
 	Forbidden                 ProblemCode = "forbidden"
+	ImportRefused             ProblemCode = "import_refused"
+	ImportUnreadable          ProblemCode = "import_unreadable"
 	Internal                  ProblemCode = "internal"
 	InvalidRequest            ProblemCode = "invalid_request"
 	InvoiceCanceled           ProblemCode = "invoice_canceled"
@@ -1685,7 +1688,13 @@ func (e ProblemCode) Valid() bool {
 		return true
 	case FileTypeNotAllowed:
 		return true
+	case FiledFiguresDiffer:
+		return true
 	case Forbidden:
+		return true
+	case ImportRefused:
+		return true
+	case ImportUnreadable:
 		return true
 	case Internal:
 		return true
