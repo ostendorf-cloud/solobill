@@ -78,6 +78,10 @@ api:
   objectStoreAccessKeySecretKey: "accessKey"
   # -- Key of the secret key in that Secret.
   objectStoreSecretKeySecretKey: "secretKey"
+  # -- Name of the existing Secret that holds the encryption key: 32 bytes in base64. Empty keeps the bank connection off. A lost or changed key means that every business connects its bank again.
+  encryptionKeySecretName: ""
+  # -- Key in that Secret.
+  encryptionKeySecretKey: "key"
   # -- How long a sign-in lasts, for example `24h` (`SOLOBILL_SESSION_TTL`). Empty uses the default of the server, 7 days.
   sessionTtl: ""
   # -- Header in which a trusted proxy puts the client address, for example `CF-Connecting-IP` (`SOLOBILL_TRUSTED_PROXY_HEADER`). Empty uses the address of the connection.

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Elastic-2.0
 #
 # The local environment. `task up` builds the images and runs the whole application from them.
-# `task dev` starts PostgreSQL and the sign-in stub through Compose and runs the API on the host
-# with reload. The values here are for this machine only.
+# `task dev` starts PostgreSQL, the sign-in stub and the bank stub through Compose and runs the API
+# on the host with reload. The values here are for this machine only.
 #
 # Ports are bound to 127.0.0.1: web app 3000, documentation 3100, landing page 3200, API 8080,
-# metrics 9090, sign-in stub 8090, PostgreSQL 5432.
+# metrics 9090, sign-in stub 8090, bank stub 8091, PostgreSQL 5432.
 
 x-api-build: &api-build
   context: .
@@ -69,6 +69,23 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Enable Banking. It grants every consent without asking.
+  bank-stub:
+    <<: *hardening
+    image: solobill-bank-stub:local
+    build:
+      context: .
+      dockerfile: build/bank-stub/Containerfile
+    environment:
+      STUB_BROWSER_URL: http://localhost:${BANK_STUB_PORT:-8091}
+    ports:
+      - "127.0.0.1:${BANK_STUB_PORT:-8091}:8091"
+    healthcheck:
+      test: ["CMD", "/bank-stub", "healthcheck"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   api:
     <<: *hardening
     profiles: [app]
@@ -89,6 +106,9 @@ services:
       SOLOBILL_ALLOWED_EMAILS: user@example.com
       # Receipts and logos go into a folder, which locks nothing.
       SOLOBILL_FILE_FOLDER: /files
+      # A key for this machine only, so that the bank connection is on.
+      SOLOBILL_SECRETS_ENCRYPTION_KEY: bG9jYWwtb25seS1ub3QtYS1zZWNyZXQtMzJieXRlcyE=
+      SOLOBILL_ENABLEBANKING_URL: http://bank-stub:8091
     volumes:
       - files:/files
     ports:
@@ -103,6 +123,8 @@ services:
       migrate:
         condition: service_completed_successfully
       oidc-stub:
+        condition: service_healthy
+      bank-stub:
         condition: service_healthy
 
   web:

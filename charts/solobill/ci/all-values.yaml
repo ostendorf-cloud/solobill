@@ -42,6 +42,8 @@ api:
   objectStoreSecretName: "solobill-object-store"
   objectStoreAccessKeySecretKey: "accessKey"
   objectStoreSecretKeySecretKey: "secretKey"
+  encryptionKeySecretName: "solobill-encryption"
+  encryptionKeySecretKey: "key"
   sessionTtl: "24h"
   trustedProxyHeader: "CF-Connecting-IP"
   databaseWait: "90s"

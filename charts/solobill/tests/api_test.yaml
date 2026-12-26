@@ -69,6 +69,24 @@ tests:
           path: "spec.template.spec.volumes"
           content: { name: object-store, secret: { secretName: solobill-object-store, items: [{ key: accessKey, path: accessKey }, { key: secret, path: secretKey }] } }
 
+  - it: runs without the bank connection by default
+    template: templates/deployment-api.yaml
+    asserts:
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_SECRETS_ENCRYPTION_KEY_FILE, value: /run/secrets/solobill/encryption/key } }
+      - notContains: { path: "spec.template.spec.volumes", content: { name: encryption }, any: true }
+
+  - it: mounts the encryption key as a file
+    template: templates/deployment-api.yaml
+    set:
+      api.encryptionKeySecretName: solobill-encryption
+      api.encryptionKeySecretKey: secretsKey
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_SECRETS_ENCRYPTION_KEY_FILE, value: /run/secrets/solobill/encryption/key } }
+      - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: encryption, mountPath: /run/secrets/solobill/encryption, readOnly: true } }
+      - contains:
+          path: "spec.template.spec.volumes"
+          content: { name: encryption, secret: { secretName: solobill-encryption, items: [{ key: secretsKey, path: key }] } }
+
   - it: keeps /tmp writable with the hardening off
     template: templates/deployment-api.yaml
     set: { api.hardeningEnabled: false }
