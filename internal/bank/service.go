@@ -127,17 +127,38 @@ func (s *Service) Import(ctx context.Context, businessID, user, accountID uuid.U
 	return out, err
 }
 
-func add(ctx context.Context, q *sqlcgen.Queries, businessID, user, accountID uuid.UUID, st Statement) (uuid.UUID, error) {
+// accepts refuses a money account that takes no statement of this account of the bank.
+func accepts(ctx context.Context, q *sqlcgen.Queries, businessID, accountID uuid.UUID, bankAccount string) error {
 	account, err := q.GetMoneyAccount(ctx, sqlcgen.GetMoneyAccountParams{BusinessID: businessID, ID: accountID})
 	switch {
 	case db.IsNoRows(err):
-		return uuid.Nil, problem.NotFoundError()
+		return problem.NotFoundError()
 	case err != nil:
-		return uuid.Nil, fmt.Errorf("read the money account: %w", err)
+		return fmt.Errorf("read the money account: %w", err)
 	case account.ArchivedAt != nil:
-		return uuid.Nil, problem.New(http.StatusConflict, problem.Archived, "The money account is archived")
+		return problem.New(http.StatusConflict, problem.Archived, "The money account is archived")
 	case account.Type == "cash":
-		return uuid.Nil, problem.Invalid("money_account_id", "a cash account has no file of a bank")
+		return problem.Invalid("money_account_id", "a cash account has no file of a bank")
+	}
+	if bankAccount == "" {
+		return nil
+	}
+	other, err := q.HasOtherBankAccount(ctx, sqlcgen.HasOtherBankAccountParams{
+		BusinessID: businessID, MoneyAccountID: accountID, AccountIdentifier: bankAccount,
+	})
+	if err != nil {
+		return fmt.Errorf("compare the account of the bank: %w", err)
+	}
+	if other {
+		return otherAccount()
+	}
+	return nil
+}
+
+// add stores the statement of a file.
+func add(ctx context.Context, q *sqlcgen.Queries, businessID, user, accountID uuid.UUID, st Statement) (uuid.UUID, error) {
+	if err := accepts(ctx, q, businessID, accountID, st.AccountIdentifier); err != nil {
+		return uuid.Nil, err
 	}
 	sum := sha256.Sum256(st.Content)
 	known, err := q.HasBankImport(ctx, sqlcgen.HasBankImportParams{BusinessID: businessID, MoneyAccountID: accountID, ContentSha256: sum[:]})
@@ -147,26 +168,20 @@ func add(ctx context.Context, q *sqlcgen.Queries, businessID, user, accountID uu
 	if known {
 		return uuid.Nil, problem.New(http.StatusConflict, problem.AlreadyImported, "The file is imported already")
 	}
-	if st.AccountIdentifier != "" {
-		other, err := q.HasOtherBankAccount(ctx, sqlcgen.HasOtherBankAccountParams{
-			BusinessID: businessID, MoneyAccountID: accountID, AccountIdentifier: st.AccountIdentifier,
-		})
-		if err != nil {
-			return uuid.Nil, fmt.Errorf("compare the account of the bank: %w", err)
-		}
-		if other {
-			return uuid.Nil, otherAccount()
-		}
-	}
 	added, keys, err := unknown(ctx, q, businessID, accountID, st)
 	if err != nil {
 		return uuid.Nil, err
 	}
+	return record(ctx, q, businessID, user, accountID, st, added, keys)
+}
 
+// record stores an import with its new transactions.
+func record(ctx context.Context, q *sqlcgen.Queries, businessID, user, accountID uuid.UUID, st Statement, added []Transaction, keys [][]byte) (uuid.UUID, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("make an id: %w", err)
 	}
+	sum := sha256.Sum256(st.Content)
 	p := sqlcgen.InsertBankImportParams{
 		ID: id, BusinessID: businessID, MoneyAccountID: accountID, Source: st.Source,
 		OriginalName: vault.CleanName(st.Name), Content: st.Content, ContentSha256: sum[:],
@@ -187,9 +202,12 @@ func add(ctx context.Context, q *sqlcgen.Queries, businessID, user, accountID uu
 	if err := insert(ctx, q, businessID, accountID, id, st.Source, added, keys); err != nil {
 		return uuid.Nil, err
 	}
+	changes := map[string]any{"added_count": p.AddedCount, "known_count": p.KnownCount, "skipped_count": p.SkippedCount}
+	if st.Source == SourceEnableBanking {
+		changes["source"] = st.Source
+	}
 	err = audit.Record(ctx, q, audit.Event{
-		Business: businessID, Actor: user, Action: "bank_import.added", Entity: "bank_import", EntityID: id,
-		Changes: map[string]any{"added_count": p.AddedCount, "known_count": p.KnownCount, "skipped_count": p.SkippedCount},
+		Business: businessID, Actor: user, Action: "bank_import.added", Entity: "bank_import", EntityID: id, Changes: changes,
 	})
 	return id, err
 }
