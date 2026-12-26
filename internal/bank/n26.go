@@ -26,6 +26,10 @@ var n26Columns = []string{
 	"Amount (EUR)", "Original Amount", "Original Currency", "Exchange Rate",
 }
 
+// maxCommas bounds the fields of a file. A line is split as a whole, and each field takes many
+// times its comma in memory. The most rows a file may have need about half of it.
+const maxCommas = 200000
+
 // The columns of an unknown header that an answer names.
 const (
 	maxColumns    = 20
@@ -85,7 +89,7 @@ func badRow(line int) error {
 
 // parseN26 reads the CSV export of N26. One unreadable row refuses the whole file.
 func parseN26(data []byte) (Statement, error) {
-	if !utf8.Valid(data) {
+	if !utf8.Valid(data) || bytes.Count(data, []byte(",")) > maxCommas {
 		return Statement{}, unreadable()
 	}
 	reader := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(data, byteOrderMark)))

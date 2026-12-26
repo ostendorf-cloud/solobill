@@ -120,6 +120,29 @@ func TestN26Refused(t *testing.T) {
 	}
 }
 
+// A line is split into all its fields before the header or the number of columns is looked at, so a
+// file with very many commas is refused before that.
+func TestN26Commas(t *testing.T) {
+	t.Parallel()
+	const limit = 200000
+	for name, tc := range map[string]struct {
+		data []byte
+		code string
+	}{
+		"a header at the limit": {[]byte(strings.Repeat(",", limit) + "\n"), problem.BankFileColumns},
+		"a header above it":     {[]byte(strings.Repeat(",", limit+1) + "\n"), problem.BankFileUnreadable},
+		"a row above it":        {n26(strings.Repeat(",", limit)), problem.BankFileUnreadable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			_, err := read(t, tc.data)
+			if code(err) != tc.code || (tc.code == problem.BankFileUnreadable && len(fields(err)) != 0) {
+				t.Errorf("%s with %d fields", code(err), len(fields(err)))
+			}
+		})
+	}
+}
+
 func FuzzN26(f *testing.F) {
 	f.Add(n26(transfer, card, foreign))
 	f.Add([]byte("a,b\n\"c"))
