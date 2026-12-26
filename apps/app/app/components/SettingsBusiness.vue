@@ -31,8 +31,12 @@ async function submit() {
     values.value = businessValues(saved)
     baseline.value = JSON.stringify(values.value)
   })
-  if (done) notify.success(t('business.saved'))
+  if (done) return notify.success(t('business.saved'))
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
+// A field the API refused is marked like one the form refused.
+const shown = computed(() => ({ ...fieldErrors(failure.value), ...errors.value }))
 
 const facts = computed(() => [
   ...businessFields.map((name) => ({ label: t(labels[name]), value: props.business[name] ?? '' })),
@@ -65,7 +69,7 @@ const labels: Record<(typeof businessFields)[number], string> = {
 
 <template>
   <form v-if="manages" ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
-    <BusinessFields :values="values" :errors="errors" />
+    <BusinessFields :values="values" :errors="shown" />
     <ProblemAlert :error="failure" />
     <div>
       <UiButton type="submit" class="max-md:h-11" :disabled="busy">{{ t('business.save') }}</UiButton>

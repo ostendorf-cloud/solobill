@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { toApiError } from '../../../packages/api-client/src/index'
-import { describeField, errorMessageKey } from '../app/utils/errors'
+import { describeField, errorMessageKey, fieldErrors } from '../app/utils/errors'
 import en from '../i18n/locales/en-US.json'
 
 const problem = (code: string) => toApiError(409, { title: code, status: 409, code })
@@ -49,6 +49,25 @@ describe('describeField', () => {
     ['seller.shoe_size', 'seller', 'fields.other', null],
   ])('reads %s', (field, place, nameKey, line) => {
     expect(describeField({ field, code: 'required' })).toMatchObject({ place, nameKey, line })
+  })
+
+  it('names the number of a quote, not the one of an invoice', () => {
+    const field = { field: 'number', code: 'not_printable' } as const
+    expect(describeField(field, 'quotes')).toMatchObject({ place: 'seller', nameKey: 'fields.quoteNumber' })
+    expect(describeField(field, 'invoices').nameKey).toBe('fields.invoiceNumber')
+  })
+
+  it.each([
+    ['invoice_number_format', 'business.invoiceNumberFormatRefused'],
+    ['quote_number_format', 'business.quoteNumberFormatRefused'],
+  ])('says why %s is refused, at the field', (field, codeKey) => {
+    const refusal = toApiError(400, {
+      title: '',
+      status: 400,
+      code: 'invalid_request',
+      errors: [{ field, code: 'invalid' }],
+    })
+    expect(fieldErrors(refusal)).toEqual({ [field]: codeKey })
   })
 
   it('has a text for every name', () => {

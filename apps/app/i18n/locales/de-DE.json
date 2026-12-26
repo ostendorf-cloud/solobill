@@ -86,7 +86,7 @@
       "tooLarge": "Die Eingabe ist zu groß. Kürze sie und speichere erneut.",
       "rateLimited": "Zu viele Anfragen. Warte eine Minute und versuche es erneut.",
       "unavailable": "Der Server kann das gerade nicht ausführen. Versuche es in ein paar Minuten erneut.",
-      "vatRegimeMissing": "Heute gilt kein Umsatzsteuer-Zeitraum. Ein Inhaber muss unter Einstellungen, Umsatzsteuer einen anlegen.",
+      "vatRegimeMissing": "Für diesen Entwurf gilt kein Umsatzsteuer-Zeitraum. Ein Inhaber muss unter Einstellungen, Umsatzsteuer einen anlegen.",
       "vatRegimeMismatch": "Die Umsatzsteuer-Regelung hat sich seit dem Speichern geändert. Speichere den Entwurf erneut, prüfe die Summen und stelle ihn dann aus.",
       "draftChanged": "Jemand anderes hat diesen Entwurf inzwischen gespeichert. Lade ihn neu und wiederhole deine Änderungen.",
       "notDraft": "Dieses Dokument ist schon ausgestellt und lässt sich nicht mehr ändern.",
@@ -169,6 +169,7 @@
     "customerReference": "Referenz des Kunden",
     "other": "Feld {path}",
     "invoiceNumber": "Rechnungsnummer",
+    "quoteNumber": "Angebotsnummer",
     "validUntil": "Gültig bis",
     "discount": "Rabatt",
     "quoteNumberFormat": "Format der Angebotsnummer"
@@ -205,6 +206,8 @@
     }
   },
   "business": {
+    "invoiceNumberFormatRefused": "ist ungültig. Der Anfang muss sich von dem der Angebotsnummern unterscheiden, und keiner darf mit dem anderen beginnen. Jahr und Zähler müssen je einmal vorkommen.",
+    "quoteNumberFormatRefused": "ist ungültig. Der Anfang muss sich von dem der Rechnungsnummern unterscheiden, und keiner darf mit dem anderen beginnen. Jahr und Zähler müssen je einmal vorkommen.",
     "section": {
       "address": "Name und Anschrift",
       "tax": "Steuerliche Angaben",
@@ -351,7 +354,7 @@
       "text": "Lege zuerst einen Kunden an und schreib dann die Rechnung."
     },
     "chooseCustomer": "Kunde wählen",
-    "noRegime": "Heute gilt kein Umsatzsteuer-Zeitraum, deshalb lässt sich die Rechnung nicht speichern.",
+    "noRegime": "Es gilt kein Umsatzsteuer-Zeitraum, deshalb lässt sich der Entwurf nicht speichern.",
     "toVat": "Umsatzsteuer-Zeiträume öffnen",
     "regimeChanged": "Der Entwurf wurde mit einer anderen Umsatzsteuer-Regelung gespeichert. Heute gilt: {regime}. Speichere, um die Summen zu aktualisieren.",
     "serviceToHint": "Bei Leistungen an nur einem Tag leer lassen.",
@@ -413,6 +416,7 @@
   "corrections": {
     "start": "Rechnung korrigieren",
     "draftTitle": "Entwurf der Rechnungskorrektur",
+    "regimeChanged": "Der Entwurf wurde mit einer anderen Umsatzsteuer-Regelung gespeichert. Für ihn gilt die vom {date}, dem Datum der korrigierten Rechnung: {regime}. Speichere, um die Summen zu aktualisieren.",
     "issuedTitle": "Rechnungskorrektur {number}",
     "issue": {
       "action": "Korrektur ausstellen",

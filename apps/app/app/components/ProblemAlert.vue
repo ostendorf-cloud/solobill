@@ -4,12 +4,19 @@ import { CircleAlert } from '@lucide/vue'
 import { ApiError } from '@solobill/api-client'
 
 // What went wrong with a request: the text of its code and, when the API named fields, each field
-// with the place to fix it.
-const props = defineProps<{ error: unknown; businessId?: string; customerId?: string }>()
+// with the place to fix it. The form of a draft says which kind of draft it is.
+const props = defineProps<{
+  error: unknown
+  businessId?: string
+  customerId?: string
+  draft?: 'invoices' | 'quotes'
+}>()
 const { t } = useI18n()
 const localePath = useLocalePath()
 
-const fields = computed(() => (props.error instanceof ApiError ? props.error.fields.map(describeField) : []))
+const fields = computed(() =>
+  props.error instanceof ApiError ? props.error.fields.map((field) => describeField(field, props.draft)) : [],
+)
 const sellerLink = computed(() => localePath(`/businesses/${props.businessId}/settings?tab=business`))
 const customerLink = computed(() =>
   localePath(`/businesses/${props.businessId}/customers/${props.customerId}`),
@@ -40,7 +47,7 @@ const customerLink = computed(() =>
               t('fieldHint.customer')
             }}</NuxtLink>
           </template>
-          <template v-else-if="field.place === 'invoice'">{{ t('fieldHint.invoice') }}</template>
+          <template v-else-if="draft && field.place === 'invoice'">{{ t('fieldHint.invoice') }}</template>
         </li>
       </ul>
     </UiAlertDescription>

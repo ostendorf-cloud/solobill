@@ -62,7 +62,7 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
     </div>
 
     <LineFields
-      :lines="form.values.lines"
+      v-model:lines="form.values.lines"
       :regime="form.regime"
       :amounts="amounts"
       :error-of="form.errorOf"
@@ -89,6 +89,8 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
     </div>
 
     <DraftActions
+      v-model:leaving="form.leaving"
+      draft="quotes"
       :business-id="business.id!"
       :form="form"
       :customer-id="form.values.customerId"

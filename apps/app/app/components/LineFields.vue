@@ -5,7 +5,6 @@ import { units, type VatRegime } from '@solobill/api-client'
 
 // The lines in the form of a draft.
 const props = defineProps<{
-  lines: LineValues[]
   regime: VatRegime | null
   /** The net amounts the API computed, empty while the form has unsaved changes. */
   amounts: number[]
@@ -16,7 +15,7 @@ const emit = defineEmits<{ removed: [] }>()
 const { t } = useI18n()
 const { money, rate } = useFormat()
 
-const lines = toRef(props, 'lines')
+const lines = defineModel<LineValues[]>('lines', { required: true })
 const linesError = computed(() => props.errorOf('lines'))
 const unitOptions = computed(() => units.map((value) => ({ value, label: t(`unit.${value}`) })))
 const rateOptions = computed(() =>
@@ -24,10 +23,10 @@ const rateOptions = computed(() =>
 )
 
 function add() {
-  lines.value.push(emptyLine())
+  lines.value = [...lines.value, emptyLine()]
 }
 function remove(index: number) {
-  lines.value.splice(index, 1)
+  lines.value = lines.value.toSpliced(index, 1)
   emit('removed')
 }
 </script>

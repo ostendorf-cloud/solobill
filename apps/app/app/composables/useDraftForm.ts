@@ -9,8 +9,6 @@ export interface DraftControls {
   busy: boolean
   failure: unknown
   stale: boolean
-  deleting: boolean
-  issuing: boolean
   leaving: boolean
   leave: () => Promise<void>
   save: () => Promise<void>
@@ -82,8 +80,6 @@ export function useDraftForm<Values, Input, Document extends Draft>(
 
   const errors = ref<Record<string, string>>({})
   const element = useTemplateRef<HTMLFormElement>('formElement')
-  const deleting = ref(false)
-  const issuing = ref(false)
   const stale = computed(() => failure.value instanceof ApiError && failure.value.code === 'draft_changed')
 
   // The fields the API named when it refused.
@@ -185,8 +181,6 @@ export function useDraftForm<Values, Input, Document extends Draft>(
     busy,
     failure,
     stale,
-    deleting,
-    issuing,
     leaving,
     leave,
     errorOf,

@@ -64,8 +64,13 @@ async function submit() {
   if (done) {
     notify.success(t('businesses.created'))
     await navigateTo(localePath(`/businesses/${id}/invoices`))
+    return
   }
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
+// A field the API refused is marked like one the form refused.
+const shown = computed(() => ({ ...fieldErrors(failure.value), ...errors.value }))
 
 async function signOut() {
   try {
@@ -116,7 +121,7 @@ async function signOut() {
 
     <form v-if="creating" ref="form" novalidate class="flex flex-col gap-6" @submit.prevent="submit">
       <h2 class="text-lg font-semibold">{{ t('businesses.create') }}</h2>
-      <BusinessFields :values="values" :errors="errors" />
+      <BusinessFields :values="values" :errors="shown" />
       <fieldset class="flex flex-col gap-4">
         <legend class="mb-3 font-semibold">{{ t('vat.regime') }}</legend>
         <SelectField

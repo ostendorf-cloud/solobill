@@ -63,7 +63,12 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
 
 <template>
   <form ref="formElement" novalidate class="flex flex-col gap-6" @submit.prevent="form.save">
-    <RegimeNotice :business-id="business.id!" :regime="form.regime" :changed="form.regimeChanged" />
+    <RegimeNotice
+      :business-id="business.id!"
+      :regime="form.regime"
+      :changed="form.regimeChanged"
+      :original-date="invoice?.corrects?.issue_date"
+    />
 
     <div class="grid max-w-3xl gap-4 sm:grid-cols-2">
       <FactList v-if="correction" :items="[{ label: t('fields.customer'), value: invoice!.customer_name }]" />
@@ -110,7 +115,7 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
 
     <template v-if="!cancellation">
       <LineFields
-        :lines="form.values.lines"
+        v-model:lines="form.values.lines"
         :regime="form.regime"
         :amounts="amounts"
         :error-of="form.errorOf"
@@ -147,6 +152,8 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
     </div>
 
     <DraftActions
+      v-model:leaving="form.leaving"
+      draft="invoices"
       :business-id="business.id!"
       :form="form"
       :customer-id="form.values.customerId"

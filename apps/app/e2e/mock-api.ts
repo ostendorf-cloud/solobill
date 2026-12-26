@@ -356,6 +356,15 @@ createServer(async (request, response) => {
     state.businesses[0]!.tax_number = '12/345/67890'
     return send(response, 200, {})
   }
+  // The first invoice was saved under another regime than the one its next save applies.
+  if (path === '/__mock/regime-changed') {
+    state.invoices[0]!.save_vat_regime = 'kleinunternehmer'
+    return send(response, 200, {})
+  }
+  if (path === '/__mock/no-regime') {
+    state.businesses[0]!.current_vat_regime = ''
+    return send(response, 200, {})
+  }
   if (path === '/__mock/outsider') return ((state.me.can_create_businesses = false), send(response, 200, {}))
 
   if (path === '/v1/auth/login') {
@@ -383,7 +392,14 @@ createServer(async (request, response) => {
   const company = state.businesses.find((item) => item.id === businessId)
   if (!company) return problem(response, 404, 'not_found')
   if (!resource) {
-    if (method === 'PUT') Object.assign(company, await read(request))
+    if (method === 'PUT') {
+      const input = await read(request)
+      const prefix = (format = '') => format.split('{')[0]!
+      const [invoices, quotes] = [prefix(input.invoice_number_format), prefix(input.quote_number_format)]
+      if (invoices.startsWith(quotes) || quotes.startsWith(invoices))
+        return problem(response, 400, 'invalid_request', [{ field: 'quote_number_format', code: 'invalid' }])
+      Object.assign(company, input)
+    }
     return send(response, 200, company)
   }
 

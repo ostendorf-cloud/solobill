@@ -86,7 +86,7 @@
       "tooLarge": "The input is too large. Shorten it and save again.",
       "rateLimited": "Too many requests. Wait a minute and try again.",
       "unavailable": "The server cannot do this right now. Try again in a few minutes.",
-      "vatRegimeMissing": "No VAT period applies today. An owner has to add one under Settings, VAT periods.",
+      "vatRegimeMissing": "No VAT period applies to this draft. An owner has to add one under Settings, VAT periods.",
       "vatRegimeMismatch": "The VAT regime has changed since the draft was saved. Save the draft again, check the totals and issue it.",
       "draftChanged": "Someone else saved this draft in the meantime. Load it again, then repeat your changes.",
       "notDraft": "This document is already issued and cannot be changed.",
@@ -169,6 +169,7 @@
     "customerReference": "Customer reference",
     "other": "Field {path}",
     "invoiceNumber": "Invoice number",
+    "quoteNumber": "Quote number",
     "validUntil": "Valid until",
     "discount": "Discount",
     "quoteNumberFormat": "Quote number format"
@@ -205,6 +206,8 @@
     }
   },
   "business": {
+    "invoiceNumberFormatRefused": "is not valid. Its beginning must differ from the one of the quote numbers, and neither may begin with the other. The year and the counter must appear once each.",
+    "quoteNumberFormatRefused": "is not valid. Its beginning must differ from the one of the invoice numbers, and neither may begin with the other. The year and the counter must appear once each.",
     "section": {
       "address": "Name and address",
       "tax": "Tax numbers",
@@ -351,7 +354,7 @@
       "text": "Create a customer first, then write the invoice."
     },
     "chooseCustomer": "Choose a customer",
-    "noRegime": "No VAT period applies today, so the invoice cannot be saved.",
+    "noRegime": "No VAT period applies, so the draft cannot be saved.",
     "toVat": "Open the VAT periods",
     "regimeChanged": "The draft was saved under another VAT regime. Today it is: {regime}. Save to update the totals.",
     "serviceToHint": "Leave empty for a service on a single day.",
@@ -413,6 +416,7 @@
   "corrections": {
     "start": "Correct invoice",
     "draftTitle": "Draft correction",
+    "regimeChanged": "The draft was saved under another VAT regime. It takes the one of {date}, the date of the corrected invoice: {regime}. Save to update the totals.",
     "issuedTitle": "Correction {number}",
     "issue": {
       "action": "Issue correction",

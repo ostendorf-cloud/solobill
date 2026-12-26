@@ -157,6 +157,11 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
   await expect(page.getByRole('heading', { level: 1, name: 'Draft correction' })).toBeVisible()
   await expect(page.getByRole('combobox', { name: 'Customer', exact: true })).toHaveCount(0)
   await expectAccessible(page)
+  // A correction keeps the regime of the day of its invoice, so the notice does not speak of today.
+  await request.post(`${apiOrigin}/__mock/regime-changed`)
+  await page.reload()
+  await expect(page.getByRole('main')).toContainText('the date of the corrected invoice')
+  await expect(page.getByRole('main')).not.toContainText('Today it is')
   await page.getByRole('textbox', { name: 'Quantity' }).fill('8')
   await page.getByRole('button', { name: 'Issue correction' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue correction' }).click()
@@ -183,4 +188,12 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
   await expect(page.getByRole('main')).toContainText('Superseded')
   await expect(page.getByRole('main')).toContainText('Cancellation')
   await expectAccessible(page)
+})
+
+test('without a VAT period the form of a quote speaks of the draft', async ({ page, context, request }) => {
+  const ids = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+  await request.post(`${apiOrigin}/__mock/no-regime`)
+  await signIn(context)
+  await page.goto(`/en-US/businesses/${ids.business}/quotes/new`)
+  await expect(page.getByRole('alert')).toContainText('the draft cannot be saved')
 })
