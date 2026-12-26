@@ -113,12 +113,33 @@ func (r *run) counter(rec *record, number string, d invoiceData) (int64, int32, 
 	case d.Sequence != 0 && d.SequenceYear != 0:
 		return d.Sequence, int32(d.SequenceYear), true //nolint:gosec // A year.
 	case d.Sequence == 0 && d.SequenceYear == 0:
-		if year, n, ok := r.format.Match(number); ok && year >= 2000 && year <= 2999 && n <= 999_999_999 {
-			return n, int32(year), true //nolint:gosec // A year.
+		if year, n, ok := r.match(number); ok {
+			return n, year, true
 		}
 	}
 	r.fail(rec, "sequence", SequenceMissing, "")
 	return 0, 0, false
+}
+
+// reached notes the counters that the number of a document stands for: the given one, and the one
+// that the format reads from the number. Else solobill would give the same number again.
+func (r *run) reached(number string, d invoiceData) {
+	raise := func(year int32, n int64) { r.sequences[year] = max(r.sequences[year], n) }
+	if d.Sequence != 0 {
+		raise(int32(d.SequenceYear), d.Sequence) //nolint:gosec // A year.
+	}
+	if year, n, ok := r.match(number); ok {
+		raise(year, n)
+	}
+}
+
+// match reads the counter behind a number that follows the number format of the business.
+func (r *run) match(number string) (int32, int64, bool) {
+	year, n, ok := r.format.Match(number)
+	if !ok || year < 2000 || year > 2999 || n > 999_999_999 {
+		return 0, 0, false
+	}
+	return int32(year), n, true //nolint:gosec // A year.
 }
 
 // vat checks the printed tax of a rate and returns its bucket.
@@ -205,6 +226,11 @@ func (r *run) invoice(i *item[invoiceData]) (*target, error) {
 	var year int32
 	var original *target
 	if d.Type != typeInvoice {
+		// Both or neither: one alone names no counter.
+		if (d.Sequence == 0) != (d.SequenceYear == 0) {
+			r.fail(rec, "sequence", SequenceMissing, "")
+			return nil, nil
+		}
 		if original, ok = r.original(rec, d.Corrects); !ok {
 			return nil, nil
 		}
@@ -214,6 +240,12 @@ func (r *run) invoice(i *item[invoiceData]) (*target, error) {
 		}
 		if newest.Cancellation {
 			r.fail(rec, "corrects", RuleRefused, "the invoice is canceled")
+			return nil, nil
+		}
+		// The newest document counts, so an older one must not come above it.
+		if newest.IssueDate != nil && issued.Before(*newest.IssueDate) {
+			r.fail(rec, "issue_date", RuleRefused, fmt.Sprintf("before %s of %s, the newest document of the invoice",
+				*newest.DisplayNumber, newest.IssueDate.Format(docpayload.DateLayout)))
 			return nil, nil
 		}
 		seq := int32(1)
@@ -296,15 +328,14 @@ func (r *run) invoice(i *item[invoiceData]) (*target, error) {
 	if err != nil {
 		return nil, err
 	}
-	if original == nil {
-		r.sequences[year] = max(r.sequences[year], number)
-	}
+	r.reached(p.Number, d)
 	return &target{id: id, invoice: &originalInvoice{
 		display: p.Number, number: number, year: year, issueDate: issued, original: original == nil,
 	}}, nil
 }
 
-// counters raises the counter of each year to the highest imported sequence. It never falls.
+// counters raises the counter of each year to the highest sequence of the imported documents. It
+// never falls.
 func (r *run) counters() error {
 	for _, year := range slices.Sorted(maps.Keys(r.sequences)) {
 		id, err := uuid.NewV7()

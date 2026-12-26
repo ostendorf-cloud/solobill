@@ -141,6 +141,27 @@ func TestImportThroughTheAPI(t *testing.T) {
 	}
 }
 
+// An old program that numbers a cancellation as an invoice leaves a number that solobill must not
+// give again.
+func TestNextNumberAfterImport(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	day := s.f.today()
+	year := day[:4]
+	content := importZIP(t, map[string][]string{
+		"customers": {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"},
+		"invoices": {
+			"RE-" + year + "0001;;;C1;" + day + ";;;;;;;;;100.00;100.00;;;a.pdf",
+			"RE-" + year + "0002;cancellation;RE-" + year + "0001;C1;" + day + ";;;;;;;;;;;;;a.pdf",
+		},
+	}, map[string][]byte{"a.pdf": []byte("%PDF-1.7\n")})
+	call[gen.DataImport](s.person, http.MethodPost, s.base+"/data-imports", upload{name: "books.zip", content: content}, http.StatusCreated)
+
+	if issued := s.issue(s.draft(0)); issued.Number != "RE-"+year+"0003" {
+		t.Errorf("issued = %s", issued.Number)
+	}
+}
+
 // The body of an upload has a limit.
 func TestImportBodyLimit(t *testing.T) {
 	f := newFixture(t)

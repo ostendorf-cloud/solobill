@@ -5,12 +5,15 @@ package dataimport_test
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
+	"hash/crc32"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/unicode/norm"
 
 	"github.com/ostendorf-cloud/solobill/internal/dataimport"
@@ -245,6 +248,212 @@ func TestNumbersAndCounters(t *testing.T) {
 	if diff := cmp.Diff([]string{"invoices:2:number:number_taken"}, problems(b.check(s.zip(t)))); diff != "" {
 		t.Errorf("a number of solobill (-want +got):\n%s", diff)
 	}
+}
+
+// The next number that solobill gives is above every imported one that follows the format: of
+// invoices, corrections and cancellations, by the columns and by the number.
+func TestCounterAboveEveryImportedNumber(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		rows []string
+		want map[int]int
+	}{
+		"a cancellation in the series": {
+			rows: []string{
+				"RE-20240001;;;C1;2024-03-01;;;;;100.00;19.00;;;;119.00;;;a.pdf",
+				"RE-20240002;cancellation;RE-20240001;C1;2024-03-02;;;;;;;;;;;;;a.pdf",
+			},
+			want: map[int]int{2024: 2},
+		},
+		"a correction in the series": {
+			rows: []string{
+				"RE-20240001;;;C1;2024-03-01;;;;;100.00;19.00;;;;119.00;;;a.pdf",
+				"RE-20250004;correction;RE-20240001;C1;2025-03-02;;;;;50.00;9.50;;;;59.50;;;a.pdf",
+			},
+			want: map[int]int{2024: 1, 2025: 4},
+		},
+		"the columns of a correction and a cancellation": {
+			rows: []string{
+				"A-1;;;C1;2024-03-01;;;;;100.00;19.00;;;;119.00;1;2024;a.pdf",
+				"A-2;correction;A-1;C1;2024-03-02;;;;;50.00;9.50;;;;59.50;7;2024;a.pdf",
+				"A-3;cancellation;A-1;C1;2025-03-03;;;;;;;;;;;3;2025;a.pdf",
+			},
+			want: map[int]int{2024: 7, 2025: 3},
+		},
+		"a number above its column": {
+			rows: []string{"RE-20260009;;;C1;2026-03-01;;;;;100.00;19.00;;;;119.00;5;2026;a.pdf"},
+			want: map[int]int{2026: 9},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBooks(t)
+			s := source{
+				tables: map[string][]string{
+					dataimport.Customers: {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"},
+					dataimport.Invoices:  c.rows,
+				},
+				files: map[string]string{"a.pdf": "%PDF-1.7\n"},
+			}
+			if _, err := b.add(s.zip(t)); err != nil {
+				t.Fatalf("%v: %v", err, problems(b.check(s.zip(t))))
+			}
+			rows, err := b.owner.Query(t.Context(), "SELECT year, last_number FROM document_numbers")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[int]int{}
+			var year, last int
+			if _, err := pgx.ForEachRow(rows, []any{&year, &last}, func() error { got[year] = last; return nil }); err != nil {
+				t.Fatal(err)
+			}
+			if diff := cmp.Diff(c.want, got); diff != "" {
+				t.Errorf("counters (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
+func TestSequenceMissing(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{
+		tables: map[string][]string{
+			dataimport.Customers: {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"},
+			dataimport.Invoices: {
+				"A-1;;;C1;2024-03-01;;;;;100.00;19.00;;;;119.00;;;a.pdf",
+				"A-2;;;C1;2024-03-01;;;;;100.00;19.00;;;;119.00;2;;a.pdf",
+				"RE-20240001;;;C1;2024-03-01;;;;;100.00;19.00;;;;119.00;;;a.pdf",
+				"A-3;cancellation;RE-20240001;C1;2024-03-02;;;;;;;;;;;;2024;a.pdf",
+			},
+		},
+		files: map[string]string{"a.pdf": "%PDF-1.7\n"},
+	}
+	want := []string{"invoices:2:sequence:sequence_missing", "invoices:3:sequence:sequence_missing", "invoices:5:sequence:sequence_missing"}
+	if diff := cmp.Diff(want, problems(b.check(s.zip(t)))); diff != "" {
+		t.Errorf("problems (-want +got):\n%s", diff)
+	}
+}
+
+// The newest document of an invoice counts, so no older one comes above it, neither within one ZIP
+// nor from a later one.
+func TestOlderCorrectionRefused(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	zipOf := func(rows ...string) []byte {
+		return source{
+			tables: map[string][]string{dataimport.Invoices: rows},
+			files:  map[string]string{"a.pdf": "%PDF-1.7\n"},
+		}.zip(t)
+	}
+	first := source{
+		tables: map[string][]string{
+			dataimport.Customers: {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"},
+			dataimport.Invoices: {
+				"RE-20250001;;;C1;2025-01-10;;;;;100.00;19.00;;;;119.00;;;a.pdf",
+				"RE-20250001-1;correction;RE-20250001;C1;2025-03-01;;;;;90.00;17.10;;;;107.10;;;a.pdf",
+			},
+		},
+		files: map[string]string{"a.pdf": "%PDF-1.7\n"},
+	}
+	if _, err := b.add(first.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"invoices:2:issue_date:rule_refused"}
+	for name, row := range map[string]string{
+		"an older correction":   "X-1;correction;RE-20250001;C1;2025-02-01;;;;;80.00;15.20;;;;95.20;;;a.pdf",
+		"an older cancellation": "X-1;cancellation;RE-20250001;C1;2025-02-01;;;;;;;;;;;;;a.pdf",
+	} {
+		if diff := cmp.Diff(want, problems(b.check(zipOf(row)))); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", name, diff)
+		}
+	}
+	before := zipOf("RE-20250002;;;C1;2025-04-10;;;;;100.00;19.00;;;;119.00;;;a.pdf",
+		"X-2;correction;RE-20250002;C1;2025-04-09;;;;;80.00;15.20;;;;95.20;;;a.pdf")
+	// The customer is known from the first ZIP.
+	if diff := cmp.Diff([]string{"invoices:3:issue_date:rule_refused"}, problems(b.check(before))); diff != "" {
+		t.Errorf("before its original (-want +got):\n%s", diff)
+	}
+	if got := problems(b.check(zipOf("X-1;correction;RE-20250001;C1;2025-03-01;;;;;80.00;15.20;;;;95.20;;;a.pdf"))); len(got) != 0 {
+		t.Errorf("of the same day: %v", got)
+	}
+}
+
+// The year a booking counts in is what has to be 2024 or later, not the day it was paid.
+func TestPaymentOfDecember2023(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{
+		tables: map[string][]string{
+			dataimport.Customers: {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"},
+			dataimport.Invoices:  {"RE-20230001;;;C1;2023-12-01;;;;;100.00;19.00;;;;119.00;;;a.pdf"},
+			dataimport.Payments:  {"P1;RE-20230001;2023-12-28;119.00;Bank;;2024"},
+		},
+		files: map[string]string{"a.pdf": "%PDF-1.7\n"},
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatalf("%v: %v", err, problems(b.check(s.zip(t))))
+	}
+	statement, err := b.service.Years.Statement(t.Context(), business, person, 2024)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range statement.Figures.Rows {
+		if row.Key == "taxable_income" && row.AmountCents != 10000 {
+			t.Errorf("taxable income of 2024 = %d", row.AmountCents)
+		}
+	}
+}
+
+// The limits hold for the bytes as they unpack, whatever the headers say.
+func TestUnpackedSize(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	refusedAs := func(name string, content []byte, detail string) {
+		t.Helper()
+		_, err := b.service.Check(t.Context(), business, person, bytes.NewReader(content))
+		var p *problem.Error
+		if !errors.As(err, &p) || p.Code != problem.ImportUnreadable || p.Detail != detail {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	for name, declared := range map[string]uint64{"a header that says less": 1, "a header that says more": 1000} {
+		var out bytes.Buffer
+		z := zip.NewWriter(&out)
+		content := []byte("reference;name\n")
+		w, err := z.CreateRaw(&zip.FileHeader{
+			Name: "customers.csv", Method: zip.Store, CRC32: crc32.ChecksumIEEE(content),
+			CompressedSize64: uint64(len(content)), UncompressedSize64: declared,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write(content)
+		if err := z.Close(); err != nil {
+			t.Fatal(err)
+		}
+		refusedAs(name, out.Bytes(), "an entry cannot be unpacked")
+	}
+
+	// Two entries that are only together over the limit.
+	var out bytes.Buffer
+	z := zip.NewWriter(&out)
+	chunk := make([]byte, 1<<20)
+	for _, name := range []string{"a.bin", "b.bin"} {
+		w, err := z.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range dataimport.MaxUnpackedSize>>21 + 1 {
+			if _, err := w.Write(chunk); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	refusedAs("too much unpacked", out.Bytes(), "more than 400 MiB unpacked")
 }
 
 // The store cannot take an upload back, so a transaction that fails after it logs the keys.
