@@ -55,7 +55,7 @@ for (const { locale, heading } of pages) {
       await expect(page.locator('html')).toHaveAttribute('lang', locale)
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
       await expect(page.getByRole('heading', { level: 2 })).toHaveCount(5)
-      await expect(page.getByRole('heading', { level: 3 })).toHaveCount(17)
+      await expect(page.getByRole('heading', { level: 3 })).toHaveCount(18)
       await expectAccessible(page)
     })
 
