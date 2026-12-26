@@ -16,7 +16,7 @@ const { t } = useI18n()
   <UiAlert v-else-if="props.status === 'error'" variant="destructive" role="alert">
     <CircleAlert />
     <UiAlertDescription>
-      <p>{{ t(errorMessageKey(props.error)) }}</p>
+      <p>{{ t(errorMessageKey(props.error), errorMessageParams(props.error)) }}</p>
       <UiButton variant="outline" size="sm" class="mt-3 text-foreground max-md:h-11" @click="emit('retry')">
         <RefreshCw aria-hidden="true" />
         {{ t('states.retry') }}

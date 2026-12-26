@@ -31,7 +31,7 @@ A feature changes what it needs of:
 
 - An issued document never changes, and neither does its PDF.
 - A stored file never changes, and the storage interface has no delete.
-- Frozen payload versions 1 and 2 never change shape, and a stored XRechnung never changes.
+- Frozen payload versions 1 and 2 and `euer.FiguresV1` never change shape, and a stored XRechnung never changes.
 - Every table with `business_id` has a row-level policy. Only `db.InBusinessTx` sets the business.
 - Amounts are integers in cents, computed by `internal/money`.
 - A template version that has shipped stays, with its limits.

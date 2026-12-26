@@ -72,7 +72,8 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 
 var tenantTables = []string{
 	"asset_disposals", "asset_reversals", "assets", "audit_events", "booking_lines", "bookings", "businesses", "customers", "document_lines", "document_numbers",
-	"document_pdfs", "document_xmls", "documents", "files", "invitations", "memberships", "money_accounts", "vat_regime_periods", "write_offs",
+	"document_pdfs", "document_xmls", "documents", "files", "invitations", "manual_amounts", "memberships", "money_accounts", "tax_year_assignments",
+	"vat_regime_periods", "write_offs", "year_closings", "year_reopenings",
 }
 
 func connect(t *testing.T, url string) *pgx.Conn {
@@ -182,7 +183,28 @@ func seededAssets(t *testing.T) dbtest.Database {
 	exec(t, conn, seedAssets(bizA))
 	exec(t, conn, seedAssets(bizB))
 	exec(t, conn, seedXML(bizA)+seedXML(bizB))
+	exec(t, conn, seedTaxYears(bizA)+seedTaxYears(bizB))
 	return database
+}
+
+// seedTaxYears adds an assignment, an amount entered by hand and a close of 2023, a year before
+// every booking and asset of the other seeds, that is opened again.
+func seedTaxYears(business string) string {
+	n := business[len(business)-1:]
+	id := func(kind string) string { return "'" + kind + "000000-0000-7000-8000-00000000000" + n + "'" }
+	b := "'" + business + "'"
+	return `
+BEGIN;
+INSERT INTO tax_year_assignments (id, business_id, booking_id, revision, tax_year, created_by)
+    VALUES (` + id("60") + `, ` + b + `, ` + id("31") + `, 1, 2026, '` + userID + `');
+INSERT INTO manual_amounts (id, business_id, tax_year, key, revision, amount_cents, note, created_by)
+    VALUES (` + id("61") + `, ` + b + `, 2026, 'private_car_use', 1, 100, 'n', '` + userID + `');
+INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, note, created_by)
+    VALUES (` + id("62") + `, ` + b + `, 2023, 1, 'f', sha256('f'), '', '` + userID + `');
+INSERT INTO year_reopenings (id, business_id, closing_id, reason, created_by)
+    VALUES (` + id("63") + `, ` + b + `, ` + id("62") + `, 'r', '` + userID + `');
+COMMIT;
+`
 }
 
 func column(t *testing.T, conn *pgx.Conn, sql string) []string {
@@ -345,6 +367,18 @@ func TestWhatNeverChanges(t *testing.T) {
 		"UPDATE asset_disposals SET kind = 'sale' WHERE business_id = '" + bizA + "'",
 		"DELETE FROM asset_disposals WHERE business_id = '" + bizA + "'",
 		"TRUNCATE asset_disposals CASCADE",
+		"UPDATE tax_year_assignments SET tax_year = 2025 WHERE business_id = '" + bizA + "'",
+		"DELETE FROM tax_year_assignments WHERE business_id = '" + bizA + "'",
+		"TRUNCATE tax_year_assignments",
+		"UPDATE manual_amounts SET amount_cents = 1 WHERE business_id = '" + bizA + "'",
+		"DELETE FROM manual_amounts WHERE business_id = '" + bizA + "'",
+		"TRUNCATE manual_amounts",
+		"UPDATE year_closings SET note = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM year_closings WHERE business_id = '" + bizA + "'",
+		"TRUNCATE year_closings CASCADE",
+		"UPDATE year_reopenings SET reason = 'x' WHERE business_id = '" + bizA + "'",
+		"DELETE FROM year_reopenings WHERE business_id = '" + bizA + "'",
+		"TRUNCATE year_reopenings",
 	}
 	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
 		t.Run(name, func(t *testing.T) {

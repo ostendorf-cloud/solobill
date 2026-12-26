@@ -80,6 +80,10 @@
       "title": "Payments, expenses and assets",
       "text": "Record payments and refunds and see what is open. Book expenses by category and VAT rate, each with its receipt, which stays locked in your store. The asset register computes the depreciation of each year."
     },
+    "taxYears": {
+      "title": "Income surplus statement",
+      "text": "solobill shows the amounts of a year by line of Anlage EÜR. You close the year, which locks it, and export all data for a tax audit."
+    },
     "eInvoices": {
       "title": "E-invoices",
       "text": "An invoice with complete data is a ZUGFeRD e-invoice. For an authority you also download it as XRechnung with its Leitweg-ID."
@@ -114,7 +118,7 @@
     "eyebrow": "Limits",
     "title": "What it leaves out",
     "hosted": "There is no hosted service. Whoever uses solobill runs it.",
-    "bookkeeping": "It makes no income surplus statement yet.",
+    "bookkeeping": "It does not fill in the schedule of assets (Anlage AVEÜR) and sends nothing to the tax office.",
     "currency": "It knows no currency but the euro.",
     "mail": "It sends no mail.",
     "advice": "solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.",

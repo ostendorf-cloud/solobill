@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A sole trader in Germany needs invoices with a number without gaps that stay as they were sent, and needs to know which of them are paid and what the business paid for. solobill writes them and records income, expenses and assets on a server of the trader's own.
+A sole trader in Germany needs invoices with a number without gaps that stay as they were sent, and needs to know which of them are paid, what the business paid for and what goes into the income surplus statement. solobill writes them and records income, expenses and assets on a server of the trader's own.
 
 ## Users
 
@@ -22,15 +22,18 @@ The purchase of an asset is booked as an expense that is not deducted. The perso
 
 Receipts and logos are kept in a store of the user that locks each file for years.
 
+The income surplus statement of a year shows the amounts by line of Anlage EÜR, with the depreciation of the register and amounts a person enters by hand. A person assigns a payment around the turn of the year to the year it belongs to. An owner closes a year, after which the database refuses every change of its figures, and can open it again with a reason. Every role exports all data and files of a business for a tax audit.
+
 An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers an XRechnung where the data for it is complete too. A document can be taxed as domestic, as reverse charge under § 13b UStG, as a service to a business in the EU or outside it, or as exempt. A received e-invoice is shown readably and proposes the expense.
 
 ## What it does not do
 
 - No hosted service: whoever uses solobill runs it.
 - No double-entry bookkeeping: an income surplus statement needs none. See [decisions/0003](decisions/0003-single-entry-bookkeeping.md).
-- No income surplus statement (EÜR) yet, and no unpaid expenses, money back from a supplier, reverse charge on purchases or foreign VAT.
+- No unpaid expenses, money back from a supplier, reverse charge on purchases or foreign VAT.
 - No invoice with several tax cases, no export or intra-Community supply of goods, no recapitulative statement, and no sending or receiving by mail or Peppol.
-- No forms of the EÜR, no deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property, no buildings or land.
+- No Anlage AVEÜR or other annex of the EÜR, no lines below the sum of expenses and so no taxable profit, and no transfer to ELSTER.
+- No deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property, no buildings or land.
 - No removal of a stored file: a receipt has to be kept unchanged.
 - No tax advice: it cannot judge the case of a person.
 - No change of an issued invoice: the recipient has that document. A correction or a cancellation is a new document.

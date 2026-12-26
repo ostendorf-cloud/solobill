@@ -17,6 +17,9 @@ solobill schreibt Rechnungen für Einzelunternehmer in Deutschland. Du betreibst
 - [Ausgaben erfassen](/guides/record-expenses), mit ihren Belegen.
 - [Das Anlagenverzeichnis führen](/guides/keep-the-asset-register) und die Abschreibung je Jahr sehen.
 - [E-Rechnungen senden und empfangen](/guides/e-invoices), als ZUGFeRD und XRechnung.
+- [Ein Jahr abschließen](/guides/close-a-year), mit den Zahlen der Anlage EÜR.
+- [Daten für eine Betriebsprüfung exportieren](/guides/export-data-for-a-tax-audit).
+- [Die Verfahrensdokumentation schreiben](/guides/write-your-procedure-documentation).
 - [Was eine Steuerberatung prüfen muss](/concepts/what-a-tax-advisor-must-check), bevor du dich darauf verlässt.
 
 solobill gibt keine Steuerberatung. Keine Behörde zertifiziert Software dieser Art, und niemand hat solobill geprüft.
@@ -25,7 +28,7 @@ solobill gibt keine Steuerberatung. Keine Behörde zertifiziert Software dieser 
 
 - Eine ausgestellte Rechnung lässt sich nicht ändern. Eine [Korrektur oder Stornierung](/guides/correct-or-cancel-an-invoice) ist ein neues Dokument.
 - Die einzige Währung ist der Euro.
-- solobill erstellt noch keine EÜR.
+- solobill rechnet die Zahlen der Anlage EÜR aus und übermittelt nichts an das Finanzamt. Die Anlage AVEÜR füllt es nicht aus.
 - Belege und Logos brauchen einen [S3-Speicher mit Objektsperre](/operations/file-store).
 - Es verschickt keine Mails.
 - Es gibt keinen gehosteten Dienst.

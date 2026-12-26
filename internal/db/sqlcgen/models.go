@@ -268,6 +268,19 @@ type LoginAttempt struct {
 	UpdatedAt  time.Time
 }
 
+type ManualAmount struct {
+	ID          uuid.UUID
+	BusinessID  uuid.UUID
+	TaxYear     int32
+	Key         string
+	Revision    int32
+	AmountCents int64
+	Note        string
+	CreatedBy   uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type Membership struct {
 	ID         uuid.UUID
 	BusinessID uuid.UUID
@@ -284,6 +297,17 @@ type MoneyAccount struct {
 	Type       string
 	Name       string
 	ArchivedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type TaxYearAssignment struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	BookingID  uuid.UUID
+	Revision   int32
+	TaxYear    int32
+	CreatedBy  uuid.UUID
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
@@ -335,4 +359,27 @@ type WriteOff struct {
 	CreatedBy   uuid.UUID
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
+}
+
+type YearClosing struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	TaxYear       int32
+	Revision      int32
+	Figures       []byte
+	FiguresSha256 []byte
+	Note          string
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+type YearReopening struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	ClosingID  uuid.UUID
+	Reason     string
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }

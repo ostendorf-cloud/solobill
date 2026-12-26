@@ -44,6 +44,18 @@ func (s *Service) tx(ctx context.Context, businessID, user uuid.UUID, need busin
 	})
 }
 
+// write is tx for a member who adds a booking, with the business locked before anything else. A
+// closing of a year takes the same lock, so no booking slips in while it runs, and the trigger of a
+// booking finds the lock taken. What fn reads is the state after the lock.
+func (s *Service) write(ctx context.Context, businessID, user uuid.UUID, fn func(q *sqlcgen.Queries) error) error {
+	return s.tx(ctx, businessID, user, business.Member, func(q *sqlcgen.Queries) error {
+		if _, err := q.LockBusiness(ctx, businessID); err != nil {
+			return fmt.Errorf("lock the business: %w", err)
+		}
+		return fn(q)
+	})
+}
+
 func (s *Service) today() time.Time { return invoice.Today(s.Now()) }
 
 // checkCentury refuses a year that is a slip, such as 26 for 2026. Drafts have the same limits.

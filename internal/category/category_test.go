@@ -59,7 +59,7 @@ func TestBookableKeysAreTheOnesOfTheDatabase(t *testing.T) {
 	}
 	var bookable []string
 	for _, c := range category.All() {
-		if c.Kind != category.Derived && c.Kind != category.Depreciation {
+		if c.Kind != category.Derived && c.Kind != category.Depreciation && c.Kind != category.Manual {
 			bookable = append(bookable, c.Key)
 		}
 	}

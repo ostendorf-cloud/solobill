@@ -1560,6 +1560,315 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The income surplus statement of a year
+         * @description The amounts of the lines of the form Anlage EÜR. A closed year returns the figures stored at its close. A year without a checked form has no line numbers.
+         */
+        get: operations["getIncomeSurplusStatement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/tax-years/{year}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The bookings behind an amount
+         * @description The booking lines behind a key of the statement, newest first. The amounts of the register come from getDepreciation, those entered by hand from listManualAmounts.
+         */
+        get: operations["listTaxYearEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/tax-years/{year}/turn-of-year-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The bookings near the turn of the year
+         * @description The bookings from 22 December to 10 January on both sides of the year that are neither a reversal nor reversed, newest first.
+         */
+        get: operations["listTurnOfYearEntries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the year a booking counts in
+         * @description Owners and members. The year of the payment date, which marks the booking as reviewed, or the neighbor year when the booking is near the turn of the year. Both years must be open.
+         */
+        post: operations["assignTaxYear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/tax-years/{year}/manual-amounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The amounts entered by hand
+         * @description Every revision of every key, newest first. The newest revision of a key counts.
+         */
+        get: operations["listManualAmounts"];
+        put?: never;
+        /**
+         * Enter an amount by hand
+         * @description Owners and members. A new revision for a line that no booking holds. An amount of 0 withdraws the entry. The year must be open.
+         */
+        post: operations["recordManualAmount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/tax-years/{year}/closing-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * Check whether a year can be closed
+         * @description What blocks a close, what a person should look at, and the hash of the figures a close would store.
+         */
+        get: operations["checkTaxYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/tax-years/{year}/closings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The closes of a year
+         * @description Every close with its figures and, when it was reopened, who did it, when and why. Newest first.
+         */
+        get: operations["listTaxYearClosings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/tax-years/{year}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a year
+         * @description Owners. Stores the figures and locks the year. The request carries the hash of the figures the person saw.
+         */
+        post: operations["closeTaxYear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/tax-years/{year}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a closed year again
+         * @description Owners, with a reason. The figures of the close stay.
+         */
+        post: operations["reopenTaxYear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Export the data for a tax audit
+         * @description A ZIP with every table as CSV, an index.xml after the description standard for data handover, every stored file, document and closing, and their SHA-256 sums. One export at a time per business. A file that is missing or changed ends the connection, so the ZIP is incomplete and visibly broken.
+         */
+        get: operations["exportBusiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1578,7 +1887,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -3687,6 +3996,341 @@ export interface components {
              */
             year: number;
             categories: components["schemas"]["DepreciationSum"][];
+        };
+        /** @description The amount of one key. A year without a checked form has no line, code or label. */
+        TaxYearRow: {
+            /** @example taxable_income */
+            key: string;
+            /**
+             * Format: int32
+             * @example 15
+             */
+            line: number;
+            /**
+             * @description The Kennzahl of the form.
+             * @example 112
+             */
+            code: string;
+            /**
+             * @description The German wording of the form.
+             * @example Umsatzsteuerpflichtige Betriebseinnahmen
+             */
+            label: string;
+            /**
+             * @example income
+             * @enum {string}
+             */
+            side: "income" | "expense";
+            /**
+             * Format: int32
+             * @description 1 or -1 in the sum of the side, 0 for the column that is shown and not summed.
+             * @example 1
+             */
+            sign: number;
+            /**
+             * Format: int64
+             * @example 11900
+             */
+            amount_cents: number;
+        };
+        /** @description The line of the form that sums a side. */
+        TaxYearTotal: {
+            /**
+             * Format: int32
+             * @example 23
+             */
+            line: number;
+            /** @example 159 */
+            code: string;
+        };
+        /** @description The figures of a year, as a close stores them. */
+        TaxYearFigures: {
+            /**
+             * Format: int32
+             * @example 1
+             */
+            version: number;
+            /**
+             * Format: int32
+             * @example 2026
+             */
+            year: number;
+            /**
+             * @description The form the lines are from.
+             * @example BMF, Anlage EÜR 2025
+             */
+            source: string;
+            /** @example false */
+            checked: boolean;
+            income_total: components["schemas"]["TaxYearTotal"];
+            expense_total: components["schemas"]["TaxYearTotal"];
+            rows: components["schemas"]["TaxYearRow"][];
+            /**
+             * Format: int64
+             * @example 11900
+             */
+            income_cents: number;
+            /**
+             * Format: int64
+             * @example 11900
+             */
+            expense_cents: number;
+        };
+        /** @description The statement of a year. */
+        IncomeSurplusStatement: {
+            figures: components["schemas"]["TaxYearFigures"];
+            /** @example false */
+            closed: boolean;
+            /**
+             * Format: date-time
+             * @example 2026-02-01T09:15:00Z
+             */
+            closed_at?: string;
+        };
+        /** @description A booking line behind an amount. */
+        TaxYearEntry: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            booking_id: string;
+            /**
+             * @example payment
+             * @enum {string}
+             */
+            kind: "payment" | "other_income" | "expense";
+            /**
+             * Format: date
+             * @example 2025-12-29
+             */
+            payment_date: string;
+            /** @example Paper */
+            description: string;
+            /**
+             * Format: uuid
+             * @description The invoice of a payment.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            document_id?: string;
+            /** @example RE-20260001 */
+            document_number?: string;
+            /** @example false */
+            reversal: boolean;
+            /** @example goods */
+            category: string;
+            /**
+             * Format: int32
+             * @example 1900
+             */
+            vat_rate_permyriad: number;
+            /**
+             * Format: int64
+             * @description What the line adds to the amount.
+             * @example 10000
+             */
+            amount_cents: number;
+        };
+        /** @description One page of booking lines, the newest first. */
+        TaxYearEntryList: {
+            items: components["schemas"]["TaxYearEntry"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description A booking near the turn of the year. */
+        TurnOfYearEntry: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            booking_id: string;
+            /**
+             * @example payment
+             * @enum {string}
+             */
+            kind: "payment" | "other_income" | "expense";
+            /**
+             * Format: date
+             * @example 2025-12-29
+             */
+            payment_date: string;
+            /** @example Paper */
+            description: string;
+            /**
+             * Format: int64
+             * @example 11900
+             */
+            gross_cents: number;
+            /**
+             * Format: uuid
+             * @description The invoice of a payment.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            document_id?: string;
+            /** @example RE-20260001 */
+            document_number?: string;
+            /**
+             * Format: int32
+             * @description The year the booking counts in.
+             * @example 2025
+             */
+            tax_year: number;
+            /**
+             * @description A person assigned it to a year.
+             * @example false
+             */
+            reviewed: boolean;
+        };
+        /** @description One page of bookings, the newest first. */
+        TurnOfYearEntryList: {
+            items: components["schemas"]["TurnOfYearEntry"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description The year a booking counts in. */
+        TaxYearAssignmentInput: {
+            /**
+             * Format: int32
+             * @example 2025
+             */
+            tax_year: number;
+        };
+        /** @description One revision of an amount entered by hand. */
+        ManualAmount: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * @example private_car_use
+             * @enum {string}
+             */
+            key: "private_car_use" | "other_withdrawals" | "withdrawal_vat" | "meal_allowances" | "home_office_day_rate" | "home_office_lump_sum" | "private_vehicle_trips" | "commute_costs" | "commute_allowance";
+            /**
+             * Format: int32
+             * @example 1
+             */
+            revision: number;
+            /**
+             * Format: int64
+             * @example 11900
+             */
+            amount_cents: number;
+            /** @example 1 percent of the list price */
+            note: string;
+            /**
+             * Format: date-time
+             * @example 2026-02-01T09:15:00Z
+             */
+            created_at: string;
+            /** @example Erika Muster */
+            created_by: string;
+        };
+        /** @description One page of revisions, the newest first. */
+        ManualAmountList: {
+            items: components["schemas"]["ManualAmount"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description A new amount for a key. */
+        ManualAmountInput: {
+            /**
+             * @example private_car_use
+             * @enum {string}
+             */
+            key: "private_car_use" | "other_withdrawals" | "withdrawal_vat" | "meal_allowances" | "home_office_day_rate" | "home_office_lump_sum" | "private_vehicle_trips" | "commute_costs" | "commute_allowance";
+            /**
+             * Format: int64
+             * @description 0 withdraws the entry.
+             * @example 120000
+             */
+            amount_cents: number;
+            /** @example 1 percent of the list price */
+            note: string;
+        };
+        /** @description Whether a year can be closed. */
+        ClosingCheck: {
+            /** @example false */
+            closed: boolean;
+            /** @example [] */
+            blockers: ("too_early" | "no_checked_mapping" | "asset_entry_missing")[];
+            /** @example [] */
+            warnings: ("turn_of_year_unreviewed" | "earlier_year_open" | "receipts_without_expense")[];
+            /** @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 */
+            figures_sha256: string;
+        };
+        /** @description Who opened a closed year again, when and why. */
+        TaxYearReopening: {
+            /** @example A receipt was missing */
+            reason: string;
+            /**
+             * Format: date-time
+             * @example 2026-02-01T09:15:00Z
+             */
+            reopened_at: string;
+            /** @example Erika Muster */
+            reopened_by: string;
+        };
+        /** @description One close of a year. */
+        TaxYearClosing: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @example 1
+             */
+            revision: number;
+            /**
+             * Format: date-time
+             * @example 2026-02-01T09:15:00Z
+             */
+            closed_at: string;
+            /** @example Erika Muster */
+            closed_by: string;
+            /** @example  */
+            note: string;
+            figures: components["schemas"]["TaxYearFigures"];
+            /** @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 */
+            figures_sha256: string;
+            reopening?: components["schemas"]["TaxYearReopening"];
+        };
+        /** @description One page of closes, the newest first. */
+        TaxYearClosingList: {
+            items: components["schemas"]["TaxYearClosing"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description A close of a year. */
+        CloseTaxYearInput: {
+            /** @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 */
+            figures_sha256: string;
+            /** @example  */
+            note?: string;
+        };
+        /** @description Why a year is opened again. */
+        ReopenTaxYearInput: {
+            /** @example A receipt was missing */
+            reason: string;
         };
     };
     responses: {
@@ -6455,6 +7099,452 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getIncomeSurplusStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomeSurplusStatement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listTaxYearEntries: {
+        parameters: {
+            query: {
+                /**
+                 * @description A key that bookings hold, or vat_received or input_vat.
+                 * @example taxable_income
+                 */
+                category: string;
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxYearEntryList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listTurnOfYearEntries: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnOfYearEntryList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    assignTaxYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxYearAssignmentInput"];
+            };
+        };
+        responses: {
+            /** @description Assigned. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TurnOfYearEntry"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listManualAmounts: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualAmountList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    recordManualAmount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualAmountInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualAmount"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    checkTaxYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosingCheck"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listTaxYearClosings: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxYearClosingList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    closeTaxYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseTaxYearInput"];
+            };
+        };
+        responses: {
+            /** @description Closed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxYearClosing"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    reopenTaxYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenTaxYearInput"];
+            };
+        };
+        responses: {
+            /** @description Reopened. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxYearClosing"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    exportBusiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The archive. */
+            200: {
+                headers: {
+                    /** @description The file name. */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            500: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
         };
     };

@@ -16,7 +16,8 @@
     "quotes": "Angebote",
     "otherIncome": "Sonstige Einnahmen",
     "expenses": "Ausgaben",
-    "assets": "Anlagen"
+    "assets": "Anlagen",
+    "taxYears": "Steuerjahre"
   },
   "userMenu": {
     "label": "Dein Menü öffnen",
@@ -114,7 +115,10 @@
       "poolMixed": "Ein Anschaffungsjahr hat entweder einen Sammelposten oder geringwertige Güter über 250 EUR netto. Wähle wie bei den anderen Einträgen des Jahres.",
       "assetExists": "Das Anlagenverzeichnis hat einen Eintrag zu dieser Ausgabe. Storniere zuerst den Eintrag.",
       "assetDisposed": "Dieses Anlagegut hat einen Abgang. Storniere zuerst den Abgang.",
-      "assetLimitReached": "Das Verzeichnis hat 5.000 Einträge, mehr nimmt solobill je Unternehmen nicht an."
+      "assetLimitReached": "Das Verzeichnis hat 5.000 Einträge, mehr nimmt solobill je Unternehmen nicht an.",
+      "yearClosed": "Das Jahr {year} ist abgeschlossen. Bitte einen Inhaber, es unter Steuerjahre wieder zu öffnen, oder wähle ein Datum in einem offenen Jahr.",
+      "yearNotClosable": "Dieses Jahr lässt sich noch nicht abschließen. Lade die Seite neu und lies, was fehlt.",
+      "figuresChanged": "Die Zahlen haben sich inzwischen geändert. Prüfe sie erneut und schließ das Jahr dann ab."
     }
   },
   "form": {
@@ -273,7 +277,8 @@
       "numbers": "Rechnungsnummern",
       "members": "Mitglieder",
       "appearance": "Darstellung",
-      "accounts": "Geldkonten"
+      "accounts": "Geldkonten",
+      "export": "Export"
     },
     "appearance": {
       "title": "Darstellung",
@@ -856,5 +861,131 @@
       "credit_note": "Das ist eine Gutschrift, keine Ausgabe. Deshalb ist nichts vorausgefüllt.",
       "self_billed": "Das ist eine Gutschrift im Sinne des Umsatzsteuerrechts, die dein Kunde über deine Leistung ausstellt. Deshalb ist nichts vorausgefüllt."
     }
+  },
+  "taxYear": {
+    "title": "Steuerjahr {year}",
+    "text": "Einnahmen minus Ausgaben, wie die Anlage EÜR sie abfragt. Eine Buchung zählt im Jahr ihres Zahlungsdatums.",
+    "year": "Jahr",
+    "closedBadge": "Abgeschlossen",
+    "statement": "Einnahmenüberschussrechnung",
+    "income": "Einnahmen",
+    "expense": "Ausgaben",
+    "line": "Zeile {line}",
+    "code": "Kennzahl {code}",
+    "incomeTotal": "Summe der Einnahmen",
+    "expenseTotal": "Summe der Ausgaben",
+    "surplus": "Einnahmen minus Ausgaben",
+    "subtracted": "Wird von der Summe der Ausgaben abgezogen.",
+    "notSummed": "Nur zur Angabe. Zählt nicht zur Summe der Ausgaben.",
+    "noAmounts": "In diesem Jahr gibt es noch keine Beträge.",
+    "showEntries": "Buchungen zeigen",
+    "hideEntries": "Buchungen ausblenden",
+    "reversal": "Storno",
+    "noEntries": {
+      "title": "Keine Buchungen",
+      "text": "Hinter diesem Betrag steht keine Buchung."
+    },
+    "notices": {
+      "title": "Bevor du diese Zahlen verwendest",
+      "checked": "Die Zeilen sind gegen diese Quelle geprüft: {source}",
+      "unchecked": "solobill hat die Zeilen dieses Jahres noch nicht gegen ein Formular geprüft. Die Beträge haben keine Zeilennummern, und du kannst das Jahr nicht abschließen.",
+      "notCovered": "solobill trägt nichts in die Zeilen {lines} ein und nichts unterhalb von Zeile {after}, der Summe der Ausgaben. Dazu gehören die Korrekturen, die zu deinem steuerlichen Gewinn führen.",
+      "assets": "solobill füllt die Anlage AVEÜR, das Anlagenverzeichnis, nicht aus. Ihre Werte entnimmst du dem Anlagenverzeichnis in solobill.",
+      "elster": "solobill übermittelt nichts an das Finanzamt. Du überträgst die Zahlen selbst in ELSTER."
+    },
+    "manual": {
+      "title": "Beträge, die du selbst einträgst",
+      "text": "Keine Buchung enthält diese Beträge. Sie gehen so in die Rechnung ein, wie du sie einträgst.",
+      "none": "Nicht eingetragen",
+      "enter": "Betrag eintragen",
+      "change": "Betrag ändern",
+      "by": "Von Hand eingetragen von {name} am {date}",
+      "dialogText": "Der neue Betrag ersetzt den bisherigen für {year}. Frühere Einträge bleiben erhalten. Trage 0 ein, um den Betrag zu entfernen.",
+      "note": "Notiz",
+      "noteHint": "Sag, wie du auf den Betrag kommst, zum Beispiel „23 Tage zu 6 EUR“.",
+      "save": "Betrag speichern",
+      "saved": "Betrag gespeichert"
+    },
+    "turn": {
+      "title": "Jahreswechsel",
+      "text": "Diese Zahlungen liegen zwischen dem 22. Dezember und dem 10. Januar. Eine regelmäßig wiederkehrende Zahlung, etwa eine Miete, zählt in dem Jahr, zu dem sie gehört. solobill entscheidet nicht, was regelmäßig ist. Frag deine Steuerberatung, ob auch die Fälligkeit in diesen Tagen liegen muss.",
+      "empty": {
+        "title": "Nichts zu prüfen",
+        "text": "Um diesen Jahreswechsel liegt keine Buchung."
+      },
+      "countsIn": "Zählt im Jahr {year}",
+      "reviewed": "Geprüft",
+      "countIn": "Im Jahr {year} zählen",
+      "keep": "Im Jahr {year} lassen",
+      "saved": "Jahr gespeichert"
+    },
+    "close": {
+      "title": "Jahr abschließen",
+      "text": "Ein abgeschlossenes Jahr ändert sich nicht mehr: Darin lässt sich keine Buchung, kein Anlagegut und kein Betrag anlegen oder stornieren. Schließ es ab, wenn du die Zahlen eingereicht hast.",
+      "open": "{year} abschließen",
+      "dialogText": "solobill bewahrt diese Zahlen auf und sperrt {year}. Ein Inhaber kann das Jahr mit einer Begründung wieder öffnen.",
+      "note": "Notiz",
+      "noteHint": "Für deine Unterlagen, zum Beispiel der Tag der Abgabe. Leer heißt ohne Notiz.",
+      "done": "Jahr abgeschlossen",
+      "ownerOnly": "Ein Inhaber des Unternehmens kann dieses Jahr abschließen.",
+      "closed": "{year} ist abgeschlossen.",
+      "reopen": "{year} wieder öffnen",
+      "reopenText": "Das Jahr lässt sich wieder ändern, bis du es abschließt. solobill bewahrt die Zahlen des früheren Abschlusses auf.",
+      "reason": "Begründung",
+      "reasonHint": "Sag, warum sich das Jahr ändern muss, zum Beispiel „Ein Beleg hat gefehlt“.",
+      "reopened": "Jahr wieder geöffnet"
+    },
+    "history": {
+      "title": "Verlauf",
+      "empty": {
+        "title": "Noch nie abgeschlossen",
+        "text": "Jeder Abschluss dieses Jahres erscheint hier mit seinen Zahlen."
+      },
+      "closed": "Abschluss {revision}: {name}, {date}",
+      "reopened": "Wieder geöffnet von {name}, {date}: {reason}",
+      "figures": "Einnahmen {income}, Ausgaben {expense}"
+    }
+  },
+  "blocker": {
+    "too_early": "Ein Jahr kannst du ab dem 11. Januar des Folgejahres abschließen.",
+    "no_checked_mapping": "solobill hat das Formular dieses Jahres noch nicht geprüft. Aktualisiere solobill, sobald eine Version es enthält.",
+    "asset_entry_missing": "Ein Kauf eines Anlageguts in diesem Jahr hat keinen Eintrag im Anlagenverzeichnis. Trag ihn unter Anlagen nach."
+  },
+  "warning": {
+    "turn_of_year_unreviewed": "Zahlungen um den Jahreswechsel sind noch nicht geprüft.",
+    "earlier_year_open": "Ein früheres Jahr ist noch offen.",
+    "receipts_without_expense": "Zu einigen Belegen gibt es keine Ausgabe. Buche sie unter Ausgaben, wenn sie zählen."
+  },
+  "taxRow": {
+    "vat_received": "Vereinnahmte Umsatzsteuer",
+    "input_vat": "Gezahlte Vorsteuer"
+  },
+  "manualKey": {
+    "private_car_use": "Private Nutzung eines Firmenwagens",
+    "other_withdrawals": "Sonstige Privatentnahmen",
+    "withdrawal_vat": "Umsatzsteuer auf die private Nutzung",
+    "meal_allowances": "Verpflegungspauschalen auf Reisen",
+    "home_office_lump_sum": "Arbeitszimmer, Jahrespauschale",
+    "home_office_day_rate": "Homeoffice, Tagespauschale",
+    "private_vehicle_trips": "Geschäftsfahrten mit privatem Fahrzeug",
+    "commute_costs": "Fahrzeugkosten für den Weg zur Arbeit",
+    "commute_allowance": "Entfernungspauschale für den Weg zur Arbeit"
+  },
+  "manualHint": {
+    "private_car_use": "Der Wert der privaten Nutzung eines Firmenwagens.",
+    "other_withdrawals": "Andere Sachen oder Leistungen, die du privat aus dem Betrieb entnommen hast.",
+    "withdrawal_vat": "Die Umsatzsteuer, die auf deine private Nutzung anfällt.",
+    "meal_allowances": "Die Pauschalen für Verpflegung auf Geschäftsreisen.",
+    "home_office_lump_sum": "Die Jahrespauschale für ein Zimmer, das der Mittelpunkt deiner Arbeit ist.",
+    "home_office_day_rate": "Die Summe der Tagespauschalen für die Tage, an denen du zu Hause gearbeitet hast.",
+    "private_vehicle_trips": "Der Betrag für Geschäftsfahrten mit deinem eigenen Fahrzeug.",
+    "commute_costs": "Die Kosten eines Firmenwagens für den Weg zwischen Wohnung und Betrieb. Sie werden abgezogen.",
+    "commute_allowance": "Die Pauschale je Kilometer, die du für diesen Weg ansetzen darfst."
+  },
+  "export": {
+    "title": "Alle Daten exportieren",
+    "text": "Lade eine ZIP-Datei mit allen Daten und Dateien dieses Unternehmens herunter, für eine Betriebsprüfung oder als eigene Kopie. Sie ist keine Datensicherung: solobill kann sie nicht wieder einlesen.",
+    "formulas": "Ein Tabellenprogramm kann eine Zelle, die mit = beginnt, als Formel ausführen. Öffne die CSV-Dateien über den Import und lies jede Spalte als Text ein.",
+    "download": "Export herunterladen"
   }
 }

@@ -17,6 +17,9 @@ solobill writes invoices for a sole trader in Germany. You run it on your own se
 - [Record expenses](/guides/record-expenses) with their receipts.
 - [Keep the asset register](/guides/keep-the-asset-register) and see the depreciation of each year.
 - [Send and receive e-invoices](/guides/e-invoices) as ZUGFeRD and XRechnung.
+- [Close a year](/guides/close-a-year) with the figures of Anlage EÜR.
+- [Export data for a tax audit](/guides/export-data-for-a-tax-audit).
+- [Write your procedure documentation](/guides/write-your-procedure-documentation).
 - [What a tax advisor must check](/concepts/what-a-tax-advisor-must-check) before you rely on it.
 
 solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.
@@ -25,7 +28,7 @@ solobill gives no tax advice. No authority certifies software of this kind, and 
 
 - An issued invoice cannot be changed. A [correction or a cancellation](/guides/correct-or-cancel-an-invoice) is a new document.
 - The only currency is the euro.
-- solobill makes no EÜR yet.
+- solobill computes the figures of Anlage EÜR and sends nothing to the tax office. It does not fill in Anlage AVEÜR.
 - Receipts and logos need an [S3 store with object lock](/operations/file-store).
 - It sends no mail.
 - There is no hosted service.

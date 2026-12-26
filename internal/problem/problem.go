@@ -45,6 +45,9 @@ const (
 	AssetExists        = "asset_exists"
 	AssetDisposed      = "asset_disposed"
 	AssetLimitReached  = "asset_limit_reached"
+	YearClosed         = "year_closed"
+	YearNotClosable    = "year_not_closable"
+	FiguresChanged     = "figures_changed"
 )
 
 // The codes of a field.

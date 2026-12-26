@@ -1,0 +1,32 @@
+Datenexport aus solobill für eine Außenprüfung (Datenträgerüberlassung, Z3)
+
+Inhalt
+
+index.xml                Beschreibung aller CSV-Dateien nach dem Beschreibungsstandard
+                         für die Datenträgerüberlassung
+gdpdu-01-09-2004.dtd     die Dokumenttypdefinition dazu
+*.csv                    eine Datei je Tabelle der Datenbank
+journal.csv              eine Zeile je Buchungszeile, mit Belegnummer, Kategorie, Zeile der
+                         Anlage EÜR, Steuerjahr, Belegdatei und Storno
+euer.csv                 eine Zeile je Jahr und Zeile der Anlage EÜR
+files/                   Belege und Logos, wie sie hochgeladen wurden
+documents/               je ausgestelltem Dokument die PDF-Datei, die XML-Datei (wenn es eine
+                         gibt) und die eingefrorenen Daten (JSON), benannt nach der Spalte id
+                         in documents.csv. solobill erzeugt die PDF-Datei eines Dokuments
+                         beim ersten Öffnen. Für ein nie geöffnetes Dokument gibt es keine,
+                         seine Daten stehen in der JSON-Datei
+closings/                die bei jedem Jahresabschluss gespeicherten Zahlen (JSON), benannt
+                         nach Jahr und Nummer des Abschlusses
+SHA256SUMS               die SHA-256-Prüfsumme jeder Datei, prüfbar mit: sha256sum -c SHA256SUMS
+
+Format der CSV-Dateien
+
+UTF-8, Semikolon als Trennzeichen, Zeilenende CRLF, erste Zeile mit den Spaltennamen, Texte in
+Anführungszeichen. Dezimaltrennzeichen ist das Komma, Datumswerte haben die Form TT.MM.JJJJ,
+Zeitstempel die Form TT.MM.JJJJ HH:MM:SS in UTC. Spalten auf _eur sind Beträge in Euro, Spalten
+auf _percent sind Prozentsätze. Ein leeres Feld bedeutet: kein Wert.
+
+Texte sind unverändert, auch wenn sie mit =, +, - oder @ beginnen. Ein Tabellenprogramm kann
+solche Texte als Formel ausführen. Die Dateien sind für die Prüfsoftware gedacht.
+
+Dieser Export ist keine Datensicherung: solobill kann ihn nicht wieder einlesen.

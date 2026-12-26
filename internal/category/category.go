@@ -12,13 +12,15 @@ type Kind string
 
 // The kinds. A derived category is never booked: it is summed from the tax of the lines. An asset is
 // booked on an expense and is never a deduction: the register deducts it over the years. A
-// depreciation category is never booked either: it is computed from the register.
+// depreciation category is never booked either: it is computed from the register. A manual category
+// is never booked: a person enters its amount per year, because no money moves that a booking holds.
 const (
 	Income       Kind = "income"
 	Expense      Kind = "expense"
 	Derived      Kind = "derived"
 	Asset        Kind = "asset"
 	Depreciation Kind = "depreciation"
+	Manual       Kind = "manual"
 )
 
 // Category is one of the set. SKR03 and SKR04 are the account numbers of these charts, empty as
@@ -60,14 +62,40 @@ const (
 	AssetRemainingValue = "asset_remaining_value"
 )
 
+// The categories no booking holds. The comments name the lines of 2025.
+const (
+	// VATReceived is line 17, summed from the tax of the income lines.
+	VATReceived = "vat_received"
+	// InputVAT is line 57, summed from the tax of the expense lines.
+	InputVAT = "input_vat"
+	// WithdrawalVAT is line 17, the VAT on private use.
+	WithdrawalVAT = "withdrawal_vat"
+	// PrivateCarUse is line 20.
+	PrivateCarUse = "private_car_use"
+	// OtherWithdrawals is line 21.
+	OtherWithdrawals = "other_withdrawals"
+	// MealAllowances is line 64.
+	MealAllowances = "meal_allowances"
+	// HomeOfficeLumpSum is line 65, the yearly lump sum of a home office.
+	HomeOfficeLumpSum = "home_office_lump_sum"
+	// HomeOfficeDayRate is line 66.
+	HomeOfficeDayRate = "home_office_day_rate"
+	// PrivateVehicleTrips is line 71.
+	PrivateVehicleTrips = "private_vehicle_trips"
+	// CommuteCosts is line 72, which the form subtracts.
+	CommuteCosts = "commute_costs"
+	// CommuteAllowance is line 73.
+	CommuteAllowance = "commute_allowance"
+)
+
 var all = []Category{
 	{Key: SmallBusinessIncome, Kind: Income},             // Line 12.
 	{Key: TaxableIncome, Kind: Income},                   // Line 15.
 	{Key: TaxFreeIncome, Kind: Income},                   // Line 16.
 	{Key: VATRefund, Kind: Income},                       // Line 18.
 	{Key: AssetSale, Kind: Income},                       // Line 19.
-	{Key: "vat_received", Kind: Derived},                 // Line 17.
-	{Key: "input_vat", Kind: Derived},                    // Line 57.
+	{Key: VATReceived, Kind: Derived},                    // Line 17.
+	{Key: InputVAT, Kind: Derived},                       // Line 57.
 	{Key: "goods", Kind: Expense},                        // Line 27.
 	{Key: "external_services", Kind: Expense},            // Line 29.
 	{Key: "staff", Kind: Expense},                        // Line 30.
@@ -107,6 +135,15 @@ var all = []Category{
 	{Key: LowValueAssets, Kind: Depreciation},         // Line 36.
 	{Key: PoolRelease, Kind: Depreciation},            // Line 37.
 	{Key: AssetRemainingValue, Kind: Depreciation},    // Line 38.
+	{Key: WithdrawalVAT, Kind: Manual},                // Line 17.
+	{Key: PrivateCarUse, Kind: Manual},                // Line 20.
+	{Key: OtherWithdrawals, Kind: Manual},             // Line 21.
+	{Key: MealAllowances, Kind: Manual},               // Line 64.
+	{Key: HomeOfficeLumpSum, Kind: Manual},            // Line 65.
+	{Key: HomeOfficeDayRate, Kind: Manual},            // Line 66.
+	{Key: PrivateVehicleTrips, Kind: Manual},          // Line 71.
+	{Key: CommuteCosts, Kind: Manual},                 // Line 72.
+	{Key: CommuteAllowance, Kind: Manual},             // Line 73.
 }
 
 // All returns the categories.

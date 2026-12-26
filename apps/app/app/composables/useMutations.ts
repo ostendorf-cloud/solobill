@@ -11,6 +11,7 @@ import type {
   ExpenseInput,
   Invoice,
   InvoiceInput,
+  ManualAmountInput,
   MoneyAccountInput,
   OtherIncomeInput,
   PaymentInput,
@@ -400,7 +401,56 @@ export function useMutations() {
     await booked()
   }
 
+  /** A write of a year changes its statement, its check and its history. A failed one too. */
+  async function changeTaxYear(write: () => Promise<unknown>) {
+    try {
+      await write()
+    } finally {
+      await refresh('tax-year')
+    }
+  }
+
+  function recordManualAmount(businessId: string, year: number, input: ManualAmountInput) {
+    return changeTaxYear(() =>
+      $api.POST('/v1/businesses/{business_id}/tax-years/{year}/manual-amounts', {
+        params: { path: { business_id: businessId, year } },
+        body: input,
+      }),
+    )
+  }
+
+  function assignTaxYear(businessId: string, bookingId: string, year: number) {
+    return changeTaxYear(() =>
+      $api.POST('/v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year', {
+        params: { path: { business_id: businessId, booking_id: bookingId } },
+        body: { tax_year: year },
+      }),
+    )
+  }
+
+  function closeTaxYear(businessId: string, year: number, figuresSha256: string, note: string) {
+    return changeTaxYear(() =>
+      $api.POST('/v1/businesses/{business_id}/tax-years/{year}/close', {
+        params: { path: { business_id: businessId, year } },
+        body: { figures_sha256: figuresSha256, note },
+      }),
+    )
+  }
+
+  function reopenTaxYear(businessId: string, year: number, reason: string) {
+    return changeTaxYear(() =>
+      $api.POST('/v1/businesses/{business_id}/tax-years/{year}/reopen', {
+        params: { path: { business_id: businessId, year } },
+        body: { reason },
+      }),
+    )
+  }
+
   return {
+    recordManualAmount,
+    assignTaxYear,
+    closeTaxYear,
+    reopenTaxYear,
     uploadReceipt,
     recordExpense,
     createAsset,

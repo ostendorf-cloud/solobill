@@ -434,3 +434,113 @@ export function useDepreciationQuery(businessId: string, year: MaybeRefOrGetter<
       ),
   })
 }
+
+/** A year of a business. Bookings of other views change it, so each mount reads it again. */
+const taxYear = (businessId: string, year: MaybeRefOrGetter<number>) => ({
+  path: { business_id: businessId, year: toValue(year) },
+})
+
+export function useStatementQuery(businessId: string, year: MaybeRefOrGetter<number>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['tax-year', businessId, toValue(year), 'statement'],
+    refetchOnMount: 'always',
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement', {
+          params: taxYear(businessId, year),
+          signal,
+        }),
+      ),
+  })
+}
+
+export function useTaxYearEntriesQuery(
+  businessId: string,
+  year: MaybeRefOrGetter<number>,
+  category: MaybeRefOrGetter<string>,
+) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['tax-year', businessId, toValue(year), 'entries', toValue(category)],
+    refetchOnMount: 'always',
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/tax-years/{year}/entries', {
+            params: {
+              ...taxYear(businessId, year),
+              query: { category: toValue(category), ...query(cursor) },
+            },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useTurnOfYearQuery(businessId: string, year: MaybeRefOrGetter<number>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['tax-year', businessId, toValue(year), 'turn'],
+    refetchOnMount: 'always',
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/tax-years/{year}/turn-of-year-entries', {
+            params: { ...taxYear(businessId, year), query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useManualAmountsQuery(businessId: string, year: MaybeRefOrGetter<number>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['tax-year', businessId, toValue(year), 'manual'],
+    refetchOnMount: 'always',
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/tax-years/{year}/manual-amounts', {
+            params: { ...taxYear(businessId, year), query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useClosingCheckQuery(businessId: string, year: MaybeRefOrGetter<number>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['tax-year', businessId, toValue(year), 'check'],
+    refetchOnMount: 'always',
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/tax-years/{year}/closing-check', {
+          params: taxYear(businessId, year),
+          signal,
+        }),
+      ),
+  })
+}
+
+export function useClosingsQuery(businessId: string, year: MaybeRefOrGetter<number>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['tax-year', businessId, toValue(year), 'closings'],
+    refetchOnMount: 'always',
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/tax-years/{year}/closings', {
+            params: { ...taxYear(businessId, year), query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}

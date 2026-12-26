@@ -47,7 +47,7 @@ func extendDeadlines(w http.ResponseWriter, r *http.Request, pattern string) {
 	switch pattern {
 	case receiptUpload:
 		err = errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline))
-	case receiptDownload:
+	case receiptDownload, exportRoute:
 		err = control.SetWriteDeadline(deadline)
 	}
 	if err != nil && !errors.Is(err, http.ErrNotSupported) {

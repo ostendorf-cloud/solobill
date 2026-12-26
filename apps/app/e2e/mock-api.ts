@@ -43,6 +43,10 @@ interface State {
   receipts: Schemas['Receipt'][]
   assets: Schemas['AssetDetail'][]
   store: Schemas['FileStore']['state']
+  manual: Schemas['ManualAmount'][]
+  closings: Schemas['TaxYearClosing'][]
+  /** The year the one payment around the turn of 2025 counts in, once a person has chosen. */
+  assigned?: number
 }
 const empty = (): State => ({
   me: { ...me },
@@ -59,6 +63,8 @@ const empty = (): State => ({
   receipts: [],
   assets: [],
   store: 'ready',
+  manual: [],
+  closings: [],
 })
 let state = empty()
 
@@ -550,6 +556,146 @@ async function read(request: IncomingMessage) {
 
 const page = <T>(items: T[]) => ({ items, next_cursor: '' })
 
+// The statement of 2025: a payment of 119.00 around the turn of the year and what was entered by hand.
+const isClosed = () => state.closings.some((closing) => !closing.reopening)
+
+function figures(year: number): Schemas['TaxYearFigures'] {
+  const counts = year === (state.assigned ?? 2026)
+  const entered = state.manual.filter((item) => item.key === 'commute_allowance').at(-1)?.amount_cents ?? 0
+  const rows: Schemas['TaxYearRow'][] = [
+    {
+      key: 'taxable_income',
+      line: 15,
+      code: '112',
+      label: 'Umsatzsteuerpflichtige Betriebseinnahmen',
+      side: 'income',
+      sign: 1,
+      amount_cents: counts ? 10000 : 0,
+    },
+    {
+      key: 'commute_allowance',
+      line: 73,
+      code: '146',
+      label: 'Entfernungspauschale',
+      side: 'expense',
+      sign: 1,
+      amount_cents: entered,
+    },
+  ]
+  return {
+    version: 1,
+    year,
+    source: 'BMF, Anlage EÜR 2025',
+    checked: true,
+    income_total: { line: 23, code: '159' },
+    expense_total: { line: 75, code: '199' },
+    rows,
+    income_cents: counts ? 10000 : 0,
+    expense_cents: entered,
+  }
+}
+
+async function taxYears(
+  request: IncomingMessage,
+  response: ServerResponse,
+  year: number,
+  action: string,
+): Promise<void> {
+  const open = state.closings.find((closing) => closing.figures.year === year && !closing.reopening)
+  if (action === 'income-surplus-statement')
+    return send(response, 200, {
+      figures: open?.figures ?? figures(year),
+      closed: !!open,
+      ...(open ? { closed_at: open.closed_at } : {}),
+    })
+  if (action === 'entries')
+    return send(
+      response,
+      200,
+      page([
+        {
+          id: id(),
+          booking_id: id(),
+          kind: 'payment',
+          payment_date: '2026-01-05',
+          description: 'Consulting',
+          reversal: false,
+          category: 'taxable_income',
+          vat_rate_permyriad: 1900,
+          amount_cents: 10000,
+        },
+      ]),
+    )
+  if (action === 'turn-of-year-entries')
+    return send(
+      response,
+      200,
+      page(
+        year === 2025
+          ? [
+              {
+                booking_id: '0199f3a2-7c10-7b3e-9d52-00000000aaaa',
+                kind: 'payment',
+                payment_date: '2026-01-05',
+                description: 'Consulting',
+                gross_cents: 11900,
+                tax_year: state.assigned ?? 2026,
+                reviewed: state.assigned !== undefined,
+              },
+            ]
+          : [],
+      ),
+    )
+  if (action === 'manual-amounts') {
+    const items = state.manual.filter((item) => item.created_by.endsWith(String(year)))
+    if (request.method === 'GET') return send(response, 200, page(items))
+    const input = (await read(request)) as Schemas['ManualAmountInput']
+    if (open) return problem(response, 409, 'year_closed')
+    const created = {
+      id: id(),
+      ...input,
+      revision: items.filter((item) => item.key === input.key).length + 1,
+      created_at: '2026-03-04T09:15:00Z',
+      created_by: `Erika Muster ${year}`,
+    }
+    state.manual.push(created)
+    return send(response, 201, created)
+  }
+  if (action === 'closing-check')
+    return send(response, 200, {
+      closed: !!open,
+      blockers: !open && year >= 2026 ? ['too_early'] : [],
+      warnings: !open && year === 2025 && state.assigned === undefined ? ['turn_of_year_unreviewed'] : [],
+      figures_sha256: 'c'.repeat(64),
+    })
+  if (action === 'closings')
+    return send(response, 200, page(state.closings.filter((closing) => closing.figures.year === year)))
+  if (action === 'close') {
+    const input = (await read(request)) as Schemas['CloseTaxYearInput']
+    const created: Schemas['TaxYearClosing'] = {
+      id: id(),
+      revision: state.closings.length + 1,
+      closed_at: '2026-03-04T09:15:00Z',
+      closed_by: 'Erika Muster',
+      note: input.note ?? '',
+      figures: figures(year),
+      figures_sha256: input.figures_sha256,
+    }
+    state.closings.unshift(created)
+    return send(response, 201, created)
+  }
+  if (action === 'reopen' && open) {
+    const input = (await read(request)) as Schemas['ReopenTaxYearInput']
+    open.reopening = {
+      reason: input.reason,
+      reopened_at: '2026-03-05T09:15:00Z',
+      reopened_by: 'Erika Muster',
+    }
+    return send(response, 200, open)
+  }
+  return problem(response, 404, 'not_found')
+}
+
 createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
   const path = url.pathname
@@ -707,6 +853,21 @@ createServer(async (request, response) => {
         lines,
       }),
     )
+  }
+  if (resource === 'tax-years') return taxYears(request, response, Number(itemId), action ?? '')
+  if (resource === 'export') return sendFile('application/zip', 'solobill-export-2026-03-04.zip', 'PK')
+  if (resource === 'bookings' && action === 'assign-tax-year') {
+    if (isClosed()) return problem(response, 409, 'year_closed')
+    state.assigned = ((await read(request)) as Schemas['TaxYearAssignmentInput']).tax_year
+    return send(response, 200, {
+      booking_id: itemId,
+      kind: 'payment',
+      payment_date: '2026-01-05',
+      description: 'Consulting',
+      gross_cents: 11900,
+      tax_year: state.assigned,
+      reviewed: true,
+    })
   }
   if (resource === 'asset-purchases') {
     const wanted = url.searchParams.get('booking_id')

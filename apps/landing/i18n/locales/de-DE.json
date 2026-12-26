@@ -80,6 +80,10 @@
       "title": "Zahlungen, Ausgaben und Anlagen",
       "text": "Du erfasst Zahlungen und Erstattungen und siehst, was offen ist. Ausgaben buchst du nach Kategorie und Steuersatz, jede mit Beleg, der in deinem Speicher gesperrt bleibt. Aus dem Anlagenverzeichnis rechnet solobill die Abschreibung je Jahr aus."
     },
+    "taxYears": {
+      "title": "Zahlen für die EÜR",
+      "text": "solobill zeigt die Beträge eines Jahres nach Zeilen der Anlage EÜR. Du schließt das Jahr ab, was es sperrt, und exportierst alle Daten für eine Betriebsprüfung."
+    },
     "eInvoices": {
       "title": "E-Rechnungen",
       "text": "Eine Rechnung mit vollständigen Angaben ist eine ZUGFeRD-E-Rechnung. Für Behörden lädst du sie auch als XRechnung mit Leitweg-ID herunter."
@@ -114,7 +118,7 @@
     "eyebrow": "Grenzen",
     "title": "Was solobill nicht kann",
     "hosted": "Es gibt keinen gehosteten Dienst, du betreibst solobill selbst.",
-    "bookkeeping": "Eine Einnahmenüberschussrechnung erstellt solobill noch nicht.",
+    "bookkeeping": "Die Anlage AVEÜR füllt solobill nicht aus, und an das Finanzamt übermittelt es nichts.",
     "currency": "Andere Währungen als den Euro gibt es nicht.",
     "mail": "Mails verschickt solobill nicht.",
     "advice": "solobill ist keine Steuerberatung. Für Software dieser Art gibt es kein Zertifikat einer Behörde, und geprüft hat solobill auch niemand.",

@@ -27,7 +27,7 @@ const customerLink = computed(() =>
   <UiAlert v-if="error" variant="destructive" role="alert" tabindex="-1">
     <CircleAlert />
     <UiAlertDescription>
-      <p>{{ t(errorMessageKey(error)) }}</p>
+      <p>{{ t(errorMessageKey(error), errorMessageParams(error)) }}</p>
       <ul v-if="fields.length > 0" class="mt-2 flex list-disc flex-col gap-1 pl-4">
         <li v-for="field in fields" :key="field.path">
           <span class="font-medium">

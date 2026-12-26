@@ -20,6 +20,7 @@ tags:
   - { name: bookkeeping, description: "Money accounts, payments, other income, expenses and write-offs." }
   - { name: assets, description: "The register of assets and its depreciation." }
   - { name: files, description: "Receipts, the logo and the store that keeps them." }
+  - { name: taxYears, description: "The income surplus statement, closing a year and the export for a tax audit." }
 paths:
   /v1/auth/login:
     get:
@@ -1323,6 +1324,258 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    get:
+      operationId: getIncomeSurplusStatement
+      tags: [taxYears]
+      summary: The income surplus statement of a year
+      description: "The amounts of the lines of the form Anlage EÜR. A closed year returns the figures stored at its close. A year without a checked form has no line numbers."
+      responses:
+        "200":
+          description: Found.
+          content: { application/json: { schema: { $ref: "#/components/schemas/IncomeSurplusStatement" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/entries:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    get:
+      operationId: listTaxYearEntries
+      tags: [taxYears]
+      summary: The bookings behind an amount
+      description: "The booking lines behind a key of the statement, newest first. The amounts of the register come from getDepreciation, those entered by hand from listManualAmounts."
+      parameters:
+        - name: category
+          in: query
+          required: true
+          description: A key that bookings hold, or vat_received or input_vat.
+          example: taxable_income
+          schema: { type: string }
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/TaxYearEntryList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/turn-of-year-entries:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    get:
+      operationId: listTurnOfYearEntries
+      tags: [taxYears]
+      summary: The bookings near the turn of the year
+      description: "The bookings from 22 December to 10 January on both sides of the year that are neither a reversal nor reversed, newest first."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/TurnOfYearEntryList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/booking_id" }
+    post:
+      operationId: assignTaxYear
+      tags: [taxYears]
+      summary: Set the year a booking counts in
+      description: "Owners and members. The year of the payment date, which marks the booking as reviewed, or the neighbor year when the booking is near the turn of the year. Both years must be open."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/TaxYearAssignmentInput" } } }
+      responses:
+        "200":
+          description: Assigned.
+          content: { application/json: { schema: { $ref: "#/components/schemas/TurnOfYearEntry" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/manual-amounts:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    get:
+      operationId: listManualAmounts
+      tags: [taxYears]
+      summary: The amounts entered by hand
+      description: "Every revision of every key, newest first. The newest revision of a key counts."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/ManualAmountList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: recordManualAmount
+      tags: [taxYears]
+      summary: Enter an amount by hand
+      description: "Owners and members. A new revision for a line that no booking holds. An amount of 0 withdraws the entry. The year must be open."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ManualAmountInput" } } }
+      responses:
+        "201":
+          description: Recorded.
+          content: { application/json: { schema: { $ref: "#/components/schemas/ManualAmount" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/closing-check:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    get:
+      operationId: checkTaxYear
+      tags: [taxYears]
+      summary: Check whether a year can be closed
+      description: "What blocks a close, what a person should look at, and the hash of the figures a close would store."
+      responses:
+        "200":
+          description: Found.
+          content: { application/json: { schema: { $ref: "#/components/schemas/ClosingCheck" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/closings:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    get:
+      operationId: listTaxYearClosings
+      tags: [taxYears]
+      summary: The closes of a year
+      description: "Every close with its figures and, when it was reopened, who did it, when and why. Newest first."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/TaxYearClosingList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/close:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    post:
+      operationId: closeTaxYear
+      tags: [taxYears]
+      summary: Close a year
+      description: "Owners. Stores the figures and locks the year. The request carries the hash of the figures the person saw."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/CloseTaxYearInput" } } }
+      responses:
+        "201":
+          description: Closed.
+          content: { application/json: { schema: { $ref: "#/components/schemas/TaxYearClosing" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/reopen:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    post:
+      operationId: reopenTaxYear
+      tags: [taxYears]
+      summary: Open a closed year again
+      description: "Owners, with a reason. The figures of the close stay."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ReopenTaxYearInput" } } }
+      responses:
+        "200":
+          description: Reopened.
+          content: { application/json: { schema: { $ref: "#/components/schemas/TaxYearClosing" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/export:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: exportBusiness
+      tags: [taxYears]
+      summary: Export the data for a tax audit
+      description: "A ZIP with every table as CSV, an index.xml after the description standard for data handover, every stored file, document and closing, and their SHA-256 sums. One export at a time per business. A file that is missing or changed ends the connection, so the ZIP is incomplete and visibly broken."
+      responses:
+        "200":
+          description: The archive.
+          headers: { Content-Disposition: { schema: { type: string }, description: The file name. } }
+          content: { application/zip: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "500": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
     session:
@@ -1479,6 +1732,9 @@ components:
             - asset_exists
             - asset_disposed
             - asset_limit_reached
+            - year_closed
+            - year_not_closable
+            - figures_changed
           description: The stable name of the error.
           example: vat_regime_mismatch
         detail: { type: string, example: Save the draft again. }
@@ -2528,3 +2784,171 @@ components:
         year: { type: integer, format: int32, example: 2026 }
         categories: { type: array, items: { $ref: "#/components/schemas/DepreciationSum" } }
       required: [year, categories]
+    TaxYearRow:
+      type: object
+      description: "The amount of one key. A year without a checked form has no line, code or label."
+      properties:
+        key: { type: string, example: "taxable_income" }
+        line: { type: integer, format: int32, example: 15 }
+        code: { type: string, description: The Kennzahl of the form., example: "112" }
+        label: { type: string, description: The German wording of the form., example: "Umsatzsteuerpflichtige Betriebseinnahmen" }
+        side: { type: string, enum: [income, expense], example: income }
+        sign: { type: integer, format: int32, description: "1 or -1 in the sum of the side, 0 for the column that is shown and not summed.", example: 1 }
+        amount_cents: { type: integer, format: int64, example: 11900 }
+      required: [key, line, code, label, side, sign, amount_cents]
+    TaxYearTotal:
+      type: object
+      description: The line of the form that sums a side.
+      properties:
+        line: { type: integer, format: int32, example: 23 }
+        code: { type: string, example: "159" }
+      required: [line, code]
+    TaxYearFigures:
+      type: object
+      description: "The figures of a year, as a close stores them."
+      properties:
+        version: { type: integer, format: int32, example: 1 }
+        year: { type: integer, format: int32, example: 2026 }
+        source: { type: string, description: The form the lines are from., example: "BMF, Anlage EÜR 2025" }
+        checked: { type: boolean, example: false }
+        income_total: { $ref: "#/components/schemas/TaxYearTotal" }
+        expense_total: { $ref: "#/components/schemas/TaxYearTotal" }
+        rows: { type: array, items: { $ref: "#/components/schemas/TaxYearRow" } }
+        income_cents: { type: integer, format: int64, example: 11900 }
+        expense_cents: { type: integer, format: int64, example: 11900 }
+      required: [version, year, source, checked, income_total, expense_total, rows, income_cents, expense_cents]
+    IncomeSurplusStatement:
+      type: object
+      description: The statement of a year.
+      properties:
+        figures: { $ref: "#/components/schemas/TaxYearFigures" }
+        closed: { type: boolean, example: false }
+        closed_at: { type: string, format: date-time, example: "2026-02-01T09:15:00Z" }
+      required: [figures, closed]
+    TaxYearEntry:
+      type: object
+      description: A booking line behind an amount.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        booking_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        kind: { type: string, enum: [payment, other_income, expense], example: payment }
+        payment_date: { type: string, format: date, example: "2025-12-29" }
+        description: { type: string, example: "Paper" }
+        document_id: { type: string, format: uuid, description: The invoice of a payment., example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        document_number: { type: string, example: "RE-20260001" }
+        reversal: { type: boolean, example: false }
+        category: { type: string, example: "goods" }
+        vat_rate_permyriad: { type: integer, format: int32, example: 1900 }
+        amount_cents: { type: integer, format: int64, description: What the line adds to the amount., example: 10000 }
+      required: [id, booking_id, kind, payment_date, description, reversal, category, vat_rate_permyriad, amount_cents]
+    TaxYearEntryList:
+      type: object
+      description: "One page of booking lines, the newest first."
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/TaxYearEntry" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    TurnOfYearEntry:
+      type: object
+      description: A booking near the turn of the year.
+      properties:
+        booking_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        kind: { type: string, enum: [payment, other_income, expense], example: payment }
+        payment_date: { type: string, format: date, example: "2025-12-29" }
+        description: { type: string, example: "Paper" }
+        gross_cents: { type: integer, format: int64, example: 11900 }
+        document_id: { type: string, format: uuid, description: The invoice of a payment., example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        document_number: { type: string, example: "RE-20260001" }
+        tax_year: { type: integer, format: int32, description: The year the booking counts in., example: 2025 }
+        reviewed: { type: boolean, description: A person assigned it to a year., example: false }
+      required: [booking_id, kind, payment_date, description, gross_cents, tax_year, reviewed]
+    TurnOfYearEntryList:
+      type: object
+      description: "One page of bookings, the newest first."
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/TurnOfYearEntry" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    TaxYearAssignmentInput:
+      type: object
+      description: The year a booking counts in.
+      properties:
+        tax_year: { type: integer, format: int32, minimum: 2000, maximum: 2999, example: 2025 }
+      required: [tax_year]
+    ManualAmount:
+      type: object
+      description: One revision of an amount entered by hand.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        key: { type: string, enum: [private_car_use, other_withdrawals, withdrawal_vat, meal_allowances, home_office_day_rate, home_office_lump_sum, private_vehicle_trips, commute_costs, commute_allowance], example: private_car_use }
+        revision: { type: integer, format: int32, example: 1 }
+        amount_cents: { type: integer, format: int64, example: 11900 }
+        note: { type: string, example: "1 percent of the list price" }
+        created_at: { type: string, format: date-time, example: "2026-02-01T09:15:00Z" }
+        created_by: { type: string, example: "Erika Muster" }
+      required: [id, key, revision, amount_cents, note, created_at, created_by]
+    ManualAmountList:
+      type: object
+      description: "One page of revisions, the newest first."
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ManualAmount" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    ManualAmountInput:
+      type: object
+      description: A new amount for a key.
+      properties:
+        key: { type: string, enum: [private_car_use, other_withdrawals, withdrawal_vat, meal_allowances, home_office_day_rate, home_office_lump_sum, private_vehicle_trips, commute_costs, commute_allowance], example: private_car_use }
+        amount_cents: { type: integer, format: int64, minimum: 0, maximum: 1000000000000, description: 0 withdraws the entry., example: 120000 }
+        note: { type: string, minLength: 1, maxLength: 500, example: "1 percent of the list price" }
+      required: [key, amount_cents, note]
+    ClosingCheck:
+      type: object
+      description: Whether a year can be closed.
+      properties:
+        closed: { type: boolean, example: false }
+        blockers: { type: array, items: { type: string, enum: [too_early, no_checked_mapping, asset_entry_missing] }, example: [] }
+        warnings: { type: array, items: { type: string, enum: [turn_of_year_unreviewed, earlier_year_open, receipts_without_expense] }, example: [] }
+        figures_sha256: { type: string, pattern: "^[0-9a-f]{64}$", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }
+      required: [closed, blockers, warnings, figures_sha256]
+    TaxYearReopening:
+      type: object
+      description: "Who opened a closed year again, when and why."
+      properties:
+        reason: { type: string, example: "A receipt was missing" }
+        reopened_at: { type: string, format: date-time, example: "2026-02-01T09:15:00Z" }
+        reopened_by: { type: string, example: "Erika Muster" }
+      required: [reason, reopened_at, reopened_by]
+    TaxYearClosing:
+      type: object
+      description: One close of a year.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        revision: { type: integer, format: int32, example: 1 }
+        closed_at: { type: string, format: date-time, example: "2026-02-01T09:15:00Z" }
+        closed_by: { type: string, example: "Erika Muster" }
+        note: { type: string, example: "" }
+        figures: { $ref: "#/components/schemas/TaxYearFigures" }
+        figures_sha256: { type: string, pattern: "^[0-9a-f]{64}$", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }
+        reopening: { $ref: "#/components/schemas/TaxYearReopening" }
+      required: [id, revision, closed_at, closed_by, note, figures, figures_sha256]
+    TaxYearClosingList:
+      type: object
+      description: "One page of closes, the newest first."
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/TaxYearClosing" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    CloseTaxYearInput:
+      type: object
+      description: A close of a year.
+      properties:
+        figures_sha256: { type: string, pattern: "^[0-9a-f]{64}$", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }
+        note: { type: string, maxLength: 500, example: "" }
+      required: [figures_sha256]
+    ReopenTaxYearInput:
+      type: object
+      description: Why a year is opened again.
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500, example: A receipt was missing }
+      required: [reason]

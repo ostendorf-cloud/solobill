@@ -1,0 +1,296 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package export_test
+
+import (
+	"archive/zip"
+	"bytes"
+	"crypto/sha256"
+	"encoding/csv"
+	"encoding/hex"
+	"encoding/xml"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/ostendorf-cloud/solobill/internal/db"
+	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
+	"github.com/ostendorf-cloud/solobill/internal/export"
+	"github.com/ostendorf-cloud/solobill/internal/filestore"
+	"github.com/ostendorf-cloud/solobill/internal/vault"
+)
+
+func TestMain(m *testing.M) { os.Exit(dbtest.Run(m)) }
+
+const (
+	bizA = "00000000-0000-7000-8000-00000000000a"
+	bizB = "00000000-0000-7000-8000-00000000000b"
+	user = "00000000-0000-7000-8000-000000000001"
+)
+
+// exceptions are the columns that no CSV holds, each with where its content goes.
+var exceptions = map[string]string{
+	"documents.frozen_payload": "written as documents/<id>.json",
+	"document_pdfs.content":    "written as documents/<id>.pdf",
+	"document_xmls.content":    "written as documents/<id>.xml",
+	"year_closings.figures":    "written as closings/<year>-<revision>.json",
+}
+
+// headerOf is the name a column of the database has in its CSV file.
+func headerOf(column string) string {
+	for suffix, unit := range map[string]string{"_cents": "_eur", "_permyriad": "_percent", "_thousandths": ""} {
+		if name, ok := strings.CutSuffix(column, suffix); ok {
+			return name + unit
+		}
+	}
+	return column
+}
+
+type fixture struct {
+	owner   *pgx.Conn
+	service *export.Service
+	folder  string
+}
+
+// newFixture makes two businesses with a member and a stored receipt each.
+func newFixture(t *testing.T) fixture {
+	t.Helper()
+	database := dbtest.NewMigrated(t)
+	owner, err := pgx.Connect(t.Context(), database.Owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = owner.Close(t.Context()) })
+	pool, err := db.Connect(t.Context(), database.App)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	folder := t.TempDir()
+	monitor := filestore.NewMonitor(filestore.NewFolder(folder), slog.New(slog.DiscardHandler), time.Now)
+	v := &vault.Vault{Pool: pool, Monitor: monitor, Logger: slog.New(slog.DiscardHandler), Now: time.Now}
+	f := fixture{owner: owner, folder: folder, service: &export.Service{Pool: pool, Vault: v, Now: time.Now}}
+
+	seed := `INSERT INTO users (id, email, name) VALUES ('` + user + `', 'u@example.com', 'U');`
+	for _, b := range []string{bizA, bizB} {
+		n := b[len(b)-1:]
+		seed += `
+INSERT INTO businesses VALUES ('` + b + `', '=Firm "` + n + `"', '', '', '', 'Town', 'DE', '', '', '', '', '', '', '', '', '', '', 'de-DE', 'RE-{year}{seq:4}');
+INSERT INTO memberships (id, business_id, user_id, role) VALUES ('10000000-0000-7000-8000-00000000000` + n + `', '` + b + `', '` + user + `', 'owner');`
+		content := []byte("receipt of " + n)
+		id := "40000000-0000-7000-8000-00000000000" + n
+		stored, err := monitor.Store().Put(t.Context(), filestore.Object{Key: b + "/" + id, Body: content})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(content)
+		seed += `
+INSERT INTO files (id, business_id, purpose, object_key, object_version, sha256, size_bytes, content_type, original_name, lock_mode, retain_until, uploaded_by)
+    VALUES ('` + id + `', '` + b + `', 'receipt', '` + b + `/` + id + `', '` + stored.Version + `', '\x` +
+			hex.EncodeToString(sum[:]) + `', 12, 'application/pdf', 'r.pdf', 'none', '2035-01-01', '` + user + `');`
+	}
+	if _, err := owner.Exec(t.Context(), seed); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+func (f fixture) export(t *testing.T) (map[string][]byte, []string, error) {
+	t.Helper()
+	a, err := f.service.Begin(t.Context(), uuid.MustParse(bizA), uuid.MustParse(user))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	var out bytes.Buffer
+	if err := a.Write(t.Context(), &out, func() {}); err != nil {
+		if _, broken := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len())); broken == nil {
+			t.Error("the broken off archive opens")
+		}
+		return nil, nil, err
+	}
+	z, err := zip.NewReader(bytes.NewReader(out.Bytes()), int64(out.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, names := map[string][]byte{}, []string{}
+	for _, entry := range z.File {
+		r, err := entry.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		content, err := io.ReadAll(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[entry.Name], names = content, append(names, entry.Name)
+	}
+	return files, names, nil
+}
+
+func header(t *testing.T, content []byte) []string {
+	t.Helper()
+	r := csv.NewReader(bytes.NewReader(content))
+	r.Comma = ';'
+	row, err := r.Read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return row
+}
+
+// A table with business_id that is added later fails this test until the export holds it.
+func TestEveryColumnOfEveryTableIsExported(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	files, _, err := f.export(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := f.owner.Query(t.Context(), `SELECT c.table_name::text, c.column_name::text FROM information_schema.columns c
+		WHERE c.table_schema = 'public' AND (c.table_name IN ('businesses', 'users') OR EXISTS (
+			SELECT FROM information_schema.columns k WHERE k.table_schema = 'public' AND k.table_name = c.table_name AND k.column_name = 'business_id'))`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	columns, err := pgx.CollectRows(rows, pgx.RowToStructByPos[struct{ Table, Column string }])
+	if err != nil || len(columns) < 100 {
+		t.Fatalf("%d columns, %v", len(columns), err)
+	}
+	headers := map[string][]string{}
+	for _, c := range columns {
+		content, ok := files[c.Table+".csv"]
+		if !ok {
+			t.Errorf("the table %s is not exported", c.Table)
+			continue
+		}
+		if headers[c.Table] == nil {
+			headers[c.Table] = header(t, content)
+		}
+		if _, excepted := exceptions[c.Table+"."+c.Column]; excepted {
+			continue
+		}
+		if !slices.Contains(headers[c.Table], headerOf(c.Column)) {
+			t.Errorf("%s.%s is not exported", c.Table, c.Column)
+		}
+	}
+}
+
+func TestTheArchive(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	files, names, err := f.export(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// index.xml names every CSV and its columns in order.
+	type column struct {
+		Name string `xml:"Name"`
+	}
+	var set struct {
+		Tables []struct {
+			URL    string `xml:"URL"`
+			Layout struct {
+				Columns []column `xml:",any"`
+			} `xml:"VariableLength"`
+		} `xml:"Media>Table"`
+	}
+	if err := xml.Unmarshal(files["index.xml"], &set); err != nil {
+		t.Fatal(err)
+	}
+	described := []string{}
+	for _, table := range set.Tables {
+		described = append(described, table.URL)
+		got := []string{}
+		for _, c := range table.Layout.Columns {
+			// The delimiters have no name.
+			if c.Name != "" {
+				got = append(got, c.Name)
+			}
+		}
+		if diff := cmp.Diff(header(t, files[table.URL]), got); diff != "" {
+			t.Errorf("%s (-csv +index.xml):\n%s", table.URL, diff)
+		}
+	}
+	csvs := slices.DeleteFunc(slices.Clone(names), func(n string) bool { return !strings.HasSuffix(n, ".csv") })
+	slices.Sort(csvs)
+	slices.Sort(described)
+	if diff := cmp.Diff(csvs, described); diff != "" {
+		t.Errorf("tables of index.xml (-archive +index):\n%s", diff)
+	}
+	if len(files["gdpdu-01-09-2004.dtd"]) == 0 || len(files["LIESMICH.txt"]) == 0 {
+		t.Error("the DTD or the text is missing")
+	}
+
+	// The sums match.
+	sums := strings.Split(strings.TrimSuffix(string(files["SHA256SUMS"]), "\n"), "\n")
+	if len(sums) != len(names)-1 {
+		t.Errorf("%d sums for %d files", len(sums), len(names)-1)
+	}
+	for _, line := range sums {
+		want, path, _ := strings.Cut(line, "  ")
+		sum := sha256.Sum256(files[path])
+		if hex.EncodeToString(sum[:]) != want {
+			t.Errorf("%s does not match its sum", path)
+		}
+	}
+
+	// Text is quoted and not altered, and nothing of another business is in.
+	if !bytes.Contains(files["businesses.csv"], []byte(`;"=Firm ""a""";`)) {
+		t.Errorf("businesses.csv = %s", files["businesses.csv"])
+	}
+	if _, ok := files["files/40000000-0000-7000-8000-00000000000a.pdf"]; !ok {
+		t.Errorf("the receipt is missing: %v", names)
+	}
+	for path, content := range files {
+		if bytes.Contains(content, []byte(bizB)) || bytes.Contains(content, []byte("receipt of b")) || strings.Contains(path, "00000000000b") {
+			t.Errorf("%s holds another business", path)
+		}
+	}
+}
+
+func TestAChangedFileBreaksTheArchive(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	path := filepath.Join(f.folder, bizA, "40000000-0000-7000-8000-00000000000a")
+	if err := os.Chmod(path, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("changed! of a"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := f.export(t); err == nil {
+		t.Error("exported a changed file")
+	}
+}
+
+func TestOneExportAtATime(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	begin := func() (*export.Archive, error) {
+		return f.service.Begin(t.Context(), uuid.MustParse(bizA), uuid.MustParse(user))
+	}
+	first, err := begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := begin(); err == nil || !strings.HasPrefix(err.Error(), "conflict") {
+		t.Errorf("a second export: %v", err)
+	}
+	first.Close()
+	second, err := begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second.Close()
+}

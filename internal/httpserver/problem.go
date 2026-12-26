@@ -8,9 +8,15 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/euer"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
+
+// sqlstateYearClosed is what the triggers of a closed year raise, with the year as the detail.
+const sqlstateYearClosed = "SB001"
 
 // ProblemContentType is the media type of every error answer.
 const ProblemContentType = "application/problem+json"
@@ -85,6 +91,12 @@ func requestError(w http.ResponseWriter, r *http.Request, err error) {
 func responseError(w http.ResponseWriter, r *http.Request, err error) {
 	var p *problem.Error
 	if errors.As(err, &p) {
+		writeProblemError(w, p)
+		return
+	}
+	// Every write that a closed year refuses ends here: the triggers of the database raise it.
+	var database *pgconn.PgError
+	if errors.As(err, &database) && database.Code == sqlstateYearClosed && errors.As(euer.YearClosed(database.Detail), &p) {
 		writeProblemError(w, p)
 		return
 	}

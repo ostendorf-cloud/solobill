@@ -165,19 +165,19 @@ func (e AssetInputMethod) Valid() bool {
 
 // Defines values for BookingKind.
 const (
-	Expense     BookingKind = "expense"
-	OtherIncome BookingKind = "other_income"
-	Payment     BookingKind = "payment"
+	BookingKindExpense     BookingKind = "expense"
+	BookingKindOtherIncome BookingKind = "other_income"
+	BookingKindPayment     BookingKind = "payment"
 )
 
 // Valid indicates whether the value is a known member of the BookingKind enum.
 func (e BookingKind) Valid() bool {
 	switch e {
-	case Expense:
+	case BookingKindExpense:
 		return true
-	case OtherIncome:
+	case BookingKindOtherIncome:
 		return true
-	case Payment:
+	case BookingKindPayment:
 		return true
 	default:
 		return false
@@ -403,6 +403,48 @@ func (e BusinessInputDefaultLanguage) Valid() bool {
 	case BusinessInputDefaultLanguageDeDE:
 		return true
 	case BusinessInputDefaultLanguageEnUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClosingCheckBlockers.
+const (
+	AssetEntryMissing ClosingCheckBlockers = "asset_entry_missing"
+	NoCheckedMapping  ClosingCheckBlockers = "no_checked_mapping"
+	TooEarly          ClosingCheckBlockers = "too_early"
+)
+
+// Valid indicates whether the value is a known member of the ClosingCheckBlockers enum.
+func (e ClosingCheckBlockers) Valid() bool {
+	switch e {
+	case AssetEntryMissing:
+		return true
+	case NoCheckedMapping:
+		return true
+	case TooEarly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClosingCheckWarnings.
+const (
+	EarlierYearOpen        ClosingCheckWarnings = "earlier_year_open"
+	ReceiptsWithoutExpense ClosingCheckWarnings = "receipts_without_expense"
+	TurnOfYearUnreviewed   ClosingCheckWarnings = "turn_of_year_unreviewed"
+)
+
+// Valid indicates whether the value is a known member of the ClosingCheckWarnings enum.
+func (e ClosingCheckWarnings) Valid() bool {
+	switch e {
+	case EarlierYearOpen:
+		return true
+	case ReceiptsWithoutExpense:
+		return true
+	case TurnOfYearUnreviewed:
 		return true
 	default:
 		return false
@@ -1003,6 +1045,84 @@ func (e LineInputUnit) Valid() bool {
 	}
 }
 
+// Defines values for ManualAmountKey.
+const (
+	ManualAmountKeyCommuteAllowance    ManualAmountKey = "commute_allowance"
+	ManualAmountKeyCommuteCosts        ManualAmountKey = "commute_costs"
+	ManualAmountKeyHomeOfficeDayRate   ManualAmountKey = "home_office_day_rate"
+	ManualAmountKeyHomeOfficeLumpSum   ManualAmountKey = "home_office_lump_sum"
+	ManualAmountKeyMealAllowances      ManualAmountKey = "meal_allowances"
+	ManualAmountKeyOtherWithdrawals    ManualAmountKey = "other_withdrawals"
+	ManualAmountKeyPrivateCarUse       ManualAmountKey = "private_car_use"
+	ManualAmountKeyPrivateVehicleTrips ManualAmountKey = "private_vehicle_trips"
+	ManualAmountKeyWithdrawalVat       ManualAmountKey = "withdrawal_vat"
+)
+
+// Valid indicates whether the value is a known member of the ManualAmountKey enum.
+func (e ManualAmountKey) Valid() bool {
+	switch e {
+	case ManualAmountKeyCommuteAllowance:
+		return true
+	case ManualAmountKeyCommuteCosts:
+		return true
+	case ManualAmountKeyHomeOfficeDayRate:
+		return true
+	case ManualAmountKeyHomeOfficeLumpSum:
+		return true
+	case ManualAmountKeyMealAllowances:
+		return true
+	case ManualAmountKeyOtherWithdrawals:
+		return true
+	case ManualAmountKeyPrivateCarUse:
+		return true
+	case ManualAmountKeyPrivateVehicleTrips:
+		return true
+	case ManualAmountKeyWithdrawalVat:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ManualAmountInputKey.
+const (
+	ManualAmountInputKeyCommuteAllowance    ManualAmountInputKey = "commute_allowance"
+	ManualAmountInputKeyCommuteCosts        ManualAmountInputKey = "commute_costs"
+	ManualAmountInputKeyHomeOfficeDayRate   ManualAmountInputKey = "home_office_day_rate"
+	ManualAmountInputKeyHomeOfficeLumpSum   ManualAmountInputKey = "home_office_lump_sum"
+	ManualAmountInputKeyMealAllowances      ManualAmountInputKey = "meal_allowances"
+	ManualAmountInputKeyOtherWithdrawals    ManualAmountInputKey = "other_withdrawals"
+	ManualAmountInputKeyPrivateCarUse       ManualAmountInputKey = "private_car_use"
+	ManualAmountInputKeyPrivateVehicleTrips ManualAmountInputKey = "private_vehicle_trips"
+	ManualAmountInputKeyWithdrawalVat       ManualAmountInputKey = "withdrawal_vat"
+)
+
+// Valid indicates whether the value is a known member of the ManualAmountInputKey enum.
+func (e ManualAmountInputKey) Valid() bool {
+	switch e {
+	case ManualAmountInputKeyCommuteAllowance:
+		return true
+	case ManualAmountInputKeyCommuteCosts:
+		return true
+	case ManualAmountInputKeyHomeOfficeDayRate:
+		return true
+	case ManualAmountInputKeyHomeOfficeLumpSum:
+		return true
+	case ManualAmountInputKeyMealAllowances:
+		return true
+	case ManualAmountInputKeyOtherWithdrawals:
+		return true
+	case ManualAmountInputKeyPrivateCarUse:
+		return true
+	case ManualAmountInputKeyPrivateVehicleTrips:
+		return true
+	case ManualAmountInputKeyWithdrawalVat:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MemberRole.
 const (
 	MemberRoleMember   MemberRole = "member"
@@ -1126,6 +1246,7 @@ const (
 	Conflict              ProblemCode = "conflict"
 	CorrectionBaseChanged ProblemCode = "correction_base_changed"
 	DraftChanged          ProblemCode = "draft_changed"
+	FiguresChanged        ProblemCode = "figures_changed"
 	FileStoreUnavailable  ProblemCode = "file_store_unavailable"
 	FileTypeNotAllowed    ProblemCode = "file_type_not_allowed"
 	Forbidden             ProblemCode = "forbidden"
@@ -1152,6 +1273,8 @@ const (
 	ValidationFailed      ProblemCode = "validation_failed"
 	VatRegimeMismatch     ProblemCode = "vat_regime_mismatch"
 	VatRegimeMissing      ProblemCode = "vat_regime_missing"
+	YearClosed            ProblemCode = "year_closed"
+	YearNotClosable       ProblemCode = "year_not_closable"
 )
 
 // Valid indicates whether the value is a known member of the ProblemCode enum.
@@ -1176,6 +1299,8 @@ func (e ProblemCode) Valid() bool {
 	case CorrectionBaseChanged:
 		return true
 	case DraftChanged:
+		return true
+	case FiguresChanged:
 		return true
 	case FileStoreUnavailable:
 		return true
@@ -1228,6 +1353,10 @@ func (e ProblemCode) Valid() bool {
 	case VatRegimeMismatch:
 		return true
 	case VatRegimeMissing:
+		return true
+	case YearClosed:
+		return true
+	case YearNotClosable:
 		return true
 	default:
 		return false
@@ -1588,6 +1717,66 @@ func (e SettlementStatus) Valid() bool {
 	case RefundDue:
 		return true
 	case WrittenOff:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaxYearEntryKind.
+const (
+	TaxYearEntryKindExpense     TaxYearEntryKind = "expense"
+	TaxYearEntryKindOtherIncome TaxYearEntryKind = "other_income"
+	TaxYearEntryKindPayment     TaxYearEntryKind = "payment"
+)
+
+// Valid indicates whether the value is a known member of the TaxYearEntryKind enum.
+func (e TaxYearEntryKind) Valid() bool {
+	switch e {
+	case TaxYearEntryKindExpense:
+		return true
+	case TaxYearEntryKindOtherIncome:
+		return true
+	case TaxYearEntryKindPayment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TaxYearRowSide.
+const (
+	TaxYearRowSideExpense TaxYearRowSide = "expense"
+	TaxYearRowSideIncome  TaxYearRowSide = "income"
+)
+
+// Valid indicates whether the value is a known member of the TaxYearRowSide enum.
+func (e TaxYearRowSide) Valid() bool {
+	switch e {
+	case TaxYearRowSideExpense:
+		return true
+	case TaxYearRowSideIncome:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for TurnOfYearEntryKind.
+const (
+	TurnOfYearEntryKindExpense     TurnOfYearEntryKind = "expense"
+	TurnOfYearEntryKindOtherIncome TurnOfYearEntryKind = "other_income"
+	TurnOfYearEntryKindPayment     TurnOfYearEntryKind = "payment"
+)
+
+// Valid indicates whether the value is a known member of the TurnOfYearEntryKind enum.
+func (e TurnOfYearEntryKind) Valid() bool {
+	switch e {
+	case TurnOfYearEntryKindExpense:
+		return true
+	case TurnOfYearEntryKindOtherIncome:
+		return true
+	case TurnOfYearEntryKindPayment:
 		return true
 	default:
 		return false
@@ -2220,6 +2409,36 @@ type BusinessList struct {
 	NextCursor string `json:"next_cursor"`
 }
 
+// CloseTaxYearInput A close of a year.
+type CloseTaxYearInput struct {
+	// FiguresSha256 Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	FiguresSha256 string `json:"figures_sha256"`
+
+	// Note Example:
+	Note *string `json:"note,omitempty"`
+}
+
+// ClosingCheck Whether a year can be closed.
+type ClosingCheck struct {
+	// Blockers Example: []
+	Blockers []ClosingCheckBlockers `json:"blockers"`
+
+	// Closed Example: false
+	Closed bool `json:"closed"`
+
+	// FiguresSha256 Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	FiguresSha256 string `json:"figures_sha256"`
+
+	// Warnings Example: []
+	Warnings []ClosingCheckWarnings `json:"warnings"`
+}
+
+// ClosingCheckBlockers defines model for ClosingCheck.Blockers.
+type ClosingCheckBlockers string
+
+// ClosingCheckWarnings defines model for ClosingCheck.Warnings.
+type ClosingCheckWarnings string
+
 // Customer A customer.
 type Customer struct {
 	// Archived Example: false
@@ -2506,6 +2725,18 @@ type FileStoreLock string
 
 // FileStoreState Example: ready
 type FileStoreState string
+
+// IncomeSurplusStatement The statement of a year.
+type IncomeSurplusStatement struct {
+	// Closed Example: false
+	Closed bool `json:"closed"`
+
+	// ClosedAt Example: 2026-02-01T09:15:00Z
+	ClosedAt *time.Time `json:"closed_at,omitempty"`
+
+	// Figures The figures of a year, as a close stores them.
+	Figures TaxYearFigures `json:"figures"`
+}
 
 // Invitation An open invitation.
 type Invitation struct {
@@ -2916,6 +3147,60 @@ type LineInput struct {
 //
 // Example: hour
 type LineInputUnit string
+
+// ManualAmount One revision of an amount entered by hand.
+type ManualAmount struct {
+	// AmountCents Example: 11900
+	AmountCents int64 `json:"amount_cents"`
+
+	// CreatedAt Example: 2026-02-01T09:15:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// CreatedBy Example: Erika Muster
+	CreatedBy string `json:"created_by"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Key Example: private_car_use
+	Key ManualAmountKey `json:"key"`
+
+	// Note Example: 1 percent of the list price
+	Note string `json:"note"`
+
+	// Revision Example: 1
+	Revision int32 `json:"revision"`
+}
+
+// ManualAmountKey Example: private_car_use
+type ManualAmountKey string
+
+// ManualAmountInput A new amount for a key.
+type ManualAmountInput struct {
+	// AmountCents 0 withdraws the entry.
+	//
+	// Example: 120000
+	AmountCents int64 `json:"amount_cents"`
+
+	// Key Example: private_car_use
+	Key ManualAmountInputKey `json:"key"`
+
+	// Note Example: 1 percent of the list price
+	Note string `json:"note"`
+}
+
+// ManualAmountInputKey Example: private_car_use
+type ManualAmountInputKey string
+
+// ManualAmountList One page of revisions, the newest first.
+type ManualAmountList struct {
+	Items []ManualAmount `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
 
 // Me The signed-in person.
 type Me struct {
@@ -3540,6 +3825,12 @@ type ReceivedTax struct {
 	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
 }
 
+// ReopenTaxYearInput Why a year is opened again.
+type ReopenTaxYearInput struct {
+	// Reason Example: A receipt was missing
+	Reason string `json:"reason"`
+}
+
 // ScheduleYear One year of a schedule.
 type ScheduleYear struct {
 	// Category Example: depreciation_movable
@@ -3590,6 +3881,186 @@ type Settlement struct {
 // Example: partly_paid
 type SettlementStatus string
 
+// TaxYearAssignmentInput The year a booking counts in.
+type TaxYearAssignmentInput struct {
+	// TaxYear Example: 2025
+	TaxYear int32 `json:"tax_year"`
+}
+
+// TaxYearClosing One close of a year.
+type TaxYearClosing struct {
+	// ClosedAt Example: 2026-02-01T09:15:00Z
+	ClosedAt time.Time `json:"closed_at"`
+
+	// ClosedBy Example: Erika Muster
+	ClosedBy string `json:"closed_by"`
+
+	// Figures The figures of a year, as a close stores them.
+	Figures TaxYearFigures `json:"figures"`
+
+	// FiguresSha256 Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	FiguresSha256 string `json:"figures_sha256"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Note Example:
+	Note string `json:"note"`
+
+	// Reopening Who opened a closed year again, when and why.
+	Reopening *TaxYearReopening `json:"reopening,omitempty"`
+
+	// Revision Example: 1
+	Revision int32 `json:"revision"`
+}
+
+// TaxYearClosingList One page of closes, the newest first.
+type TaxYearClosingList struct {
+	Items []TaxYearClosing `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
+// TaxYearEntry A booking line behind an amount.
+type TaxYearEntry struct {
+	// AmountCents What the line adds to the amount.
+	//
+	// Example: 10000
+	AmountCents int64 `json:"amount_cents"`
+
+	// BookingId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	BookingId openapi_types.UUID `json:"booking_id"`
+
+	// Category Example: goods
+	Category string `json:"category"`
+
+	// Description Example: Paper
+	Description string `json:"description"`
+
+	// DocumentId The invoice of a payment.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	DocumentId *openapi_types.UUID `json:"document_id,omitempty"`
+
+	// DocumentNumber Example: RE-20260001
+	DocumentNumber *string `json:"document_number,omitempty"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Kind Example: payment
+	Kind TaxYearEntryKind `json:"kind"`
+
+	// PaymentDate Example: 2025-12-29
+	PaymentDate openapi_types.Date `json:"payment_date"`
+
+	// Reversal Example: false
+	Reversal bool `json:"reversal"`
+
+	// VatRatePermyriad Example: 1900
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
+}
+
+// TaxYearEntryKind Example: payment
+type TaxYearEntryKind string
+
+// TaxYearEntryList One page of booking lines, the newest first.
+type TaxYearEntryList struct {
+	Items []TaxYearEntry `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
+// TaxYearFigures The figures of a year, as a close stores them.
+type TaxYearFigures struct {
+	// Checked Example: false
+	Checked bool `json:"checked"`
+
+	// ExpenseCents Example: 11900
+	ExpenseCents int64 `json:"expense_cents"`
+
+	// ExpenseTotal The line of the form that sums a side.
+	ExpenseTotal TaxYearTotal `json:"expense_total"`
+
+	// IncomeCents Example: 11900
+	IncomeCents int64 `json:"income_cents"`
+
+	// IncomeTotal The line of the form that sums a side.
+	IncomeTotal TaxYearTotal `json:"income_total"`
+	Rows        []TaxYearRow `json:"rows"`
+
+	// Source The form the lines are from.
+	//
+	// Example: BMF, Anlage EÜR 2025
+	Source string `json:"source"`
+
+	// Version Example: 1
+	Version int32 `json:"version"`
+
+	// Year Example: 2026
+	Year int32 `json:"year"`
+}
+
+// TaxYearReopening Who opened a closed year again, when and why.
+type TaxYearReopening struct {
+	// Reason Example: A receipt was missing
+	Reason string `json:"reason"`
+
+	// ReopenedAt Example: 2026-02-01T09:15:00Z
+	ReopenedAt time.Time `json:"reopened_at"`
+
+	// ReopenedBy Example: Erika Muster
+	ReopenedBy string `json:"reopened_by"`
+}
+
+// TaxYearRow The amount of one key. A year without a checked form has no line, code or label.
+type TaxYearRow struct {
+	// AmountCents Example: 11900
+	AmountCents int64 `json:"amount_cents"`
+
+	// Code The Kennzahl of the form.
+	//
+	// Example: 112
+	Code string `json:"code"`
+
+	// Key Example: taxable_income
+	Key string `json:"key"`
+
+	// Label The German wording of the form.
+	//
+	// Example: Umsatzsteuerpflichtige Betriebseinnahmen
+	Label string `json:"label"`
+
+	// Line Example: 15
+	Line int32 `json:"line"`
+
+	// Side Example: income
+	Side TaxYearRowSide `json:"side"`
+
+	// Sign 1 or -1 in the sum of the side, 0 for the column that is shown and not summed.
+	//
+	// Example: 1
+	Sign int32 `json:"sign"`
+}
+
+// TaxYearRowSide Example: income
+type TaxYearRowSide string
+
+// TaxYearTotal The line of the form that sums a side.
+type TaxYearTotal struct {
+	// Code Example: 159
+	Code string `json:"code"`
+
+	// Line Example: 23
+	Line int32 `json:"line"`
+}
+
 // Totals The amounts the server computed.
 type Totals struct {
 	// DiscountCents The discount of the document.
@@ -3611,6 +4082,55 @@ type Totals struct {
 
 	// VatCents Example: 4275
 	VatCents int64 `json:"vat_cents"`
+}
+
+// TurnOfYearEntry A booking near the turn of the year.
+type TurnOfYearEntry struct {
+	// BookingId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	BookingId openapi_types.UUID `json:"booking_id"`
+
+	// Description Example: Paper
+	Description string `json:"description"`
+
+	// DocumentId The invoice of a payment.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	DocumentId *openapi_types.UUID `json:"document_id,omitempty"`
+
+	// DocumentNumber Example: RE-20260001
+	DocumentNumber *string `json:"document_number,omitempty"`
+
+	// GrossCents Example: 11900
+	GrossCents int64 `json:"gross_cents"`
+
+	// Kind Example: payment
+	Kind TurnOfYearEntryKind `json:"kind"`
+
+	// PaymentDate Example: 2025-12-29
+	PaymentDate openapi_types.Date `json:"payment_date"`
+
+	// Reviewed A person assigned it to a year.
+	//
+	// Example: false
+	Reviewed bool `json:"reviewed"`
+
+	// TaxYear The year the booking counts in.
+	//
+	// Example: 2025
+	TaxYear int32 `json:"tax_year"`
+}
+
+// TurnOfYearEntryKind Example: payment
+type TurnOfYearEntryKind string
+
+// TurnOfYearEntryList One page of bookings, the newest first.
+type TurnOfYearEntryList struct {
+	Items []TurnOfYearEntry `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
 }
 
 // VatRegimePeriod A VAT period. It is never changed; a later entry can replace it.
@@ -3932,6 +4452,45 @@ type UploadReceiptMultipartBody struct {
 	File openapi_types.File `json:"file"`
 }
 
+// ListTaxYearClosingsParams defines parameters for ListTaxYearClosings.
+type ListTaxYearClosingsParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListTaxYearEntriesParams defines parameters for ListTaxYearEntries.
+type ListTaxYearEntriesParams struct {
+	// Category A key that bookings hold, or vat_received or input_vat.
+	Category string `form:"category" json:"category"`
+
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListManualAmountsParams defines parameters for ListManualAmounts.
+type ListManualAmountsParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListTurnOfYearEntriesParams defines parameters for ListTurnOfYearEntries.
+type ListTurnOfYearEntriesParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListVatRegimePeriodsParams defines parameters for ListVatRegimePeriods.
 type ListVatRegimePeriodsParams struct {
 	// Limit How many items a page holds.
@@ -3952,6 +4511,9 @@ type CreateAssetJSONRequestBody = AssetInput
 
 // DisposeAssetJSONRequestBody defines body for DisposeAsset for application/json ContentType.
 type DisposeAssetJSONRequestBody = AssetDisposalInput
+
+// AssignTaxYearJSONRequestBody defines body for AssignTaxYear for application/json ContentType.
+type AssignTaxYearJSONRequestBody = TaxYearAssignmentInput
 
 // CreateCustomerJSONRequestBody defines body for CreateCustomer for application/json ContentType.
 type CreateCustomerJSONRequestBody = CustomerInput
@@ -4010,6 +4572,15 @@ type IssueQuoteJSONRequestBody = IssueInput
 // UploadReceiptMultipartRequestBody defines body for UploadReceipt for multipart/form-data ContentType.
 type UploadReceiptMultipartRequestBody UploadReceiptMultipartBody
 
+// CloseTaxYearJSONRequestBody defines body for CloseTaxYear for application/json ContentType.
+type CloseTaxYearJSONRequestBody = CloseTaxYearInput
+
+// RecordManualAmountJSONRequestBody defines body for RecordManualAmount for application/json ContentType.
+type RecordManualAmountJSONRequestBody = ManualAmountInput
+
+// ReopenTaxYearJSONRequestBody defines body for ReopenTaxYear for application/json ContentType.
+type ReopenTaxYearJSONRequestBody = ReopenTaxYearInput
+
 // CreateVatRegimePeriodJSONRequestBody defines body for CreateVatRegimePeriod for application/json ContentType.
 type CreateVatRegimePeriodJSONRequestBody = VatRegimePeriodInput
 
@@ -4048,6 +4619,9 @@ type ServerInterface interface {
 	// ReverseAssetDisposal Reverse a disposal
 	// (POST /v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal)
 	ReverseAssetDisposal(w http.ResponseWriter, r *http.Request, businessId BusinessId, assetId AssetId)
+	// AssignTaxYear Set the year a booking counts in
+	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year)
+	AssignTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
 	// ReverseBooking Reverse a booking
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse)
 	ReverseBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
@@ -4078,6 +4652,9 @@ type ServerInterface interface {
 	// RecordExpense Book an expense
 	// (POST /v1/businesses/{business_id}/expenses)
 	RecordExpense(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// ExportBusiness Export the data for a tax audit
+	// (GET /v1/businesses/{business_id}/export)
+	ExportBusiness(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// ListInvitations List the open invitations
 	// (GET /v1/businesses/{business_id}/invitations)
 	ListInvitations(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListInvitationsParams)
@@ -4213,6 +4790,33 @@ type ServerInterface interface {
 	// GetReceiptEInvoice Read the e-invoice of a receipt
 	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice)
 	GetReceiptEInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, receiptId ReceiptId)
+	// CloseTaxYear Close a year
+	// (POST /v1/businesses/{business_id}/tax-years/{year}/close)
+	CloseTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
+	// CheckTaxYear Check whether a year can be closed
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/closing-check)
+	CheckTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
+	// ListTaxYearClosings The closes of a year
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/closings)
+	ListTaxYearClosings(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListTaxYearClosingsParams)
+	// ListTaxYearEntries The bookings behind an amount
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/entries)
+	ListTaxYearEntries(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListTaxYearEntriesParams)
+	// GetIncomeSurplusStatement The income surplus statement of a year
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement)
+	GetIncomeSurplusStatement(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
+	// ListManualAmounts The amounts entered by hand
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/manual-amounts)
+	ListManualAmounts(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListManualAmountsParams)
+	// RecordManualAmount Enter an amount by hand
+	// (POST /v1/businesses/{business_id}/tax-years/{year}/manual-amounts)
+	RecordManualAmount(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
+	// ReopenTaxYear Open a closed year again
+	// (POST /v1/businesses/{business_id}/tax-years/{year}/reopen)
+	ReopenTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
+	// ListTurnOfYearEntries The bookings near the turn of the year
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/turn-of-year-entries)
+	ListTurnOfYearEntries(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListTurnOfYearEntriesParams)
 	// ListVatRegimePeriods List the VAT periods
 	// (GET /v1/businesses/{business_id}/vat-regime-periods)
 	ListVatRegimePeriods(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListVatRegimePeriodsParams)
@@ -4640,6 +5244,41 @@ func (siw *ServerInterfaceWrapper) ReverseAssetDisposal(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// AssignTaxYear operation middleware
+func (siw *ServerInterfaceWrapper) AssignTaxYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId BookingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", r.PathValue("booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AssignTaxYear(w, r, businessId, bookingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReverseBooking operation middleware
 func (siw *ServerInterfaceWrapper) ReverseBooking(w http.ResponseWriter, r *http.Request) {
 
@@ -5003,6 +5642,32 @@ func (siw *ServerInterfaceWrapper) RecordExpense(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RecordExpense(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportBusiness operation middleware
+func (siw *ServerInterfaceWrapper) ExportBusiness(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportBusiness(w, r, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -6737,6 +7402,450 @@ func (siw *ServerInterfaceWrapper) GetReceiptEInvoice(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// CloseTaxYear operation middleware
+func (siw *ServerInterfaceWrapper) CloseTaxYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CloseTaxYear(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckTaxYear operation middleware
+func (siw *ServerInterfaceWrapper) CheckTaxYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckTaxYear(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTaxYearClosings operation middleware
+func (siw *ServerInterfaceWrapper) ListTaxYearClosings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListTaxYearClosingsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTaxYearClosings(w, r, businessId, year, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTaxYearEntries operation middleware
+func (siw *ServerInterfaceWrapper) ListTaxYearEntries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListTaxYearEntriesParams
+
+	// ------------- Required query parameter "category" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "category", r.URL.Query(), &params.Category, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "category"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "category", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTaxYearEntries(w, r, businessId, year, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetIncomeSurplusStatement operation middleware
+func (siw *ServerInterfaceWrapper) GetIncomeSurplusStatement(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetIncomeSurplusStatement(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListManualAmounts operation middleware
+func (siw *ServerInterfaceWrapper) ListManualAmounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListManualAmountsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListManualAmounts(w, r, businessId, year, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordManualAmount operation middleware
+func (siw *ServerInterfaceWrapper) RecordManualAmount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordManualAmount(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReopenTaxYear operation middleware
+func (siw *ServerInterfaceWrapper) ReopenTaxYear(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReopenTaxYear(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTurnOfYearEntries operation middleware
+func (siw *ServerInterfaceWrapper) ListTurnOfYearEntries(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListTurnOfYearEntriesParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTurnOfYearEntries(w, r, businessId, year, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListVatRegimePeriods operation middleware
 func (siw *ServerInterfaceWrapper) ListVatRegimePeriods(w http.ResponseWriter, r *http.Request) {
 
@@ -7072,6 +8181,17 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.DeleteLogo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.GetLogo)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.SetLogo)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement", wrapper.GetIncomeSurplusStatement)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/entries", wrapper.ListTaxYearEntries)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/turn-of-year-entries", wrapper.ListTurnOfYearEntries)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year", wrapper.AssignTaxYear)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/manual-amounts", wrapper.ListManualAmounts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/manual-amounts", wrapper.RecordManualAmount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/closing-check", wrapper.CheckTaxYear)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/closings", wrapper.ListTaxYearClosings)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/close", wrapper.CloseTaxYear)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/reopen", wrapper.ReopenTaxYear)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/export", wrapper.ExportBusiness)
 
 	return m
 }
@@ -7939,6 +9059,102 @@ func (response ReverseAssetDisposal409ApplicationProblemPlusJSONResponse) VisitR
 	return err
 }
 
+type AssignTaxYearRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	BookingId  BookingId  `json:"booking_id"`
+	Body       *AssignTaxYearJSONRequestBody
+}
+
+type AssignTaxYearResponseObject interface {
+	VisitAssignTaxYearResponse(w http.ResponseWriter) error
+}
+
+type AssignTaxYear200JSONResponse TurnOfYearEntry
+
+func (response AssignTaxYear200JSONResponse) VisitAssignTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignTaxYear400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response AssignTaxYear400ApplicationProblemPlusJSONResponse) VisitAssignTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignTaxYear401ApplicationProblemPlusJSONResponse Problem
+
+func (response AssignTaxYear401ApplicationProblemPlusJSONResponse) VisitAssignTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignTaxYear403ApplicationProblemPlusJSONResponse Problem
+
+func (response AssignTaxYear403ApplicationProblemPlusJSONResponse) VisitAssignTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignTaxYear404ApplicationProblemPlusJSONResponse Problem
+
+func (response AssignTaxYear404ApplicationProblemPlusJSONResponse) VisitAssignTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AssignTaxYear409ApplicationProblemPlusJSONResponse Problem
+
+func (response AssignTaxYear409ApplicationProblemPlusJSONResponse) VisitAssignTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ReverseBookingRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	BookingId  BookingId  `json:"booking_id"`
@@ -8718,6 +9934,120 @@ func (response RecordExpense409ApplicationProblemPlusJSONResponse) VisitRecordEx
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportBusinessRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+}
+
+type ExportBusinessResponseObject interface {
+	VisitExportBusinessResponse(w http.ResponseWriter) error
+}
+
+type ExportBusiness200ResponseHeaders struct {
+	ContentDisposition *string
+}
+
+type ExportBusiness200ApplicationzipResponse struct {
+	Body          io.Reader
+	Headers       ExportBusiness200ResponseHeaders
+	ContentLength int64
+}
+
+func (response ExportBusiness200ApplicationzipResponse) VisitExportBusinessResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportBusiness401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExportBusiness401ApplicationProblemPlusJSONResponse) VisitExportBusinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportBusiness404ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportBusiness404ApplicationProblemPlusJSONResponse) VisitExportBusinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportBusiness409ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportBusiness409ApplicationProblemPlusJSONResponse) VisitExportBusinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportBusiness500ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportBusiness500ApplicationProblemPlusJSONResponse) VisitExportBusinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportBusiness503ApplicationProblemPlusJSONResponse Problem
+
+func (response ExportBusiness503ApplicationProblemPlusJSONResponse) VisitExportBusinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -12714,6 +14044,700 @@ func (response GetReceiptEInvoice503ApplicationProblemPlusJSONResponse) VisitGet
 	return err
 }
 
+type CloseTaxYearRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+	Body       *CloseTaxYearJSONRequestBody
+}
+
+type CloseTaxYearResponseObject interface {
+	VisitCloseTaxYearResponse(w http.ResponseWriter) error
+}
+
+type CloseTaxYear201JSONResponse TaxYearClosing
+
+func (response CloseTaxYear201JSONResponse) VisitCloseTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTaxYear400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CloseTaxYear400ApplicationProblemPlusJSONResponse) VisitCloseTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTaxYear401ApplicationProblemPlusJSONResponse Problem
+
+func (response CloseTaxYear401ApplicationProblemPlusJSONResponse) VisitCloseTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTaxYear403ApplicationProblemPlusJSONResponse Problem
+
+func (response CloseTaxYear403ApplicationProblemPlusJSONResponse) VisitCloseTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTaxYear404ApplicationProblemPlusJSONResponse Problem
+
+func (response CloseTaxYear404ApplicationProblemPlusJSONResponse) VisitCloseTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CloseTaxYear409ApplicationProblemPlusJSONResponse Problem
+
+func (response CloseTaxYear409ApplicationProblemPlusJSONResponse) VisitCloseTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckTaxYearRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+}
+
+type CheckTaxYearResponseObject interface {
+	VisitCheckTaxYearResponse(w http.ResponseWriter) error
+}
+
+type CheckTaxYear200JSONResponse ClosingCheck
+
+func (response CheckTaxYear200JSONResponse) VisitCheckTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckTaxYear400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CheckTaxYear400ApplicationProblemPlusJSONResponse) VisitCheckTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckTaxYear401ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckTaxYear401ApplicationProblemPlusJSONResponse) VisitCheckTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckTaxYear404ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckTaxYear404ApplicationProblemPlusJSONResponse) VisitCheckTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxYearClosingsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+	Params     ListTaxYearClosingsParams
+}
+
+type ListTaxYearClosingsResponseObject interface {
+	VisitListTaxYearClosingsResponse(w http.ResponseWriter) error
+}
+
+type ListTaxYearClosings200JSONResponse TaxYearClosingList
+
+func (response ListTaxYearClosings200JSONResponse) VisitListTaxYearClosingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxYearClosings400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListTaxYearClosings400ApplicationProblemPlusJSONResponse) VisitListTaxYearClosingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxYearClosings401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListTaxYearClosings401ApplicationProblemPlusJSONResponse) VisitListTaxYearClosingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxYearClosings404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListTaxYearClosings404ApplicationProblemPlusJSONResponse) VisitListTaxYearClosingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxYearEntriesRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+	Params     ListTaxYearEntriesParams
+}
+
+type ListTaxYearEntriesResponseObject interface {
+	VisitListTaxYearEntriesResponse(w http.ResponseWriter) error
+}
+
+type ListTaxYearEntries200JSONResponse TaxYearEntryList
+
+func (response ListTaxYearEntries200JSONResponse) VisitListTaxYearEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxYearEntries400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListTaxYearEntries400ApplicationProblemPlusJSONResponse) VisitListTaxYearEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxYearEntries401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListTaxYearEntries401ApplicationProblemPlusJSONResponse) VisitListTaxYearEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxYearEntries404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListTaxYearEntries404ApplicationProblemPlusJSONResponse) VisitListTaxYearEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetIncomeSurplusStatementRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+}
+
+type GetIncomeSurplusStatementResponseObject interface {
+	VisitGetIncomeSurplusStatementResponse(w http.ResponseWriter) error
+}
+
+type GetIncomeSurplusStatement200JSONResponse IncomeSurplusStatement
+
+func (response GetIncomeSurplusStatement200JSONResponse) VisitGetIncomeSurplusStatementResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetIncomeSurplusStatement400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetIncomeSurplusStatement400ApplicationProblemPlusJSONResponse) VisitGetIncomeSurplusStatementResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetIncomeSurplusStatement401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetIncomeSurplusStatement401ApplicationProblemPlusJSONResponse) VisitGetIncomeSurplusStatementResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetIncomeSurplusStatement404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetIncomeSurplusStatement404ApplicationProblemPlusJSONResponse) VisitGetIncomeSurplusStatementResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListManualAmountsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+	Params     ListManualAmountsParams
+}
+
+type ListManualAmountsResponseObject interface {
+	VisitListManualAmountsResponse(w http.ResponseWriter) error
+}
+
+type ListManualAmounts200JSONResponse ManualAmountList
+
+func (response ListManualAmounts200JSONResponse) VisitListManualAmountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListManualAmounts400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListManualAmounts400ApplicationProblemPlusJSONResponse) VisitListManualAmountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListManualAmounts401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListManualAmounts401ApplicationProblemPlusJSONResponse) VisitListManualAmountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListManualAmounts404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListManualAmounts404ApplicationProblemPlusJSONResponse) VisitListManualAmountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordManualAmountRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+	Body       *RecordManualAmountJSONRequestBody
+}
+
+type RecordManualAmountResponseObject interface {
+	VisitRecordManualAmountResponse(w http.ResponseWriter) error
+}
+
+type RecordManualAmount201JSONResponse ManualAmount
+
+func (response RecordManualAmount201JSONResponse) VisitRecordManualAmountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordManualAmount400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RecordManualAmount400ApplicationProblemPlusJSONResponse) VisitRecordManualAmountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordManualAmount401ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordManualAmount401ApplicationProblemPlusJSONResponse) VisitRecordManualAmountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordManualAmount403ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordManualAmount403ApplicationProblemPlusJSONResponse) VisitRecordManualAmountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordManualAmount404ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordManualAmount404ApplicationProblemPlusJSONResponse) VisitRecordManualAmountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordManualAmount409ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordManualAmount409ApplicationProblemPlusJSONResponse) VisitRecordManualAmountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenTaxYearRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+	Body       *ReopenTaxYearJSONRequestBody
+}
+
+type ReopenTaxYearResponseObject interface {
+	VisitReopenTaxYearResponse(w http.ResponseWriter) error
+}
+
+type ReopenTaxYear200JSONResponse TaxYearClosing
+
+func (response ReopenTaxYear200JSONResponse) VisitReopenTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenTaxYear400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ReopenTaxYear400ApplicationProblemPlusJSONResponse) VisitReopenTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenTaxYear401ApplicationProblemPlusJSONResponse Problem
+
+func (response ReopenTaxYear401ApplicationProblemPlusJSONResponse) VisitReopenTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenTaxYear403ApplicationProblemPlusJSONResponse Problem
+
+func (response ReopenTaxYear403ApplicationProblemPlusJSONResponse) VisitReopenTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenTaxYear404ApplicationProblemPlusJSONResponse Problem
+
+func (response ReopenTaxYear404ApplicationProblemPlusJSONResponse) VisitReopenTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReopenTaxYear409ApplicationProblemPlusJSONResponse Problem
+
+func (response ReopenTaxYear409ApplicationProblemPlusJSONResponse) VisitReopenTaxYearResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTurnOfYearEntriesRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+	Params     ListTurnOfYearEntriesParams
+}
+
+type ListTurnOfYearEntriesResponseObject interface {
+	VisitListTurnOfYearEntriesResponse(w http.ResponseWriter) error
+}
+
+type ListTurnOfYearEntries200JSONResponse TurnOfYearEntryList
+
+func (response ListTurnOfYearEntries200JSONResponse) VisitListTurnOfYearEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTurnOfYearEntries400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListTurnOfYearEntries400ApplicationProblemPlusJSONResponse) VisitListTurnOfYearEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTurnOfYearEntries401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListTurnOfYearEntries401ApplicationProblemPlusJSONResponse) VisitListTurnOfYearEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTurnOfYearEntries404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListTurnOfYearEntries404ApplicationProblemPlusJSONResponse) VisitListTurnOfYearEntriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListVatRegimePeriodsRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Params     ListVatRegimePeriodsParams
@@ -13080,6 +15104,9 @@ type StrictServerInterface interface {
 	// ReverseAssetDisposal Reverse a disposal
 	// (POST /v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal)
 	ReverseAssetDisposal(ctx context.Context, request ReverseAssetDisposalRequestObject) (ReverseAssetDisposalResponseObject, error)
+	// AssignTaxYear Set the year a booking counts in
+	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year)
+	AssignTaxYear(ctx context.Context, request AssignTaxYearRequestObject) (AssignTaxYearResponseObject, error)
 	// ReverseBooking Reverse a booking
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse)
 	ReverseBooking(ctx context.Context, request ReverseBookingRequestObject) (ReverseBookingResponseObject, error)
@@ -13110,6 +15137,9 @@ type StrictServerInterface interface {
 	// RecordExpense Book an expense
 	// (POST /v1/businesses/{business_id}/expenses)
 	RecordExpense(ctx context.Context, request RecordExpenseRequestObject) (RecordExpenseResponseObject, error)
+	// ExportBusiness Export the data for a tax audit
+	// (GET /v1/businesses/{business_id}/export)
+	ExportBusiness(ctx context.Context, request ExportBusinessRequestObject) (ExportBusinessResponseObject, error)
 	// ListInvitations List the open invitations
 	// (GET /v1/businesses/{business_id}/invitations)
 	ListInvitations(ctx context.Context, request ListInvitationsRequestObject) (ListInvitationsResponseObject, error)
@@ -13245,6 +15275,33 @@ type StrictServerInterface interface {
 	// GetReceiptEInvoice Read the e-invoice of a receipt
 	// (GET /v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice)
 	GetReceiptEInvoice(ctx context.Context, request GetReceiptEInvoiceRequestObject) (GetReceiptEInvoiceResponseObject, error)
+	// CloseTaxYear Close a year
+	// (POST /v1/businesses/{business_id}/tax-years/{year}/close)
+	CloseTaxYear(ctx context.Context, request CloseTaxYearRequestObject) (CloseTaxYearResponseObject, error)
+	// CheckTaxYear Check whether a year can be closed
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/closing-check)
+	CheckTaxYear(ctx context.Context, request CheckTaxYearRequestObject) (CheckTaxYearResponseObject, error)
+	// ListTaxYearClosings The closes of a year
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/closings)
+	ListTaxYearClosings(ctx context.Context, request ListTaxYearClosingsRequestObject) (ListTaxYearClosingsResponseObject, error)
+	// ListTaxYearEntries The bookings behind an amount
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/entries)
+	ListTaxYearEntries(ctx context.Context, request ListTaxYearEntriesRequestObject) (ListTaxYearEntriesResponseObject, error)
+	// GetIncomeSurplusStatement The income surplus statement of a year
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement)
+	GetIncomeSurplusStatement(ctx context.Context, request GetIncomeSurplusStatementRequestObject) (GetIncomeSurplusStatementResponseObject, error)
+	// ListManualAmounts The amounts entered by hand
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/manual-amounts)
+	ListManualAmounts(ctx context.Context, request ListManualAmountsRequestObject) (ListManualAmountsResponseObject, error)
+	// RecordManualAmount Enter an amount by hand
+	// (POST /v1/businesses/{business_id}/tax-years/{year}/manual-amounts)
+	RecordManualAmount(ctx context.Context, request RecordManualAmountRequestObject) (RecordManualAmountResponseObject, error)
+	// ReopenTaxYear Open a closed year again
+	// (POST /v1/businesses/{business_id}/tax-years/{year}/reopen)
+	ReopenTaxYear(ctx context.Context, request ReopenTaxYearRequestObject) (ReopenTaxYearResponseObject, error)
+	// ListTurnOfYearEntries The bookings near the turn of the year
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/turn-of-year-entries)
+	ListTurnOfYearEntries(ctx context.Context, request ListTurnOfYearEntriesRequestObject) (ListTurnOfYearEntriesResponseObject, error)
 	// ListVatRegimePeriods List the VAT periods
 	// (GET /v1/businesses/{business_id}/vat-regime-periods)
 	ListVatRegimePeriods(ctx context.Context, request ListVatRegimePeriodsRequestObject) (ListVatRegimePeriodsResponseObject, error)
@@ -13622,6 +15679,40 @@ func (sh *strictHandler) ReverseAssetDisposal(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// AssignTaxYear operation middleware
+func (sh *strictHandler) AssignTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId) {
+	var request AssignTaxYearRequestObject
+
+	request.BusinessId = businessId
+	request.BookingId = bookingId
+
+	var body AssignTaxYearJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AssignTaxYear(ctx, request.(AssignTaxYearRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AssignTaxYear")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AssignTaxYearResponseObject); ok {
+		if err := validResponse.VisitAssignTaxYearResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ReverseBooking operation middleware
 func (sh *strictHandler) ReverseBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId) {
 	var request ReverseBookingRequestObject
@@ -13904,6 +15995,32 @@ func (sh *strictHandler) RecordExpense(w http.ResponseWriter, r *http.Request, b
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RecordExpenseResponseObject); ok {
 		if err := validResponse.VisitRecordExpenseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportBusiness operation middleware
+func (sh *strictHandler) ExportBusiness(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request ExportBusinessRequestObject
+
+	request.BusinessId = businessId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportBusiness(ctx, request.(ExportBusinessRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportBusiness")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportBusinessResponseObject); ok {
+		if err := validResponse.VisitExportBusinessResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -15224,6 +17341,274 @@ func (sh *strictHandler) GetReceiptEInvoice(w http.ResponseWriter, r *http.Reque
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetReceiptEInvoiceResponseObject); ok {
 		if err := validResponse.VisitGetReceiptEInvoiceResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CloseTaxYear operation middleware
+func (sh *strictHandler) CloseTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request CloseTaxYearRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	var body CloseTaxYearJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CloseTaxYear(ctx, request.(CloseTaxYearRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CloseTaxYear")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CloseTaxYearResponseObject); ok {
+		if err := validResponse.VisitCloseTaxYearResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckTaxYear operation middleware
+func (sh *strictHandler) CheckTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request CheckTaxYearRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckTaxYear(ctx, request.(CheckTaxYearRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckTaxYear")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckTaxYearResponseObject); ok {
+		if err := validResponse.VisitCheckTaxYearResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTaxYearClosings operation middleware
+func (sh *strictHandler) ListTaxYearClosings(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListTaxYearClosingsParams) {
+	var request ListTaxYearClosingsRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTaxYearClosings(ctx, request.(ListTaxYearClosingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTaxYearClosings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTaxYearClosingsResponseObject); ok {
+		if err := validResponse.VisitListTaxYearClosingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTaxYearEntries operation middleware
+func (sh *strictHandler) ListTaxYearEntries(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListTaxYearEntriesParams) {
+	var request ListTaxYearEntriesRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTaxYearEntries(ctx, request.(ListTaxYearEntriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTaxYearEntries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTaxYearEntriesResponseObject); ok {
+		if err := validResponse.VisitListTaxYearEntriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetIncomeSurplusStatement operation middleware
+func (sh *strictHandler) GetIncomeSurplusStatement(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request GetIncomeSurplusStatementRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetIncomeSurplusStatement(ctx, request.(GetIncomeSurplusStatementRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetIncomeSurplusStatement")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetIncomeSurplusStatementResponseObject); ok {
+		if err := validResponse.VisitGetIncomeSurplusStatementResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListManualAmounts operation middleware
+func (sh *strictHandler) ListManualAmounts(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListManualAmountsParams) {
+	var request ListManualAmountsRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListManualAmounts(ctx, request.(ListManualAmountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListManualAmounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListManualAmountsResponseObject); ok {
+		if err := validResponse.VisitListManualAmountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordManualAmount operation middleware
+func (sh *strictHandler) RecordManualAmount(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request RecordManualAmountRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	var body RecordManualAmountJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RecordManualAmount(ctx, request.(RecordManualAmountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordManualAmount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordManualAmountResponseObject); ok {
+		if err := validResponse.VisitRecordManualAmountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReopenTaxYear operation middleware
+func (sh *strictHandler) ReopenTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request ReopenTaxYearRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	var body ReopenTaxYearJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReopenTaxYear(ctx, request.(ReopenTaxYearRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReopenTaxYear")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReopenTaxYearResponseObject); ok {
+		if err := validResponse.VisitReopenTaxYearResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTurnOfYearEntries operation middleware
+func (sh *strictHandler) ListTurnOfYearEntries(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListTurnOfYearEntriesParams) {
+	var request ListTurnOfYearEntriesRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTurnOfYearEntries(ctx, request.(ListTurnOfYearEntriesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTurnOfYearEntries")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTurnOfYearEntriesResponseObject); ok {
+		if err := validResponse.VisitListTurnOfYearEntriesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

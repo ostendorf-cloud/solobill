@@ -34,6 +34,9 @@ const byCode: Record<ErrorCode, string> = {
   invoice_canceled: messageKey('errors.code.invoiceCanceled'),
   correction_base_changed: messageKey('errors.code.correctionBaseChanged'),
   already_reversed: messageKey('errors.code.alreadyReversed'),
+  year_closed: messageKey('errors.code.yearClosed'),
+  year_not_closable: messageKey('errors.code.yearNotClosable'),
+  figures_changed: messageKey('errors.code.figuresChanged'),
   refund_too_high: messageKey('errors.code.refundTooHigh'),
   open_amount_changed: messageKey('errors.code.openAmountChanged'),
   file_store_unavailable: messageKey('errors.code.fileStoreUnavailable'),
@@ -51,6 +54,12 @@ export function errorMessageKey(error: unknown): string {
     return (error.code && Object.hasOwn(texts, error.code) && texts[error.code]) || 'errors.code.server'
   }
   return messageKey('errors.network')
+}
+
+/** The values the text of a failed request names: the closed year, which the API puts in its detail. */
+export function errorMessageParams(error: unknown): Record<string, string> {
+  if (!(error instanceof ApiError) || error.code !== 'year_closed') return {}
+  return { year: /\d{4}/.exec(error.problem?.detail ?? '')?.[0] ?? '' }
 }
 
 const fieldNames: Record<string, string> = {

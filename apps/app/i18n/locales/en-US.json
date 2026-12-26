@@ -16,7 +16,8 @@
     "quotes": "Quotes",
     "otherIncome": "Other income",
     "expenses": "Expenses",
-    "assets": "Assets"
+    "assets": "Assets",
+    "taxYears": "Tax years"
   },
   "userMenu": {
     "label": "Open your menu",
@@ -114,7 +115,10 @@
       "poolMixed": "A year of purchase has either a pool or low-value assets above 250 EUR without VAT. Choose the same as for the other entries of that year.",
       "assetExists": "The register of assets has an entry of this expense. Reverse the entry first.",
       "assetDisposed": "This asset has a disposal. Reverse the disposal first.",
-      "assetLimitReached": "The register has 5,000 entries, which is the most solobill takes for one business."
+      "assetLimitReached": "The register has 5,000 entries, which is the most solobill takes for one business.",
+      "yearClosed": "The year {year} is closed. Ask an owner to open it again under Tax years, or use a date in an open year.",
+      "yearNotClosable": "This year cannot be closed yet. Reload the page and read what is missing.",
+      "figuresChanged": "The figures have changed in the meantime. Check them again, then close the year."
     }
   },
   "form": {
@@ -273,7 +277,8 @@
       "numbers": "Invoice numbers",
       "members": "Members",
       "appearance": "Appearance",
-      "accounts": "Money accounts"
+      "accounts": "Money accounts",
+      "export": "Export"
     },
     "appearance": {
       "title": "Appearance",
@@ -856,5 +861,131 @@
       "credit_note": "This is a credit note, not an expense. So nothing is filled in.",
       "self_billed": "This is a self-billed invoice, which your customer writes about your service. So nothing is filled in."
     }
+  },
+  "taxYear": {
+    "title": "Tax year {year}",
+    "text": "Income minus expenses as Anlage EÜR asks for them. A booking counts in the year of its payment date.",
+    "year": "Year",
+    "closedBadge": "Closed",
+    "statement": "Income surplus statement",
+    "income": "Income",
+    "expense": "Expenses",
+    "line": "Line {line}",
+    "code": "Kennzahl {code}",
+    "incomeTotal": "Sum of income",
+    "expenseTotal": "Sum of expenses",
+    "surplus": "Income minus expenses",
+    "subtracted": "Subtracted from the sum of expenses.",
+    "notSummed": "Shown only. It is not part of the sum of expenses.",
+    "noAmounts": "No amounts in this year yet.",
+    "showEntries": "Show entries",
+    "hideEntries": "Hide entries",
+    "reversal": "Reversal",
+    "noEntries": {
+      "title": "No entries",
+      "text": "No booking is behind this amount."
+    },
+    "notices": {
+      "title": "Before you use these figures",
+      "checked": "The lines were checked against this source: {source}",
+      "unchecked": "solobill has not checked the lines of this year against a form. The amounts have no line numbers, and you cannot close the year.",
+      "notCovered": "solobill fills no amount into lines {lines} or below line {after}, the sum of expenses. These include the corrections that lead to your taxable profit.",
+      "assets": "solobill does not fill in Anlage AVEÜR, the schedule of assets. Take its figures from the register of assets.",
+      "elster": "solobill sends nothing to the tax office. You type the figures into ELSTER yourself."
+    },
+    "manual": {
+      "title": "Amounts you enter yourself",
+      "text": "No booking holds these amounts. They go into the statement as you enter them.",
+      "none": "Not entered",
+      "enter": "Enter amount",
+      "change": "Change amount",
+      "by": "Entered by hand by {name} on {date}",
+      "dialogText": "The new amount replaces the earlier one for {year}. Earlier entries are kept. Enter 0 to remove the amount.",
+      "note": "Note",
+      "noteHint": "Say how you got the amount, for example \"23 days at 6 EUR\".",
+      "save": "Save amount",
+      "saved": "Amount saved"
+    },
+    "turn": {
+      "title": "Turn of the year",
+      "text": "These payments are from 22 December to 10 January. A regular payment, such as a rent, counts in the year it belongs to. solobill does not decide what is regular. Ask your tax advisor whether the due date has to fall into these days too.",
+      "empty": {
+        "title": "Nothing to check",
+        "text": "No booking lies around the turn of this year."
+      },
+      "countsIn": "Counts in {year}",
+      "reviewed": "Checked",
+      "countIn": "Count in {year}",
+      "keep": "Keep in {year}",
+      "saved": "Year saved"
+    },
+    "close": {
+      "title": "Close the year",
+      "text": "A closed year cannot change: no booking, asset or amount in it can be added or reversed. Close it after you filed the figures.",
+      "open": "Close {year}",
+      "dialogText": "solobill keeps these figures and locks {year}. An owner can open the year again with a reason.",
+      "note": "Note",
+      "noteHint": "For your records, for example the day you filed. Empty means no note.",
+      "done": "Year closed",
+      "ownerOnly": "An owner of the business can close this year.",
+      "closed": "{year} is closed.",
+      "reopen": "Open {year} again",
+      "reopenText": "The year can change again until you close it. solobill keeps the figures of the earlier close.",
+      "reason": "Reason",
+      "reasonHint": "Say why the year has to change, for example \"A receipt was missing\".",
+      "reopened": "Year opened again"
+    },
+    "history": {
+      "title": "History",
+      "empty": {
+        "title": "Never closed",
+        "text": "Each close of this year appears here with its figures."
+      },
+      "closed": "Close {revision}: {name}, {date}",
+      "reopened": "Opened again by {name}, {date}: {reason}",
+      "figures": "Income {income}, expenses {expense}"
+    }
+  },
+  "blocker": {
+    "too_early": "A year can be closed from 11 January of the next year.",
+    "no_checked_mapping": "solobill has not checked the form of this year yet. Update solobill when a release has it.",
+    "asset_entry_missing": "A purchase of an asset in this year has no entry in the register of assets. Add it under Assets."
+  },
+  "warning": {
+    "turn_of_year_unreviewed": "Payments around the turn of the year are not checked yet.",
+    "earlier_year_open": "An earlier year is still open.",
+    "receipts_without_expense": "Some receipts have no expense. Book them under Expenses if they count."
+  },
+  "taxRow": {
+    "vat_received": "VAT received",
+    "input_vat": "Input VAT paid"
+  },
+  "manualKey": {
+    "private_car_use": "Private use of a business car",
+    "other_withdrawals": "Other private withdrawals",
+    "withdrawal_vat": "VAT on private use",
+    "meal_allowances": "Meal allowances for travel",
+    "home_office_lump_sum": "Home office, yearly lump sum",
+    "home_office_day_rate": "Home office, day rate",
+    "private_vehicle_trips": "Business trips with a private vehicle",
+    "commute_costs": "Car costs of the way to work",
+    "commute_allowance": "Distance allowance for the way to work"
+  },
+  "manualHint": {
+    "private_car_use": "The value of using a business car privately.",
+    "other_withdrawals": "Other things or services you took out of the business for private use.",
+    "withdrawal_vat": "The VAT that is due on your private use.",
+    "meal_allowances": "The lump sums for meals on business trips.",
+    "home_office_lump_sum": "The yearly lump sum for a room that is the center of your work.",
+    "home_office_day_rate": "The sum of the day rates for the days you worked at home.",
+    "private_vehicle_trips": "The amount for business trips with your own vehicle.",
+    "commute_costs": "The costs of a business car for the way between home and business. They are subtracted.",
+    "commute_allowance": "The allowance per kilometer you may deduct for that way."
+  },
+  "export": {
+    "title": "Export all data",
+    "text": "Download a ZIP file with all data and files of this business, for a tax audit or to keep your own copy. It is not a backup: solobill cannot read it back.",
+    "formulas": "A spreadsheet program can run a cell that starts with = as a formula. Open the CSV files with the import function and read every column as text.",
+    "download": "Download export"
   }
 }
