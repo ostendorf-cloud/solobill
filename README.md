@@ -21,7 +21,7 @@
 
 ## ✨ What it is
 
-solobill writes invoices for a sole trader in Germany, on your own server. You keep your customers, write a draft and issue it. The issued invoice gets a number without gaps and a PDF that stays the same, also when your address or the customer changes later. You write quotes and turn them into invoices, give discounts, and correct or cancel an invoice with a new document. You record payments and other income and see what is open. You upload receipts, which are locked in your own store, and book your expenses. It handles small businesses under section 19 UStG and standard VAT, in German and English.
+solobill writes invoices for a sole trader in Germany, on your own server. You keep your customers, write a draft and issue it. The issued invoice gets a number without gaps and a PDF that stays the same, also when your address or the customer changes later. You write quotes and turn them into invoices, give discounts, and correct or cancel an invoice with a new document. You record payments and other income and see what is open. You send e-invoices as ZUGFeRD and XRechnung and read the ones you receive. You upload receipts, which are locked in your own store, and book your expenses. It handles small businesses under section 19 UStG and standard VAT, in German and English.
 
 A hosted invoicing service needs no server of your own and offers more, such as tax reports and a bank connection. solobill fits when you want your invoices to stay with you.
 

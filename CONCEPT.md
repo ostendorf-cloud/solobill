@@ -22,11 +22,14 @@ The purchase of an asset is booked as an expense that is not deducted. The perso
 
 Receipts and logos are kept in a store of the user that locks each file for years.
 
+An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers an XRechnung where the data for it is complete too. A document can be taxed as domestic, as reverse charge under § 13b UStG, as a service to a business in the EU or outside it, or as exempt. A received e-invoice is shown readably and proposes the expense.
+
 ## What it does not do
 
 - No hosted service: whoever uses solobill runs it.
 - No double-entry bookkeeping: an income surplus statement needs none. See [decisions/0003](decisions/0003-single-entry-bookkeeping.md).
 - No income surplus statement (EÜR) yet, and no unpaid expenses, money back from a supplier, reverse charge on purchases or foreign VAT.
+- No invoice with several tax cases, no export or intra-Community supply of goods, no recapitulative statement, and no sending or receiving by mail or Peppol.
 - No forms of the EÜR, no deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property, no buildings or land.
 - No removal of a stored file: a receipt has to be kept unchanged.
 - No tax advice: it cannot judge the case of a person.
@@ -35,6 +38,7 @@ Receipts and logos are kept in a store of the user that locks each file for year
 
 ## Basics
 
+- An e-invoice is made at most once, and solobill writes it itself. See [decisions/0006](decisions/0006-e-invoices-are-written-by-solobill.md).
 - A business is the unit of separation. Row-level security in the database enforces it.
 - A stored file never changes, and solobill cannot delete it. See [decisions/0004](decisions/0004-receipts-are-locked-in-an-object-store.md).
 - A draft can change, an issued document never does. See [decisions/0001](decisions/0001-issued-documents-are-frozen.md).
