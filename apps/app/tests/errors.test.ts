@@ -101,9 +101,22 @@ describe('errors of a bank file', () => {
     expect(errorMessageKey(refused('bank_file_unreadable', []))).toBe('errors.code.bankFileUnreadable')
   })
 
-  it('names the columns', () => {
-    const error = refused('bank_file_columns', ['Betrag', 'Amount (EUR)'])
-    expect(errorMessageParams(error)).toEqual({ columns: 'Betrag, Amount (EUR)' })
+  it.each([
+    [['Betrag'], ['Amount (EUR)'], 'bankFileColumns'],
+    [['Betrag', 'Datum'], [], 'bankFileColumnsUnknown'],
+    [[], ['Amount (EUR)'], 'bankFileColumnsMissing'],
+  ])('names the unknown columns %j apart from the missing %j', (unknown, missing, key) => {
+    const error = toApiError(400, {
+      title: '',
+      status: 400,
+      code: 'bank_file_columns',
+      errors: [
+        ...unknown.map((field) => ({ field, code: 'invalid' })),
+        ...missing.map((field) => ({ field, code: 'required' })),
+      ],
+    })
+    expect(errorMessageKey(error)).toBe(`errors.code.${key}`)
+    expect(errorMessageParams(error)).toEqual({ unknown: unknown.join(', '), missing: missing.join(', ') })
     expect(namesFields(error)).toBe(false)
   })
 })

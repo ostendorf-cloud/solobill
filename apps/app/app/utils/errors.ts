@@ -59,6 +59,16 @@ function badRow(error: ApiError): string {
   return /^rows\[(\d+)\]$/.exec(error.fields[0]?.field ?? '')?.[1] ?? ''
 }
 
+/** The columns of a refused CSV file: the unknown or repeated ones and the missing ones. */
+function badColumns(error: ApiError): { unknown: string; missing: string } {
+  const named = (code: FieldError['code']) =>
+    error.fields
+      .filter((field) => field.code === code)
+      .map((field) => field.field)
+      .join(', ')
+  return { unknown: named('invalid'), missing: named('required') }
+}
+
 /** The errors whose fields are part of a file and not of a form. Their text names them. */
 export function namesFields(error: unknown): boolean {
   return !(error instanceof ApiError && (badRow(error) || error.code === 'bank_file_columns'))
@@ -68,6 +78,11 @@ export function namesFields(error: unknown): boolean {
 export function errorMessageKey(error: unknown): string {
   if (error instanceof ApiError) {
     if (badRow(error)) return messageKey('errors.code.bankFileRow')
+    if (error.code === 'bank_file_columns') {
+      const { unknown, missing } = badColumns(error)
+      if (unknown && !missing) return messageKey('errors.code.bankFileColumnsUnknown')
+      if (missing && !unknown) return messageKey('errors.code.bankFileColumnsMissing')
+    }
     const texts: Record<string, string> = byCode
     return (error.code && Object.hasOwn(texts, error.code) && texts[error.code]) || 'errors.code.server'
   }
@@ -78,8 +93,7 @@ export function errorMessageKey(error: unknown): string {
 export function errorMessageParams(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError)) return {}
   if (badRow(error)) return { row: badRow(error) }
-  if (error.code === 'bank_file_columns')
-    return { columns: error.fields.map((field) => field.field).join(', ') }
+  if (error.code === 'bank_file_columns') return badColumns(error)
   if (error.code !== 'year_closed') return {}
   return { year: /\d{4}/.exec(error.problem?.detail ?? '')?.[0] ?? '' }
 }

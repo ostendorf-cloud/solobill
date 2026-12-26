@@ -162,7 +162,9 @@ test.describe('a refused file', () => {
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('File', { exact: true }).setInputFiles(file('columns.csv'))
     await dialog.getByRole('button', { name: 'Import file' }).click()
-    await expect(dialog.getByRole('alert')).toContainText('Check these columns: Betrag, Amount (EUR)')
+    await expect(dialog.getByRole('alert')).toContainText(
+      'Unknown or repeated: Betrag. Missing: Amount (EUR).',
+    )
     await expectAccessible(page)
   })
 })
