@@ -43,7 +43,7 @@
   "features": {
     "eyebrow": "Funktionen",
     "title": "Eine Rechnung bleibt, wie du sie verschickt hast",
-    "intro": "solobill ist für Rechnungen da, die Buchhaltung erledigst du mit anderen Werkzeugen.",
+    "intro": "Mit solobill schreibst du Rechnungen und hältst fest, was dafür bezahlt wurde.",
     "numbers": {
       "title": "Lückenlose Nummern",
       "text": "Die Rechnung bekommt die nächste Nummer des Jahres in derselben Transaktion, in der sie ausgestellt wird. Deshalb ist keine Nummer verbraucht, wenn das Ausstellen fehlschlägt."
@@ -75,6 +75,10 @@
     "cents": {
       "title": "Beträge in Cent",
       "text": "Alle Beträge rechnet der Server in Cent, sodass der Browser keine eigene Summe schicken kann."
+    },
+    "payments": {
+      "title": "Zahlungen",
+      "text": "Du erfasst Zahlungen, auch in Teilen, und Erstattungen und siehst, was offen und überfällig ist. Einnahmen ohne Rechnung stehen in einer eigenen Liste."
     }
   },
   "how": {
@@ -98,7 +102,7 @@
     "eyebrow": "Grenzen",
     "title": "Was solobill nicht kann",
     "hosted": "Es gibt keinen gehosteten Dienst, du betreibst solobill selbst.",
-    "bookkeeping": "Eine Buchhaltung ist nicht enthalten.",
+    "bookkeeping": "Ausgaben erfasst solobill nicht, und eine Einnahmenüberschussrechnung erstellt es nicht.",
     "currency": "Andere Währungen als den Euro gibt es nicht.",
     "mail": "Mails verschickt solobill nicht.",
     "advice": "solobill ist keine Steuerberatung. Für Software dieser Art gibt es kein Zertifikat einer Behörde, und geprüft hat solobill auch niemand.",

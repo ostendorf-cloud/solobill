@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import {
+  Banknote,
   Building2,
   Calculator,
   ClipboardList,
@@ -19,6 +20,7 @@ const features = [
   { icon: Lock, title: 'features.frozen.title', text: 'features.frozen.text' },
   { icon: ClipboardList, title: 'features.quotes.title', text: 'features.quotes.text' },
   { icon: PencilLine, title: 'features.corrections.title', text: 'features.corrections.text' },
+  { icon: Banknote, title: 'features.payments.title', text: 'features.payments.text' },
   { icon: Percent, title: 'features.vat.title', text: 'features.vat.text' },
   { icon: Languages, title: 'features.languages.title', text: 'features.languages.text' },
   { icon: Building2, title: 'features.businesses.title', text: 'features.businesses.text' },
