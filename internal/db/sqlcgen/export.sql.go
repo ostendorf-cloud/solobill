@@ -355,6 +355,22 @@ func (q *Queries) ExportBusinesses(ctx context.Context, arg ExportBusinessesPara
 	return items, nil
 }
 
+const exportClosingAssetSchedule = `-- name: ExportClosingAssetSchedule :one
+SELECT asset_schedule FROM year_closings WHERE business_id = $1 AND id = $2
+`
+
+type ExportClosingAssetScheduleParams struct {
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) ExportClosingAssetSchedule(ctx context.Context, arg ExportClosingAssetScheduleParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, exportClosingAssetSchedule, arg.BusinessID, arg.ID)
+	var asset_schedule []byte
+	err := row.Scan(&asset_schedule)
+	return asset_schedule, err
+}
+
 const exportClosingFigures = `-- name: ExportClosingFigures :one
 SELECT figures FROM year_closings WHERE business_id = $1 AND id = $2
 `
@@ -1208,7 +1224,7 @@ func (q *Queries) ExportXMLContent(ctx context.Context, arg ExportXMLContentPara
 }
 
 const exportYearClosings = `-- name: ExportYearClosings :many
-SELECT id, business_id, tax_year, revision, figures_sha256, note, created_by, created_at, updated_at
+SELECT id, business_id, tax_year, revision, figures_sha256, asset_schedule_sha256, note, created_by, created_at, updated_at
 FROM year_closings WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -1221,15 +1237,16 @@ type ExportYearClosingsParams struct {
 }
 
 type ExportYearClosingsRow struct {
-	ID            uuid.UUID
-	BusinessID    uuid.UUID
-	TaxYear       int32
-	Revision      int32
-	FiguresSha256 []byte
-	Note          string
-	CreatedBy     uuid.UUID
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID                  uuid.UUID
+	BusinessID          uuid.UUID
+	TaxYear             int32
+	Revision            int32
+	FiguresSha256       []byte
+	AssetScheduleSha256 []byte
+	Note                string
+	CreatedBy           uuid.UUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 func (q *Queries) ExportYearClosings(ctx context.Context, arg ExportYearClosingsParams) ([]ExportYearClosingsRow, error) {
@@ -1247,6 +1264,7 @@ func (q *Queries) ExportYearClosings(ctx context.Context, arg ExportYearClosings
 			&i.TaxYear,
 			&i.Revision,
 			&i.FiguresSha256,
+			&i.AssetScheduleSha256,
 			&i.Note,
 			&i.CreatedBy,
 			&i.CreatedAt,

@@ -84,7 +84,7 @@ func (q *Queries) CountUnreviewedTurnOfYear(ctx context.Context, arg CountUnrevi
 }
 
 const getOpenClosing = `-- name: GetOpenClosing :one
-SELECT c.id, c.revision, c.figures, c.figures_sha256, c.created_at
+SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.created_at
 FROM year_closings c
 WHERE c.business_id = $1 AND c.tax_year = $2
     AND NOT EXISTS (SELECT 1 FROM year_reopenings r WHERE r.business_id = c.business_id AND r.closing_id = c.id)
@@ -98,11 +98,13 @@ type GetOpenClosingParams struct {
 }
 
 type GetOpenClosingRow struct {
-	ID            uuid.UUID
-	Revision      int32
-	Figures       []byte
-	FiguresSha256 []byte
-	CreatedAt     time.Time
+	ID                  uuid.UUID
+	Revision            int32
+	Figures             []byte
+	FiguresSha256       []byte
+	AssetSchedule       []byte
+	AssetScheduleSha256 []byte
+	CreatedAt           time.Time
 }
 
 // The closing of a year that is not reopened, when the year is closed.
@@ -114,6 +116,8 @@ func (q *Queries) GetOpenClosing(ctx context.Context, arg GetOpenClosingParams) 
 		&i.Revision,
 		&i.Figures,
 		&i.FiguresSha256,
+		&i.AssetSchedule,
+		&i.AssetScheduleSha256,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -146,19 +150,21 @@ func (q *Queries) HasEarlierOpenYear(ctx context.Context, arg HasEarlierOpenYear
 }
 
 const insertClosing = `-- name: InsertClosing :exec
-INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, note, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, asset_schedule, asset_schedule_sha256, note, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 `
 
 type InsertClosingParams struct {
-	ID            uuid.UUID
-	BusinessID    uuid.UUID
-	TaxYear       int32
-	Revision      int32
-	Figures       []byte
-	FiguresSha256 []byte
-	Note          string
-	CreatedBy     uuid.UUID
+	ID                  uuid.UUID
+	BusinessID          uuid.UUID
+	TaxYear             int32
+	Revision            int32
+	Figures             []byte
+	FiguresSha256       []byte
+	AssetSchedule       []byte
+	AssetScheduleSha256 []byte
+	Note                string
+	CreatedBy           uuid.UUID
 }
 
 func (q *Queries) InsertClosing(ctx context.Context, arg InsertClosingParams) error {
@@ -169,6 +175,8 @@ func (q *Queries) InsertClosing(ctx context.Context, arg InsertClosingParams) er
 		arg.Revision,
 		arg.Figures,
 		arg.FiguresSha256,
+		arg.AssetSchedule,
+		arg.AssetScheduleSha256,
 		arg.Note,
 		arg.CreatedBy,
 	)
@@ -258,7 +266,8 @@ func (q *Queries) InsertTaxYearAssignment(ctx context.Context, arg InsertTaxYear
 }
 
 const listClosings = `-- name: ListClosings :many
-SELECT c.id, c.revision, c.figures, c.figures_sha256, c.note, c.created_at, u.name AS created_by_name,
+SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.note, c.created_at,
+    u.name AS created_by_name,
     r.reason AS reopen_reason, r.created_at AS reopened_at, ru.name AS reopened_by_name
 FROM year_closings c
 JOIN users u ON u.id = c.created_by
@@ -279,16 +288,18 @@ type ListClosingsParams struct {
 }
 
 type ListClosingsRow struct {
-	ID             uuid.UUID
-	Revision       int32
-	Figures        []byte
-	FiguresSha256  []byte
-	Note           string
-	CreatedAt      time.Time
-	CreatedByName  string
-	ReopenReason   *string
-	ReopenedAt     *time.Time
-	ReopenedByName *string
+	ID                  uuid.UUID
+	Revision            int32
+	Figures             []byte
+	FiguresSha256       []byte
+	AssetSchedule       []byte
+	AssetScheduleSha256 []byte
+	Note                string
+	CreatedAt           time.Time
+	CreatedByName       string
+	ReopenReason        *string
+	ReopenedAt          *time.Time
+	ReopenedByName      *string
 }
 
 // The closes of a year with what reopened them, the newest first. With only_id, one of them.
@@ -312,6 +323,8 @@ func (q *Queries) ListClosings(ctx context.Context, arg ListClosingsParams) ([]L
 			&i.Revision,
 			&i.Figures,
 			&i.FiguresSha256,
+			&i.AssetSchedule,
+			&i.AssetScheduleSha256,
 			&i.Note,
 			&i.CreatedAt,
 			&i.CreatedByName,

@@ -39,10 +39,11 @@ const (
 
 // exceptions are the columns that no CSV holds, each with where its content goes.
 var exceptions = map[string]string{
-	"documents.frozen_payload": "written as documents/<id>.json",
-	"document_pdfs.content":    "written as documents/<id>.pdf",
-	"document_xmls.content":    "written as documents/<id>.xml",
-	"year_closings.figures":    "written as closings/<year>-<revision>.json",
+	"documents.frozen_payload":     "written as documents/<id>.json",
+	"document_pdfs.content":        "written as documents/<id>.pdf",
+	"document_xmls.content":        "written as documents/<id>.xml",
+	"year_closings.figures":        "written as closings/<year>-<revision>.json",
+	"year_closings.asset_schedule": "written as closings/<year>-<revision>-aveuer.json",
 }
 
 // headerOf is the name a column of the database has in its CSV file.

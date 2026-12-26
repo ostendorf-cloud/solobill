@@ -58,15 +58,19 @@ const (
 	lastMapped  = 2026
 )
 
-var mappings = load()
+var (
+	mappings      = load[Mapping]("")
+	assetMappings = load[assetMapping]("assets-")
+)
 
-// load reads the embedded files. A broken one is a fault of the build, which every test finds.
-func load() map[int]Mapping {
-	out := map[int]Mapping{}
+// load reads the embedded files of one form. A broken one is a fault of the build, which every test
+// finds.
+func load[T any](prefix string) map[int]T {
+	out := map[int]T{}
 	for year := firstMapped; year <= lastMapped; year++ {
-		data, err := mappingFiles.ReadFile("mapping/" + strconv.Itoa(year) + ".json")
+		data, err := mappingFiles.ReadFile("mapping/" + prefix + strconv.Itoa(year) + ".json")
 		if err == nil {
-			var m Mapping
+			var m T
 			decoder := json.NewDecoder(bytes.NewReader(data))
 			decoder.DisallowUnknownFields()
 			if err = decoder.Decode(&m); err == nil {
@@ -74,7 +78,7 @@ func load() map[int]Mapping {
 				continue
 			}
 		}
-		panic(fmt.Sprintf("the mapping of %d: %v", year, err))
+		panic(fmt.Sprintf("the mapping %s%d: %v", prefix, year, err))
 	}
 	return out
 }

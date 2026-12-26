@@ -183,11 +183,11 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 	if len(k.businesses) != 1 {
 		return fmt.Errorf("the business %s is not there", b)
 	}
-	journal, statement, err := s.flat(ctx, q, b, &k)
+	flat, err := s.flat(ctx, q, b, &k)
 	if err != nil {
 		return err
 	}
-	tables = append(tables, journal, statement)
+	tables = append(tables, flat...)
 
 	firm := k.businesses[0]
 	xml, err := index(firm.LegalName, firm.City, tables)
@@ -204,6 +204,14 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			return fmt.Errorf("read the figures of a close: %w", err)
 		}
 		a.files = append(a.files, memory{fmt.Sprintf("closings/%d-%d.json", c.TaxYear, c.Revision), figures})
+		if c.AssetScheduleSha256 == nil {
+			continue
+		}
+		schedule, err := q.ExportClosingAssetSchedule(ctx, sqlcgen.ExportClosingAssetScheduleParams{BusinessID: b, ID: c.ID})
+		if err != nil {
+			return fmt.Errorf("read the asset schedule of a close: %w", err)
+		}
+		a.files = append(a.files, memory{fmt.Sprintf("closings/%d-%d-aveuer.json", c.TaxYear, c.Revision), schedule})
 	}
 	a.blobs = s.blobs(b, &k)
 	return nil
@@ -288,13 +296,26 @@ type statementRow struct {
 	Closed      bool
 }
 
-// flat makes journal.csv and euer.csv.
-func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *books) (journal, statement table, err error) {
+type assetScheduleRow struct {
+	TaxYear     int32
+	Section     string
+	PoolYear    *int32
+	Item        string
+	Line        *int32
+	Code        string
+	Label       string
+	AmountCents int64
+	Closed      bool
+	Stored      bool
+}
+
+// flat makes journal.csv, euer.csv and aveuer.csv.
+func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *books) ([]table, error) {
 	assigned, err := all(func(r sqlcgen.ExportTaxYearsRow) uuid.UUID { return r.ID }, func(after uuid.UUID) ([]sqlcgen.ExportTaxYearsRow, error) {
 		return q.ExportTaxYears(ctx, sqlcgen.ExportTaxYearsParams{BusinessID: b, After: after, MaxRows: pageSize})
 	})
 	if err != nil {
-		return journal, statement, fmt.Errorf("read the years of the bookings: %w", err)
+		return nil, fmt.Errorf("read the years of the bookings: %w", err)
 	}
 	years := map[uuid.UUID]int32{}
 	for _, r := range assigned {
@@ -355,9 +376,9 @@ func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *
 		}
 		entries[i] = row
 	}
-	journal, err = tableOf("journal", "One row per line of a booking, with the line of the form and the receipt", entries)
+	journal, err := tableOf("journal", "One row per line of a booking, with the line of the form and the receipt", entries)
 	if err != nil {
-		return journal, statement, err
+		return nil, err
 	}
 	// The payment date is formatted already.
 	for i, c := range journal.columns {
@@ -365,19 +386,34 @@ func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *
 			journal.columns[i].kind = date
 		}
 	}
-	amounts, err := s.statements(ctx, q, b, k, years)
+	first, last, closed, err := s.years(ctx, q, b, k, years)
 	if err != nil {
-		return journal, statement, err
+		return nil, err
 	}
-	statement, err = tableOf("euer", "The income surplus statement, one row per year and line", amounts)
-	return journal, statement, err
+	amounts, err := statements(ctx, q, b, first, last, closed)
+	if err != nil {
+		return nil, err
+	}
+	statement, err := tableOf("euer", "The income surplus statement, one row per year and line", amounts)
+	if err != nil {
+		return nil, err
+	}
+	schedules, err := assetSchedules(ctx, q, b, first, last)
+	if err != nil {
+		return nil, err
+	}
+	schedule, err := tableOf("aveuer", "The asset schedule, one row per year and line", schedules)
+	if err != nil {
+		return nil, err
+	}
+	return []table{journal, statement, schedule}, nil
 }
 
-// statements are the figures of every year from the first one with data to the current one: the
-// stored ones of a closed year, computed ones of an open year.
-func (s *Service) statements(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *books, assigned map[uuid.UUID]int32) ([]statementRow, error) {
+// years are the years of the two forms, from the first one with data to the current one, and which
+// of them are closed.
+func (s *Service) years(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *books, assigned map[uuid.UUID]int32) (first, last int32, closed map[int32]bool, err error) {
 	current := int32(invoice.Today(s.Now()).Year()) //nolint:gosec // A year.
-	first := current
+	first = current
 	for _, y := range assigned {
 		first = min(first, y)
 	}
@@ -388,7 +424,7 @@ func (s *Service) statements(ctx context.Context, q *sqlcgen.Queries, b uuid.UUI
 	for _, r := range k.reopenings {
 		reopened[r.ClosingID] = true
 	}
-	closed := map[int32]bool{}
+	closed = map[int32]bool{}
 	for _, c := range k.closings {
 		if !reopened[c.ID] {
 			closed[c.TaxYear] = true
@@ -398,7 +434,7 @@ func (s *Service) statements(ctx context.Context, q *sqlcgen.Queries, b uuid.UUI
 	// An older asset is depreciated from its opening year on, without a booking.
 	assets, err := q.ListCountingAssets(ctx, b)
 	if err != nil {
-		return nil, fmt.Errorf("list the assets: %w", err)
+		return 0, 0, nil, fmt.Errorf("list the assets: %w", err)
 	}
 	for _, a := range assets {
 		year := int32(a.AcquiredOn.Year()) //nolint:gosec // A year.
@@ -407,9 +443,16 @@ func (s *Service) statements(ctx context.Context, q *sqlcgen.Queries, b uuid.UUI
 		}
 		first = min(first, year)
 	}
+	return first, max(current, lastYear(closed)), closed, nil
+}
+
+// statements are the figures of each year: the stored ones of a closed year, computed ones of an
+// open year.
+func statements(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, first, last int32, closed map[int32]bool) ([]statementRow, error) {
 	out := []statementRow{}
-	for year := first; year <= max(current, lastYear(closed)); year++ {
+	for year := first; year <= last; year++ {
 		var figures euer.FiguresV1
+		var err error
 		if closed[year] {
 			row, err := q.GetOpenClosing(ctx, sqlcgen.GetOpenClosingParams{BusinessID: b, TaxYear: year})
 			if err != nil {
@@ -425,6 +468,33 @@ func (s *Service) statements(ctx context.Context, q *sqlcgen.Queries, b uuid.UUI
 			row := statementRow{
 				TaxYear: year, Code: r.Code, Key: r.Key, Label: r.Label, Side: r.Side,
 				Sign: int32(r.Sign), AmountCents: r.AmountCents, Closed: closed[year], //nolint:gosec // -1 to 1.
+			}
+			if r.Line != 0 {
+				line := int32(r.Line) //nolint:gosec // A line of a form.
+				row.Line = &line
+			}
+			out = append(out, row)
+		}
+	}
+	return out, nil
+}
+
+// assetSchedules are the asset schedules of the same years.
+func assetSchedules(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, first, last int32) ([]assetScheduleRow, error) {
+	out := []assetScheduleRow{}
+	for year := first; year <= last; year++ {
+		found, err := euer.AssetScheduleOf(ctx, q, b, int(year))
+		if err != nil {
+			return nil, fmt.Errorf("read the asset schedule of %d: %w", year, err)
+		}
+		for _, r := range found.Schedule.Rows {
+			row := assetScheduleRow{
+				TaxYear: year, Section: r.Section, Item: r.Item, Code: r.Code, Label: r.Label, AmountCents: r.AmountCents,
+				Closed: found.Closed, Stored: found.Stored,
+			}
+			if r.PoolYear != 0 {
+				pool := int32(r.PoolYear) //nolint:gosec // A year.
+				row.PoolYear = &pool
 			}
 			if r.Line != 0 {
 				line := int32(r.Line) //nolint:gosec // A line of a form.

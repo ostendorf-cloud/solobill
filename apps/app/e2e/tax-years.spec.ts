@@ -75,3 +75,24 @@ test('the navigation leads to last year, and a reader sees the figures and expor
   await page.getByRole('link', { name: 'Download export' }).click()
   expect((await download).suggestedFilename()).toBe('solobill-export-2026-03-04.zip')
 })
+
+test('the asset schedule shows the lines of the form and says what it rests on', async ({
+  page,
+  request,
+}) => {
+  await page.goto(`/en-US/businesses/${business}/tax-years/2025`)
+  const vehicle = page.getByRole('list', { name: 'Vehicle' })
+  await expect(vehicle.getByRole('listitem')).toHaveCount(6)
+  await expect(vehicle).toContainText('Line 44 · Kennzahl 404')
+  await expect(vehicle).toContainText('€2,500.00')
+  await expect(page.getByRole('list', { name: 'Intangible, such as software' })).toHaveCount(0)
+  await expect(page.getByRole('main')).toContainText('Line 47 asks whether the business has an electric')
+  await expectAccessible(page)
+
+  await request.post(`${apiOrigin}/__mock/older-close`)
+  await page.goto(`/en-US/businesses/${business}/tax-years/2024`)
+  await expect(page.getByRole('main')).toContainText('not checked against the official form')
+  await expect(page.getByRole('main')).toContainText('Only a copy of the BMF letter was found for 2024')
+  await expect(page.getByRole('main')).toContainText('the year was closed before solobill stored them')
+  await expectAccessible(page)
+})

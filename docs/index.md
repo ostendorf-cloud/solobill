@@ -28,7 +28,7 @@ solobill gives no tax advice. No authority certifies software of this kind, and 
 
 - An issued invoice cannot be changed. A [correction or a cancellation](/guides/correct-or-cancel-an-invoice) is a new document.
 - The only currency is the euro.
-- solobill computes the figures of Anlage EÜR and sends nothing to the tax office. It does not fill in Anlage AVEÜR.
+- solobill computes the figures of Anlage EÜR and Anlage AVEÜR and sends nothing to the tax office.
 - Receipts and logos need an [S3 store with object lock](/operations/file-store).
 - It sends no mail.
 - There is no hosted service.

@@ -28,7 +28,7 @@ solobill gibt keine Steuerberatung. Keine Behörde zertifiziert Software dieser 
 
 - Eine ausgestellte Rechnung lässt sich nicht ändern. Eine [Korrektur oder Stornierung](/guides/correct-or-cancel-an-invoice) ist ein neues Dokument.
 - Die einzige Währung ist der Euro.
-- solobill rechnet die Zahlen der Anlage EÜR aus und übermittelt nichts an das Finanzamt. Die Anlage AVEÜR füllt es nicht aus.
+- solobill rechnet die Zahlen der Anlage EÜR und der Anlage AVEÜR aus und übermittelt nichts an das Finanzamt.
 - Belege und Logos brauchen einen [S3-Speicher mit Objektsperre](/operations/file-store).
 - Es verschickt keine Mails.
 - Es gibt keinen gehosteten Dienst.

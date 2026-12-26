@@ -9,6 +9,10 @@ gdpdu-01-09-2004.dtd     die Dokumenttypdefinition dazu
 journal.csv              eine Zeile je Buchungszeile, mit Belegnummer, Kategorie, Zeile der
                          Anlage EÜR, Steuerjahr, Belegdatei und Storno
 euer.csv                 eine Zeile je Jahr und Zeile der Anlage EÜR
+aveuer.csv               eine Zeile je Jahr und Zeile der Anlage AVEÜR. closed sagt, dass das
+                         Jahr abgeschlossen ist, stored, dass die Zahlen die beim Abschluss
+                         gespeicherten sind. Ohne stored sind sie aus dem Anlagenverzeichnis
+                         berechnet
 files/                   Belege und Logos, wie sie hochgeladen wurden
 documents/               je ausgestelltem Dokument die PDF-Datei, die XML-Datei (wenn es eine
                          gibt) und die eingefrorenen Daten (JSON), benannt nach der Spalte id
@@ -16,7 +20,9 @@ documents/               je ausgestelltem Dokument die PDF-Datei, die XML-Datei 
                          beim ersten Öffnen. Für ein nie geöffnetes Dokument gibt es keine,
                          seine Daten stehen in der JSON-Datei
 closings/                die bei jedem Jahresabschluss gespeicherten Zahlen (JSON), benannt
-                         nach Jahr und Nummer des Abschlusses
+                         nach Jahr und Nummer des Abschlusses. Die Zahlen der Anlage AVEÜR
+                         stehen in der Datei mit der Endung -aveuer.json. Abschlüsse aus der
+                         Zeit, bevor solobill sie gespeichert hat, haben keine
 SHA256SUMS               die SHA-256-Prüfsumme jeder Datei, prüfbar mit: sha256sum -c SHA256SUMS
 
 Format der CSV-Dateien

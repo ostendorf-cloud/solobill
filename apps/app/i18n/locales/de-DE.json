@@ -890,7 +890,7 @@
       "checked": "Die Zeilen sind gegen diese Quelle geprüft: {source}",
       "unchecked": "solobill hat die Zeilen dieses Jahres noch nicht gegen ein Formular geprüft. Die Beträge haben keine Zeilennummern, und du kannst das Jahr nicht abschließen.",
       "notCovered": "solobill trägt nichts in die Zeilen {lines} ein und nichts unterhalb von Zeile {after}, der Summe der Ausgaben. Dazu gehören die Korrekturen, die zu deinem steuerlichen Gewinn führen.",
-      "assets": "solobill füllt die Anlage AVEÜR, das Anlagenverzeichnis, nicht aus. Ihre Werte entnimmst du dem Anlagenverzeichnis in solobill.",
+      "assets": "Die Werte der Anlage AVEÜR, des Anlageverzeichnisses, stehen in einem eigenen Abschnitt unter der Einnahmenüberschussrechnung.",
       "elster": "solobill übermittelt nichts an das Finanzamt. Du überträgst die Zahlen selbst in ELSTER."
     },
     "manual": {
@@ -944,6 +944,39 @@
       "closed": "Abschluss {revision}: {name}, {date}",
       "reopened": "Wieder geöffnet von {name}, {date}: {reason}",
       "figures": "Einnahmen {income}, Ausgaben {expense}"
+    }
+  },
+  "assetSchedule": {
+    "title": "Anlageverzeichnis (Anlage AVEÜR)",
+    "section": {
+      "movable_total": "Alle beweglichen Wirtschaftsgüter",
+      "pool": "Sammelposten aus {year}",
+      "pool_total": "Alle Sammelposten"
+    },
+    "item": {
+      "cost": "Anschaffungskosten",
+      "opening": "Wert zu Beginn des Jahres",
+      "additions": "Zugänge",
+      "depreciation": "AfA",
+      "release": "Auflösung in diesem Jahr",
+      "disposals": "Abgänge",
+      "closing": "Wert am Ende des Jahres"
+    },
+    "notices": {
+      "title": "Bevor du das Anlageverzeichnis verwendest",
+      "checked": "Die Zeilen sind gegen diese Quelle geprüft: {source}",
+      "copy": "Die Zeilen stammen aus einer Kopie und sind nicht gegen das amtliche Formular geprüft. Quelle: {source}",
+      "copyReason": "Für 2024 wurde nur eine Kopie des BMF-Schreibens gefunden: solobill lässt sie für die Anlage EÜR als Prüfung gelten, weil der Jahresabschluss eine braucht, für die Anlage AVEÜR aber nicht, weil der Abschluss nicht von ihr abhängt.",
+      "noForm": "solobill hat für dieses Jahr kein Formular der Anlage AVEÜR. Die Beträge haben keine Zeilennummern.",
+      "computed": "Diese Zahlen sind aus dem Anlagenverzeichnis berechnet, weil das Jahr abgeschlossen wurde, bevor solobill sie gespeichert hat.",
+      "notFilled": "solobill trägt nichts in die Zeilen {lines} ein. Sie sind für Grundstücke und Gebäude einschließlich Arbeitszimmer, Sonderabschreibungen nach § 7g EStG, Finanzanlagen und Umlaufvermögen.",
+      "vehicleQuestion": "Zeile {line} fragt, ob ein Elektro- oder extern aufladbares Hybridfahrzeug zum Betrieb gehört. Beantworte sie selbst.",
+      "lowValue": "Geringwertige Wirtschaftsgüter gehören nicht in dieses Formular."
+    },
+    "empty": {
+      "title": "Keine Anlagegüter in diesem Jahr",
+      "text": "Hier erscheinen die Anlagegüter und Sammelposten, die das Anlagenverzeichnis für dieses Jahr hat, mit ihren Werten.",
+      "action": "Anlagenverzeichnis öffnen"
     }
   },
   "blocker": {

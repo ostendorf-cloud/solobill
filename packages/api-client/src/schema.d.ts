@@ -1591,6 +1591,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/tax-years/{year}/asset-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The asset schedule of a year
+         * @description The figures of the form Anlage AVEÜR by line and Kennzahl, for assets and pools. A closed year returns the figures stored at its close. A year closed before they were stored returns figures computed from the register. A year without a form has the lines with an amount, without line numbers.
+         */
+        get: operations["getAssetSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/tax-years/{year}/entries": {
         parameters: {
             query?: never;
@@ -4087,6 +4118,81 @@ export interface components {
              */
             closed_at?: string;
         };
+        /** @description One line of the form Anlage AVEÜR. A year without a form has no line, code or label. */
+        AssetScheduleRow: {
+            /**
+             * @example vehicle
+             * @enum {string}
+             */
+            section: "intangible" | "vehicle" | "office_equipment" | "other_movable" | "movable_total" | "pool" | "pool_total";
+            /**
+             * Format: int32
+             * @description The year of purchase of the assets of a pool, 0 outside a pool.
+             * @example 0
+             */
+            pool_year: number;
+            /**
+             * @example depreciation
+             * @enum {string}
+             */
+            item: "cost" | "opening" | "additions" | "depreciation" | "disposals" | "closing";
+            /**
+             * Format: int32
+             * @example 44
+             */
+            line: number;
+            /**
+             * @description The Kennzahl of the form.
+             * @example 404
+             */
+            code: string;
+            /**
+             * @description The German wording of the form.
+             * @example Summe AfA
+             */
+            label: string;
+            /**
+             * Format: int64
+             * @description Positive, as the form prints the signs itself.
+             * @example 250000
+             */
+            amount_cents: number;
+        };
+        /** @description The figures of the asset schedule of a year, as a close stores them. */
+        AssetScheduleFigures: {
+            /**
+             * Format: int32
+             * @example 1
+             */
+            version: number;
+            /**
+             * Format: int32
+             * @example 2025
+             */
+            year: number;
+            /**
+             * @description The form the lines are from.
+             * @example BMF, Anlage EÜR 2025
+             */
+            source: string;
+            /**
+             * @description The lines were compared with the official form.
+             * @example true
+             */
+            checked: boolean;
+            rows: components["schemas"]["AssetScheduleRow"][];
+        };
+        /** @description The asset schedule of a year. */
+        AssetSchedule: {
+            figures: components["schemas"]["AssetScheduleFigures"];
+            /** @example false */
+            closed: boolean;
+            /**
+             * @description The figures are the ones the close stored.
+             * @example false
+             */
+            stored: boolean;
+        };
         /** @description A booking line behind an amount. */
         TaxYearEntry: {
             /**
@@ -4270,7 +4376,10 @@ export interface components {
             blockers: ("too_early" | "no_checked_mapping" | "asset_entry_missing")[];
             /** @example [] */
             warnings: ("turn_of_year_unreviewed" | "earlier_year_open" | "receipts_without_expense")[];
-            /** @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 */
+            /**
+             * @description Covers the figures of Anlage EÜR and of the asset schedule of an open year. Send it back as received to close the year.
+             * @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+             */
             figures_sha256: string;
         };
         /** @description Who opened a closed year again, when and why. */
@@ -4309,6 +4418,12 @@ export interface components {
             figures: components["schemas"]["TaxYearFigures"];
             /** @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 */
             figures_sha256: string;
+            asset_schedule?: components["schemas"]["AssetScheduleFigures"];
+            /**
+             * @description Absent for a close from before the asset schedule was stored.
+             * @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+             */
+            asset_schedule_sha256?: string;
             reopening?: components["schemas"]["TaxYearReopening"];
         };
         /** @description One page of closes, the newest first. */
@@ -4322,7 +4437,10 @@ export interface components {
         };
         /** @description A close of a year. */
         CloseTaxYearInput: {
-            /** @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08 */
+            /**
+             * @description The hash of the closing check, as received. It covers both sets of figures.
+             * @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+             */
             figures_sha256: string;
             /** @example  */
             note?: string;
@@ -7129,6 +7247,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncomeSurplusStatement"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getAssetSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetSchedule"];
                 };
             };
             400: components["responses"]["Problem"];

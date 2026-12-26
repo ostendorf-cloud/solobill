@@ -163,6 +163,59 @@ func TestABookingWaitsForARunningClose(t *testing.T) {
 	}
 }
 
+// closeWithSchedule is a close that stores an asset schedule and the hash of it, both as SQL.
+func closeWithSchedule(schedule, sum string) string {
+	return `INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, asset_schedule, asset_schedule_sha256, note, created_by)
+		VALUES ('91000000-0000-7000-8000-00000000000a', '` + bizA + `', 2025, 1, 'f', sha256('f'), ` + schedule + `, ` + sum + `, '', '` + userID + `')`
+}
+
+// A close has an asset schedule with its hash or neither, and the stored one never changes.
+func TestTheAssetScheduleOfAClose(t *testing.T) {
+	t.Parallel()
+	database := seededBooks(t)
+	conn := appOf(t, database.App)
+	for name, sql := range map[string]string{
+		"no hash":      closeWithSchedule("'s'", "NULL"),
+		"no schedule":  closeWithSchedule("NULL", "sha256('s')"),
+		"a wrong hash": closeWithSchedule("'s'", "sha256('t')"),
+	} {
+		_, err := conn.Exec(t.Context(), sql)
+		var pg *pgconn.PgError
+		if !errors.As(err, &pg) || pg.ConstraintName != "year_closings_asset_schedule" {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	exec(t, conn, closeWithSchedule("'s'", "sha256('s')"))
+	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
+		_, err := appOf(t, url).Exec(t.Context(), "UPDATE year_closings SET asset_schedule = 't', asset_schedule_sha256 = sha256('t')")
+		if err == nil {
+			t.Errorf("%s changed a stored schedule", name)
+		}
+	}
+}
+
+// The way down refuses to lose a stored asset schedule, and goes without one.
+func TestAssetScheduleDownRefusesToLoseOne(t *testing.T) {
+	t.Parallel()
+	const before = 20261226111500
+	logger := slog.New(slog.DiscardHandler)
+
+	full := seededBooks(t)
+	exec(t, appOf(t, full.App), closeWithSchedule("'s'", "sha256('s')"))
+	if err := db.MigrateDown(t.Context(), full.Owner, before); err == nil {
+		t.Error("the way down lost an asset schedule")
+	}
+
+	without := seededBooks(t)
+	exec(t, appOf(t, without.App), closeYear(1, 2025))
+	if err := db.MigrateDown(t.Context(), without.Owner, before); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(t.Context(), without.Owner, logger); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // The way down refuses to lose a close, and the schema goes up again.
 func TestTaxYearsDownRefusesToLoseRows(t *testing.T) {
 	t.Parallel()

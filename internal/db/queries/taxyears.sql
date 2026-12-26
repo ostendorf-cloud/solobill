@@ -76,7 +76,7 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: GetOpenClosing :one
 -- The closing of a year that is not reopened, when the year is closed.
-SELECT c.id, c.revision, c.figures, c.figures_sha256, c.created_at
+SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.created_at
 FROM year_closings c
 WHERE c.business_id = $1 AND c.tax_year = $2
     AND NOT EXISTS (SELECT 1 FROM year_reopenings r WHERE r.business_id = c.business_id AND r.closing_id = c.id)
@@ -87,15 +87,16 @@ LIMIT 1;
 SELECT (COALESCE(max(revision), 0) + 1)::integer FROM year_closings WHERE business_id = $1 AND tax_year = $2;
 
 -- name: InsertClosing :exec
-INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, note, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, asset_schedule, asset_schedule_sha256, note, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
 
 -- name: InsertReopening :exec
 INSERT INTO year_reopenings (id, business_id, closing_id, reason, created_by) VALUES ($1, $2, $3, $4, $5);
 
 -- name: ListClosings :many
 -- The closes of a year with what reopened them, the newest first. With only_id, one of them.
-SELECT c.id, c.revision, c.figures, c.figures_sha256, c.note, c.created_at, u.name AS created_by_name,
+SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.note, c.created_at,
+    u.name AS created_by_name,
     r.reason AS reopen_reason, r.created_at AS reopened_at, ru.name AS reopened_by_name
 FROM year_closings c
 JOIN users u ON u.id = c.created_by

@@ -31,6 +31,29 @@ func figuresOf(f euer.FiguresV1) gen.TaxYearFigures {
 	return out
 }
 
+func assetScheduleOf(s euer.AssetScheduleV1) gen.AssetScheduleFigures {
+	out := gen.AssetScheduleFigures{
+		Version: int32(s.Version), Year: int32(s.Year), Source: s.Source, Checked: s.Checked, //nolint:gosec // A version and a year.
+		Rows: make([]gen.AssetScheduleRow, len(s.Rows)),
+	}
+	for i, r := range s.Rows {
+		out.Rows[i] = gen.AssetScheduleRow{
+			Section: gen.AssetScheduleRowSection(r.Section), PoolYear: int32(r.PoolYear), Item: gen.AssetScheduleRowItem(r.Item), //nolint:gosec // A year.
+			Line: int32(r.Line), Code: r.Code, Label: r.Label, AmountCents: r.AmountCents, //nolint:gosec // A line.
+		}
+	}
+	return out
+}
+
+// GetAssetSchedule implements gen.StrictServerInterface.
+func (a *api) GetAssetSchedule(ctx context.Context, req gen.GetAssetScheduleRequestObject) (gen.GetAssetScheduleResponseObject, error) {
+	v, err := a.years.AssetSchedule(ctx, req.BusinessId, userFrom(ctx).ID, int(req.Year))
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetAssetSchedule200JSONResponse{Figures: assetScheduleOf(v.Schedule), Closed: v.Closed, Stored: v.Stored}, nil
+}
+
 // GetIncomeSurplusStatement implements gen.StrictServerInterface.
 func (a *api) GetIncomeSurplusStatement(ctx context.Context, req gen.GetIncomeSurplusStatementRequestObject) (gen.GetIncomeSurplusStatementResponseObject, error) {
 	v, err := a.years.Statement(ctx, req.BusinessId, userFrom(ctx).ID, int(req.Year))
@@ -167,6 +190,10 @@ func closingOf(c euer.Closing) gen.TaxYearClosing {
 	out := gen.TaxYearClosing{
 		Id: c.ID, Revision: c.Revision, ClosedAt: c.ClosedAt.UTC(), ClosedBy: c.ClosedBy, Note: c.Note,
 		Figures: figuresOf(c.Figures), FiguresSha256: hex.EncodeToString(c.SHA256),
+	}
+	if c.AssetSchedule != nil {
+		schedule, sum := assetScheduleOf(*c.AssetSchedule), hex.EncodeToString(c.AssetScheduleSHA256)
+		out.AssetSchedule, out.AssetScheduleSha256 = &schedule, &sum
 	}
 	if r := c.Reopening; r != nil {
 		out.Reopening = &gen.TaxYearReopening{Reason: r.Reason, ReopenedAt: r.At.UTC(), ReopenedBy: r.By}

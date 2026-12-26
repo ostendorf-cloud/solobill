@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -43,9 +44,22 @@ const (
 type Check struct {
 	Closed             bool
 	Blockers, Warnings []string
-	// SHA256 is the hash of the figures. The close sends it back.
-	SHA256  []byte
-	figures []byte
+	// SHA256 covers both forms of an open year, and the close sends it back. Of a closed year it is
+	// the hash of its stored figures of Anlage EÜR.
+	SHA256          []byte
+	figures, assets stored
+}
+
+// stored is one set of figures as a close stores it, with its hash.
+type stored struct{ content, sum []byte }
+
+func encode(figures any) (stored, error) {
+	content, err := json.Marshal(figures)
+	if err != nil {
+		return stored{}, fmt.Errorf("encode the figures: %w", err)
+	}
+	sum := sha256.Sum256(content)
+	return stored{content: content, sum: sum[:]}, nil
 }
 
 func openClosing(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, year int) (sqlcgen.GetOpenClosingRow, bool, error) {
@@ -112,10 +126,17 @@ func (s *Service) check(ctx context.Context, q *sqlcgen.Queries, businessID uuid
 	if err != nil {
 		return out, err
 	}
-	if out.figures, err = json.Marshal(figures); err != nil {
-		return out, fmt.Errorf("encode the figures: %w", err)
+	if out.figures, err = encode(figures); err != nil {
+		return out, err
 	}
-	sum := sha256.Sum256(out.figures)
+	schedule, err := ComputeAssetSchedule(ctx, q, businessID, year)
+	if err != nil {
+		return out, err
+	}
+	if out.assets, err = encode(schedule); err != nil {
+		return out, err
+	}
+	sum := sha256.Sum256(slices.Concat(out.figures.sum, out.assets.sum))
 	out.SHA256 = sum[:]
 	return out, nil
 }
@@ -143,14 +164,17 @@ type Reopening struct {
 
 // Closing is one close of a year with its figures.
 type Closing struct {
-	ID        uuid.UUID
-	Revision  int32
-	Figures   FiguresV1
-	SHA256    []byte
-	Note      string
-	ClosedAt  time.Time
-	ClosedBy  string
-	Reopening *Reopening
+	ID       uuid.UUID
+	Revision int32
+	Figures  FiguresV1
+	SHA256   []byte
+	// AssetSchedule and its hash are nil for a close from before solobill stored them.
+	AssetSchedule       *AssetScheduleV1
+	AssetScheduleSHA256 []byte
+	Note                string
+	ClosedAt            time.Time
+	ClosedBy            string
+	Reopening           *Reopening
 }
 
 func closings(ctx context.Context, q *sqlcgen.Queries, p sqlcgen.ListClosingsParams) ([]Closing, error) {
@@ -167,6 +191,13 @@ func closings(ctx context.Context, q *sqlcgen.Queries, p sqlcgen.ListClosingsPar
 		out[i] = Closing{
 			ID: r.ID, Revision: r.Revision, Figures: figures, SHA256: r.FiguresSha256, Note: r.Note,
 			ClosedAt: r.CreatedAt, ClosedBy: r.CreatedByName,
+		}
+		if r.AssetSchedule != nil {
+			schedule, err := DecodeAssetSchedule(r.AssetSchedule)
+			if err != nil {
+				return nil, err
+			}
+			out[i].AssetSchedule, out[i].AssetScheduleSHA256 = &schedule, r.AssetScheduleSha256
 		}
 		if r.ReopenedAt != nil && r.ReopenReason != nil && r.ReopenedByName != nil {
 			out[i].Reopening = &Reopening{Reason: *r.ReopenReason, At: *r.ReopenedAt, By: *r.ReopenedByName}
@@ -241,15 +272,19 @@ func (s *Service) Close(ctx context.Context, businessID, user uuid.UUID, year in
 			return err
 		}
 		err = q.InsertClosing(ctx, sqlcgen.InsertClosingParams{
-			ID: id, BusinessID: businessID, TaxYear: int32(year), Revision: revision, Figures: check.figures, //nolint:gosec // A year.
-			FiguresSha256: check.SHA256, Note: note, CreatedBy: user,
+			ID: id, BusinessID: businessID, TaxYear: int32(year), Revision: revision, Figures: check.figures.content, //nolint:gosec // A year.
+			FiguresSha256: check.figures.sum, AssetSchedule: check.assets.content, AssetScheduleSha256: check.assets.sum,
+			Note: note, CreatedBy: user,
 		})
 		if err != nil {
 			return fmt.Errorf("store the closing: %w", err)
 		}
 		err = audit.Record(ctx, q, audit.Event{
 			Business: businessID, Actor: user, Action: "tax_year.closed", Entity: "tax_year", EntityID: id,
-			Changes: map[string]any{"tax_year": year, "revision": revision, "figures_sha256": hex.EncodeToString(check.SHA256)},
+			Changes: map[string]any{
+				"tax_year": year, "revision": revision, "figures_sha256": hex.EncodeToString(check.figures.sum),
+				"asset_schedule_sha256": hex.EncodeToString(check.assets.sum),
+			},
 		})
 		if err != nil {
 			return err

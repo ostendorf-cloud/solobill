@@ -1,9 +1,20 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-import { expenseCategories, manualAmountKeys, toApiError, type ManualAmount } from '@solobill/api-client'
+import {
+  assetGroups,
+  expenseCategories,
+  manualAmountKeys,
+  toApiError,
+  type AssetScheduleRow,
+  type ManualAmount,
+} from '@solobill/api-client'
 import { describe, expect, it } from 'vitest'
 import { errorMessageKey, errorMessageParams } from '../app/utils/errors'
 import {
+  assetItemKey,
+  assetLinesNotFilled,
+  assetSectionKey,
+  assetSections,
   hasEntries,
   linesNotCovered,
   newestAmounts,
@@ -44,6 +55,65 @@ describe('linesNotCovered', () => {
   it('follows the form of the year', () => {
     expect(linesNotCovered(2025).after).toBe(75)
     expect(linesNotCovered(2026)).toEqual({ lines: '13, 14, 22, 24–27, 32, 35, 36, 43, 60, 75', after: 76 })
+  })
+})
+
+const assetRow = (
+  section: AssetScheduleRow['section'],
+  item: AssetScheduleRow['item'],
+  cents: number,
+  poolYear = 0,
+): AssetScheduleRow => ({
+  section,
+  item,
+  pool_year: poolYear,
+  line: 1,
+  code: '',
+  label: '',
+  amount_cents: cents,
+})
+
+describe('the asset schedule', () => {
+  it('names the lines that stay empty on the form of the year', () => {
+    expect(assetLinesNotFilled(2024)).toEqual({
+      lines: '4–33, 43, 50, 57, 61, 82–95',
+      vehicleQuestion: null,
+    })
+    expect(assetLinesNotFilled(2025)).toEqual({
+      lines: '4–33, 43, 51, 58, 62, 83–96',
+      vehicleQuestion: 47,
+    })
+    expect(assetLinesNotFilled(2026)).toEqual(assetLinesNotFilled(2025))
+  })
+
+  it('shows a section with an amount with all its lines, and a pool per year of purchase', () => {
+    const sections = assetSections([
+      assetRow('vehicle', 'cost', 5),
+      assetRow('vehicle', 'additions', 0),
+      assetRow('intangible', 'cost', 0),
+      assetRow('pool', 'additions', 1, 2025),
+      assetRow('pool', 'cost', 2, 2024),
+    ])
+    expect(sections.map((section) => [section.section, section.poolYear, section.rows.length])).toEqual([
+      ['vehicle', 0, 2],
+      ['pool', 2025, 1],
+      ['pool', 2024, 1],
+    ])
+  })
+
+  it('names every section and line', () => {
+    const sections = [...assetGroups, 'movable_total', 'pool', 'pool_total'] as const
+    for (const section of sections) {
+      for (const item of ['cost', 'opening', 'additions', 'depreciation', 'disposals', 'closing'] as const) {
+        for (const key of [assetSectionKey(section), assetItemKey({ section, item })]) {
+          const found = key
+            .split('.')
+            .reduce<unknown>((value, part) => (value as Record<string, unknown>)?.[part], en)
+          expect(found, key).toBeTypeOf('string')
+        }
+      }
+    }
+    expect(assetItemKey({ section: 'pool', item: 'depreciation' })).toBe('assetSchedule.item.release')
   })
 })
 

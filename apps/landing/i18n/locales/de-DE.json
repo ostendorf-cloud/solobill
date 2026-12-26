@@ -82,7 +82,7 @@
     },
     "taxYears": {
       "title": "Zahlen für die EÜR",
-      "text": "solobill zeigt die Beträge eines Jahres nach Zeilen der Anlage EÜR. Du schließt das Jahr ab, was es sperrt, und exportierst alle Daten für eine Betriebsprüfung."
+      "text": "solobill zeigt die Beträge eines Jahres nach Zeilen der Anlage EÜR und deine Anlagegüter nach Zeilen der Anlage AVEÜR. Du schließt das Jahr ab, was es sperrt, und exportierst alle Daten für eine Betriebsprüfung."
     },
     "eInvoices": {
       "title": "E-Rechnungen",
@@ -118,7 +118,7 @@
     "eyebrow": "Grenzen",
     "title": "Was solobill nicht kann",
     "hosted": "Es gibt keinen gehosteten Dienst, du betreibst solobill selbst.",
-    "bookkeeping": "Die Anlage AVEÜR füllt solobill nicht aus, und an das Finanzamt übermittelt es nichts.",
+    "bookkeeping": "An das Finanzamt übermittelt solobill nichts.",
     "currency": "Andere Währungen als den Euro gibt es nicht.",
     "mail": "Mails verschickt solobill nicht.",
     "advice": "solobill ist keine Steuerberatung. Für Software dieser Art gibt es kein Zertifikat einer Behörde, und geprüft hat solobill auch niemand.",

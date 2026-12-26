@@ -3,7 +3,7 @@
 // A small stand-in for the solobill API, for the browser tests. It answers the calls of the web app
 // and keeps the changes in memory. It is not a server.
 // `POST /__mock/reset` empties the data, `POST /__mock/seed` puts one business with a customer and
-// a draft in, `POST /__mock/role?role=` sets the role in it, `POST /__mock/outsider` makes a person
+// a draft in, `POST /__mock/role?role=` sets the role in it, `POST /__mock/older-close` closes 2024 without an asset schedule, `POST /__mock/outsider` makes a person
 // who may not create a business, `POST /__mock/tax-number` gives the business one. `POST /__mock/example` fills it with the made up data that the
 // screenshots of the landing page show (screenshot.ts).
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -595,6 +595,42 @@ function figures(year: number): Schemas['TaxYearFigures'] {
   }
 }
 
+// The asset schedule of a year: one vehicle with all six lines, and a group without an amount. The
+// form of 2024 is not checked.
+function assetSchedule(year: number): Schemas['AssetScheduleFigures'] {
+  const row = (
+    section: Schemas['AssetScheduleRow']['section'],
+    item: Schemas['AssetScheduleRow']['item'],
+    line: number,
+    code: string,
+    cents: number,
+  ): Schemas['AssetScheduleRow'] => ({
+    section,
+    pool_year: 0,
+    item,
+    line,
+    code,
+    label: item === 'depreciation' ? 'Summe AfA' : 'Summe',
+    amount_cents: cents,
+  })
+  return {
+    version: 1,
+    year,
+    source: year === 2024 ? 'Copy of the BMF letter' : 'BMF, Anlage EÜR 2025',
+    checked: year !== 2024,
+    rows: [
+      row('intangible', 'cost', 34, '320', 0),
+      row('vehicle', 'cost', 40, '400', 3000000),
+      row('vehicle', 'opening', 41, '401', 2000000),
+      row('vehicle', 'additions', 42, '402', 0),
+      row('vehicle', 'depreciation', 44, '404', 250000),
+      row('vehicle', 'disposals', 45, '405', 0),
+      row('vehicle', 'closing', 46, '406', 1750000),
+      row('movable_total', 'depreciation', 63, '490', 250000),
+    ],
+  }
+}
+
 async function taxYears(
   request: IncomingMessage,
   response: ServerResponse,
@@ -602,6 +638,12 @@ async function taxYears(
   action: string,
 ): Promise<void> {
   const open = state.closings.find((closing) => closing.figures.year === year && !closing.reopening)
+  if (action === 'asset-schedule')
+    return send(response, 200, {
+      figures: open?.asset_schedule ?? assetSchedule(year),
+      closed: !!open,
+      stored: !!open?.asset_schedule,
+    })
   if (action === 'income-surplus-statement')
     return send(response, 200, {
       figures: open?.figures ?? figures(year),
@@ -680,6 +722,8 @@ async function taxYears(
       note: input.note ?? '',
       figures: figures(year),
       figures_sha256: input.figures_sha256,
+      asset_schedule: assetSchedule(year),
+      asset_schedule_sha256: 'a'.repeat(64),
     }
     state.closings.unshift(created)
     return send(response, 201, created)
@@ -717,6 +761,19 @@ createServer(async (request, response) => {
   if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
   if (path === '/__mock/role') {
     state.businesses[0]!.role = url.searchParams.get('role') as Business['role']
+    return send(response, 200, {})
+  }
+  // A close of 2024 from before the asset schedule was stored.
+  if (path === '/__mock/older-close') {
+    state.closings.push({
+      id: id(),
+      revision: 1,
+      closed_at: '2026-03-04T09:15:00Z',
+      closed_by: 'Erika Muster',
+      note: '',
+      figures: figures(2024),
+      figures_sha256: 'c'.repeat(64),
+    })
     return send(response, 200, {})
   }
   if (path === '/__mock/tax-number') {
