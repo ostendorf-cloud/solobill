@@ -18,12 +18,12 @@ const onlyXrechnung = computed(() =>
     <template v-else>
       <p class="font-medium">{{ t('eInvoice.plain') }}</p>
       <MissingList :missing="formats.zugferd.missing" :business-id="businessId" :customer-id="customerId" />
-      <p>{{ t('eInvoice.notLater') }}</p>
     </template>
     <p v-if="formats.xrechnung.available" class="text-muted-foreground">{{ t('eInvoice.alsoXrechnung') }}</p>
     <div v-else-if="formats.zugferd.available" class="text-muted-foreground">
       <p>{{ t('eInvoice.noXrechnung') }}</p>
       <MissingList :missing="onlyXrechnung" :business-id="businessId" :customer-id="customerId" />
     </div>
+    <p v-if="!formats.zugferd.available || !formats.xrechnung.available">{{ t('eInvoice.notLater') }}</p>
   </div>
 </template>

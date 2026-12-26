@@ -494,7 +494,10 @@ function depreciation(year: number): Schemas['DepreciationYear'] {
   }
 }
 
-/** A receipt whose name ends in .xml is an e-invoice with one line at 19 %. */
+/**
+ * A receipt whose name ends in .xml is an e-invoice with one line at 19 %. One whose name starts
+ * with "owed" proposes no expense, because the reader owes the VAT.
+ */
 function received(name: string): Schemas['ReceivedEInvoice'] {
   if (!name.endsWith('.xml')) return { state: 'none', rules_checked: false, violated_rules: [] }
   const party = {
@@ -506,7 +509,7 @@ function received(name: string): Schemas['ReceivedEInvoice'] {
     vat_id: '',
     tax_number: '',
   }
-  return {
+  const read: Schemas['ReceivedEInvoice'] = {
     state: 'read',
     rules_checked: true,
     violated_rules: [],
@@ -532,6 +535,8 @@ function received(name: string): Schemas['ReceivedEInvoice'] {
       lines: [{ vat_rate_permyriad: 1900, gross_cents: 11900, vat_cents: 1900 }],
     },
   }
+  if (!name.startsWith('owed')) return read
+  return { ...read, proposal: undefined, no_proposal_reason: 'reverse_charge' }
 }
 
 const booked = (receipt: string) =>

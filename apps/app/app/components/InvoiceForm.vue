@@ -32,12 +32,17 @@ const form = useDraftForm({
     draftFileName: t('invoices.draftFileName'),
   }),
 })
-// A new draft takes the reference of its customer.
+// A chosen customer brings their reference, unless the field holds one that was typed.
 watch(
   () => form.values.customerId,
-  (id) => {
-    const customer = props.customers.find((item) => item.id === id)
-    if (customer && !form.saved) form.values.buyerReference = customer.buyer_reference
+  (id, previous) => {
+    const referenceOf = (wanted: string) =>
+      props.customers.find((item) => item.id === wanted)?.buyer_reference
+    const reference = referenceOf(id)
+    const held = form.values.buyerReference
+    if (reference !== undefined && (held === '' || held === referenceOf(previous))) {
+      form.values.buyerReference = reference
+    }
   },
 )
 const { customerOptions, languageOptions } = useDocumentOptions({
