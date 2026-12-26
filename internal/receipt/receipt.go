@@ -6,6 +6,7 @@ package receipt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -34,7 +35,11 @@ type Receipt struct {
 }
 
 // Service works on receipts.
-type Service struct{ Vault *vault.Vault }
+type Service struct {
+	Vault *vault.Vault
+	// EInvoices reads what a receipt holds.
+	EInvoices *einvoice.Reader
+}
 
 // EInvoice reads the e-invoice that a receipt holds. It is read again at each call: the file is
 // the record, and nothing read from it is stored. The proposal follows the VAT regime of the
@@ -44,7 +49,13 @@ func (s *Service) EInvoice(ctx context.Context, businessID, user, id uuid.UUID, 
 	if err != nil {
 		return einvoice.Received{}, err
 	}
-	received := einvoice.Read(content)
+	received, err := s.EInvoices.Read(ctx, content)
+	if errors.Is(err, einvoice.ErrBusy) {
+		return einvoice.Received{}, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "Files cannot be read right now")
+	}
+	if err != nil {
+		return einvoice.Received{}, err
+	}
 	if received.Invoice == nil {
 		return received, nil
 	}

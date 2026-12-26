@@ -21,6 +21,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/config"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/dbwait"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/httpserver"
 	"github.com/ostendorf-cloud/solobill/internal/metrics"
@@ -47,6 +48,8 @@ func versionLine() string { return fmt.Sprintf("%s %s (%s)", program, version, r
 func say(w io.Writer, line string) { _, _ = fmt.Fprintln(w, line) }
 
 func main() {
+	// The process that reads the PDF of an incoming e-invoice is this program too.
+	einvoice.ServeAttachment()
 	os.Exit(run(os.Args[1:], os.LookupEnv, os.Stdout, os.Stderr))
 }
 

@@ -17,6 +17,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice/sample"
+	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
 )
 
@@ -70,7 +71,7 @@ func TestReadProposes(t *testing.T) {
 		"UTF-16 little":     utf16With(binary.LittleEndian, zugferd),
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := einvoice.Read(content)
+			got := read(t, content)
 			if got.State != einvoice.StateRead || got.Proposal == nil {
 				t.Fatalf("state %s, reason %s", got.State, got.Reason)
 			}
@@ -80,14 +81,14 @@ func TestReadProposes(t *testing.T) {
 			}
 		})
 	}
-	small := einvoice.Read([]byte(zugferd)).ForSmallBusiness()
+	small := read(t, []byte(zugferd)).ForSmallBusiness()
 	if diff := cmp.Diff([]einvoice.ProposalLine{{GrossCents: 33192}}, small.Proposal.Lines); diff != "" {
 		t.Errorf("proposal of a Kleinunternehmer (-want +got):\n%s", diff)
 	}
 }
 
 func TestReadUBL(t *testing.T) {
-	got := einvoice.Read(fixture(t, "ubl-invoice.xml"))
+	got := read(t, fixture(t, "ubl-invoice.xml"))
 	if got.State != einvoice.StateRead || got.Proposal == nil {
 		t.Fatalf("state %s, reason %s", got.State, got.Reason)
 	}
@@ -117,12 +118,28 @@ func TestReadWithoutProposal(t *testing.T) {
 		"self billed":     {replace("<ram:TypeCode>380<", "<ram:TypeCode>389<"), einvoice.ReasonSelfBilled},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := einvoice.Read(tt.content)
+			got := read(t, tt.content)
 			if got.State != einvoice.StateRead || got.Proposal != nil || got.Reason != tt.want {
 				t.Errorf("state %s, reason %q, want %q", got.State, got.Reason, tt.want)
 			}
 		})
 	}
+}
+
+func TestMain(m *testing.M) {
+	einvoice.ServeAttachment()
+	os.Exit(m.Run())
+}
+
+var reader = einvoice.NewReader(einvoice.Options{})
+
+func read(t testing.TB, content []byte) einvoice.Received {
+	t.Helper()
+	got, err := reader.Read(t.Context(), content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return got
 }
 
 // The attacks and accidents of an incoming file end as unreadable, never as a long or large read.
@@ -155,7 +172,7 @@ func TestReadUnreadable(t *testing.T) {
 		"many namespaces":    grown("<a" + declared.String() + "/>"),
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := einvoice.Read(content); got.State != einvoice.StateUnreadable {
+			if got := read(t, content); got.State != einvoice.StateUnreadable {
 				t.Errorf("state = %s", got.State)
 			}
 		})
@@ -166,13 +183,13 @@ func TestReadUnreadable(t *testing.T) {
 func TestReadDoesNotCheckTheRulesOfARepetitiveInvoice(t *testing.T) {
 	const end = "</ram:ApplicableHeaderTradeSettlement>"
 	content := strings.Replace(written(t), end, strings.Repeat("<ram:SpecifiedTradeAllowanceCharge/>", 20_000)+end, 1)
-	if got := einvoice.Read([]byte(content)); got.State != einvoice.StateRead || got.RulesChecked {
+	if got := read(t, []byte(content)); got.State != einvoice.StateRead || got.RulesChecked {
 		t.Errorf("state %s, rules checked %v", got.State, got.RulesChecked)
 	}
 }
 
 // pdfWith is a small PDF with a compressed attachment, built by hand.
-func pdfWith(t *testing.T, content []byte) []byte {
+func pdfWith(t *testing.T, content []byte, more ...string) []byte {
 	t.Helper()
 	var compressed bytes.Buffer
 	w := zlib.NewWriter(&compressed)
@@ -187,6 +204,7 @@ func pdfWith(t *testing.T, content []byte) []byte {
 		"<</Type/Filespec/F(factur-x.xml)/EF<</F 3 0 R>>>>",
 		fmt.Sprintf("<</Type/EmbeddedFile/Filter/FlateDecode/Length %d>>\nstream\n%s\nendstream", compressed.Len(), compressed.String()),
 	}
+	objects = append(objects, more...)
 	var out bytes.Buffer
 	out.WriteString("%PDF-1.7\n")
 	var offsets []int
@@ -204,7 +222,18 @@ func pdfWith(t *testing.T, content []byte) []byte {
 }
 
 func TestReadFromAHandMadePDF(t *testing.T) {
-	if got := einvoice.Read(pdfWith(t, []byte(written(t)))); got.State != einvoice.StateRead {
+	if got := read(t, pdfWith(t, []byte(written(t)))); got.State != einvoice.StateRead {
+		t.Errorf("state = %s", got.State)
+	}
+}
+
+// The largest receipt with the largest XML stays inside the limits of the process that reads a PDF.
+func TestReadTheLargestPDF(t *testing.T) {
+	xml := written(t)
+	xml += "<!--" + strings.Repeat("x", einvoice.MaxXMLSize-len(xml)-7) + "-->"
+	scan := strings.Repeat("s", filestore.MaxSize-1<<20)
+	content := pdfWith(t, []byte(xml), fmt.Sprintf("<</Length %d>>\nstream\n%s\nendstream", len(scan), scan))
+	if got := read(t, content); got.State != einvoice.StateRead {
 		t.Errorf("state = %s", got.State)
 	}
 }
@@ -215,7 +244,7 @@ func TestReadNone(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, content := range map[string][]byte{"a PDF without an attachment": plain, "an image": []byte("\x89PNG\r\n\x1a\n")} {
-		if got := einvoice.Read(content); got.State != einvoice.StateNone {
+		if got := read(t, content); got.State != einvoice.StateNone {
 			t.Errorf("%s: state = %s", name, got.State)
 		}
 	}
@@ -246,7 +275,7 @@ func FuzzRead(f *testing.F) {
 	f.Add([]byte("\xff\xfe<\x00a\x00"))
 	f.Add([]byte(`<?xml version="1.0"?><a/>`))
 	f.Fuzz(func(t *testing.T, content []byte) {
-		switch got := einvoice.Read(content); got.State {
+		switch got := read(t, content); got.State {
 		case einvoice.StateNone, einvoice.StateUnreadable, einvoice.StateRead:
 		default:
 			t.Errorf("state = %q", got.State)

@@ -26,13 +26,17 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/httpserver"
 	"github.com/ostendorf-cloud/solobill/internal/oidcstub"
 	"github.com/ostendorf-cloud/solobill/internal/pdf"
 )
 
-func TestMain(m *testing.M) { os.Exit(dbtest.Run(m)) }
+func TestMain(m *testing.M) {
+	einvoice.ServeAttachment()
+	os.Exit(dbtest.Run(m))
+}
 
 const (
 	apiURL = "https://api.example.com"

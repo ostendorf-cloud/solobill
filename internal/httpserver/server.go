@@ -22,6 +22,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
+	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
 	"github.com/ostendorf-cloud/solobill/internal/logo"
@@ -115,7 +116,7 @@ func New(opts Options) http.Handler {
 		invoices:   &invoice.Service{Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Counter: opts.Counter, Now: opts.Now},
 		quotes:     &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Now: opts.Now},
 		vault:      files,
-		receipts:   &receipt.Service{Vault: files},
+		receipts:   &receipt.Service{Vault: files, EInvoices: einvoice.NewReader(einvoice.Options{})},
 		logos:      &logo.Service{Vault: files, Printer: printer},
 	}
 

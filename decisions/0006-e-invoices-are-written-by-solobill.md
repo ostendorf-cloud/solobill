@@ -20,9 +20,13 @@ An issued invoice and its PDF never change. ZUGFeRD is a PDF with XML inside and
 
 The XML comes from `speedata/einvoice`, Typst attaches it, and `internal/pdf` adds the Factur-X metadata as an incremental update. That step refuses a PDF whose structure it does not know. Java runs only in the check `e-invoice`. A document has one tax case. The frozen payload of version 2 says which formats the document was issued in. An XRechnung is stored at its first download. A cancellation is an e-invoice of type 384 with one line of 0 EUR.
 
+The library that reads the PDF of a received e-invoice bounds the size of each stream and not its work, and a call into it cannot be stopped. So the program starts itself again to open a PDF, without the environment of the server, and kills that process after 5 seconds. The process ends itself above 128 MiB. At most two files are read at once.
+
 ## Consequences
 
 - An invoice issued without the data of an e-invoice never gets one.
 - A new release of Typst can change the structure of the PDF. The metadata step then fails instead of writing a wrong file.
 - A mixed order takes two invoices.
+- A program that reads received files, a test binary included, calls `einvoice.ServeAttachment` before anything else.
+- The two processes add up to 256 MiB and their runtime to the memory of the server while they run.
 - After the first issue of this version, an installation cannot go back to the previous release: it does not read payload version 2.

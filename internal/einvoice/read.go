@@ -4,6 +4,7 @@ package einvoice
 
 import (
 	"bytes"
+	"context"
 	"encoding/xml"
 	"errors"
 	"io"
@@ -124,48 +125,57 @@ type ProposalLine struct {
 }
 
 // Read reads the e-invoice of a PDF or an XML file. Any other file has none. The proposal is the
-// one for a reader who deducts input VAT: see ForSmallBusiness.
-func Read(content []byte) (out Received) {
+// one for a reader who deducts input VAT: see ForSmallBusiness. It fails with ErrBusy, when ctx
+// ends or when the reader of a PDF cannot be started, never because of what the file holds.
+func (r *Reader) Read(ctx context.Context, content []byte) (out Received, failed error) {
 	// A library that panics on a crafted file makes it unreadable, not the server unavailable.
 	defer func() {
 		if recover() != nil {
-			out = Received{State: StateUnreadable}
+			out, failed = Received{State: StateUnreadable}, nil
 		}
 	}()
+	release, err := r.acquire(ctx)
+	if err != nil {
+		return Received{}, err
+	}
+	defer release()
 	var data []byte
 	switch {
 	case bytes.HasPrefix(content, []byte("%PDF-")):
-		found, err := attached(content)
+		found, err := r.attachment(ctx, content)
+		if errors.Is(err, errUnreadable) {
+			return Received{State: StateUnreadable}, nil
+		}
 		if err != nil {
-			return Received{State: StateUnreadable}
+			return Received{}, err
 		}
 		if found == nil {
-			return Received{State: StateNone}
+			return Received{State: StateNone}, nil
 		}
 		data = found
 	case bytes.HasPrefix(content, []byte("\x89PNG")), bytes.HasPrefix(content, []byte("\xff\xd8\xff")):
-		return Received{State: StateNone}
+		return Received{State: StateNone}, nil
 	default:
 		data = content
 	}
 	if len(data) > MaxXMLSize {
-		return Received{State: StateUnreadable}
+		return Received{State: StateUnreadable}, nil
 	}
-	data, err := toUTF8(data)
+	data, err = toUTF8(data)
 	if err != nil || len(data) > MaxXMLSize {
-		return Received{State: StateUnreadable}
+		return Received{State: StateUnreadable}, nil
 	}
 	repeats, ok := measure(data)
 	if !ok {
-		return Received{State: StateUnreadable}
+		return Received{State: StateUnreadable}, nil
 	}
 	inv, err := lib.ParseReader(bytes.NewReader(data))
 	if err != nil || inv.InvoiceNumber == "" {
-		return Received{State: StateUnreadable}
+		return Received{State: StateUnreadable}, nil
 	}
 	c, err := contentOf(inv)
 	if err != nil {
-		return Received{State: StateUnreadable}
+		return Received{State: StateUnreadable}, nil
 	}
 	out = Received{State: StateRead, Invoice: c}
 	if len(inv.InvoiceLines) <= MaxLines && repeats <= maxRepeats && inv.CanValidate() {
@@ -173,7 +183,7 @@ func Read(content []byte) (out Received) {
 		out.ViolatedRules = violations(inv.Validate())
 	}
 	out.Proposal, out.Reason = propose(c, false)
-	return out
+	return out, nil
 }
 
 // ForSmallBusiness returns the file with the proposal for a reader who deducts no input VAT.
