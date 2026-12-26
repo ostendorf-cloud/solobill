@@ -522,7 +522,7 @@ func optionalReference(r *invoice.Reference) *gen.DocumentReference {
 func invoiceOf(v invoice.View) gen.Invoice {
 	d := v.Draft
 	out := gen.Invoice{
-		Id: v.ID, Type: gen.InvoiceType(v.Type), Cancellation: v.Cancellation, State: gen.InvoiceState(v.State),
+		Id: v.ID, Type: gen.InvoiceType(v.Type), Cancellation: v.Cancellation, Imported: v.Imported, State: gen.InvoiceState(v.State),
 		Revision: v.Revision, VatRegime: gen.InvoiceVatRegime(v.VATRegime), Number: v.Number, IssueDate: dateOf(v.IssueDate),
 		CustomerId: d.CustomerID, CustomerName: v.CustomerName, Language: gen.InvoiceLanguage(d.Language),
 		ServiceDateFrom: dateOf(d.ServiceDateFrom), ServiceDateTo: dateOf(d.ServiceDateTo), DueDate: dateOf(d.DueDate),
@@ -607,7 +607,7 @@ func (a *api) ListInvoices(ctx context.Context, req gen.ListInvoicesRequestObjec
 	items := make([]gen.InvoiceSummary, len(found))
 	for i, v := range found {
 		items[i] = gen.InvoiceSummary{
-			Id: v.ID, Type: gen.InvoiceSummaryType(v.Type), Cancellation: v.Cancellation, Superseded: v.Superseded, State: gen.InvoiceSummaryState(v.State), Number: v.Number, CustomerId: v.CustomerID,
+			Id: v.ID, Type: gen.InvoiceSummaryType(v.Type), Cancellation: v.Cancellation, Superseded: v.Superseded, Imported: v.Imported, State: gen.InvoiceSummaryState(v.State), Number: v.Number, CustomerId: v.CustomerID,
 			CustomerName: v.CustomerName, IssueDate: dateOf(v.IssueDate), GrossCents: v.GrossCents, CreatedAt: v.CreatedAt.UTC(),
 			Settlement: settlementOf(v.Settlement),
 		}

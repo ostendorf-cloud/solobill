@@ -2107,6 +2107,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/data-import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the empty tables of an import
+         * @description Signed in people. A ZIP with the seven CSV tables, each with its header only.
+         */
+        get: operations["getDataImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/data-imports/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a ZIP of earlier years
+         * @description Owners. Applies every row and returns all problems. It stores nothing. At most 90 MiB, 2,000 files and 400 MiB unpacked. One check or import runs at a time.
+         */
+        post: operations["checkDataImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/data-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * List the imports
+         * @description The imports that were carried out, the newest first.
+         */
+        get: operations["listDataImports"];
+        put?: never;
+        /**
+         * Import a ZIP of earlier years
+         * @description Owners. Checks the ZIP again and then writes everything or nothing. Imported invoices never change.
+         */
+        post: operations["importData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/tax-years/{year}/filed-figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The filed figures of a year beside those of solobill
+         * @description Every Kennzahl of the form and every one that was entered, with the amount of solobill, the filed amount and the difference.
+         */
+        get: operations["getFiledFigures"];
+        put?: never;
+        /**
+         * Enter the filed figures of a year
+         * @description Owners and members. The figures of the income surplus statement that was filed, as a new revision. An empty list withdraws them. The year must be open.
+         */
+        post: operations["recordFiledFigures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/bank-application": {
         parameters: {
             query?: never;
@@ -4159,6 +4270,11 @@ export interface components {
              * @example false
              */
             superseded: boolean;
+            /**
+             * @description Imported from an earlier year. Its PDF is the original.
+             * @example false
+             */
+            imported: boolean;
             settlement?: components["schemas"]["Settlement"];
         };
         /** @description One page of invoices, the newest first. */
@@ -4364,6 +4480,11 @@ export interface components {
              * @enum {string}
              */
             state: "draft" | "issued";
+            /**
+             * @description Imported from an earlier year. Its PDF is the original.
+             * @example false
+             */
+            imported: boolean;
             /**
              * Format: int64
              * @example 1
@@ -5374,6 +5495,194 @@ export interface components {
             /** @example 1 percent of the list price */
             note: string;
         };
+        /** @description What a check found in one table. */
+        DataImportTable: {
+            /**
+             * @example invoices
+             * @enum {string}
+             */
+            table: "customers" | "invoices" | "payments" | "other_income" | "expenses" | "assets" | "disposals";
+            /**
+             * Format: int32
+             * @example 12
+             */
+            rows: number;
+            /**
+             * Format: int32
+             * @description Rows an import would add.
+             * @example 10
+             */
+            new: number;
+            /**
+             * Format: int32
+             * @description Rows an earlier import brought in.
+             * @example 2
+             */
+            known: number;
+            /**
+             * Format: int64
+             * @description The sum of the amounts of all rows.
+             * @example 1190000
+             */
+            sum_cents: number;
+        };
+        /** @description One thing that is wrong with a row, or worth a look. */
+        DataImportProblem: {
+            /**
+             * @example error
+             * @enum {string}
+             */
+            severity: "error" | "warning";
+            /**
+             * @description The table, empty for a file that no table names.
+             * @example invoices
+             */
+            table: string;
+            /**
+             * Format: int32
+             * @description The line in the file, 0 for the whole table.
+             * @example 3
+             */
+            row: number;
+            /**
+             * @description Empty for the whole row.
+             * @example gross
+             */
+            column: string;
+            /**
+             * @example totals_differ
+             * @enum {string}
+             */
+            code: "column_missing" | "column_unknown" | "table_unknown" | "value_missing" | "value_invalid" | "reference_duplicate" | "reference_unknown" | "depends_on_error" | "content_changed" | "number_taken" | "sequence_missing" | "totals_differ" | "vat_period_missing" | "account_unknown" | "year_too_early" | "year_closed" | "file_missing" | "file_type" | "file_too_large" | "rule_refused" | "vat_deviates" | "file_unused";
+            /**
+             * @description What the code is about: a reference, a name or the text of a rule.
+             * @example
+             */
+            detail: string;
+        };
+        /** @description The result of a check. */
+        DataImportReport: {
+            tables: components["schemas"]["DataImportTable"][];
+            /** @description Errors first, at most 500. */
+            problems: components["schemas"]["DataImportProblem"][];
+            /**
+             * Format: int32
+             * @description All problems.
+             * @example 0
+             */
+            problem_count: number;
+            /**
+             * Format: int32
+             * @description An import needs 0.
+             * @example 0
+             */
+            error_count: number;
+        };
+        /** @description One import that was carried out. */
+        DataImport: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /** @example books-2024.zip */
+            name: string;
+            /**
+             * Format: int32
+             * @example 120
+             */
+            added: number;
+            /**
+             * Format: int32
+             * @example 0
+             */
+            known: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-01T09:15:00Z
+             */
+            created_at: string;
+            /** @example Erika Muster */
+            created_by: string;
+        };
+        /** @description One page of imports, the newest first. */
+        DataImportList: {
+            items: components["schemas"]["DataImport"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description One Kennzahl of the filed statement beside solobill. */
+        FiledComparisonRow: {
+            /**
+             * @description The Kennzahl.
+             * @example 112
+             */
+            code: string;
+            /**
+             * Format: int32
+             * @description The line of the form, 0 for a Kennzahl that solobill does not fill.
+             * @example 15
+             */
+            line: number;
+            /**
+             * @description The label of the form, empty for a total and for a Kennzahl that solobill does not fill.
+             * @example Umsatzsteuerpflichtige Betriebseinnahmen
+             */
+            label: string;
+            /**
+             * @description Set for the line that sums a side.
+             * @example income
+             * @enum {string}
+             */
+            total?: "income" | "expense";
+            /**
+             * Format: int64
+             * @description The amount of solobill.
+             * @example 100000
+             */
+            amount_cents: number;
+            /**
+             * Format: int64
+             * @description Absent for a Kennzahl that was not entered.
+             * @example 100000
+             */
+            filed_cents?: number;
+            /**
+             * Format: int64
+             * @description The filed amount less that of solobill.
+             * @example 0
+             */
+            difference_cents: number;
+        };
+        /** @description The filed figures of a year beside those of solobill. */
+        FiledFigures: {
+            /**
+             * @example equal
+             * @enum {string}
+             */
+            state: "none" | "equal" | "different";
+            /**
+             * Format: date-time
+             * @example 2026-12-01T09:15:00Z
+             */
+            recorded_at?: string;
+            rows: components["schemas"]["FiledComparisonRow"][];
+        };
+        /** @description The figures of a filed statement. */
+        FiledFiguresInput: {
+            amounts: {
+                /** @example 112 */
+                code: string;
+                /**
+                 * Format: int64
+                 * @example 100000
+                 */
+                amount_cents: number;
+            }[];
+        };
         /** @description Whether a year can be closed. */
         ClosingCheck: {
             /** @example false */
@@ -5381,7 +5690,13 @@ export interface components {
             /** @example [] */
             blockers: ("too_early" | "no_checked_mapping" | "asset_entry_missing")[];
             /** @example [] */
-            warnings: ("turn_of_year_unreviewed" | "earlier_year_open" | "receipts_without_expense")[];
+            warnings: ("turn_of_year_unreviewed" | "earlier_year_open" | "receipts_without_expense" | "filed_figures_missing")[];
+            /**
+             * @description How the filed figures of an open year stand to those of solobill. A difference needs a note to close.
+             * @example none
+             * @enum {string}
+             */
+            filed_figures: "none" | "equal" | "different";
             /**
              * @description Covers the figures of Anlage EÜR and of the asset schedule of an open year. Send it back as received to close the year.
              * @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
@@ -5430,6 +5745,8 @@ export interface components {
              * @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
              */
             asset_schedule_sha256?: string;
+            /** @description The comparison with the filed figures. Absent for a close without them. */
+            filed_figures?: components["schemas"]["FiledComparisonRow"][];
             reopening?: components["schemas"]["TaxYearReopening"];
         };
         /** @description One page of closes, the newest first. */
@@ -9001,6 +9318,226 @@ export interface operations {
             409: components["responses"]["Problem"];
             500: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    getDataImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    checkDataImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The ZIP, at most 90 MiB.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataImportReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listDataImports: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataImportList"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    importData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description The ZIP, at most 90 MiB.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Imported. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataImport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getFiledFigures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiledFigures"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    recordFiledFigures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The tax year.
+                 * @example 2026
+                 */
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FiledFiguresInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiledFigures"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     getBankApplication: {

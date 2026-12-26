@@ -38,7 +38,7 @@ const (
 	transferTimeout = 5 * time.Minute
 )
 
-// extendDeadlines gives a transfer of a receipt or of a file of the bank its time. It runs after
+// extendDeadlines gives a transfer of a receipt, a file of the bank or an import its time. It runs after
 // the check of the session, so nobody else can hold a connection that long.
 func extendDeadlines(w http.ResponseWriter, r *http.Request, pattern string) {
 	control := http.NewResponseController(w)
@@ -46,6 +46,9 @@ func extendDeadlines(w http.ResponseWriter, r *http.Request, pattern string) {
 	var err error
 	switch pattern {
 	case receiptUpload, bankUpload:
+		err = errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline))
+	case importCheck, importRoute:
+		deadline = time.Now().Add(importTimeout)
 		err = errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline))
 	case receiptDownload, exportRoute:
 		err = control.SetWriteDeadline(deadline)

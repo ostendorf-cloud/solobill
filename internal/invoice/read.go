@@ -100,7 +100,7 @@ func (s *Service) read(ctx context.Context, q *sqlcgen.Queries, business, id uui
 		return View{}, fmt.Errorf("read the document: %w", err)
 	}
 	view := View{
-		ID: doc.ID, Type: doc.Type, Cancellation: doc.Cancellation, State: doc.State, Revision: doc.Revision,
+		ID: doc.ID, Type: doc.Type, Cancellation: doc.Cancellation, Imported: doc.Imported, State: doc.State, Revision: doc.Revision,
 		VATRegime: doc.VatRegime, IssueDate: doc.IssueDate, Draft: draftOf(sqlcgen.LockDocumentRow(doc), []Line{}),
 		Invoices: []Reference{},
 	}
@@ -143,7 +143,8 @@ func showFrozen(view *View, doc sqlcgen.GetDocumentRow) error {
 	view.Draft.Discount = p.DocumentDiscount
 	view.Draft.TaxCase, view.Draft.TaxExemptionReason = p.TaxCase, p.TaxExemptionReason
 	view.Draft.BuyerReference = p.EInvoice.BuyerReference
-	if p.Type != docpayload.TypeOffer {
+	// An imported document has no e-invoice: its PDF is the original.
+	if p.Type != docpayload.TypeOffer && !p.Imported {
 		for _, profile := range []string{docpayload.ProfileZUGFeRD, docpayload.ProfileXRechnung} {
 			view.EInvoice = append(view.EInvoice, einvoice.Availability{Profile: profile, Available: p.EInvoice.Has(profile)})
 		}
@@ -298,10 +299,12 @@ type Summary struct {
 	ID, CustomerID           uuid.UUID
 	Type, State, Number      string
 	Cancellation, Superseded bool
-	CustomerName             string
-	IssueDate, ValidUntil    *time.Time
-	GrossCents               int64
-	CreatedAt                time.Time
+	// Imported is set for a document from an earlier year.
+	Imported              bool
+	CustomerName          string
+	IssueDate, ValidUntil *time.Time
+	GrossCents            int64
+	CreatedAt             time.Time
 	// Settlement is set for the issued document of an invoice that counts.
 	Settlement *Settlement
 }
@@ -358,7 +361,7 @@ func summaries(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, kind
 	for i, r := range rows {
 		out[i] = Summary{
 			ID: r.ID, CustomerID: r.CustomerID, Type: r.Type, State: r.State, CustomerName: r.CustomerName,
-			Cancellation: r.Cancellation, Superseded: r.Superseded, IssueDate: r.IssueDate, ValidUntil: r.ValidUntil,
+			Cancellation: r.Cancellation, Superseded: r.Superseded, Imported: r.Imported, IssueDate: r.IssueDate, ValidUntil: r.ValidUntil,
 			CreatedAt: r.CreatedAt,
 		}
 		if r.State == StateIssued {
