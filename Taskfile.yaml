@@ -371,9 +371,12 @@ tasks:
       SOLOBILL_OIDC_CLIENT_ID: solobill-local
       SOLOBILL_OIDC_CLIENT_SECRET: solobill-local-secret
       SOLOBILL_ALLOWED_EMAILS: user@example.com
+      # Receipts and logos go into a folder, which locks nothing.
+      SOLOBILL_FILE_FOLDER: .data/files
       # The stub names itself as the server on the host reaches it.
       STUB_ISSUER: http://localhost:8090
     cmds:
+      - mkdir -p .data/files
       - "{{.COMPOSE}} up --detach --wait postgres oidc-stub"
       # The migration runs as the owner of the schema, the server as solobill_app.
       - SOLOBILL_DATABASE_URL="postgres://solobill:solobill@127.0.0.1:5432/solobill?sslmode=disable" go run ./cmd/solobill migrate
@@ -396,11 +399,12 @@ tasks:
       - "{{.COMPOSE}} --profile app down"
 
   reset:
-    desc: Stop the Compose services and remove their volumes
+    desc: Stop the Compose services and remove their volumes and the files of task dev
     vars:
       COMPOSE: '{{.COMPOSE | default "podman compose"}}'
     cmds:
       - "{{.COMPOSE}} --profile app down --volumes"
+      - rm -rf .data/files
 
   clean:
     desc: Remove build output

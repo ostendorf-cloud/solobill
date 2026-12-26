@@ -46,6 +46,29 @@ tests:
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_DATABASE_URL_FILE, value: /run/secrets/solobill/database/url } }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_CLIENT_SECRET_FILE, value: /run/secrets/solobill/oidc/clientSecret } }
 
+  - it: runs without a file store by default
+    template: templates/deployment-api.yaml
+    asserts:
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OBJECT_STORE_LOCK_MODE, value: governance } }
+      - notContains: { path: "spec.template.spec.volumes", content: { name: object-store }, any: true }
+
+  - it: mounts the keys of the object store as files
+    template: templates/deployment-api.yaml
+    set:
+      api.objectStoreEndpoint: https://s3.example.com
+      api.objectStoreBucket: solobill-files
+      api.objectStoreSecretName: solobill-object-store
+      api.objectStoreSecretKeySecretKey: secret
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OBJECT_STORE_ENDPOINT, value: "https://s3.example.com" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OBJECT_STORE_BUCKET, value: solobill-files } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OBJECT_STORE_LOCK_MODE, value: governance } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OBJECT_STORE_SECRET_KEY_FILE, value: /run/secrets/solobill/object-store/secretKey } }
+      - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: object-store, mountPath: /run/secrets/solobill/object-store, readOnly: true } }
+      - contains:
+          path: "spec.template.spec.volumes"
+          content: { name: object-store, secret: { secretName: solobill-object-store, items: [{ key: accessKey, path: accessKey }, { key: secret, path: secretKey }] } }
+
   - it: keeps /tmp writable with the hardening off
     template: templates/deployment-api.yaml
     set: { api.hardeningEnabled: false }

@@ -29,6 +29,16 @@ tests:
     asserts:
       - failedTemplate: { errorMessage: "set api.oidcClientSecretName" }
 
+  - it: fails with an object store without a bucket
+    set: { api.objectStoreEndpoint: "https://s3.example.com", api.objectStoreSecretName: s }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.objectStoreBucket" }
+
+  - it: fails with an object store without a Secret of its keys
+    set: { api.objectStoreEndpoint: "https://s3.example.com", api.objectStoreBucket: b }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.objectStoreSecretName" }
+
   - it: fails without an allowed email address
     set: { api.allowedEmails: [] }
     asserts:

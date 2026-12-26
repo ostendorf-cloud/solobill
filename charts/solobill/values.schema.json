@@ -268,6 +268,31 @@
           "type": "string",
           "minLength": 1
         },
+        "objectStoreEndpoint": {
+          "type": "string",
+          "pattern": "^(https?://[^/@?#]+/?)?$"
+        },
+        "objectStoreRegion": {
+          "type": "string"
+        },
+        "objectStoreBucket": {
+          "type": "string"
+        },
+        "objectStoreLockMode": {
+          "type": "string",
+          "enum": ["governance", "compliance"]
+        },
+        "objectStoreSecretName": {
+          "type": "string"
+        },
+        "objectStoreAccessKeySecretKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "objectStoreSecretKeySecretKey": {
+          "type": "string",
+          "minLength": 1
+        },
         "sessionTtl": {
           "type": "string"
         },
