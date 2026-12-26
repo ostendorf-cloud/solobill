@@ -132,7 +132,9 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-var reader = einvoice.NewReader(einvoice.Options{})
+// The race detector makes the process that reads a file many times slower, so the deadline of the
+// program would make a test depend on the speed of the host. The tests of the deadline set their own.
+var reader = einvoice.NewReader(einvoice.Options{Timeout: 5 * time.Minute})
 
 func read(t testing.TB, content []byte) einvoice.Received {
 	t.Helper()
@@ -248,11 +250,9 @@ func TestReadAnInvoiceOfManyLines(t *testing.T) {
 		t.Fatal("the sample has no line")
 	}
 	lines := strings.Repeat(xml[from:to], (einvoice.MaxXMLSize-len(xml))/(to-from))
-	// The race detector slows the read down, and the deadline is not what this is about.
-	patient := einvoice.NewReader(einvoice.Options{Timeout: time.Minute})
-	got, err := patient.Read(t.Context(), []byte(xml[:to]+lines+xml[to:]))
-	if err != nil || got.State != einvoice.StateRead || got.Invoice.LineCount < 2_000 {
-		t.Errorf("state = %q, err = %v", got.State, err)
+	got := read(t, []byte(xml[:to]+lines+xml[to:]))
+	if got.State != einvoice.StateRead || got.Invoice.LineCount < 2_000 {
+		t.Errorf("state = %q", got.State)
 	}
 }
 
