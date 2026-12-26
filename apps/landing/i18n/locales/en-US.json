@@ -79,6 +79,18 @@
     "payments": {
       "title": "Payments, expenses and assets",
       "text": "Record payments and refunds and see what is open. Book expenses by category and VAT rate, each with its receipt, which stays locked in your store. The asset register computes the depreciation of each year."
+    },
+    "eInvoices": {
+      "title": "E-invoices",
+      "text": "An invoice with complete data is a ZUGFeRD e-invoice. For an authority you also download it as XRechnung with its Leitweg-ID."
+    },
+    "taxCases": {
+      "title": "Without German VAT",
+      "text": "Reverse charge under section 13b UStG, services abroad and exempt services, each with its note. A small business can bill services abroad."
+    },
+    "received": {
+      "title": "Read what you receive",
+      "text": "Upload an XML or ZUGFeRD e-invoice. You see what it says, and in most domestic cases the expense is filled in."
     }
   },
   "how": {

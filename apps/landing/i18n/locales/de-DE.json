@@ -79,6 +79,18 @@
     "payments": {
       "title": "Zahlungen, Ausgaben und Anlagen",
       "text": "Du erfasst Zahlungen und Erstattungen und siehst, was offen ist. Ausgaben buchst du nach Kategorie und Steuersatz, jede mit Beleg, der in deinem Speicher gesperrt bleibt. Aus dem Anlagenverzeichnis rechnet solobill die Abschreibung je Jahr aus."
+    },
+    "eInvoices": {
+      "title": "E-Rechnungen",
+      "text": "Eine Rechnung mit vollständigen Angaben ist eine ZUGFeRD-E-Rechnung. Für Behörden lädst du sie auch als XRechnung mit Leitweg-ID herunter."
+    },
+    "taxCases": {
+      "title": "Ohne deutsche Umsatzsteuer",
+      "text": "Reverse Charge nach § 13b UStG, Leistungen ins Ausland und steuerfreie Leistungen, jeweils mit ihrem Hinweis. Ein Kleinunternehmer kann Leistungen ins Ausland abrechnen."
+    },
+    "received": {
+      "title": "Empfangene Rechnungen lesen",
+      "text": "Lade eine E-Rechnung als XML oder ZUGFeRD hoch. Du siehst, was darin steht, und in den meisten Inlandsfällen ist die Ausgabe ausgefüllt."
     }
   },
   "how": {
