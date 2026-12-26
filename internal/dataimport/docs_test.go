@@ -33,7 +33,7 @@ func TestTheGuideNamesTheFormat(t *testing.T) {
 	}
 	slices.Sort(categories)
 	for _, path := range []string{
-		"02.guides/16.import-earlier-years.md", "de/02.guides/16.import-earlier-years.md",
+		"02.guides/17.import-earlier-years.md", "de/02.guides/17.import-earlier-years.md",
 	} {
 		page, err := fs.ReadFile(os.DirFS("../../docs"), path)
 		if err != nil {
