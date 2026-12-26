@@ -1,9 +1,20 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { describe, expect, it } from 'vitest'
-import type { BankImport, BankTransaction, InvoiceSummary } from '../../../packages/api-client/src/index'
+import type {
+  BankConnection,
+  BankImport,
+  BankTransaction,
+  InvoiceSummary,
+} from '../../../packages/api-client/src/index'
 import {
   balanceState,
+  bankAddress,
+  consentNotice,
+  justConnected,
+  looksLikePrivateKey,
+  parseConsentResult,
+  parseCountry,
   bookingText,
   invoicesFor,
   parseBankFilter,
@@ -74,5 +85,56 @@ describe('invoices for a transaction', () => {
 
   it('offers paid ones for money paid back', () => {
     expect(invoicesFor(items, -100).map((item) => item.number)).toEqual(['paid', 'due'])
+  })
+})
+
+const now = Date.parse('2026-03-01T00:00:00Z')
+const connection = (change: Partial<BankConnection>) =>
+  ({
+    id: 'a',
+    state: 'active',
+    consent_by_member: true,
+    consent_expires_at: '2026-06-01T00:00:00Z',
+    accounts: [],
+    ...change,
+  }) as BankConnection
+const failed = { state: 'failed' } as BankConnection['last_sync']
+
+describe('the notice of a connection', () => {
+  it.each([
+    [{}, null],
+    [{ state: 'pending' }, null],
+    [{ state: 'expired' }, 'ended'],
+    [{ state: 'revoked' }, 'ended'],
+    [{ consent_expires_at: '2026-02-28T00:00:00Z' }, 'ended'],
+    [{ consent_expires_at: '2026-03-15T00:00:00Z' }, 'ending'],
+    [{ consent_expires_at: '2026-03-15T00:00:01Z' }, null],
+    [{ consent_by_member: false }, 'gone'],
+    [{ last_sync: failed }, 'failed'],
+  ] as const)('%o gives %s', (change, expected) => {
+    expect(consentNotice(connection(change), now)).toBe(expected)
+  })
+})
+
+describe('the return from a bank', () => {
+  it('offers the newest consent with an account to assign', () => {
+    const account = { currency: 'EUR', money_account_id: null } as BankConnection['accounts'][number]
+    const old = connection({ id: 'old', consent_expires_at: '2026-04-01T00:00:00Z', accounts: [account] })
+    const assigned = connection({ id: 'new', accounts: [{ ...account, money_account_id: 'm' }] })
+    expect(justConnected([old])?.id).toBe('old')
+    expect(justConnected([old, assigned])).toBeUndefined()
+    expect(justConnected([connection({ accounts: [{ ...account, currency: 'CHF' }] })])).toBeUndefined()
+    expect(justConnected([])).toBeUndefined()
+  })
+
+  it('reads only known values and addresses', () => {
+    expect(parseConsentResult('refused')).toBe('refused')
+    expect(parseConsentResult('<script>')).toBeNull()
+    expect(parseCountry(' de ')).toBe('DE')
+    expect(parseCountry('deu')).toBeNull()
+    expect(bankAddress('https://bank.example.com')).not.toBeNull()
+    expect(bankAddress('javascript:alert(1)')).toBeNull()
+    expect(looksLikePrivateKey('-----BEGIN RSA PRIVATE KEY-----')).toBe(true)
+    expect(looksLikePrivateKey('-----BEGIN CERTIFICATE-----')).toBe(false)
   })
 })

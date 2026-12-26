@@ -128,7 +128,19 @@
       "bankFileAccount": "The file belongs to another account than the earlier files of this money account. Choose the matching money account.",
       "bankFileCurrency": "The file has another currency than euros. solobill imports accounts in euros only.",
       "alreadyImported": "This file is imported already. Nothing was added.",
-      "alreadyMatched": "This booking belongs to a transaction already. Remove that match first."
+      "alreadyMatched": "This booking belongs to a transaction already. Remove that match first.",
+      "bankConnectionOff": "The bank connection is off. The operator has to set an encryption key.",
+      "bankApplicationMissing": "Add your application of Enable Banking first.",
+      "bankApplicationExists": "This business has an application already. Remove it first.",
+      "bankApplicationInUse": "A connection uses this application. Remove the connection first.",
+      "bankApplicationRejected": "Enable Banking refused the application. Check the ID, the private key and the redirect address.",
+      "bankApplicationUnreadable": "The stored application cannot be used. Remove the connections and the application, then add them again.",
+      "bankUnknown": "Enable Banking does not offer this bank. Choose another one.",
+      "bankUnavailable": "The bank or Enable Banking did not answer. Try again later.",
+      "bankRateLimited": "The bank takes no more requests for now. Try again later.",
+      "bankConnectionNotActive": "This connection has no valid consent. An owner has to renew it.",
+      "bankAccountMismatch": "This money account belongs to another account at a bank, or this bank account is assigned already. Choose another one.",
+      "bankSyncLimit": "This bank was read often enough for now. Try again later."
     }
   },
   "form": {
@@ -1134,6 +1146,138 @@
       "open": "{name}, {date}, without an expense",
       "booked": "{name}, {date}, has an expense"
     },
-    "later": "Later, back to the transaction"
+    "later": "Later, back to the transaction",
+    "fetched": "Bank connection: {bank}"
+  },
+  "bankConnection": {
+    "title": "Bank connection",
+    "text": "solobill reads the transactions of your bank through Enable Banking. It only reads, it cannot pay.",
+    "off": {
+      "title": "The bank connection is off",
+      "text": "The operator of this installation has to set an encryption key before a bank can be connected. You can import a file on the page Bank."
+    },
+    "application": {
+      "title": "Your application at Enable Banking",
+      "text": "You need your own access at Enable Banking. solobill stores the private key encrypted and never shows it again.",
+      "none": "No application is set up yet. An owner of the business can add it.",
+      "steps": "Register an application, give it the redirect address below, then enter its ID and private key here.",
+      "site": "Open Enable Banking",
+      "redirect": "Redirect address",
+      "copy": "Copy address",
+      "copied": "Address copied",
+      "copyByHand": "Select the address and copy it.",
+      "id": "Application ID",
+      "added": "Added",
+      "key": "Private key",
+      "keyHint": "The .pem file of the application.",
+      "keyInvalid": "This file is no private key.",
+      "save": "Save application",
+      "saved": "Application saved",
+      "remove": "Remove application",
+      "removed": "Application removed",
+      "removeTitle": "Remove the application?",
+      "removeText": "solobill deletes the stored private key. A connection that uses it has to be removed first."
+    },
+    "connections": {
+      "title": "Connections",
+      "empty": "No bank is connected yet.",
+      "consentEnds": "Consent ends",
+      "lastRead": "Last read",
+      "never": "Not yet",
+      "nextRead": "Next scheduled read",
+      "soon": "In a few minutes",
+      "lastSync": "Last sync",
+      "sync": "Sync now",
+      "syncStarted": "Sync of {bank} started",
+      "limit": "solobill can read this bank again from {time}.",
+      "give": "Give consent",
+      "renew": "Renew consent",
+      "remove": "Remove",
+      "removed": "{bank} removed",
+      "removeTitle": "Remove {bank}?",
+      "removeText": "solobill ends the consent and reads nothing more. The transactions already stored stay."
+    },
+    "state": {
+      "pending": "Waiting for consent",
+      "active": "Connected",
+      "expired": "Consent expired",
+      "revoked": "Consent revoked"
+    },
+    "sync": {
+      "queued": "Waiting.",
+      "running": "Reading.",
+      "succeeded": "Done.",
+      "failed": "Failed."
+    },
+    "syncError": {
+      "consentExpired": "The consent has expired. An owner has to renew it.",
+      "consentRevoked": "The consent was revoked at the bank. An owner has to renew it.",
+      "consentRenewed": "The consent was renewed during the sync. Sync again.",
+      "rateLimited": "The bank takes no more requests for now. solobill tries again later.",
+      "unavailable": "The bank did not answer. Try again later.",
+      "unreadable": "The answer of the bank does not fit this money account. Check the assignment, or import a file.",
+      "application": "The stored application cannot be used. An owner has to remove it and add it again.",
+      "internal": "Something went wrong. Try again, and tell the operator if it keeps happening."
+    },
+    "accounts": {
+      "assign": "Assign accounts",
+      "notEuro": "Not in euros, so solobill cannot read it",
+      "notRead": "Not read",
+      "readUntil": "{account}, read until {day}"
+    },
+    "assign": {
+      "title": "Assign accounts",
+      "text": "Choose the money account for each account at {bank}. Its transactions go there.",
+      "now": "Do this now. Some banks give older transactions only for a few minutes after your consent.",
+      "history": "solobill reads all the history the bank gives.",
+      "kept": "Stored transactions cannot be deleted, and everybody in this business sees them.",
+      "changed": "If you change a money account later, the stored transactions stay where they are.",
+      "none": "Do not read",
+      "save": "Save and read",
+      "saved": "Accounts assigned"
+    },
+    "add": {
+      "title": "Connect a bank",
+      "text": "You give your consent on the page of your bank and then come back here.",
+      "country": "Country",
+      "countryHint": "Two letters, for example DE.",
+      "countryInvalid": "Enter the two letters of a country.",
+      "show": "Show banks",
+      "none": "No bank found",
+      "noneText": "Enable Banking offers no bank in this country.",
+      "bank": "Bank",
+      "choose": "Choose a bank",
+      "connect": "Connect bank",
+      "kind": {
+        "label": "Kind of account",
+        "business": "Business account",
+        "personal": "Private account"
+      }
+    },
+    "result": {
+      "connected": {
+        "title": "Bank connected",
+        "text": "Assign the accounts now, so that solobill can read their history."
+      },
+      "refused": {
+        "title": "No consent",
+        "text": "The bank reported that you did not give your consent. Start again when you want to."
+      },
+      "failed": {
+        "title": "The consent did not arrive",
+        "text": "Start the consent again from this page. It has to be finished within 10 minutes, in the same browser."
+      },
+      "dismiss": "Close message"
+    },
+    "notice": {
+      "label": "Bank connection needs attention",
+      "action": "Open the bank connection",
+      "ending": "The consent for {bank} ends on {time}.",
+      "ended": "The consent for {bank} has ended. No new transactions arrive.",
+      "gone": "The person who gave the consent for {bank} is no longer a member. No new transactions arrive.",
+      "failed": "The last sync of {bank} failed.",
+      "endingCard": "The consent ends soon. Renew it to keep reading.",
+      "goneCard": "The person who gave this consent is no longer a member. An owner has to renew it."
+    }
   }
 }

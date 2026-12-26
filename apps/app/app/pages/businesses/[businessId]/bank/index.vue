@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { Upload } from '@lucide/vue'
+import { Landmark, Upload } from '@lucide/vue'
 import type { BankImport } from '@solobill/api-client'
 
 const { t } = useI18n()
@@ -65,8 +65,14 @@ const importing = ref(false)
     :empty-text="writes ? t('bank.empty.text') : t('bank.empty.readOnly')"
     @retry="combined.retry"
   >
-    <template v-if="writes" #actions>
-      <UiButton class="max-md:h-11" @click="importing = true">
+    <template #actions>
+      <UiButton as-child variant="outline" class="max-md:h-11">
+        <NuxtLink :to="localePath(`/businesses/${businessId}/bank/connection`)">
+          <Landmark aria-hidden="true" />
+          {{ t('bankConnection.title') }}
+        </NuxtLink>
+      </UiButton>
+      <UiButton v-if="writes" class="max-md:h-11" @click="importing = true">
         <Upload aria-hidden="true" />
         {{ t('bank.import.title') }}
       </UiButton>
@@ -101,7 +107,13 @@ const importing = ref(false)
       <h2 id="bank-imports" class="font-semibold">{{ t('bank.imports') }}</h2>
       <ul class="divide-y rounded-lg border bg-card">
         <li v-for="item in imports.data.value" :key="item.id" class="flex min-w-0 flex-col gap-1 p-4">
-          <span class="font-medium break-all">{{ item.file_name || t('receipts.unnamed') }}</span>
+          <span class="font-medium break-all">
+            {{
+              item.source === 'enable_banking'
+                ? t('bank.fetched', { bank: item.file_name })
+                : item.file_name || t('receipts.unnamed')
+            }}
+          </span>
           <span class="text-sm text-muted-foreground">
             {{ day(todayInBerlin(new Date(item.created_at))) }} · {{ accountName(item.money_account_id) }}
           </span>
@@ -110,7 +122,11 @@ const importing = ref(false)
             {{ t('bank.counts.known', { count: item.known_count }) }} ·
             {{ t('bank.counts.skipped', { count: item.skipped_count }) }}
           </span>
-          <span class="text-sm" :class="balanceState(item) === 'differs' ? 'text-destructive' : ''">
+          <span
+            v-if="item.source !== 'enable_banking'"
+            class="text-sm"
+            :class="balanceState(item) === 'differs' ? 'text-destructive' : ''"
+          >
             {{ balance(item) }}
           </span>
         </li>

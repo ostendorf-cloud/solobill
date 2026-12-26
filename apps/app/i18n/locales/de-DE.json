@@ -128,7 +128,19 @@
       "bankFileAccount": "Die Datei gehört zu einem anderen Konto als die früheren Dateien dieses Geldkontos. Wähle das passende Geldkonto.",
       "bankFileCurrency": "Die Datei hat eine andere Währung als Euro. solobill importiert nur Konten in Euro.",
       "alreadyImported": "Diese Datei ist schon importiert. Es wurde nichts hinzugefügt.",
-      "alreadyMatched": "Diese Buchung gehört schon zu einem Umsatz. Löse zuerst diese Zuordnung."
+      "alreadyMatched": "Diese Buchung gehört schon zu einem Umsatz. Löse zuerst diese Zuordnung.",
+      "bankConnectionOff": "Die Bankanbindung ist aus. Wer die Installation betreibt, muss einen Verschlüsselungsschlüssel setzen.",
+      "bankApplicationMissing": "Füge zuerst deine Anwendung von Enable Banking hinzu.",
+      "bankApplicationExists": "Dieses Unternehmen hat schon eine Anwendung. Entferne sie zuerst.",
+      "bankApplicationInUse": "Eine Verbindung nutzt diese Anwendung. Entferne zuerst die Verbindung.",
+      "bankApplicationRejected": "Enable Banking hat die Anwendung abgelehnt. Prüfe ID, privaten Schlüssel und Weiterleitungsadresse.",
+      "bankApplicationUnreadable": "Die gespeicherte Anwendung lässt sich nicht nutzen. Entferne die Verbindungen und die Anwendung und füge sie neu hinzu.",
+      "bankUnknown": "Enable Banking bietet diese Bank nicht an. Wähle eine andere.",
+      "bankUnavailable": "Die Bank oder Enable Banking hat nicht geantwortet. Versuche es später wieder.",
+      "bankRateLimited": "Die Bank nimmt gerade keine Anfragen mehr an. Versuche es später wieder.",
+      "bankConnectionNotActive": "Diese Verbindung hat keine gültige Zustimmung. Ein Inhaber muss sie erneuern.",
+      "bankAccountMismatch": "Dieses Geldkonto gehört zu einem anderen Bankkonto, oder dieses Bankkonto ist schon zugeordnet. Wähle ein anderes.",
+      "bankSyncLimit": "Diese Bank wurde vorerst oft genug gelesen. Versuche es später wieder."
     }
   },
   "form": {
@@ -1134,6 +1146,138 @@
       "open": "{name}, {date}, ohne Ausgabe",
       "booked": "{name}, {date}, mit Ausgabe"
     },
-    "later": "Später, zurück zum Umsatz"
+    "later": "Später, zurück zum Umsatz",
+    "fetched": "Bankanbindung: {bank}"
+  },
+  "bankConnection": {
+    "title": "Bankanbindung",
+    "text": "solobill liest die Umsätze deiner Bank über Enable Banking. Es liest nur, zahlen kann es nicht.",
+    "off": {
+      "title": "Die Bankanbindung ist aus",
+      "text": "Wer diese Installation betreibt, muss einen Verschlüsselungsschlüssel setzen, bevor sich eine Bank verbinden lässt. Auf der Seite Bank kannst du eine Datei importieren."
+    },
+    "application": {
+      "title": "Deine Anwendung bei Enable Banking",
+      "text": "Du brauchst einen eigenen Zugang bei Enable Banking. solobill speichert den privaten Schlüssel verschlüsselt und zeigt ihn nie wieder.",
+      "none": "Noch ist keine Anwendung eingerichtet. Wer Inhaber des Unternehmens ist, kann sie hinzufügen.",
+      "steps": "Registriere eine Anwendung, gib ihr die Weiterleitungsadresse unten und trage dann ihre ID und ihren privaten Schlüssel hier ein.",
+      "site": "Enable Banking öffnen",
+      "redirect": "Weiterleitungsadresse",
+      "copy": "Adresse kopieren",
+      "copied": "Adresse kopiert",
+      "copyByHand": "Markiere die Adresse und kopiere sie.",
+      "id": "ID der Anwendung",
+      "added": "Hinzugefügt",
+      "key": "Privater Schlüssel",
+      "keyHint": "Die .pem-Datei der Anwendung.",
+      "keyInvalid": "Diese Datei ist kein privater Schlüssel.",
+      "save": "Anwendung speichern",
+      "saved": "Anwendung gespeichert",
+      "remove": "Anwendung entfernen",
+      "removed": "Anwendung entfernt",
+      "removeTitle": "Anwendung entfernen?",
+      "removeText": "solobill löscht den gespeicherten privaten Schlüssel. Eine Verbindung, die ihn nutzt, musst du zuerst entfernen."
+    },
+    "connections": {
+      "title": "Verbindungen",
+      "empty": "Noch ist keine Bank verbunden.",
+      "consentEnds": "Zustimmung endet",
+      "lastRead": "Zuletzt gelesen",
+      "never": "Noch nicht",
+      "nextRead": "Nächster geplanter Abruf",
+      "soon": "In wenigen Minuten",
+      "lastSync": "Letzter Abruf",
+      "sync": "Jetzt abrufen",
+      "syncStarted": "Abruf von {bank} gestartet",
+      "limit": "solobill kann diese Bank ab {time} wieder lesen.",
+      "give": "Zustimmung geben",
+      "renew": "Zustimmung erneuern",
+      "remove": "Entfernen",
+      "removed": "{bank} entfernt",
+      "removeTitle": "{bank} entfernen?",
+      "removeText": "solobill beendet die Zustimmung und liest nichts mehr. Die gespeicherten Umsätze bleiben."
+    },
+    "state": {
+      "pending": "Wartet auf Zustimmung",
+      "active": "Verbunden",
+      "expired": "Zustimmung abgelaufen",
+      "revoked": "Zustimmung widerrufen"
+    },
+    "sync": {
+      "queued": "Wartet.",
+      "running": "Liest.",
+      "succeeded": "Fertig.",
+      "failed": "Fehlgeschlagen."
+    },
+    "syncError": {
+      "consentExpired": "Die Zustimmung ist abgelaufen. Ein Inhaber muss sie erneuern.",
+      "consentRevoked": "Die Zustimmung wurde bei der Bank widerrufen. Ein Inhaber muss sie erneuern.",
+      "consentRenewed": "Die Zustimmung wurde während des Abrufs erneuert. Rufe noch einmal ab.",
+      "rateLimited": "Die Bank nimmt gerade keine Anfragen mehr an. solobill versucht es später wieder.",
+      "unavailable": "Die Bank hat nicht geantwortet. Versuche es später wieder.",
+      "unreadable": "Die Antwort der Bank passt nicht zu diesem Geldkonto. Prüfe die Zuordnung oder importiere eine Datei.",
+      "application": "Die gespeicherte Anwendung lässt sich nicht nutzen. Ein Inhaber muss sie entfernen und neu hinzufügen.",
+      "internal": "Etwas ist schiefgegangen. Versuche es noch einmal und sage dem Betreiber Bescheid, falls es wieder passiert."
+    },
+    "accounts": {
+      "assign": "Konten zuordnen",
+      "notEuro": "Nicht in Euro, deshalb kann solobill es nicht lesen",
+      "notRead": "Wird nicht gelesen",
+      "readUntil": "{account}, gelesen bis {day}"
+    },
+    "assign": {
+      "title": "Konten zuordnen",
+      "text": "Wähle für jedes Konto bei {bank} das Geldkonto. Dorthin gehen seine Umsätze.",
+      "now": "Tu das jetzt. Manche Banken geben ältere Umsätze nur wenige Minuten nach deiner Zustimmung heraus.",
+      "history": "solobill liest den ganzen Verlauf, den die Bank hergibt.",
+      "kept": "Gespeicherte Umsätze lassen sich nicht löschen, und alle in diesem Unternehmen sehen sie.",
+      "changed": "Änderst du später ein Geldkonto, bleiben die gespeicherten Umsätze, wo sie sind.",
+      "none": "Nicht lesen",
+      "save": "Speichern und lesen",
+      "saved": "Konten zugeordnet"
+    },
+    "add": {
+      "title": "Bank verbinden",
+      "text": "Du stimmst auf der Seite deiner Bank zu und kommst dann hierher zurück.",
+      "country": "Land",
+      "countryHint": "Zwei Buchstaben, zum Beispiel DE.",
+      "countryInvalid": "Gib die zwei Buchstaben eines Landes ein.",
+      "show": "Banken anzeigen",
+      "none": "Keine Bank gefunden",
+      "noneText": "Enable Banking bietet in diesem Land keine Bank an.",
+      "bank": "Bank",
+      "choose": "Bank wählen",
+      "connect": "Bank verbinden",
+      "kind": {
+        "label": "Art des Kontos",
+        "business": "Geschäftskonto",
+        "personal": "Privatkonto"
+      }
+    },
+    "result": {
+      "connected": {
+        "title": "Bank verbunden",
+        "text": "Ordne jetzt die Konten zu, damit solobill ihren Verlauf lesen kann."
+      },
+      "refused": {
+        "title": "Keine Zustimmung",
+        "text": "Die Bank hat gemeldet, dass du nicht zugestimmt hast. Starte neu, wenn du möchtest."
+      },
+      "failed": {
+        "title": "Die Zustimmung ist nicht angekommen",
+        "text": "Starte die Zustimmung auf dieser Seite noch einmal. Sie muss innerhalb von 10 Minuten im selben Browser abgeschlossen werden."
+      },
+      "dismiss": "Meldung schließen"
+    },
+    "notice": {
+      "label": "Bankanbindung braucht Aufmerksamkeit",
+      "action": "Zur Bankanbindung",
+      "ending": "Die Zustimmung für {bank} endet am {time}.",
+      "ended": "Die Zustimmung für {bank} ist beendet. Neue Umsätze kommen nicht an.",
+      "gone": "Wer die Zustimmung für {bank} gegeben hat, ist kein Mitglied mehr. Neue Umsätze kommen nicht an.",
+      "failed": "Der letzte Abruf von {bank} ist fehlgeschlagen.",
+      "endingCard": "Die Zustimmung endet bald. Erneuere sie, damit weiter gelesen wird.",
+      "goneCard": "Wer diese Zustimmung gegeben hat, ist kein Mitglied mehr. Ein Inhaber muss sie erneuern."
+    }
   }
 }

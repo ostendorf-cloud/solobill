@@ -5,6 +5,9 @@ import type {
   AssetDetail,
   AssetDisposalInput,
   AssetInput,
+  BankAccountAssignment,
+  BankApplicationInput,
+  BankConnectionInput,
   BankMark,
   BusinessCreate,
   BusinessInput,
@@ -459,6 +462,82 @@ export function useMutations() {
     return created
   }
 
+  /** A write of the bank connection. Also after a refusal: it may look different by now. */
+  async function changeConnection<T>(write: () => Promise<T>) {
+    try {
+      return await write()
+    } finally {
+      await refresh('bankConnection')
+    }
+  }
+
+  const ofBusiness = (businessId: string) => ({ params: { path: { business_id: businessId } } })
+  const ofConnection = (businessId: string, id: string) => ({
+    params: { path: { business_id: businessId, bank_connection_id: id } },
+  })
+
+  function addBankApplication(businessId: string, input: BankApplicationInput) {
+    return changeConnection(() =>
+      $api.POST('/v1/businesses/{business_id}/bank-application', {
+        ...ofBusiness(businessId),
+        body: input,
+      }),
+    )
+  }
+
+  function removeBankApplication(businessId: string) {
+    return changeConnection(() =>
+      $api.DELETE('/v1/businesses/{business_id}/bank-application', ofBusiness(businessId)),
+    )
+  }
+
+  function addBankConnection(businessId: string, input: BankConnectionInput) {
+    return changeConnection(async () =>
+      body(
+        await $api.POST('/v1/businesses/{business_id}/bank-connections', {
+          ...ofBusiness(businessId),
+          body: input,
+        }),
+      ),
+    )
+  }
+
+  async function authorizeBankConnection(businessId: string, id: string, locale: 'en-US' | 'de-DE') {
+    return body(
+      await $api.POST('/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/authorize', {
+        ...ofConnection(businessId, id),
+        body: { locale },
+      }),
+    ).url
+  }
+
+  function removeBankConnection(businessId: string, id: string) {
+    return changeConnection(() =>
+      $api.DELETE(
+        '/v1/businesses/{business_id}/bank-connections/{bank_connection_id}',
+        ofConnection(businessId, id),
+      ),
+    )
+  }
+
+  function assignBankAccounts(businessId: string, id: string, accounts: BankAccountAssignment[]) {
+    return changeConnection(() =>
+      $api.PUT('/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/accounts', {
+        ...ofConnection(businessId, id),
+        body: { accounts },
+      }),
+    )
+  }
+
+  function syncBankConnection(businessId: string, id: string) {
+    return changeConnection(() =>
+      $api.POST(
+        '/v1/businesses/{business_id}/bank-connections/{bank_connection_id}/sync',
+        ofConnection(businessId, id),
+      ),
+    )
+  }
+
   /** A write of a transaction. Also after a refusal: the transaction may be another one by now. */
   async function changeBank(write: () => Promise<unknown>) {
     try {
@@ -495,6 +574,13 @@ export function useMutations() {
   }
 
   return {
+    addBankApplication,
+    removeBankApplication,
+    addBankConnection,
+    authorizeBankConnection,
+    removeBankConnection,
+    assignBankAccounts,
+    syncBankConnection,
     importBankFile,
     markBankTransaction,
     matchBooking,
