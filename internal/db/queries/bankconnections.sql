@@ -64,10 +64,12 @@ UPDATE bank_connections SET state = 'revoked', session_id = NULL, key_id = NULL,
 WHERE business_id = $1 AND id = $2;
 
 -- name: ListBankConnectionAccounts :many
-SELECT id, bank_connection_id, provider_uid, identification_hash, iban, name, currency, money_account_id, synced_until
-FROM bank_connection_accounts
-WHERE business_id = $1 AND (sqlc.narg(bank_connection_id)::uuid IS NULL OR bank_connection_id = sqlc.narg(bank_connection_id)::uuid)
-ORDER BY bank_connection_id, id
+SELECT a.id, a.bank_connection_id, a.provider_uid, a.identification_hash, a.iban, a.name, a.currency, a.money_account_id,
+    a.synced_until, (m.archived_at IS NOT NULL)::boolean AS money_account_archived
+FROM bank_connection_accounts a
+LEFT JOIN money_accounts m ON m.business_id = a.business_id AND m.id = a.money_account_id
+WHERE a.business_id = $1 AND (sqlc.narg(bank_connection_id)::uuid IS NULL OR a.bank_connection_id = sqlc.narg(bank_connection_id)::uuid)
+ORDER BY a.bank_connection_id, a.id
 LIMIT 2000;
 
 -- name: InsertBankConnectionAccount :exec
