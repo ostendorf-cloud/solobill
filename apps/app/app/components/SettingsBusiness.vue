@@ -68,6 +68,7 @@ const labels: Record<(typeof businessFields)[number], string> = {
 </script>
 
 <template>
+  <SettingsLogo :business="business" class="mb-6" />
   <form v-if="manages" ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
     <BusinessFields :values="values" :errors="shown" />
     <ProblemAlert :error="failure" />

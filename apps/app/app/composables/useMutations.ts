@@ -5,6 +5,7 @@ import type {
   BusinessCreate,
   BusinessInput,
   CustomerInput,
+  ExpenseInput,
   Invoice,
   InvoiceInput,
   MoneyAccountInput,
@@ -15,6 +16,16 @@ import type {
   Role,
   VatRegimePeriodInput,
 } from '@solobill/api-client'
+
+/** An upload is a multipart body with one part "file". The types of the contract know it as text. */
+const upload = (file: File) => ({
+  body: { file: file as unknown as string },
+  bodySerializer: () => {
+    const form = new FormData()
+    form.append('file', file)
+    return form
+  },
+})
 
 // Every write of the app. A write puts its answer into the cache or invalidates the lists.
 export function useMutations() {
@@ -249,7 +260,45 @@ export function useMutations() {
   }
 
   // What is paid and open changes with every booking and write-off.
-  const booked = () => refresh('invoice', 'invoices', 'payments', 'writeOffs', 'otherIncome')
+  // So do the receipts without an expense.
+  const booked = () =>
+    refresh('invoice', 'invoices', 'payments', 'writeOffs', 'otherIncome', 'expenses', 'receipts')
+
+  async function uploadReceipt(businessId: string, file: File) {
+    const created = body(
+      await $api.POST('/v1/businesses/{business_id}/receipts', {
+        params: { path: { business_id: businessId } },
+        ...upload(file),
+      }),
+    )
+    await refresh('receipts')
+    return created
+  }
+
+  async function recordExpense(businessId: string, input: ExpenseInput) {
+    await $api.POST('/v1/businesses/{business_id}/expenses', {
+      params: { path: { business_id: businessId } },
+      body: input,
+    })
+    await booked()
+  }
+
+  async function setLogo(businessId: string, file: File) {
+    const saved = body(
+      await $api.PUT('/v1/businesses/{business_id}/logo', {
+        params: { path: { business_id: businessId } },
+        ...upload(file),
+      }),
+    )
+    cache.setQueryData(['business', businessId], saved)
+  }
+
+  async function removeLogo(businessId: string) {
+    await $api.DELETE('/v1/businesses/{business_id}/logo', {
+      params: { path: { business_id: businessId } },
+    })
+    await refresh('business')
+  }
 
   async function recordPayment(businessId: string, invoiceId: string, input: PaymentInput) {
     await $api.POST('/v1/businesses/{business_id}/invoices/{invoice_id}/payments', {
@@ -294,6 +343,10 @@ export function useMutations() {
   }
 
   return {
+    uploadReceipt,
+    recordExpense,
+    setLogo,
+    removeLogo,
     saveMoneyAccount,
     setMoneyAccountArchived,
     recordPayment,

@@ -35,6 +35,8 @@ const byCode: Record<ErrorCode, string> = {
   already_reversed: messageKey('errors.code.alreadyReversed'),
   refund_too_high: messageKey('errors.code.refundTooHigh'),
   open_amount_changed: messageKey('errors.code.openAmountChanged'),
+  file_store_unavailable: messageKey('errors.code.fileStoreUnavailable'),
+  file_type_not_allowed: messageKey('errors.code.fileTypeNotAllowed'),
 }
 
 /** The message key of a failed request: one text per code, a generic one for an unknown code. */
@@ -96,6 +98,9 @@ const fieldNames: Record<string, string> = {
   reason: messageKey('fields.reason'),
   category: messageKey('fields.category'),
   gross_cents: messageKey('fields.amount'),
+  vat_cents: messageKey('fields.tax'),
+  receipt_id: messageKey('fields.receipt'),
+  file: messageKey('fields.file'),
 }
 
 /** Where the person fixes a field: the business settings, the customer or the invoice itself. */
