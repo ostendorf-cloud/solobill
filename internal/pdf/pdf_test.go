@@ -5,8 +5,14 @@ package pdf
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,6 +29,7 @@ var update = flag.Bool("update", false, "write the golden files")
 var fixtures = []string{
 	"invoice-kleinunternehmer-de", "invoice-kleinunternehmer-en", "invoice-standard-de", "invoice-standard-en",
 	"quote-standard-de", "correction-kleinunternehmer-en", "cancellation-standard-en", "invoice-discounts-standard-de",
+	"invoice-logo-standard-de",
 }
 
 func loadFixture(t *testing.T, name string) docpayload.FrozenPayloadV1 {
@@ -80,11 +87,16 @@ func TestRender(t *testing.T) {
 	for _, name := range fixtures {
 		t.Run(name, func(t *testing.T) {
 			p := loadFixture(t, name)
-			first, err := r.RenderPayload(t.Context(), p, false)
+			var logo []byte
+			if p.Seller.LogoSHA256 != "" {
+				logo = pngLogo(t)
+				p.Seller.LogoSHA256 = hash(logo)
+			}
+			first, err := r.RenderPayload(t.Context(), p, false, logo)
 			if err != nil {
 				t.Fatal(err)
 			}
-			second, err := r.RenderPayload(t.Context(), p, false)
+			second, err := r.RenderPayload(t.Context(), p, false, logo)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -111,7 +123,7 @@ func TestRenderNeedsOnlyTheTemporaryFolder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Render(t.Context(), p, false); err != nil {
+	if _, err := r.Render(t.Context(), p, false, nil); err != nil {
 		t.Fatal(err)
 	}
 	left, err := os.ReadDir(temp)
@@ -155,7 +167,7 @@ func TestTextStaysData(t *testing.T) {
 	if bytes.Contains(src.Template, []byte("Erika")) || bytes.Contains(src.Template, []byte(p.Number)) {
 		t.Error("payload text is part of the template")
 	}
-	if _, err := renderer(t).RenderPayload(t.Context(), p, false); err != nil {
+	if _, err := renderer(t).RenderPayload(t.Context(), p, false, nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -170,7 +182,7 @@ func TestDraft(t *testing.T) {
 	if !in.Draft || in.Watermark != "Entwurf" || strings.Contains(in.DocumentTitle, "RE-") {
 		t.Errorf("draft input: %+v", in)
 	}
-	if _, err := renderer(t).RenderPayload(t.Context(), p, true); err != nil {
+	if _, err := renderer(t).RenderPayload(t.Context(), p, true, nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -205,13 +217,13 @@ func TestBounds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := New(Options{Binary: "no-such-typst"}).Render(t.Context(), payload, false); !errors.Is(err, ErrUnavailable) {
+	if _, err := New(Options{Binary: "no-such-typst"}).Render(t.Context(), payload, false, nil); !errors.Is(err, ErrUnavailable) {
 		t.Errorf("without Typst: %v", err)
 	}
-	if _, err := New(Options{MaxOutputBytes: 100}).Render(t.Context(), payload, false); !errors.Is(err, ErrOutputTooLarge) {
+	if _, err := New(Options{MaxOutputBytes: 100}).Render(t.Context(), payload, false, nil); !errors.Is(err, ErrOutputTooLarge) {
 		t.Errorf("small output limit: %v", err)
 	}
-	if _, err := New(Options{Timeout: time.Nanosecond}).Render(t.Context(), payload, false); !errors.Is(err, ErrCompile) {
+	if _, err := New(Options{Timeout: time.Nanosecond}).Render(t.Context(), payload, false, nil); !errors.Is(err, ErrCompile) {
 		t.Errorf("no time: %v", err)
 	}
 	// With every slot taken a render waits as long as its context allows.
@@ -223,7 +235,7 @@ func TestBounds(t *testing.T) {
 	defer release()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
 	defer cancel()
-	if _, err := r.Render(ctx, payload, false); !errors.Is(err, context.DeadlineExceeded) {
+	if _, err := r.Render(ctx, payload, false, nil); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("no free slot: %v", err)
 	}
 }
@@ -234,7 +246,7 @@ func TestARenderDoesNotWaitForASlotForever(t *testing.T) {
 	for range cap(r.slots) {
 		r.slots <- struct{}{}
 	}
-	if _, err := r.RenderPayload(t.Context(), sample(), false); !errors.Is(err, ErrBusy) {
+	if _, err := r.RenderPayload(t.Context(), sample(), false, nil); !errors.Is(err, ErrBusy) {
 		t.Errorf("error = %v, want ErrBusy", err)
 	}
 }
@@ -263,5 +275,82 @@ func TestNumberLeavesRoomForACorrection(t *testing.T) {
 	p.TemplateVersion = "document-v1"
 	if details, err := r.CheckPayload(t.Context(), p); err != nil || details != nil {
 		t.Errorf("document-v1: %v, %v", details, err)
+	}
+}
+
+// picture is a wide image whose left half is see-through.
+func picture() *image.NRGBA {
+	img := image.NewNRGBA(image.Rect(0, 0, 300, 100))
+	for y := range 100 {
+		for x := range 300 {
+			img.SetNRGBA(x, y, color.NRGBA{R: 200, G: 30, B: 30, A: uint8(min(x*2, 255))}) //nolint:gosec // At most 255.
+		}
+	}
+	return img
+}
+
+func pngLogo(t *testing.T) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	if err := png.Encode(&out, picture()); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+func jpegLogo(t *testing.T) []byte {
+	t.Helper()
+	var out bytes.Buffer
+	if err := jpeg.Encode(&out, picture(), nil); err != nil {
+		t.Fatal(err)
+	}
+	return out.Bytes()
+}
+
+func hash(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+func TestLogo(t *testing.T) {
+	r := renderer(t)
+	without := sample()
+	plain, err := r.RenderPayload(t.Context(), without, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, logo := range map[string][]byte{"a transparent PNG": pngLogo(t), "a JPEG": jpegLogo(t)} {
+		t.Run(name, func(t *testing.T) {
+			if err := r.CheckLogo(t.Context(), logo); err != nil {
+				t.Fatal(err)
+			}
+			p := sample()
+			p.Seller.LogoSHA256 = hash(logo)
+			got, err := r.RenderPayload(t.Context(), p, false, logo)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Equal(got, plain) || !bytes.Contains(got, []byte("/Image")) {
+				t.Error("the PDF has no image")
+			}
+			// The check of an issue prints without the logo, which the caller does not have.
+			if details, err := r.CheckPayload(t.Context(), p); err != nil || details != nil {
+				t.Errorf("check: %v, %v", details, err)
+			}
+			for name, other := range map[string][]byte{"other bytes": []byte("other"), "no bytes": nil} {
+				if _, err := r.RenderPayload(t.Context(), p, false, other); !errors.Is(err, ErrLogo) {
+					t.Errorf("%s: %v, want ErrLogo", name, err)
+				}
+			}
+			for _, version := range []string{"document-v1", "document-v2"} {
+				p.TemplateVersion = version
+				if _, err := r.RenderPayload(t.Context(), p, false, logo); !errors.Is(err, ErrUnsupported) {
+					t.Errorf("%s with a logo: %v, want ErrUnsupported", version, err)
+				}
+			}
+		})
+	}
+	if err := r.CheckLogo(t.Context(), []byte("no image")); !errors.Is(err, ErrCompile) {
+		t.Errorf("no image: %v", err)
 	}
 }

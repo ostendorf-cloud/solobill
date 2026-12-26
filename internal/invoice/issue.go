@@ -5,6 +5,7 @@ package invoice
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net/http"
@@ -44,6 +45,14 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 	if err != nil {
 		return p, err
 	}
+	var logo string
+	if business.LogoFileID != nil {
+		file, err := q.GetFile(ctx, sqlcgen.GetFileParams{BusinessID: business.ID, ID: *business.LogoFileID})
+		if err != nil {
+			return p, fmt.Errorf("read the logo: %w", err)
+		}
+		logo = hex.EncodeToString(file.Sha256)
+	}
 	p = docpayload.FrozenPayloadV1{
 		Version: docpayload.Version1, Type: doc.Type, Language: doc.Language, VATRegime: doc.VatRegime,
 		TemplateVersion: docpayload.TemplateCurrent, Currency: docpayload.CurrencyEUR,
@@ -56,7 +65,7 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 			},
 			TaxNumber: business.TaxNumber, VATID: business.VatID, KleinunternehmerID: business.KleinunternehmerID,
 			BankName: business.BankName, IBAN: business.Iban, BIC: business.Bic, Email: business.Email,
-			Phone: business.Phone, Website: business.Website, FooterText: business.FooterText,
+			Phone: business.Phone, Website: business.Website, FooterText: business.FooterText, LogoSHA256: logo,
 		},
 		Customer: docpayload.CustomerSnapshot{
 			ID: customer.ID.String(), Name: customer.Name, VATID: customer.VatID,
