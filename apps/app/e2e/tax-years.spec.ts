@@ -92,7 +92,7 @@ test('the asset schedule shows the lines of the form and says what it rests on',
   await request.post(`${apiOrigin}/__mock/older-close`)
   await page.goto(`/en-US/businesses/${business}/tax-years/2024`)
   await expect(page.getByRole('main')).toContainText('not checked against the official form')
-  await expect(page.getByRole('main')).toContainText('Both forms of 2024 come from a copy')
+  await expect(page.getByRole('main')).toContainText('Only a copy of the BMF letter was found for 2024')
   await expect(page.getByRole('main')).toContainText('the year was closed before solobill stored them')
   await expectAccessible(page)
 })

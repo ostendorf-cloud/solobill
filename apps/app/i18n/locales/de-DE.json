@@ -966,7 +966,7 @@
       "title": "Bevor du das Anlageverzeichnis verwendest",
       "checked": "Die Zeilen sind gegen diese Quelle geprüft: {source}",
       "copy": "Die Zeilen stammen aus einer Kopie und sind nicht gegen das amtliche Formular geprüft. Quelle: {source}",
-      "copyReason": "Beide Formulare für 2024 stammen aus einer Kopie des BMF-Schreibens, die solobill für die Anlage EÜR gelten lässt, weil du ein Jahr nur mit geprüftem Formular abschließen kannst, und für die Anlage AVEÜR nicht.",
+      "copyReason": "Für 2024 wurde nur eine Kopie des BMF-Schreibens gefunden: solobill lässt sie für die Anlage EÜR als Prüfung gelten, weil der Jahresabschluss eine braucht, für die Anlage AVEÜR aber nicht, weil der Abschluss nicht von ihr abhängt.",
       "noForm": "solobill hat für dieses Jahr kein Formular der Anlage AVEÜR. Die Beträge haben keine Zeilennummern.",
       "computed": "Diese Zahlen sind aus dem Anlagenverzeichnis berechnet, weil das Jahr abgeschlossen wurde, bevor solobill sie gespeichert hat.",
       "notFilled": "solobill trägt nichts in die Zeilen {lines} ein. Sie sind für Grundstücke und Gebäude einschließlich Arbeitszimmer, Sonderabschreibungen nach § 7g EStG, Finanzanlagen und Umlaufvermögen.",

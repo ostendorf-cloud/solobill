@@ -82,7 +82,7 @@ const place = (line: number, code: string) =>
                   {{ row.label }}
                 </span>
               </div>
-              <span class="font-medium tabular-nums">{{ money(row.amount_cents) }}</span>
+              <span class="ml-auto font-medium tabular-nums">{{ money(row.amount_cents) }}</span>
             </li>
           </ul>
         </div>

@@ -966,7 +966,7 @@
       "title": "Before you use the asset schedule",
       "checked": "The lines were checked against this source: {source}",
       "copy": "The lines come from a copy and are not checked against the official form. Source: {source}",
-      "copyReason": "Both forms of 2024 come from a copy of the BMF letter, which solobill accepts for Anlage EÜR, because only a checked form lets you close a year, and does not accept for Anlage AVEÜR.",
+      "copyReason": "Only a copy of the BMF letter was found for 2024: solobill counts it as a check for Anlage EÜR, because closing a year needs one, but not for Anlage AVEÜR, which closing does not depend on.",
       "noForm": "solobill has no form of Anlage AVEÜR for this year. The amounts have no line numbers.",
       "computed": "These figures are computed from the register of assets, because the year was closed before solobill stored them.",
       "notFilled": "solobill fills nothing into lines {lines}. They are for land and buildings including a home office, special depreciation under § 7g EStG, financial assets and current assets.",
