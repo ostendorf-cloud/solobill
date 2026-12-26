@@ -126,64 +126,60 @@ type ProposalLine struct {
 
 // Read reads the e-invoice of a PDF or an XML file. Any other file has none. The proposal is the
 // one for a reader who deducts input VAT: see ForSmallBusiness. It fails with ErrBusy, when ctx
-// ends or when the reader of a PDF cannot be started, never because of what the file holds.
-func (r *Reader) Read(ctx context.Context, content []byte) (out Received, failed error) {
-	// A library that panics on a crafted file makes it unreadable, not the server unavailable.
-	defer func() {
-		if recover() != nil {
-			out, failed = Received{State: StateUnreadable}, nil
-		}
-	}()
+// ends or when the process that reads cannot be started, never because of what the file holds.
+func (r *Reader) Read(ctx context.Context, content []byte) (Received, error) {
 	release, err := r.acquire(ctx)
 	if err != nil {
 		return Received{}, err
 	}
 	defer release()
-	var data []byte
-	switch {
-	case bytes.HasPrefix(content, []byte("%PDF-")):
-		found, err := r.attachment(ctx, content)
-		if errors.Is(err, errUnreadable) {
-			return Received{State: StateUnreadable}, nil
-		}
+	if bytes.HasPrefix(content, []byte("\x89PNG")) || bytes.HasPrefix(content, []byte("\xff\xd8\xff")) {
+		return Received{State: StateNone}, nil
+	}
+	return r.inWorker(ctx, content)
+}
+
+// parse is the work of Read on a file that may hold an e-invoice. Its cost has no bound, so it runs
+// in the process of its own. A library that panics on a crafted file ends that process.
+func parse(content []byte) Received {
+	unreadable := Received{State: StateUnreadable}
+	data := content
+	if bytes.HasPrefix(content, []byte("%PDF-")) {
+		found, err := attached(content)
 		if err != nil {
-			return Received{}, err
+			return unreadable
 		}
 		if found == nil {
-			return Received{State: StateNone}, nil
+			return Received{State: StateNone}
 		}
 		data = found
-	case bytes.HasPrefix(content, []byte("\x89PNG")), bytes.HasPrefix(content, []byte("\xff\xd8\xff")):
-		return Received{State: StateNone}, nil
-	default:
-		data = content
 	}
 	if len(data) > MaxXMLSize {
-		return Received{State: StateUnreadable}, nil
+		return unreadable
 	}
-	data, err = toUTF8(data)
+	data, err := toUTF8(data)
 	if err != nil || len(data) > MaxXMLSize {
-		return Received{State: StateUnreadable}, nil
+		return unreadable
 	}
 	repeats, ok := measure(data)
 	if !ok {
-		return Received{State: StateUnreadable}, nil
+		return unreadable
 	}
 	inv, err := lib.ParseReader(bytes.NewReader(data))
 	if err != nil || inv.InvoiceNumber == "" {
-		return Received{State: StateUnreadable}, nil
+		return unreadable
 	}
 	c, err := contentOf(inv)
 	if err != nil {
-		return Received{State: StateUnreadable}, nil
+		return unreadable
 	}
-	out = Received{State: StateRead, Invoice: c}
+	out := Received{State: StateRead, Invoice: c}
 	if len(inv.InvoiceLines) <= MaxLines && repeats <= maxRepeats && inv.CanValidate() {
 		out.RulesChecked = true
 		out.ViolatedRules = violations(inv.Validate())
 	}
 	out.Proposal, out.Reason = propose(c, false)
-	return out, nil
+	return out
 }
 
 // ForSmallBusiness returns the file with the proposal for a reader who deducts no input VAT.

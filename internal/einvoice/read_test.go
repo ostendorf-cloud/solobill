@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf16"
 
 	"github.com/google/go-cmp/cmp"
@@ -127,7 +128,7 @@ func TestReadWithoutProposal(t *testing.T) {
 }
 
 func TestMain(m *testing.M) {
-	einvoice.ServeAttachment()
+	einvoice.ServeWorker()
 	os.Exit(m.Run())
 }
 
@@ -227,7 +228,7 @@ func TestReadFromAHandMadePDF(t *testing.T) {
 	}
 }
 
-// The largest receipt with the largest XML stays inside the limits of the process that reads a PDF.
+// The largest receipt with the largest XML stays inside the limits of the process that reads a file.
 func TestReadTheLargestPDF(t *testing.T) {
 	xml := written(t)
 	xml += "<!--" + strings.Repeat("x", einvoice.MaxXMLSize-len(xml)-7) + "-->"
@@ -235,6 +236,23 @@ func TestReadTheLargestPDF(t *testing.T) {
 	content := pdfWith(t, []byte(xml), fmt.Sprintf("<</Length %d>>\nstream\n%s\nendstream", len(scan), scan))
 	if got := read(t, content); got.State != einvoice.StateRead {
 		t.Errorf("state = %s", got.State)
+	}
+}
+
+// An invoice of many lines needs far more memory than its bytes, and stays inside that limit too.
+func TestReadAnInvoiceOfManyLines(t *testing.T) {
+	const start, end = "<ram:IncludedSupplyChainTradeLineItem>", "</ram:IncludedSupplyChainTradeLineItem>"
+	xml := written(t)
+	from, to := strings.Index(xml, start), strings.Index(xml, end)+len(end)
+	if from < 0 || to < len(end) {
+		t.Fatal("the sample has no line")
+	}
+	lines := strings.Repeat(xml[from:to], (einvoice.MaxXMLSize-len(xml))/(to-from))
+	// The race detector slows the read down, and the deadline is not what this is about.
+	patient := einvoice.NewReader(einvoice.Options{Timeout: time.Minute})
+	got, err := patient.Read(t.Context(), []byte(xml[:to]+lines+xml[to:]))
+	if err != nil || got.State != einvoice.StateRead || got.Invoice.LineCount < 2_000 {
+		t.Errorf("state = %q, err = %v", got.State, err)
 	}
 }
 
@@ -275,7 +293,8 @@ func FuzzRead(f *testing.F) {
 	f.Add([]byte("\xff\xfe<\x00a\x00"))
 	f.Add([]byte(`<?xml version="1.0"?><a/>`))
 	f.Fuzz(func(t *testing.T, content []byte) {
-		switch got := read(t, content); got.State {
+		// In this process: the fuzzer sees no coverage of the one that Read starts.
+		switch got := einvoice.Parse(content); got.State {
 		case einvoice.StateNone, einvoice.StateUnreadable, einvoice.StateRead:
 		default:
 			t.Errorf("state = %q", got.State)

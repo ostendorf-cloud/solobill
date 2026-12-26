@@ -183,3 +183,29 @@ func TestReadEndsWithItsContextAndItsSlots(t *testing.T) {
 		t.Fatal("the read went on after its context ended")
 	}
 }
+
+// The parser takes time that grows with the square of the digits of a number, so a file with a very
+// long one is given up at the deadline, also as XML that no PDF surrounds.
+func TestReadGivesUpOnAVeryLongNumber(t *testing.T) {
+	before, after, found := strings.Cut(written(t), "<ram:BilledQuantity")
+	_, rest, closed := strings.Cut(after, "</ram:BilledQuantity>")
+	if !found || !closed {
+		t.Fatal("the sample has no quantity")
+	}
+	xml := []byte(before + `<ram:BilledQuantity unitCode="C62">` + strings.Repeat("9", 4_500_000) + "</ram:BilledQuantity>" + rest)
+	quick := einvoice.NewReader(einvoice.Options{Timeout: time.Second})
+	for name, content := range map[string][]byte{"XML": xml, "a compressed PDF": pdfWith(t, xml)} {
+		t.Run(name, func(t *testing.T) {
+			start := time.Now()
+			got, err := quick.Read(t.Context(), content)
+			if err != nil || got.State != einvoice.StateUnreadable {
+				t.Errorf("state = %q, err = %v", got.State, err)
+			}
+			took := time.Since(start)
+			t.Logf("%d bytes, %s", len(content), took)
+			if took > 5*time.Second {
+				t.Errorf("took %s", took)
+			}
+		})
+	}
+}

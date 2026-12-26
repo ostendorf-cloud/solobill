@@ -34,7 +34,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	einvoice.ServeAttachment()
+	einvoice.ServeWorker()
 	os.Exit(dbtest.Run(m))
 }
 

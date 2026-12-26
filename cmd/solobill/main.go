@@ -48,8 +48,8 @@ func versionLine() string { return fmt.Sprintf("%s %s (%s)", program, version, r
 func say(w io.Writer, line string) { _, _ = fmt.Fprintln(w, line) }
 
 func main() {
-	// The process that reads the PDF of an incoming e-invoice is this program too.
-	einvoice.ServeAttachment()
+	// The process that reads an incoming e-invoice is this program too.
+	einvoice.ServeWorker()
 	os.Exit(run(os.Args[1:], os.LookupEnv, os.Stdout, os.Stderr))
 }
 
