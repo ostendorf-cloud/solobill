@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-// Command solobill is the API server: `serve`, `migrate`, `verify-files`, `healthcheck` and
-// `version`.
+// Command solobill is the API server: `serve`, `migrate`, `verify-files`, `lock-files`,
+// `healthcheck` and `version`.
 package main
 
 import (
@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel"
 
 	"github.com/ostendorf-cloud/solobill/internal/auth"
@@ -43,7 +44,7 @@ var (
 
 const (
 	program = "solobill"
-	usage   = "usage: " + program + " <serve|migrate|verify-files|healthcheck|version|--version>"
+	usage   = "usage: " + program + " <serve|migrate|verify-files|lock-files|healthcheck|version|--version>"
 )
 
 // versionLine is what `version` and `--version` print.
@@ -68,7 +69,7 @@ func run(args []string, getenv config.Getenv, stdout, stderr io.Writer) int {
 		command = "version"
 	}
 	switch command {
-	case "serve", "migrate", "verify-files", "healthcheck", "version":
+	case "serve", "migrate", "verify-files", "lock-files", "healthcheck", "version":
 	default:
 		say(stderr, usage)
 		return 2
@@ -127,8 +128,11 @@ func execute(ctx context.Context, command string, getenv config.Getenv, stdout i
 		}
 		return db.Migrate(ctx, database.URL.Reveal(), logger, db.WithWait(dbwait.Default(database.Wait, logger)))
 	}
-	if command == "verify-files" {
+	switch command {
+	case "verify-files":
 		return verifyFiles(ctx, logger, getenv)
+	case "lock-files":
+		return lockFiles(ctx, logger, getenv)
 	}
 	service, err := config.LoadService(getenv)
 	files, filesErr := config.LoadFiles(getenv)
@@ -242,34 +246,68 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 	return httpserver.Run(ctx, logger, cfg.ShutdownTimeout, cfg.ShutdownDrainDelay, lifecycle, api, metricsServer)
 }
 
-// verifyFiles reads every stored file again. It runs as the role of the server and needs the
-// settings of the database, the file store and the log only.
-func verifyFiles(ctx context.Context, logger *slog.Logger, getenv config.Getenv) error {
+// openFiles is what the commands on the stored files work on. They run as the role of the server and
+// need the settings of the database, the file store and the log only. The caller closes the pool.
+func openFiles(ctx context.Context, logger *slog.Logger, getenv config.Getenv) (filestore.Store, *pgxpool.Pool, error) {
 	database, err := config.LoadDatabase(getenv)
 	files, filesErr := config.LoadFiles(getenv)
 	if err := errors.Join(err, filesErr); err != nil {
-		return err
+		return nil, nil, err
 	}
 	store, err := fileStore(files)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	if store == nil {
-		return errors.New("no file store is configured")
+		return nil, nil, errors.New("no file store is configured")
 	}
 	pool, err := db.Connect(ctx, database.URL.Reveal(), db.WithWait(dbwait.Default(database.Wait, logger)))
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := db.CheckAppRole(ctx, pool); err != nil {
+		pool.Close()
+		return nil, nil, err
+	}
+	return store, pool, nil
+}
+
+// verifyFiles reads every stored file again.
+func verifyFiles(ctx context.Context, logger *slog.Logger, getenv config.Getenv) error {
+	store, pool, err := openFiles(ctx, logger, getenv)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
-	if err := db.CheckAppRole(ctx, pool); err != nil {
-		return err
-	}
 	report, err := vault.VerifyAll(ctx, pool, store, logger)
 	if err != nil {
 		return err
 	}
-	logger.InfoContext(ctx, "files verified", "files", report.Files, "bad", report.Bad)
+	logger.InfoContext(ctx, "files verified", "files", report.Files, "bad", report.Bad, "restored", report.Restored)
+	if report.Bad > 0 {
+		return fmt.Errorf("%d of %d files are bad", report.Bad, report.Files)
+	}
+	return nil
+}
+
+// lockFiles locks every stored file again, after a restore from a copy.
+func lockFiles(ctx context.Context, logger *slog.Logger, getenv config.Getenv) error {
+	store, pool, err := openFiles(ctx, logger, getenv)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if store.Lock() == filestore.LockNone {
+		return errors.New("the file store locks nothing")
+	}
+	if state := store.Check(ctx); state != filestore.Ready {
+		return fmt.Errorf("the file store is not ready: %s", state)
+	}
+	report, err := vault.LockAll(ctx, pool, store, logger, time.Now())
+	if err != nil {
+		return err
+	}
+	logger.InfoContext(ctx, "files locked", "files", report.Files, "locked", report.Locked, "bad", report.Bad)
 	if report.Bad > 0 {
 		return fmt.Errorf("%d of %d files are bad", report.Bad, report.Files)
 	}

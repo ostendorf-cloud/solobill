@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"time"
 )
 
 // Folder keeps files in a folder, for development and tests. Nothing locks them.
@@ -78,23 +79,28 @@ func syncDir(root *os.Root, name string) error {
 }
 
 // Get implements Store. A folder has no versions.
-func (f Folder) Get(_ context.Context, key, _ string) ([]byte, error) {
+func (f Folder) Get(_ context.Context, key, _ string) (Content, error) {
 	root, err := os.OpenRoot(f.dir)
 	if err != nil {
-		return nil, fmt.Errorf("open the file folder: %w", err)
+		return Content{}, fmt.Errorf("open the file folder: %w", err)
 	}
 	defer func() { _ = root.Close() }()
 	file, err := root.Open(key)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, ErrNotFound
+		return Content{}, ErrNotFound
 	}
 	if err != nil {
-		return nil, fmt.Errorf("open the file: %w", err)
+		return Content{}, fmt.Errorf("open the file: %w", err)
 	}
 	defer func() { _ = file.Close() }()
 	data, err := io.ReadAll(io.LimitReader(file, MaxSize+1))
 	if err != nil {
-		return nil, fmt.Errorf("read the file: %w", err)
+		return Content{}, fmt.Errorf("read the file: %w", err)
 	}
-	return data, nil
+	return Content{Body: data}, nil
+}
+
+// Retain implements Store.
+func (Folder) Retain(context.Context, string, string, Lock, time.Time) (bool, error) {
+	return false, errors.New("a folder locks nothing")
 }
