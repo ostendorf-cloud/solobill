@@ -297,3 +297,34 @@ func TestValidCorrection(t *testing.T) {
 		}
 	}
 }
+
+func TestMatch(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		template, number string
+		year             int
+		n                int64
+		ok               bool
+	}{
+		{"RE-{year}{seq:4}", "RE-20250009", 2025, 9, true},
+		{"RE-{year}{seq:4}", "RE-202512345", 2025, 12345, true},
+		{"AN-{yy}/{seq}", "AN-24/7", 2024, 7, true},
+		{"R{{X}}-{year}-{seq:3}", "R{X}-2026-005", 2026, 5, true},
+		{"RE.{seq}-{year}", "RE.41-2024", 2024, 41, true},
+		{"RE{seq:2}{year}", "RE1232024", 2024, 123, true},
+		{"RE-{year}{seq:4}", "RE-2025009", 0, 0, false},
+		{"RE-{year}{seq:4}", "RE-202500009", 0, 0, false},
+		{"RE-{year}{seq}", "RE-20250", 0, 0, false},
+		{"RE-{year}{seq}", "RE-2025", 0, 0, false},
+		{"RE-{year}{seq}", "RG-20251", 0, 0, false},
+		{"RE-{year}{seq}", "RE-20251-1", 0, 0, false},
+		{"RE.{year}{seq}", "REx20251", 0, 0, false},
+		{"RE-{year}{seq}", "RE-202599999999999999999999", 0, 0, false},
+	} {
+		year, n, ok := mustParse(t, tt.template).Match(tt.number)
+		if year != tt.year || n != tt.n || ok != tt.ok {
+			t.Errorf("Match(%q, %q) = %d, %d, %v", tt.template, tt.number, year, n, ok)
+		}
+	}
+}

@@ -20,6 +20,7 @@ package numbering
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -214,6 +215,47 @@ func (t Template) Render(numberYear int, n int64) (string, error) {
 	}
 
 	return s, nil
+}
+
+// Match reads the year and the counter value back from a number that the template rendered, and is
+// false for any other text. The year has a fixed width, so there is one reading. A year of two
+// digits means 20yy.
+func (t Template) Match(number string) (numberYear int, n int64, ok bool) {
+	var pattern strings.Builder
+	pattern.WriteString("^")
+	short := false
+	for _, p := range t.parts {
+		switch p.kind {
+		case literal:
+			pattern.WriteString(regexp.QuoteMeta(p.text))
+		case year:
+			pattern.WriteString("(?P<year>[0-9]{4})")
+		case yearShort:
+			short = true
+			pattern.WriteString("(?P<year>[0-9]{2})")
+		case seq:
+			pattern.WriteString("(?P<seq>[0-9]+)")
+		}
+	}
+	pattern.WriteString("$")
+	re := regexp.MustCompile(pattern.String())
+	found := re.FindStringSubmatch(number)
+	if found == nil {
+		return 0, 0, false
+	}
+	numberYear, errYear := strconv.Atoi(found[re.SubexpIndex("year")])
+	n, errSeq := strconv.ParseInt(found[re.SubexpIndex("seq")], 10, 64)
+	if short {
+		numberYear += 2000
+	}
+	if errYear != nil || errSeq != nil {
+		return 0, 0, false
+	}
+	// Only what renders to the same text was rendered: this refuses a wrong padding.
+	if again, err := t.Render(numberYear, n); err != nil || again != number {
+		return 0, 0, false
+	}
+	return numberYear, n, true
 }
 
 func (t Template) render(numberYear int, n int64) (string, error) {
