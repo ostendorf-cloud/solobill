@@ -5,7 +5,9 @@ package httpserver_test
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	"encoding/csv"
+	"encoding/hex"
 	"errors"
 	"io"
 	"net/http"
@@ -65,6 +67,7 @@ func TestTheExport(t *testing.T) {
 	owner.pay(invoice, invoice.Totals.GrossCents)
 	owner.spent("2025-03-02", "goods", 1900, 1190)
 	owner.earned("2025-03-01", "vat_refund", 0, 500)
+	owner.record(older("linear", "2024-07-01", 36, 360000, 2025, 300000))
 	closing := owner.closeYear(2025)
 	// The PDF is made and stored at its first download, and the export holds what is stored.
 	sent := owner.pdf(invoice)
@@ -78,6 +81,7 @@ func TestTheExport(t *testing.T) {
 	files := unzip(t, w.Body.Bytes())
 	for _, path := range []string{
 		"documents/" + invoice.Id.String() + ".pdf", "documents/" + invoice.Id.String() + ".json", "closings/2025-1.json",
+		"closings/2025-1-aveuer.json",
 	} {
 		if files[path] == "" {
 			t.Errorf("%s is missing", path)
@@ -101,6 +105,21 @@ func TestTheExport(t *testing.T) {
 	}
 	if statement["goods"] != "10,00 true" || statement["vat_refund"] != "5,00 true" || len(statement) != len(closing.Figures.Rows) {
 		t.Errorf("euer.csv = %v", statement)
+	}
+	schedule := map[string]string{}
+	rows := 0
+	for _, r := range records(t, files["aveuer.csv"]) {
+		if r["tax_year"] == "2025" {
+			rows++
+			schedule[r["line"]] = r["section"] + " " + r["item"] + " " + r["code"] + " " + r["amount_eur"] + " " + r["closed"] + " " + r["stored"]
+		}
+	}
+	if rows != 44 || schedule["56"] != "other_movable opening 421 3000,00 true true" || !strings.Contains(files["index.xml"], "aveuer.csv") {
+		t.Errorf("aveuer.csv = %d rows, %v", rows, schedule)
+	}
+	stored := sha256.Sum256([]byte(files["closings/2025-1-aveuer.json"]))
+	if closing.AssetScheduleSha256 == nil || hex.EncodeToString(stored[:]) != *closing.AssetScheduleSha256 {
+		t.Error("closings/2025-1-aveuer.json is not the stored schedule")
 	}
 	f.changes(owner.id, "export.started")
 
