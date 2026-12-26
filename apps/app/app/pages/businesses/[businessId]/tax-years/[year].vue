@@ -43,6 +43,7 @@ const closed = computed(() => statement.data.value?.closed ?? false)
 
     <template v-if="statement.data.value">
       <TaxYearStatement :business-id="businessId" :year="year" :figures="statement.data.value.figures" />
+      <TaxYearAssets :key="`assets-${year}`" :business-id="businessId" :year="year" />
       <TaxYearManual
         :key="`manual-${year}`"
         :business-id="businessId"

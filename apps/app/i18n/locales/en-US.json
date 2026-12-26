@@ -890,7 +890,7 @@
       "checked": "The lines were checked against this source: {source}",
       "unchecked": "solobill has not checked the lines of this year against a form. The amounts have no line numbers, and you cannot close the year.",
       "notCovered": "solobill fills no amount into lines {lines} or below line {after}, the sum of expenses. These include the corrections that lead to your taxable profit.",
-      "assets": "solobill does not fill in Anlage AVEÜR, the schedule of assets. Take its figures from the register of assets.",
+      "assets": "The figures of Anlage AVEÜR, the schedule of assets, are in their own section below the statement.",
       "elster": "solobill sends nothing to the tax office. You type the figures into ELSTER yourself."
     },
     "manual": {
@@ -944,6 +944,39 @@
       "closed": "Close {revision}: {name}, {date}",
       "reopened": "Opened again by {name}, {date}: {reason}",
       "figures": "Income {income}, expenses {expense}"
+    }
+  },
+  "assetSchedule": {
+    "title": "Asset schedule (Anlage AVEÜR)",
+    "section": {
+      "movable_total": "All movable assets",
+      "pool": "Pool of {year}",
+      "pool_total": "All pools"
+    },
+    "item": {
+      "cost": "Original cost",
+      "opening": "Value at the start of the year",
+      "additions": "Additions",
+      "depreciation": "Depreciation",
+      "release": "Released this year",
+      "disposals": "Disposals",
+      "closing": "Value at the end of the year"
+    },
+    "notices": {
+      "title": "Before you use the asset schedule",
+      "checked": "The lines were checked against this source: {source}",
+      "copy": "The lines come from a copy and are not checked against the official form. Source: {source}",
+      "copyReason": "Both forms of 2024 come from a copy of the BMF letter, which solobill accepts for Anlage EÜR, because only a checked form lets you close a year, and does not accept for Anlage AVEÜR.",
+      "noForm": "solobill has no form of Anlage AVEÜR for this year. The amounts have no line numbers.",
+      "computed": "These figures are computed from the register of assets, because the year was closed before solobill stored them.",
+      "notFilled": "solobill fills nothing into lines {lines}. They are for land and buildings including a home office, special depreciation under § 7g EStG, financial assets and current assets.",
+      "vehicleQuestion": "Line {line} asks whether the business has an electric or plug-in hybrid vehicle. Answer it yourself.",
+      "lowValue": "Low-value assets are not part of this form."
+    },
+    "empty": {
+      "title": "No assets in this year",
+      "text": "The assets and pools that the register has for this year appear here with their values.",
+      "action": "Open the asset register"
     }
   },
   "blocker": {

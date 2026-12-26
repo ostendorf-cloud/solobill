@@ -440,6 +440,21 @@ const taxYear = (businessId: string, year: MaybeRefOrGetter<number>) => ({
   path: { business_id: businessId, year: toValue(year) },
 })
 
+export function useAssetScheduleQuery(businessId: string, year: MaybeRefOrGetter<number>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['tax-year', businessId, toValue(year), 'assets'],
+    refetchOnMount: 'always',
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/tax-years/{year}/asset-schedule', {
+          params: taxYear(businessId, year),
+          signal,
+        }),
+      ),
+  })
+}
+
 export function useStatementQuery(businessId: string, year: MaybeRefOrGetter<number>) {
   const { $api } = useNuxtApp()
   return useQuery({

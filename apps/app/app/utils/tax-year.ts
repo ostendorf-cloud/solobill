@@ -6,6 +6,7 @@ import {
   manualAmountKeys,
   type ManualAmount,
   type ManualAmountKey,
+  type AssetScheduleRow,
   type TaxYearRow,
 } from '@solobill/api-client'
 
@@ -23,6 +24,49 @@ export function linesNotCovered(year: number): { lines: string; after: number } 
   return year >= 2026
     ? { lines: '13, 14, 22, 24–27, 32, 35, 36, 43, 60, 75', after: 76 }
     : { lines: '13, 14, 22, 24–26, 31, 34, 35, 42, 59, 74', after: 75 }
+}
+
+/**
+ * The lines of Anlage AVEÜR that solobill does not fill in. The form of 2024 has no line 47, the
+ * question about an electric vehicle, so its later lines are one lower.
+ */
+export function assetLinesNotFilled(year: number): { lines: string; vehicleQuestion: number | null } {
+  return year === 2024
+    ? { lines: '4–33, 43, 50, 57, 61, 82–95', vehicleQuestion: null }
+    : { lines: '4–33, 43, 51, 58, 62, 83–96', vehicleQuestion: 47 }
+}
+
+export interface AssetSection {
+  id: string
+  section: AssetScheduleRow['section']
+  /** The year of purchase of a pool, 0 for another section. */
+  poolYear: number
+  rows: AssetScheduleRow[]
+}
+
+/** The sections of the asset schedule that have an amount, each with all its lines. */
+export function assetSections(rows: readonly AssetScheduleRow[]): AssetSection[] {
+  const sections = new Map<string, AssetSection>()
+  for (const row of rows) {
+    const id = `${row.section}-${row.pool_year}`
+    const section = sections.get(id) ?? { id, section: row.section, poolYear: row.pool_year, rows: [] }
+    section.rows.push(row)
+    sections.set(id, section)
+  }
+  return [...sections.values()].filter((section) => section.rows.some((row) => row.amount_cents !== 0))
+}
+
+/** The message key of the title of a section. */
+export function assetSectionKey(section: AssetScheduleRow['section']): string {
+  if (section === 'movable_total' || section === 'pool' || section === 'pool_total')
+    return `assetSchedule.section.${section}`
+  return `assetGroup.${section}`
+}
+
+/** The message key of the name of a line. A pool is released, not depreciated. */
+export function assetItemKey(row: Pick<AssetScheduleRow, 'section' | 'item'>): string {
+  const released = row.item === 'depreciation' && (row.section === 'pool' || row.section === 'pool_total')
+  return `assetSchedule.item.${released ? 'release' : row.item}`
 }
 
 export function isManualKey(key: string): key is ManualAmountKey {
