@@ -37,6 +37,9 @@ interface State {
   periods: Schemas['VatRegimePeriod'][]
   invitations: Schemas['Invitation'][]
   series: Schemas['NumberSeries'][]
+  accounts: Schemas['MoneyAccount'][]
+  bookings: Schemas['Booking'][]
+  writeOffs: Schemas['WriteOff'][]
 }
 const empty = (): State => ({
   me: { ...me },
@@ -47,6 +50,9 @@ const empty = (): State => ({
   periods: [],
   invitations: [],
   series: [],
+  accounts: [],
+  bookings: [],
+  writeOffs: [],
 })
 let state = empty()
 
@@ -207,8 +213,42 @@ function issue(current: Invoice) {
   return current
 }
 
+/** What is paid and open of an issued invoice. The mock knows no corrections of a paid one. */
+function settled<T extends Invoice | Quote>(item: T) {
+  if (!('type' in item) || item.state !== 'issued') return item
+  const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0)
+  const paid = sum(state.bookings.filter((b) => b.document_id === item.id).map((b) => b.gross_cents))
+  const written = sum(state.writeOffs.filter((w) => w.document_id === item.id).map((w) => w.amount_cents))
+  const open = item.totals.gross_cents - paid - written
+  const status = open === 0 ? (written ? 'written_off' : 'paid') : paid || written ? 'partly_paid' : 'open'
+  const settlement: Schemas['Settlement'] = {
+    status,
+    paid_cents: paid,
+    written_off_cents: written,
+    open_cents: open,
+  }
+  return { ...item, settlement }
+}
+
+function booking(fields: Partial<Schemas['Booking']>): Schemas['Booking'] {
+  const created: Schemas['Booking'] = {
+    id: id(),
+    kind: 'payment',
+    money_account_id: '',
+    payment_date: '2026-03-04',
+    gross_cents: 0,
+    description: '',
+    lines: [],
+    reversed: false,
+    created_at: new Date().toISOString(),
+    ...fields,
+  }
+  state.bookings.unshift(created)
+  return created
+}
+
 function summaries(items: (Invoice | Quote)[]) {
-  return items.map((item) => ({
+  return items.map(settled).map((item) => ({
     ...item,
     ...('superseded_by' in item ? { superseded: !!item.superseded_by } : { superseded: false }),
     gross_cents: item.totals.gross_cents,
@@ -407,6 +447,65 @@ createServer(async (request, response) => {
     return send(response, 200, company)
   }
 
+  if (resource === 'money-accounts') {
+    if (!itemId) {
+      if (method === 'GET') return send(response, 200, page(state.accounts))
+      const created = { ...(await read(request)), id: id(), archived: false }
+      state.accounts.push(created)
+      return send(response, 201, created)
+    }
+    const account = state.accounts.find((item) => item.id === itemId)
+    if (!account) return problem(response, 404, 'not_found')
+    if (action) account.archived = action === 'archive'
+    else Object.assign(account, await read(request))
+    return send(response, 200, account)
+  }
+  if (resource === 'other-income') {
+    if (method === 'GET')
+      return send(response, 200, page(state.bookings.filter((item) => item.kind === 'other_income')))
+    const input = (await read(request)) as Schemas['OtherIncomeInput']
+    const net = Math.round((input.gross_cents * 10_000) / (10_000 + input.vat_rate_permyriad))
+    return send(
+      response,
+      201,
+      booking({
+        ...input,
+        kind: 'other_income',
+        lines: [
+          {
+            category: input.category,
+            vat_rate_permyriad: input.vat_rate_permyriad,
+            net_cents: net,
+            vat_cents: input.gross_cents - net,
+            gross_cents: input.gross_cents,
+          },
+        ],
+      }),
+    )
+  }
+  if (resource === 'bookings' || resource === 'write-offs') {
+    if (resource === 'bookings') {
+      const original = state.bookings.find((item) => item.id === itemId)
+      if (!original) return problem(response, 404, 'not_found')
+      if (original.reversed) return problem(response, 409, 'already_reversed')
+      original.reversed = true
+      const { id: of, reversed: _, ...fields } = original
+      return send(response, 201, booking({ ...fields, gross_cents: -original.gross_cents, reverses_id: of }))
+    }
+    const original = state.writeOffs.find((item) => item.id === itemId)
+    if (!original) return problem(response, 404, 'not_found')
+    original.reversed = true
+    const undone = {
+      ...original,
+      id: id(),
+      amount_cents: -original.amount_cents,
+      reason: '',
+      reverses_id: original.id,
+      reversed: false,
+    }
+    state.writeOffs.unshift(undone)
+    return send(response, 201, undone)
+  }
   if (resource === 'members') {
     return send(
       response,
@@ -519,6 +618,36 @@ createServer(async (request, response) => {
     const index = state.invoices.findIndex((item) => item.id === itemId)
     const current = state.invoices[index]
     if (!current) return problem(response, 404, 'not_found')
+    if (action === 'payments') {
+      const own = state.bookings.filter((item) => item.document_id === current.id)
+      if (method === 'GET') return send(response, 200, page(own))
+      const input = (await read(request)) as Schemas['PaymentInput']
+      return send(
+        response,
+        201,
+        booking({
+          document_id: current.id,
+          money_account_id: input.money_account_id,
+          payment_date: input.payment_date,
+          gross_cents: input.refund ? -input.amount_cents : input.amount_cents,
+          description: input.note ?? '',
+        }),
+      )
+    }
+    if (action === 'write-offs') {
+      const own = state.writeOffs.filter((item) => item.document_id === current.id)
+      if (method === 'GET') return send(response, 200, page(own))
+      const input = (await read(request)) as Schemas['WriteOffInput']
+      const created = {
+        ...input,
+        id: id(),
+        document_id: current.id,
+        reversed: false,
+        created_at: new Date().toISOString(),
+      }
+      state.writeOffs.unshift(created)
+      return send(response, 201, created)
+    }
     if (action === 'pdf') return sendPdf(current.number)
     if (action === 'correct' || action === 'cancel') {
       const created = follow(current, action === 'cancel')
@@ -534,7 +663,7 @@ createServer(async (request, response) => {
       if (!current.cancellation && !current.service_date_from)
         errors.push({ field: 'service_period', code: 'required' })
       if (errors.length) return problem(response, 400, 'validation_failed', errors)
-      return send(response, 200, issue(current))
+      return send(response, 200, settled(issue(current)))
     }
     if (method === 'DELETE') {
       state.invoices.splice(index, 1)
@@ -545,7 +674,7 @@ createServer(async (request, response) => {
       if (revision !== current.revision) return problem(response, 409, 'draft_changed')
       state.invoices[index] = invoice(input, company, current)
     }
-    return send(response, 200, state.invoices[index])
+    return send(response, 200, settled(state.invoices[index]!))
   }
   return problem(response, 404, 'not_found')
 }).listen(port, '127.0.0.1')

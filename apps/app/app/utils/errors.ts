@@ -32,6 +32,9 @@ const byCode: Record<ErrorCode, string> = {
   not_issued: messageKey('errors.code.notIssued'),
   invoice_canceled: messageKey('errors.code.invoiceCanceled'),
   correction_base_changed: messageKey('errors.code.correctionBaseChanged'),
+  already_reversed: messageKey('errors.code.alreadyReversed'),
+  refund_too_high: messageKey('errors.code.refundTooHigh'),
+  open_amount_changed: messageKey('errors.code.openAmountChanged'),
 }
 
 /** The message key of a failed request: one text per code, a generic one for an unknown code. */
@@ -86,6 +89,13 @@ const fieldNames: Record<string, string> = {
   discount: messageKey('fields.discount'),
   amount_cents: messageKey('fields.discount'),
   percent_permyriad: messageKey('fields.discount'),
+  type: messageKey('fields.accountType'),
+  payment_date: messageKey('fields.paymentDate'),
+  money_account_id: messageKey('fields.moneyAccount'),
+  note: messageKey('fields.note'),
+  reason: messageKey('fields.reason'),
+  category: messageKey('fields.category'),
+  gross_cents: messageKey('fields.amount'),
 }
 
 /** Where the person fixes a field: the business settings, the customer or the invoice itself. */
@@ -148,9 +158,12 @@ export function describeField(error: FieldError, draft?: 'invoices' | 'quotes'):
   return {
     path,
     place: parts.length > 1 || isNumber ? place : 'invoice',
+    // The amount of a payment or a write-off has the same name in the request as the one of a discount.
     nameKey:
-      fieldNames[parts.length === 1 && last === 'customer' ? 'customer_id' : last] ??
-      messageKey('fields.other'),
+      path === 'amount_cents'
+        ? messageKey('fields.amount')
+        : (fieldNames[parts.length === 1 && last === 'customer' ? 'customer_id' : last] ??
+          messageKey('fields.other')),
     line: line ? Number(line[1]) + 1 : null,
     codeKey: (error.code === 'invalid' && formatKeys[path]) || (codeKeys[error.code] ?? codeKeys.invalid),
   }

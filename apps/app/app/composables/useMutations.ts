@@ -7,6 +7,9 @@ import type {
   CustomerInput,
   Invoice,
   InvoiceInput,
+  MoneyAccountInput,
+  OtherIncomeInput,
+  PaymentInput,
   Quote,
   QuoteInput,
   Role,
@@ -223,7 +226,81 @@ export function useMutations() {
     return storeInvoice(businessId, created)
   }
 
+  async function saveMoneyAccount(businessId: string, accountId: string | null, input: MoneyAccountInput) {
+    if (accountId === null)
+      await $api.POST('/v1/businesses/{business_id}/money-accounts', {
+        params: { path: { business_id: businessId } },
+        body: input,
+      })
+    else
+      await $api.PUT('/v1/businesses/{business_id}/money-accounts/{money_account_id}', {
+        params: { path: { business_id: businessId, money_account_id: accountId } },
+        body: input,
+      })
+    await refresh('moneyAccounts')
+  }
+
+  async function setMoneyAccountArchived(businessId: string, accountId: string, archived: boolean) {
+    const params = { params: { path: { business_id: businessId, money_account_id: accountId } } }
+    if (archived)
+      await $api.POST('/v1/businesses/{business_id}/money-accounts/{money_account_id}/archive', params)
+    else await $api.POST('/v1/businesses/{business_id}/money-accounts/{money_account_id}/unarchive', params)
+    await refresh('moneyAccounts')
+  }
+
+  // What is paid and open changes with every booking and write-off.
+  const booked = () => refresh('invoice', 'invoices', 'payments', 'writeOffs', 'otherIncome')
+
+  async function recordPayment(businessId: string, invoiceId: string, input: PaymentInput) {
+    await $api.POST('/v1/businesses/{business_id}/invoices/{invoice_id}/payments', {
+      params: { path: { business_id: businessId, invoice_id: invoiceId } },
+      body: input,
+    })
+    await booked()
+  }
+
+  async function recordOtherIncome(businessId: string, input: OtherIncomeInput) {
+    await $api.POST('/v1/businesses/{business_id}/other-income', {
+      params: { path: { business_id: businessId } },
+      body: input,
+    })
+    await booked()
+  }
+
+  async function reverseBooking(businessId: string, bookingId: string) {
+    await $api.POST('/v1/businesses/{business_id}/bookings/{booking_id}/reverse', {
+      params: { path: { business_id: businessId, booking_id: bookingId } },
+    })
+    await booked()
+  }
+
+  async function writeOffInvoice(businessId: string, invoiceId: string, amount: number, reason: string) {
+    try {
+      await $api.POST('/v1/businesses/{business_id}/invoices/{invoice_id}/write-offs', {
+        params: { path: { business_id: businessId, invoice_id: invoiceId } },
+        body: { amount_cents: amount, reason },
+      })
+    } finally {
+      // Also after a refusal: the open amount may be another one by now.
+      await booked()
+    }
+  }
+
+  async function reverseWriteOff(businessId: string, writeOffId: string) {
+    await $api.POST('/v1/businesses/{business_id}/write-offs/{write_off_id}/reverse', {
+      params: { path: { business_id: businessId, write_off_id: writeOffId } },
+    })
+    await booked()
+  }
+
   return {
+    saveMoneyAccount,
+    setMoneyAccountArchived,
+    recordPayment,
+    recordOtherIncome,
+    reverseBooking,
+    writeOffInvoice,
+    reverseWriteOff,
     createBusiness,
     updateBusiness,
     addVatPeriod,

@@ -18,6 +18,51 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for BookingKind.
+const (
+	OtherIncome BookingKind = "other_income"
+	Payment     BookingKind = "payment"
+)
+
+// Valid indicates whether the value is a known member of the BookingKind enum.
+func (e BookingKind) Valid() bool {
+	switch e {
+	case OtherIncome:
+		return true
+	case Payment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BookingLineCategory.
+const (
+	BookingLineCategoryAssetSale           BookingLineCategory = "asset_sale"
+	BookingLineCategorySmallBusinessIncome BookingLineCategory = "small_business_income"
+	BookingLineCategoryTaxFreeIncome       BookingLineCategory = "tax_free_income"
+	BookingLineCategoryTaxableIncome       BookingLineCategory = "taxable_income"
+	BookingLineCategoryVatRefund           BookingLineCategory = "vat_refund"
+)
+
+// Valid indicates whether the value is a known member of the BookingLineCategory enum.
+func (e BookingLineCategory) Valid() bool {
+	switch e {
+	case BookingLineCategoryAssetSale:
+		return true
+	case BookingLineCategorySmallBusinessIncome:
+		return true
+	case BookingLineCategoryTaxFreeIncome:
+		return true
+	case BookingLineCategoryTaxableIncome:
+		return true
+	case BookingLineCategoryVatRefund:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BusinessCurrentVatRegime.
 const (
 	BusinessCurrentVatRegimeEmpty            BusinessCurrentVatRegime = ""
@@ -477,10 +522,80 @@ func (e MemberUpdateRole) Valid() bool {
 	}
 }
 
+// Defines values for MoneyAccountType.
+const (
+	MoneyAccountTypeBank  MoneyAccountType = "bank"
+	MoneyAccountTypeCash  MoneyAccountType = "cash"
+	MoneyAccountTypeOther MoneyAccountType = "other"
+)
+
+// Valid indicates whether the value is a known member of the MoneyAccountType enum.
+func (e MoneyAccountType) Valid() bool {
+	switch e {
+	case MoneyAccountTypeBank:
+		return true
+	case MoneyAccountTypeCash:
+		return true
+	case MoneyAccountTypeOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MoneyAccountInputType.
+const (
+	MoneyAccountInputTypeBank  MoneyAccountInputType = "bank"
+	MoneyAccountInputTypeCash  MoneyAccountInputType = "cash"
+	MoneyAccountInputTypeOther MoneyAccountInputType = "other"
+)
+
+// Valid indicates whether the value is a known member of the MoneyAccountInputType enum.
+func (e MoneyAccountInputType) Valid() bool {
+	switch e {
+	case MoneyAccountInputTypeBank:
+		return true
+	case MoneyAccountInputTypeCash:
+		return true
+	case MoneyAccountInputTypeOther:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OtherIncomeInputCategory.
+const (
+	OtherIncomeInputCategoryAssetSale           OtherIncomeInputCategory = "asset_sale"
+	OtherIncomeInputCategorySmallBusinessIncome OtherIncomeInputCategory = "small_business_income"
+	OtherIncomeInputCategoryTaxFreeIncome       OtherIncomeInputCategory = "tax_free_income"
+	OtherIncomeInputCategoryTaxableIncome       OtherIncomeInputCategory = "taxable_income"
+	OtherIncomeInputCategoryVatRefund           OtherIncomeInputCategory = "vat_refund"
+)
+
+// Valid indicates whether the value is a known member of the OtherIncomeInputCategory enum.
+func (e OtherIncomeInputCategory) Valid() bool {
+	switch e {
+	case OtherIncomeInputCategoryAssetSale:
+		return true
+	case OtherIncomeInputCategorySmallBusinessIncome:
+		return true
+	case OtherIncomeInputCategoryTaxFreeIncome:
+		return true
+	case OtherIncomeInputCategoryTaxableIncome:
+		return true
+	case OtherIncomeInputCategoryVatRefund:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProblemCode.
 const (
 	AlreadyInvited        ProblemCode = "already_invited"
 	AlreadyMember         ProblemCode = "already_member"
+	AlreadyReversed       ProblemCode = "already_reversed"
 	Archived              ProblemCode = "archived"
 	Conflict              ProblemCode = "conflict"
 	CorrectionBaseChanged ProblemCode = "correction_base_changed"
@@ -498,7 +613,9 @@ const (
 	NumberSeriesLocked    ProblemCode = "number_series_locked"
 	NumberSeriesLower     ProblemCode = "number_series_lower"
 	NumberTaken           ProblemCode = "number_taken"
+	OpenAmountChanged     ProblemCode = "open_amount_changed"
 	RateLimited           ProblemCode = "rate_limited"
+	RefundTooHigh         ProblemCode = "refund_too_high"
 	TooLarge              ProblemCode = "too_large"
 	Unauthenticated       ProblemCode = "unauthenticated"
 	Unavailable           ProblemCode = "unavailable"
@@ -513,6 +630,8 @@ func (e ProblemCode) Valid() bool {
 	case AlreadyInvited:
 		return true
 	case AlreadyMember:
+		return true
+	case AlreadyReversed:
 		return true
 	case Archived:
 		return true
@@ -548,7 +667,11 @@ func (e ProblemCode) Valid() bool {
 		return true
 	case NumberTaken:
 		return true
+	case OpenAmountChanged:
+		return true
 	case RateLimited:
+		return true
+	case RefundTooHigh:
 		return true
 	case TooLarge:
 		return true
@@ -693,6 +816,36 @@ func (e QuoteUpdateLanguage) Valid() bool {
 	}
 }
 
+// Defines values for SettlementStatus.
+const (
+	Open       SettlementStatus = "open"
+	Overdue    SettlementStatus = "overdue"
+	Paid       SettlementStatus = "paid"
+	PartlyPaid SettlementStatus = "partly_paid"
+	RefundDue  SettlementStatus = "refund_due"
+	WrittenOff SettlementStatus = "written_off"
+)
+
+// Valid indicates whether the value is a known member of the SettlementStatus enum.
+func (e SettlementStatus) Valid() bool {
+	switch e {
+	case Open:
+		return true
+	case Overdue:
+		return true
+	case Paid:
+		return true
+	case PartlyPaid:
+		return true
+	case RefundDue:
+		return true
+	case WrittenOff:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VatRegimePeriodRegime.
 const (
 	VatRegimePeriodRegimeKleinunternehmer VatRegimePeriodRegime = "kleinunternehmer"
@@ -727,6 +880,88 @@ func (e VatRegimePeriodInputRegime) Valid() bool {
 	default:
 		return false
 	}
+}
+
+// Booking One movement of money. It is never changed; a reversal undoes it.
+type Booking struct {
+	// CreatedAt Example: 2026-03-04T09:15:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// Description The note of a payment or the text of other income.
+	//
+	// Example:
+	Description string `json:"description"`
+
+	// DocumentId The original invoice of a payment.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	DocumentId *openapi_types.UUID `json:"document_id,omitempty"`
+
+	// GrossCents Negative for a refund and for the reversal of money that came in.
+	//
+	// Example: 11900
+	GrossCents int64 `json:"gross_cents"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Kind Example: payment
+	Kind  BookingKind   `json:"kind"`
+	Lines []BookingLine `json:"lines"`
+
+	// MoneyAccountId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	MoneyAccountId openapi_types.UUID `json:"money_account_id"`
+
+	// PaymentDate Example: 2026-03-04
+	PaymentDate openapi_types.Date `json:"payment_date"`
+
+	// Reversed Example: false
+	Reversed bool `json:"reversed"`
+
+	// ReversesId The booking this one reverses.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	ReversesId *openapi_types.UUID `json:"reverses_id,omitempty"`
+
+	// ServiceDateFrom Example: 2026-03-04
+	ServiceDateFrom *openapi_types.Date `json:"service_date_from,omitempty"`
+
+	// ServiceDateTo Example: 2026-03-04
+	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+}
+
+// BookingKind Example: payment
+type BookingKind string
+
+// BookingLine The part of a booking in one category at one VAT rate.
+type BookingLine struct {
+	// Category Example: taxable_income
+	Category BookingLineCategory `json:"category"`
+
+	// GrossCents Example: 11900
+	GrossCents int64 `json:"gross_cents"`
+
+	// NetCents Example: 10000
+	NetCents int64 `json:"net_cents"`
+
+	// VatCents Example: 1900
+	VatCents int64 `json:"vat_cents"`
+
+	// VatRatePermyriad Example: 1900
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
+}
+
+// BookingLineCategory Example: taxable_income
+type BookingLineCategory string
+
+// BookingList One page of bookings, the newest first.
+type BookingList struct {
+	Items []Booking `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
 }
 
 // Business A business with the role of the signed-in person.
@@ -1192,6 +1427,9 @@ type Invoice struct {
 	// ServiceDateTo Example: 2026-03-04
 	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
 
+	// Settlement What of an invoice is paid and open. Only the issued document that counts has it.
+	Settlement *Settlement `json:"settlement,omitempty"`
+
 	// SourceQuote Another document of the business.
 	SourceQuote *DocumentReference `json:"source_quote,omitempty"`
 
@@ -1301,6 +1539,9 @@ type InvoiceSummary struct {
 	//
 	// Example: RE-20260010
 	Number string `json:"number"`
+
+	// Settlement What of an invoice is paid and open. Only the issued document that counts has it.
+	Settlement *Settlement `json:"settlement,omitempty"`
 
 	// State Example: draft
 	State InvoiceSummaryState `json:"state"`
@@ -1489,6 +1730,46 @@ type MemberUpdate struct {
 // MemberUpdateRole Example: member
 type MemberUpdateRole string
 
+// MoneyAccount Where money is.
+type MoneyAccount struct {
+	// Archived Example: false
+	Archived bool `json:"archived"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Name Example: Business account
+	Name string `json:"name"`
+
+	// Type Example: bank
+	Type MoneyAccountType `json:"type"`
+}
+
+// MoneyAccountType Example: bank
+type MoneyAccountType string
+
+// MoneyAccountInput The fields of a money account.
+type MoneyAccountInput struct {
+	// Name Example: Business account
+	Name string `json:"name"`
+
+	// Type Example: bank
+	Type MoneyAccountInputType `json:"type"`
+}
+
+// MoneyAccountInputType Example: bank
+type MoneyAccountInputType string
+
+// MoneyAccountList One page of money accounts, the newest first.
+type MoneyAccountList struct {
+	Items []MoneyAccount `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
 // NumberSeries The invoice counter of one year.
 type NumberSeries struct {
 	// IssuedCount Invoices solobill issued in this year.
@@ -1520,6 +1801,64 @@ type NumberSeriesList struct {
 	//
 	// Example:
 	NextCursor string `json:"next_cursor"`
+}
+
+// OtherIncomeInput Income without an invoice.
+type OtherIncomeInput struct {
+	// Category Example: vat_refund
+	Category OtherIncomeInputCategory `json:"category"`
+
+	// Description Example: VAT refund of 2025
+	Description string `json:"description"`
+
+	// GrossCents Example: 11900
+	GrossCents int64 `json:"gross_cents"`
+
+	// MoneyAccountId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	MoneyAccountId openapi_types.UUID `json:"money_account_id"`
+
+	// PaymentDate Not after today in Germany.
+	//
+	// Example: 2026-03-04
+	PaymentDate openapi_types.Date `json:"payment_date"`
+
+	// ServiceDateFrom With service_date_to or not at all.
+	//
+	// Example: 2026-03-01
+	ServiceDateFrom *openapi_types.Date `json:"service_date_from,omitempty"`
+
+	// ServiceDateTo Example: 2026-03-04
+	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+
+	// VatRatePermyriad 1900 is 19 %. It depends on the category and the VAT regime.
+	//
+	// Example: 0
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
+}
+
+// OtherIncomeInputCategory Example: vat_refund
+type OtherIncomeInputCategory string
+
+// PaymentInput A payment of an invoice, or a refund of one.
+type PaymentInput struct {
+	// AmountCents Example: 11900
+	AmountCents int64 `json:"amount_cents"`
+
+	// MoneyAccountId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	MoneyAccountId openapi_types.UUID `json:"money_account_id"`
+
+	// Note Example:
+	Note *string `json:"note,omitempty"`
+
+	// PaymentDate Not after today in Germany.
+	//
+	// Example: 2026-03-04
+	PaymentDate openapi_types.Date `json:"payment_date"`
+
+	// Refund The money went back to the customer.
+	//
+	// Example: false
+	Refund *bool `json:"refund,omitempty"`
 }
 
 // Problem An error as in RFC 9457.
@@ -1717,6 +2056,30 @@ type QuoteUpdate struct {
 // QuoteUpdateLanguage Example: de-DE
 type QuoteUpdateLanguage string
 
+// Settlement What of an invoice is paid and open. Only the issued document that counts has it.
+type Settlement struct {
+	// OpenCents Negative when a refund is due.
+	//
+	// Example: 12600
+	OpenCents int64 `json:"open_cents"`
+
+	// PaidCents Example: 10000
+	PaidCents int64 `json:"paid_cents"`
+
+	// Status Absent for a canceled invoice with nothing paid.
+	//
+	// Example: partly_paid
+	Status *SettlementStatus `json:"status,omitempty"`
+
+	// WrittenOffCents Example: 0
+	WrittenOffCents int64 `json:"written_off_cents"`
+}
+
+// SettlementStatus Absent for a canceled invoice with nothing paid.
+//
+// Example: partly_paid
+type SettlementStatus string
+
 // Totals The amounts the server computed.
 type Totals struct {
 	// DiscountCents The discount of the document.
@@ -1811,6 +2174,62 @@ type VatTotal struct {
 	VatCents int64 `json:"vat_cents"`
 }
 
+// WriteOff A write-off, or the reversal of one.
+type WriteOff struct {
+	// AmountCents Negative for a reversal.
+	//
+	// Example: 250
+	AmountCents int64 `json:"amount_cents"`
+
+	// CreatedAt Example: 2026-03-04T09:15:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// DocumentId The original invoice.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	DocumentId openapi_types.UUID `json:"document_id"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Reason Empty for a reversal.
+	//
+	// Example: Bank fee
+	Reason string `json:"reason"`
+
+	// Reversed Example: false
+	Reversed bool `json:"reversed"`
+
+	// ReversesId The write-off this one reverses.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	ReversesId *openapi_types.UUID `json:"reverses_id,omitempty"`
+}
+
+// WriteOffInput Closes the whole open amount.
+type WriteOffInput struct {
+	// AmountCents The open amount the person saw.
+	//
+	// Example: 250
+	AmountCents int64 `json:"amount_cents"`
+
+	// Reason Example: Bank fee
+	Reason string `json:"reason"`
+}
+
+// WriteOffList One page of write-offs, the newest first.
+type WriteOffList struct {
+	Items []WriteOff `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
+// BookingId defines model for booking_id.
+type BookingId = openapi_types.UUID
+
 // BusinessId defines model for business_id.
 type BusinessId = openapi_types.UUID
 
@@ -1829,11 +2248,17 @@ type InvoiceId = openapi_types.UUID
 // Limit defines model for limit.
 type Limit = int32
 
+// MoneyAccountId defines model for money_account_id.
+type MoneyAccountId = openapi_types.UUID
+
 // QuoteId defines model for quote_id.
 type QuoteId = openapi_types.UUID
 
 // UserId defines model for user_id.
 type UserId = openapi_types.UUID
+
+// WriteOffId defines model for write_off_id.
+type WriteOffId = openapi_types.UUID
 
 // Year defines model for year.
 type Year = int32
@@ -1874,6 +2299,24 @@ type ListInvoicesParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// ListPaymentsParams defines parameters for ListPayments.
+type ListPaymentsParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListWriteOffsParams defines parameters for ListWriteOffs.
+type ListWriteOffsParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListMembersParams defines parameters for ListMembers.
 type ListMembersParams struct {
 	// Limit How many items a page holds.
@@ -1883,8 +2326,26 @@ type ListMembersParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// ListMoneyAccountsParams defines parameters for ListMoneyAccounts.
+type ListMoneyAccountsParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListNumberSeriesParams defines parameters for ListNumberSeries.
 type ListNumberSeriesParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListOtherIncomeParams defines parameters for ListOtherIncome.
+type ListOtherIncomeParams struct {
 	// Limit How many items a page holds.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -1934,11 +2395,26 @@ type UpdateInvoiceJSONRequestBody = InvoiceUpdate
 // IssueInvoiceJSONRequestBody defines body for IssueInvoice for application/json ContentType.
 type IssueInvoiceJSONRequestBody = IssueInput
 
+// RecordPaymentJSONRequestBody defines body for RecordPayment for application/json ContentType.
+type RecordPaymentJSONRequestBody = PaymentInput
+
+// WriteOffInvoiceJSONRequestBody defines body for WriteOffInvoice for application/json ContentType.
+type WriteOffInvoiceJSONRequestBody = WriteOffInput
+
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = MemberUpdate
 
+// CreateMoneyAccountJSONRequestBody defines body for CreateMoneyAccount for application/json ContentType.
+type CreateMoneyAccountJSONRequestBody = MoneyAccountInput
+
+// UpdateMoneyAccountJSONRequestBody defines body for UpdateMoneyAccount for application/json ContentType.
+type UpdateMoneyAccountJSONRequestBody = MoneyAccountInput
+
 // SetNumberSeriesJSONRequestBody defines body for SetNumberSeries for application/json ContentType.
 type SetNumberSeriesJSONRequestBody = NumberSeriesInput
+
+// RecordOtherIncomeJSONRequestBody defines body for RecordOtherIncome for application/json ContentType.
+type RecordOtherIncomeJSONRequestBody = OtherIncomeInput
 
 // CreateQuoteJSONRequestBody defines body for CreateQuote for application/json ContentType.
 type CreateQuoteJSONRequestBody = QuoteInput
@@ -1966,6 +2442,9 @@ type ServerInterface interface {
 	// UpdateBusiness Change a business
 	// (PUT /v1/businesses/{business_id})
 	UpdateBusiness(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// ReverseBooking Reverse a booking
+	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse)
+	ReverseBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
 	// ListCustomers List the customers
 	// (GET /v1/businesses/{business_id}/customers)
 	ListCustomers(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListCustomersParams)
@@ -2017,9 +2496,21 @@ type ServerInterface interface {
 	// IssueInvoice Issue an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/issue)
 	IssueInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
+	// ListPayments List the payments of an invoice
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/payments)
+	ListPayments(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId, params ListPaymentsParams)
+	// RecordPayment Record a payment or a refund
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/payments)
+	RecordPayment(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
 	// GetInvoicePdf Download the PDF
 	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/pdf)
 	GetInvoicePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
+	// ListWriteOffs List the write-offs of an invoice
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs)
+	ListWriteOffs(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId, params ListWriteOffsParams)
+	// WriteOffInvoice Write off the rest of an invoice
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs)
+	WriteOffInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
 	// ListMembers List the members
 	// (GET /v1/businesses/{business_id}/members)
 	ListMembers(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListMembersParams)
@@ -2029,12 +2520,33 @@ type ServerInterface interface {
 	// UpdateMember Change a role
 	// (PUT /v1/businesses/{business_id}/members/{user_id})
 	UpdateMember(w http.ResponseWriter, r *http.Request, businessId BusinessId, userId UserId)
+	// ListMoneyAccounts List the money accounts
+	// (GET /v1/businesses/{business_id}/money-accounts)
+	ListMoneyAccounts(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListMoneyAccountsParams)
+	// CreateMoneyAccount Add a money account
+	// (POST /v1/businesses/{business_id}/money-accounts)
+	CreateMoneyAccount(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// UpdateMoneyAccount Change a money account
+	// (PUT /v1/businesses/{business_id}/money-accounts/{money_account_id})
+	UpdateMoneyAccount(w http.ResponseWriter, r *http.Request, businessId BusinessId, moneyAccountId MoneyAccountId)
+	// ArchiveMoneyAccount Archive a money account
+	// (POST /v1/businesses/{business_id}/money-accounts/{money_account_id}/archive)
+	ArchiveMoneyAccount(w http.ResponseWriter, r *http.Request, businessId BusinessId, moneyAccountId MoneyAccountId)
+	// UnarchiveMoneyAccount Restore a money account
+	// (POST /v1/businesses/{business_id}/money-accounts/{money_account_id}/unarchive)
+	UnarchiveMoneyAccount(w http.ResponseWriter, r *http.Request, businessId BusinessId, moneyAccountId MoneyAccountId)
 	// ListNumberSeries List the invoice counters
 	// (GET /v1/businesses/{business_id}/number-series)
 	ListNumberSeries(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListNumberSeriesParams)
 	// SetNumberSeries Enter the last number used elsewhere
 	// (PUT /v1/businesses/{business_id}/number-series/{year})
 	SetNumberSeries(w http.ResponseWriter, r *http.Request, businessId BusinessId, year Year)
+	// ListOtherIncome List the other income
+	// (GET /v1/businesses/{business_id}/other-income)
+	ListOtherIncome(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListOtherIncomeParams)
+	// RecordOtherIncome Record other income
+	// (POST /v1/businesses/{business_id}/other-income)
+	RecordOtherIncome(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// ListQuotes List the quotes
 	// (GET /v1/businesses/{business_id}/quotes)
 	ListQuotes(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListQuotesParams)
@@ -2065,6 +2577,9 @@ type ServerInterface interface {
 	// CreateVatRegimePeriod Add a VAT period
 	// (POST /v1/businesses/{business_id}/vat-regime-periods)
 	CreateVatRegimePeriod(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// ReverseWriteOff Reverse a write-off
+	// (POST /v1/businesses/{business_id}/write-offs/{write_off_id}/reverse)
+	ReverseWriteOff(w http.ResponseWriter, r *http.Request, businessId BusinessId, writeOffId WriteOffId)
 	// GetMe The signed-in person
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
@@ -2182,6 +2697,41 @@ func (siw *ServerInterfaceWrapper) UpdateBusiness(w http.ResponseWriter, r *http
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateBusiness(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReverseBooking operation middleware
+func (siw *ServerInterfaceWrapper) ReverseBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId BookingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", r.PathValue("booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReverseBooking(w, r, businessId, bookingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2819,6 +3369,105 @@ func (siw *ServerInterfaceWrapper) IssueInvoice(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListPayments operation middleware
+func (siw *ServerInterfaceWrapper) ListPayments(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListPaymentsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListPayments(w, r, businessId, invoiceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordPayment operation middleware
+func (siw *ServerInterfaceWrapper) RecordPayment(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordPayment(w, r, businessId, invoiceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetInvoicePdf operation middleware
 func (siw *ServerInterfaceWrapper) GetInvoicePdf(w http.ResponseWriter, r *http.Request) {
 
@@ -2845,6 +3494,105 @@ func (siw *ServerInterfaceWrapper) GetInvoicePdf(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetInvoicePdf(w, r, businessId, invoiceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWriteOffs operation middleware
+func (siw *ServerInterfaceWrapper) ListWriteOffs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWriteOffsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWriteOffs(w, r, businessId, invoiceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WriteOffInvoice operation middleware
+func (siw *ServerInterfaceWrapper) WriteOffInvoice(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WriteOffInvoice(w, r, businessId, invoiceId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2979,6 +3727,192 @@ func (siw *ServerInterfaceWrapper) UpdateMember(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListMoneyAccounts operation middleware
+func (siw *ServerInterfaceWrapper) ListMoneyAccounts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListMoneyAccountsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListMoneyAccounts(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateMoneyAccount operation middleware
+func (siw *ServerInterfaceWrapper) CreateMoneyAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateMoneyAccount(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateMoneyAccount operation middleware
+func (siw *ServerInterfaceWrapper) UpdateMoneyAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "money_account_id" -------------
+	var moneyAccountId MoneyAccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "money_account_id", r.PathValue("money_account_id"), &moneyAccountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "money_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateMoneyAccount(w, r, businessId, moneyAccountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ArchiveMoneyAccount operation middleware
+func (siw *ServerInterfaceWrapper) ArchiveMoneyAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "money_account_id" -------------
+	var moneyAccountId MoneyAccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "money_account_id", r.PathValue("money_account_id"), &moneyAccountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "money_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ArchiveMoneyAccount(w, r, businessId, moneyAccountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnarchiveMoneyAccount operation middleware
+func (siw *ServerInterfaceWrapper) UnarchiveMoneyAccount(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "money_account_id" -------------
+	var moneyAccountId MoneyAccountId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "money_account_id", r.PathValue("money_account_id"), &moneyAccountId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "money_account_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnarchiveMoneyAccount(w, r, businessId, moneyAccountId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListNumberSeries operation middleware
 func (siw *ServerInterfaceWrapper) ListNumberSeries(w http.ResponseWriter, r *http.Request) {
 
@@ -3060,6 +3994,87 @@ func (siw *ServerInterfaceWrapper) SetNumberSeries(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetNumberSeries(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOtherIncome operation middleware
+func (siw *ServerInterfaceWrapper) ListOtherIncome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListOtherIncomeParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOtherIncome(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordOtherIncome operation middleware
+func (siw *ServerInterfaceWrapper) RecordOtherIncome(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordOtherIncome(w, r, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -3441,6 +4456,41 @@ func (siw *ServerInterfaceWrapper) CreateVatRegimePeriod(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// ReverseWriteOff operation middleware
+func (siw *ServerInterfaceWrapper) ReverseWriteOff(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "write_off_id" -------------
+	var writeOffId WriteOffId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "write_off_id", r.PathValue("write_off_id"), &writeOffId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "write_off_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReverseWriteOff(w, r, businessId, writeOffId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetMe operation middleware
 func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request) {
 
@@ -3613,6 +4663,19 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/issue", wrapper.IssueQuote)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/pdf", wrapper.GetQuotePdf)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/convert", wrapper.ConvertQuote)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/money-accounts", wrapper.ListMoneyAccounts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/money-accounts", wrapper.CreateMoneyAccount)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/money-accounts/{money_account_id}", wrapper.UpdateMoneyAccount)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/money-accounts/{money_account_id}/archive", wrapper.ArchiveMoneyAccount)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/money-accounts/{money_account_id}/unarchive", wrapper.UnarchiveMoneyAccount)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/payments", wrapper.ListPayments)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/payments", wrapper.RecordPayment)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/write-offs", wrapper.ListWriteOffs)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/write-offs", wrapper.WriteOffInvoice)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/write-offs/{write_off_id}/reverse", wrapper.ReverseWriteOff)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/other-income", wrapper.ListOtherIncome)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/other-income", wrapper.RecordOtherIncome)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bookings/{booking_id}/reverse", wrapper.ReverseBooking)
 
 	return m
 }
@@ -3887,6 +4950,101 @@ func (response UpdateBusiness404ApplicationProblemPlusJSONResponse) VisitUpdateB
 type UpdateBusiness409ApplicationProblemPlusJSONResponse Problem
 
 func (response UpdateBusiness409ApplicationProblemPlusJSONResponse) VisitUpdateBusinessResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseBookingRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	BookingId  BookingId  `json:"booking_id"`
+}
+
+type ReverseBookingResponseObject interface {
+	VisitReverseBookingResponse(w http.ResponseWriter) error
+}
+
+type ReverseBooking201JSONResponse Booking
+
+func (response ReverseBooking201JSONResponse) VisitReverseBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseBooking400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ReverseBooking400ApplicationProblemPlusJSONResponse) VisitReverseBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseBooking401ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseBooking401ApplicationProblemPlusJSONResponse) VisitReverseBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseBooking403ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseBooking403ApplicationProblemPlusJSONResponse) VisitReverseBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseBooking404ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseBooking404ApplicationProblemPlusJSONResponse) VisitReverseBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseBooking409ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseBooking409ApplicationProblemPlusJSONResponse) VisitReverseBookingResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -5308,6 +6466,184 @@ func (response IssueInvoice503ApplicationProblemPlusJSONResponse) VisitIssueInvo
 	return err
 }
 
+type ListPaymentsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+	Params     ListPaymentsParams
+}
+
+type ListPaymentsResponseObject interface {
+	VisitListPaymentsResponse(w http.ResponseWriter) error
+}
+
+type ListPayments200JSONResponse BookingList
+
+func (response ListPayments200JSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListPayments400ApplicationProblemPlusJSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPayments401ApplicationProblemPlusJSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPayments404ApplicationProblemPlusJSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListPayments409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListPayments409ApplicationProblemPlusJSONResponse) VisitListPaymentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPaymentRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+	Body       *RecordPaymentJSONRequestBody
+}
+
+type RecordPaymentResponseObject interface {
+	VisitRecordPaymentResponse(w http.ResponseWriter) error
+}
+
+type RecordPayment201JSONResponse Booking
+
+func (response RecordPayment201JSONResponse) VisitRecordPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPayment400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RecordPayment400ApplicationProblemPlusJSONResponse) VisitRecordPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPayment401ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordPayment401ApplicationProblemPlusJSONResponse) VisitRecordPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPayment403ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordPayment403ApplicationProblemPlusJSONResponse) VisitRecordPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPayment404ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordPayment404ApplicationProblemPlusJSONResponse) VisitRecordPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordPayment409ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordPayment409ApplicationProblemPlusJSONResponse) VisitRecordPaymentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetInvoicePdfRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	InvoiceId  InvoiceId  `json:"invoice_id"`
@@ -5405,6 +6741,184 @@ func (response GetInvoicePdf503ApplicationProblemPlusJSONResponse) VisitGetInvoi
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWriteOffsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+	Params     ListWriteOffsParams
+}
+
+type ListWriteOffsResponseObject interface {
+	VisitListWriteOffsResponse(w http.ResponseWriter) error
+}
+
+type ListWriteOffs200JSONResponse WriteOffList
+
+func (response ListWriteOffs200JSONResponse) VisitListWriteOffsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWriteOffs400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListWriteOffs400ApplicationProblemPlusJSONResponse) VisitListWriteOffsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWriteOffs401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListWriteOffs401ApplicationProblemPlusJSONResponse) VisitListWriteOffsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWriteOffs404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListWriteOffs404ApplicationProblemPlusJSONResponse) VisitListWriteOffsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWriteOffs409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListWriteOffs409ApplicationProblemPlusJSONResponse) VisitListWriteOffsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteOffInvoiceRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+	Body       *WriteOffInvoiceJSONRequestBody
+}
+
+type WriteOffInvoiceResponseObject interface {
+	VisitWriteOffInvoiceResponse(w http.ResponseWriter) error
+}
+
+type WriteOffInvoice201JSONResponse WriteOff
+
+func (response WriteOffInvoice201JSONResponse) VisitWriteOffInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteOffInvoice400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response WriteOffInvoice400ApplicationProblemPlusJSONResponse) VisitWriteOffInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteOffInvoice401ApplicationProblemPlusJSONResponse Problem
+
+func (response WriteOffInvoice401ApplicationProblemPlusJSONResponse) VisitWriteOffInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteOffInvoice403ApplicationProblemPlusJSONResponse Problem
+
+func (response WriteOffInvoice403ApplicationProblemPlusJSONResponse) VisitWriteOffInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteOffInvoice404ApplicationProblemPlusJSONResponse Problem
+
+func (response WriteOffInvoice404ApplicationProblemPlusJSONResponse) VisitWriteOffInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type WriteOffInvoice409ApplicationProblemPlusJSONResponse Problem
+
+func (response WriteOffInvoice409ApplicationProblemPlusJSONResponse) VisitWriteOffInvoiceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -5661,6 +7175,454 @@ func (response UpdateMember409ApplicationProblemPlusJSONResponse) VisitUpdateMem
 	return err
 }
 
+type ListMoneyAccountsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListMoneyAccountsParams
+}
+
+type ListMoneyAccountsResponseObject interface {
+	VisitListMoneyAccountsResponse(w http.ResponseWriter) error
+}
+
+type ListMoneyAccounts200JSONResponse MoneyAccountList
+
+func (response ListMoneyAccounts200JSONResponse) VisitListMoneyAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMoneyAccounts400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListMoneyAccounts400ApplicationProblemPlusJSONResponse) VisitListMoneyAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMoneyAccounts401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListMoneyAccounts401ApplicationProblemPlusJSONResponse) VisitListMoneyAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListMoneyAccounts404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListMoneyAccounts404ApplicationProblemPlusJSONResponse) VisitListMoneyAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMoneyAccountRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *CreateMoneyAccountJSONRequestBody
+}
+
+type CreateMoneyAccountResponseObject interface {
+	VisitCreateMoneyAccountResponse(w http.ResponseWriter) error
+}
+
+type CreateMoneyAccount201JSONResponse MoneyAccount
+
+func (response CreateMoneyAccount201JSONResponse) VisitCreateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMoneyAccount400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateMoneyAccount400ApplicationProblemPlusJSONResponse) VisitCreateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMoneyAccount401ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateMoneyAccount401ApplicationProblemPlusJSONResponse) VisitCreateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMoneyAccount403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateMoneyAccount403ApplicationProblemPlusJSONResponse) VisitCreateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMoneyAccount404ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateMoneyAccount404ApplicationProblemPlusJSONResponse) VisitCreateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateMoneyAccount409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateMoneyAccount409ApplicationProblemPlusJSONResponse) VisitCreateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMoneyAccountRequestObject struct {
+	BusinessId     BusinessId     `json:"business_id"`
+	MoneyAccountId MoneyAccountId `json:"money_account_id"`
+	Body           *UpdateMoneyAccountJSONRequestBody
+}
+
+type UpdateMoneyAccountResponseObject interface {
+	VisitUpdateMoneyAccountResponse(w http.ResponseWriter) error
+}
+
+type UpdateMoneyAccount200JSONResponse MoneyAccount
+
+func (response UpdateMoneyAccount200JSONResponse) VisitUpdateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMoneyAccount400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateMoneyAccount400ApplicationProblemPlusJSONResponse) VisitUpdateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMoneyAccount401ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateMoneyAccount401ApplicationProblemPlusJSONResponse) VisitUpdateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMoneyAccount403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateMoneyAccount403ApplicationProblemPlusJSONResponse) VisitUpdateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMoneyAccount404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateMoneyAccount404ApplicationProblemPlusJSONResponse) VisitUpdateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateMoneyAccount409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateMoneyAccount409ApplicationProblemPlusJSONResponse) VisitUpdateMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveMoneyAccountRequestObject struct {
+	BusinessId     BusinessId     `json:"business_id"`
+	MoneyAccountId MoneyAccountId `json:"money_account_id"`
+}
+
+type ArchiveMoneyAccountResponseObject interface {
+	VisitArchiveMoneyAccountResponse(w http.ResponseWriter) error
+}
+
+type ArchiveMoneyAccount200JSONResponse MoneyAccount
+
+func (response ArchiveMoneyAccount200JSONResponse) VisitArchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveMoneyAccount400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ArchiveMoneyAccount400ApplicationProblemPlusJSONResponse) VisitArchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveMoneyAccount401ApplicationProblemPlusJSONResponse Problem
+
+func (response ArchiveMoneyAccount401ApplicationProblemPlusJSONResponse) VisitArchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveMoneyAccount403ApplicationProblemPlusJSONResponse Problem
+
+func (response ArchiveMoneyAccount403ApplicationProblemPlusJSONResponse) VisitArchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveMoneyAccount404ApplicationProblemPlusJSONResponse Problem
+
+func (response ArchiveMoneyAccount404ApplicationProblemPlusJSONResponse) VisitArchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ArchiveMoneyAccount409ApplicationProblemPlusJSONResponse Problem
+
+func (response ArchiveMoneyAccount409ApplicationProblemPlusJSONResponse) VisitArchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnarchiveMoneyAccountRequestObject struct {
+	BusinessId     BusinessId     `json:"business_id"`
+	MoneyAccountId MoneyAccountId `json:"money_account_id"`
+}
+
+type UnarchiveMoneyAccountResponseObject interface {
+	VisitUnarchiveMoneyAccountResponse(w http.ResponseWriter) error
+}
+
+type UnarchiveMoneyAccount200JSONResponse MoneyAccount
+
+func (response UnarchiveMoneyAccount200JSONResponse) VisitUnarchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnarchiveMoneyAccount400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UnarchiveMoneyAccount400ApplicationProblemPlusJSONResponse) VisitUnarchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnarchiveMoneyAccount401ApplicationProblemPlusJSONResponse Problem
+
+func (response UnarchiveMoneyAccount401ApplicationProblemPlusJSONResponse) VisitUnarchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnarchiveMoneyAccount403ApplicationProblemPlusJSONResponse Problem
+
+func (response UnarchiveMoneyAccount403ApplicationProblemPlusJSONResponse) VisitUnarchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnarchiveMoneyAccount404ApplicationProblemPlusJSONResponse Problem
+
+func (response UnarchiveMoneyAccount404ApplicationProblemPlusJSONResponse) VisitUnarchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnarchiveMoneyAccount409ApplicationProblemPlusJSONResponse Problem
+
+func (response UnarchiveMoneyAccount409ApplicationProblemPlusJSONResponse) VisitUnarchiveMoneyAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListNumberSeriesRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Params     ListNumberSeriesParams
@@ -5813,6 +7775,168 @@ func (response SetNumberSeries404ApplicationProblemPlusJSONResponse) VisitSetNum
 type SetNumberSeries409ApplicationProblemPlusJSONResponse Problem
 
 func (response SetNumberSeries409ApplicationProblemPlusJSONResponse) VisitSetNumberSeriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOtherIncomeRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListOtherIncomeParams
+}
+
+type ListOtherIncomeResponseObject interface {
+	VisitListOtherIncomeResponse(w http.ResponseWriter) error
+}
+
+type ListOtherIncome200JSONResponse BookingList
+
+func (response ListOtherIncome200JSONResponse) VisitListOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOtherIncome400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListOtherIncome400ApplicationProblemPlusJSONResponse) VisitListOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOtherIncome401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListOtherIncome401ApplicationProblemPlusJSONResponse) VisitListOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOtherIncome404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListOtherIncome404ApplicationProblemPlusJSONResponse) VisitListOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordOtherIncomeRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *RecordOtherIncomeJSONRequestBody
+}
+
+type RecordOtherIncomeResponseObject interface {
+	VisitRecordOtherIncomeResponse(w http.ResponseWriter) error
+}
+
+type RecordOtherIncome201JSONResponse Booking
+
+func (response RecordOtherIncome201JSONResponse) VisitRecordOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordOtherIncome400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RecordOtherIncome400ApplicationProblemPlusJSONResponse) VisitRecordOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordOtherIncome401ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordOtherIncome401ApplicationProblemPlusJSONResponse) VisitRecordOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordOtherIncome403ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordOtherIncome403ApplicationProblemPlusJSONResponse) VisitRecordOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordOtherIncome404ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordOtherIncome404ApplicationProblemPlusJSONResponse) VisitRecordOtherIncomeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordOtherIncome409ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordOtherIncome409ApplicationProblemPlusJSONResponse) VisitRecordOtherIncomeResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -6706,6 +8830,101 @@ func (response CreateVatRegimePeriod409ApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type ReverseWriteOffRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	WriteOffId WriteOffId `json:"write_off_id"`
+}
+
+type ReverseWriteOffResponseObject interface {
+	VisitReverseWriteOffResponse(w http.ResponseWriter) error
+}
+
+type ReverseWriteOff201JSONResponse WriteOff
+
+func (response ReverseWriteOff201JSONResponse) VisitReverseWriteOffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseWriteOff400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ReverseWriteOff400ApplicationProblemPlusJSONResponse) VisitReverseWriteOffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseWriteOff401ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseWriteOff401ApplicationProblemPlusJSONResponse) VisitReverseWriteOffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseWriteOff403ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseWriteOff403ApplicationProblemPlusJSONResponse) VisitReverseWriteOffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseWriteOff404ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseWriteOff404ApplicationProblemPlusJSONResponse) VisitReverseWriteOffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ReverseWriteOff409ApplicationProblemPlusJSONResponse Problem
+
+func (response ReverseWriteOff409ApplicationProblemPlusJSONResponse) VisitReverseWriteOffResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMeRequestObject struct {
 }
 
@@ -6757,6 +8976,9 @@ type StrictServerInterface interface {
 	// UpdateBusiness Change a business
 	// (PUT /v1/businesses/{business_id})
 	UpdateBusiness(ctx context.Context, request UpdateBusinessRequestObject) (UpdateBusinessResponseObject, error)
+	// ReverseBooking Reverse a booking
+	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse)
+	ReverseBooking(ctx context.Context, request ReverseBookingRequestObject) (ReverseBookingResponseObject, error)
 	// ListCustomers List the customers
 	// (GET /v1/businesses/{business_id}/customers)
 	ListCustomers(ctx context.Context, request ListCustomersRequestObject) (ListCustomersResponseObject, error)
@@ -6808,9 +9030,21 @@ type StrictServerInterface interface {
 	// IssueInvoice Issue an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/issue)
 	IssueInvoice(ctx context.Context, request IssueInvoiceRequestObject) (IssueInvoiceResponseObject, error)
+	// ListPayments List the payments of an invoice
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/payments)
+	ListPayments(ctx context.Context, request ListPaymentsRequestObject) (ListPaymentsResponseObject, error)
+	// RecordPayment Record a payment or a refund
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/payments)
+	RecordPayment(ctx context.Context, request RecordPaymentRequestObject) (RecordPaymentResponseObject, error)
 	// GetInvoicePdf Download the PDF
 	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/pdf)
 	GetInvoicePdf(ctx context.Context, request GetInvoicePdfRequestObject) (GetInvoicePdfResponseObject, error)
+	// ListWriteOffs List the write-offs of an invoice
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs)
+	ListWriteOffs(ctx context.Context, request ListWriteOffsRequestObject) (ListWriteOffsResponseObject, error)
+	// WriteOffInvoice Write off the rest of an invoice
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs)
+	WriteOffInvoice(ctx context.Context, request WriteOffInvoiceRequestObject) (WriteOffInvoiceResponseObject, error)
 	// ListMembers List the members
 	// (GET /v1/businesses/{business_id}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -6820,12 +9054,33 @@ type StrictServerInterface interface {
 	// UpdateMember Change a role
 	// (PUT /v1/businesses/{business_id}/members/{user_id})
 	UpdateMember(ctx context.Context, request UpdateMemberRequestObject) (UpdateMemberResponseObject, error)
+	// ListMoneyAccounts List the money accounts
+	// (GET /v1/businesses/{business_id}/money-accounts)
+	ListMoneyAccounts(ctx context.Context, request ListMoneyAccountsRequestObject) (ListMoneyAccountsResponseObject, error)
+	// CreateMoneyAccount Add a money account
+	// (POST /v1/businesses/{business_id}/money-accounts)
+	CreateMoneyAccount(ctx context.Context, request CreateMoneyAccountRequestObject) (CreateMoneyAccountResponseObject, error)
+	// UpdateMoneyAccount Change a money account
+	// (PUT /v1/businesses/{business_id}/money-accounts/{money_account_id})
+	UpdateMoneyAccount(ctx context.Context, request UpdateMoneyAccountRequestObject) (UpdateMoneyAccountResponseObject, error)
+	// ArchiveMoneyAccount Archive a money account
+	// (POST /v1/businesses/{business_id}/money-accounts/{money_account_id}/archive)
+	ArchiveMoneyAccount(ctx context.Context, request ArchiveMoneyAccountRequestObject) (ArchiveMoneyAccountResponseObject, error)
+	// UnarchiveMoneyAccount Restore a money account
+	// (POST /v1/businesses/{business_id}/money-accounts/{money_account_id}/unarchive)
+	UnarchiveMoneyAccount(ctx context.Context, request UnarchiveMoneyAccountRequestObject) (UnarchiveMoneyAccountResponseObject, error)
 	// ListNumberSeries List the invoice counters
 	// (GET /v1/businesses/{business_id}/number-series)
 	ListNumberSeries(ctx context.Context, request ListNumberSeriesRequestObject) (ListNumberSeriesResponseObject, error)
 	// SetNumberSeries Enter the last number used elsewhere
 	// (PUT /v1/businesses/{business_id}/number-series/{year})
 	SetNumberSeries(ctx context.Context, request SetNumberSeriesRequestObject) (SetNumberSeriesResponseObject, error)
+	// ListOtherIncome List the other income
+	// (GET /v1/businesses/{business_id}/other-income)
+	ListOtherIncome(ctx context.Context, request ListOtherIncomeRequestObject) (ListOtherIncomeResponseObject, error)
+	// RecordOtherIncome Record other income
+	// (POST /v1/businesses/{business_id}/other-income)
+	RecordOtherIncome(ctx context.Context, request RecordOtherIncomeRequestObject) (RecordOtherIncomeResponseObject, error)
 	// ListQuotes List the quotes
 	// (GET /v1/businesses/{business_id}/quotes)
 	ListQuotes(ctx context.Context, request ListQuotesRequestObject) (ListQuotesResponseObject, error)
@@ -6856,6 +9111,9 @@ type StrictServerInterface interface {
 	// CreateVatRegimePeriod Add a VAT period
 	// (POST /v1/businesses/{business_id}/vat-regime-periods)
 	CreateVatRegimePeriod(ctx context.Context, request CreateVatRegimePeriodRequestObject) (CreateVatRegimePeriodResponseObject, error)
+	// ReverseWriteOff Reverse a write-off
+	// (POST /v1/businesses/{business_id}/write-offs/{write_off_id}/reverse)
+	ReverseWriteOff(ctx context.Context, request ReverseWriteOffRequestObject) (ReverseWriteOffResponseObject, error)
 	// GetMe The signed-in person
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
@@ -7012,6 +9270,33 @@ func (sh *strictHandler) UpdateBusiness(w http.ResponseWriter, r *http.Request, 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateBusinessResponseObject); ok {
 		if err := validResponse.VisitUpdateBusinessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReverseBooking operation middleware
+func (sh *strictHandler) ReverseBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId) {
+	var request ReverseBookingRequestObject
+
+	request.BusinessId = businessId
+	request.BookingId = bookingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReverseBooking(ctx, request.(ReverseBookingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReverseBooking")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReverseBookingResponseObject); ok {
+		if err := validResponse.VisitReverseBookingResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7517,6 +9802,68 @@ func (sh *strictHandler) IssueInvoice(w http.ResponseWriter, r *http.Request, bu
 	}
 }
 
+// ListPayments operation middleware
+func (sh *strictHandler) ListPayments(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId, params ListPaymentsParams) {
+	var request ListPaymentsRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListPayments(ctx, request.(ListPaymentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListPayments")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListPaymentsResponseObject); ok {
+		if err := validResponse.VisitListPaymentsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordPayment operation middleware
+func (sh *strictHandler) RecordPayment(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
+	var request RecordPaymentRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+
+	var body RecordPaymentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RecordPayment(ctx, request.(RecordPaymentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordPayment")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordPaymentResponseObject); ok {
+		if err := validResponse.VisitRecordPaymentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetInvoicePdf operation middleware
 func (sh *strictHandler) GetInvoicePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
 	var request GetInvoicePdfRequestObject
@@ -7537,6 +9884,68 @@ func (sh *strictHandler) GetInvoicePdf(w http.ResponseWriter, r *http.Request, b
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetInvoicePdfResponseObject); ok {
 		if err := validResponse.VisitGetInvoicePdfResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListWriteOffs operation middleware
+func (sh *strictHandler) ListWriteOffs(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId, params ListWriteOffsParams) {
+	var request ListWriteOffsRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListWriteOffs(ctx, request.(ListWriteOffsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListWriteOffs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListWriteOffsResponseObject); ok {
+		if err := validResponse.VisitListWriteOffsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// WriteOffInvoice operation middleware
+func (sh *strictHandler) WriteOffInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
+	var request WriteOffInvoiceRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+
+	var body WriteOffInvoiceJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.WriteOffInvoice(ctx, request.(WriteOffInvoiceRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "WriteOffInvoice")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(WriteOffInvoiceResponseObject); ok {
+		if err := validResponse.VisitWriteOffInvoiceResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7632,6 +10041,154 @@ func (sh *strictHandler) UpdateMember(w http.ResponseWriter, r *http.Request, bu
 	}
 }
 
+// ListMoneyAccounts operation middleware
+func (sh *strictHandler) ListMoneyAccounts(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListMoneyAccountsParams) {
+	var request ListMoneyAccountsRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListMoneyAccounts(ctx, request.(ListMoneyAccountsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListMoneyAccounts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListMoneyAccountsResponseObject); ok {
+		if err := validResponse.VisitListMoneyAccountsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateMoneyAccount operation middleware
+func (sh *strictHandler) CreateMoneyAccount(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request CreateMoneyAccountRequestObject
+
+	request.BusinessId = businessId
+
+	var body CreateMoneyAccountJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateMoneyAccount(ctx, request.(CreateMoneyAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateMoneyAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateMoneyAccountResponseObject); ok {
+		if err := validResponse.VisitCreateMoneyAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateMoneyAccount operation middleware
+func (sh *strictHandler) UpdateMoneyAccount(w http.ResponseWriter, r *http.Request, businessId BusinessId, moneyAccountId MoneyAccountId) {
+	var request UpdateMoneyAccountRequestObject
+
+	request.BusinessId = businessId
+	request.MoneyAccountId = moneyAccountId
+
+	var body UpdateMoneyAccountJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateMoneyAccount(ctx, request.(UpdateMoneyAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateMoneyAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateMoneyAccountResponseObject); ok {
+		if err := validResponse.VisitUpdateMoneyAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ArchiveMoneyAccount operation middleware
+func (sh *strictHandler) ArchiveMoneyAccount(w http.ResponseWriter, r *http.Request, businessId BusinessId, moneyAccountId MoneyAccountId) {
+	var request ArchiveMoneyAccountRequestObject
+
+	request.BusinessId = businessId
+	request.MoneyAccountId = moneyAccountId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ArchiveMoneyAccount(ctx, request.(ArchiveMoneyAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ArchiveMoneyAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ArchiveMoneyAccountResponseObject); ok {
+		if err := validResponse.VisitArchiveMoneyAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnarchiveMoneyAccount operation middleware
+func (sh *strictHandler) UnarchiveMoneyAccount(w http.ResponseWriter, r *http.Request, businessId BusinessId, moneyAccountId MoneyAccountId) {
+	var request UnarchiveMoneyAccountRequestObject
+
+	request.BusinessId = businessId
+	request.MoneyAccountId = moneyAccountId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnarchiveMoneyAccount(ctx, request.(UnarchiveMoneyAccountRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnarchiveMoneyAccount")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnarchiveMoneyAccountResponseObject); ok {
+		if err := validResponse.VisitUnarchiveMoneyAccountResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListNumberSeries operation middleware
 func (sh *strictHandler) ListNumberSeries(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListNumberSeriesParams) {
 	var request ListNumberSeriesRequestObject
@@ -7686,6 +10243,66 @@ func (sh *strictHandler) SetNumberSeries(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetNumberSeriesResponseObject); ok {
 		if err := validResponse.VisitSetNumberSeriesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOtherIncome operation middleware
+func (sh *strictHandler) ListOtherIncome(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListOtherIncomeParams) {
+	var request ListOtherIncomeRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListOtherIncome(ctx, request.(ListOtherIncomeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOtherIncome")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOtherIncomeResponseObject); ok {
+		if err := validResponse.VisitListOtherIncomeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordOtherIncome operation middleware
+func (sh *strictHandler) RecordOtherIncome(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request RecordOtherIncomeRequestObject
+
+	request.BusinessId = businessId
+
+	var body RecordOtherIncomeJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RecordOtherIncome(ctx, request.(RecordOtherIncomeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordOtherIncome")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordOtherIncomeResponseObject); ok {
+		if err := validResponse.VisitRecordOtherIncomeResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -7982,6 +10599,33 @@ func (sh *strictHandler) CreateVatRegimePeriod(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateVatRegimePeriodResponseObject); ok {
 		if err := validResponse.VisitCreateVatRegimePeriodResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReverseWriteOff operation middleware
+func (sh *strictHandler) ReverseWriteOff(w http.ResponseWriter, r *http.Request, businessId BusinessId, writeOffId WriteOffId) {
+	var request ReverseWriteOffRequestObject
+
+	request.BusinessId = businessId
+	request.WriteOffId = writeOffId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ReverseWriteOff(ctx, request.(ReverseWriteOffRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReverseWriteOff")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReverseWriteOffResponseObject); ok {
+		if err := validResponse.VisitReverseWriteOffResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

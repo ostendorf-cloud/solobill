@@ -81,8 +81,8 @@ func (s *Service) Get(ctx context.Context, business, id uuid.UUID, allowed tenan
 	return view, err
 }
 
-// frozen reads the payload of an issued document and checks it against its hash.
-func frozen(payload, hash []byte) (docpayload.FrozenPayloadV1, error) {
+// Frozen reads the payload of an issued document and checks it against its hash.
+func Frozen(payload, hash []byte) (docpayload.FrozenPayloadV1, error) {
 	sum := sha256.Sum256(payload)
 	if !bytes.Equal(sum[:], hash) {
 		return docpayload.FrozenPayloadV1{}, errors.New("the frozen payload does not match its hash")
@@ -111,12 +111,30 @@ func (s *Service) read(ctx context.Context, q *sqlcgen.Queries, business, id uui
 	if err != nil {
 		return View{}, err
 	}
-	return view, related(ctx, q, business, &view, doc)
+	if err := related(ctx, q, business, &view, doc); err != nil {
+		return View{}, err
+	}
+	return view, s.settle(ctx, q, business, &view, doc)
+}
+
+// settle fills what is paid and open. Only the issued document of an invoice that counts has it.
+func (s *Service) settle(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, view *View, doc sqlcgen.GetDocumentRow) error {
+	if doc.Type == docpayload.TypeOffer || doc.State != StateIssued || view.SupersededBy != nil {
+		return nil
+	}
+	root := rootOf(doc.ID, doc.CorrectsID)
+	sums, err := SumsOf(ctx, q, business, []uuid.UUID{root})
+	if err != nil {
+		return err
+	}
+	settlement := Settle(view.Totals.GrandTotalCents, doc.Cancellation, doc.DueDate, sums[root], Today(s.Now()))
+	view.Settlement = &settlement
+	return nil
 }
 
 // showFrozen fills the view of an issued document from its payload.
 func showFrozen(view *View, doc sqlcgen.GetDocumentRow) error {
-	p, err := frozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
+	p, err := Frozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
 	if err != nil {
 		return err
 	}
@@ -200,10 +218,7 @@ func related(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, view *
 	if doc.State != StateIssued {
 		return nil
 	}
-	root := doc.ID
-	if doc.CorrectsID != nil {
-		root = *doc.CorrectsID
-	}
+	root := rootOf(doc.ID, doc.CorrectsID)
 	newest, err := q.NewestInChain(ctx, sqlcgen.NewestInChainParams{BusinessID: business, OriginalID: root})
 	if err != nil {
 		return fmt.Errorf("read the newest document: %w", err)
@@ -212,6 +227,14 @@ func related(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, view *
 		view.SupersededBy = &Reference{ID: newest.ID, Number: value(newest.DisplayNumber), IssueDate: newest.IssueDate}
 	}
 	return nil
+}
+
+// rootOf is the original invoice of a document.
+func rootOf(id uuid.UUID, corrects *uuid.UUID) uuid.UUID {
+	if corrects != nil {
+		return *corrects
+	}
+	return id
 }
 
 func value(s *string) string {
@@ -246,6 +269,8 @@ type Summary struct {
 	IssueDate, ValidUntil    *time.Time
 	GrossCents               int64
 	CreatedAt                time.Time
+	// Settlement is set for the issued document of an invoice that counts.
+	Settlement *Settlement
 }
 
 // List reads up to limit documents older than before, the newest first.
@@ -278,6 +303,17 @@ func (s *Service) List(ctx context.Context, business, before uuid.UUID, limit in
 				})
 			}
 		}
+		originals := []uuid.UUID{}
+		for _, r := range rows {
+			if s.Kind == Invoices && r.State == StateIssued && !r.Superseded {
+				originals = append(originals, rootOf(r.ID, r.CorrectsID))
+			}
+		}
+		sums, err := SumsOf(ctx, q, business, originals)
+		if err != nil {
+			return err
+		}
+		today := Today(s.Now())
 		out = make([]Summary, len(rows))
 		for i, r := range rows {
 			out[i] = Summary{
@@ -291,6 +327,10 @@ func (s *Service) List(ctx context.Context, business, before uuid.UUID, limit in
 					return fmt.Errorf("read a frozen document: %w", err)
 				}
 				out[i].Number, out[i].CustomerName, out[i].GrossCents = p.Number, p.Customer.Name, p.Totals.GrandTotalCents
+				if s.Kind == Invoices && !r.Superseded {
+					settlement := Settle(out[i].GrossCents, r.Cancellation, r.DueDate, sums[rootOf(r.ID, r.CorrectsID)], today)
+					out[i].Settlement = &settlement
+				}
 				continue
 			}
 			discount := docpayload.Discount{PercentPermyriad: r.DiscountPercentPermyriad, AmountCents: r.DiscountAmountCents}

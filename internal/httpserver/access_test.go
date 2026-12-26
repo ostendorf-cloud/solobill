@@ -60,6 +60,19 @@ var operations = map[string]operation{
 	"IssueQuote":            {"POST", "/v1/businesses/{b}/quotes/{x}/issue", "member", object{"revision": 1}},
 	"GetQuotePdf":           {"GET", "/v1/businesses/{b}/quotes/{x}/pdf", "read_only", nil},
 	"ConvertQuote":          {"POST", "/v1/businesses/{b}/quotes/{x}/convert", "member", nil},
+	"ListMoneyAccounts":     {"GET", "/v1/businesses/{b}/money-accounts", "read_only", nil},
+	"CreateMoneyAccount":    {"POST", "/v1/businesses/{b}/money-accounts", "owner", object{"type": "bank", "name": "New"}},
+	"UpdateMoneyAccount":    {"PUT", "/v1/businesses/{b}/money-accounts/{x}", "owner", object{"type": "bank", "name": "New"}},
+	"ArchiveMoneyAccount":   {"POST", "/v1/businesses/{b}/money-accounts/{x}/archive", "owner", nil},
+	"UnarchiveMoneyAccount": {"POST", "/v1/businesses/{b}/money-accounts/{x}/unarchive", "owner", nil},
+	"ListPayments":          {"GET", "/v1/businesses/{b}/invoices/{x}/payments", "read_only", nil},
+	"RecordPayment":         {"POST", "/v1/businesses/{b}/invoices/{x}/payments", "member", object{"amount_cents": 1, "payment_date": "2026-01-02", "money_account_id": uuid.Nil}},
+	"ListWriteOffs":         {"GET", "/v1/businesses/{b}/invoices/{x}/write-offs", "read_only", nil},
+	"WriteOffInvoice":       {"POST", "/v1/businesses/{b}/invoices/{x}/write-offs", "member", object{"amount_cents": 1, "reason": "r"}},
+	"ReverseWriteOff":       {"POST", "/v1/businesses/{b}/write-offs/{x}/reverse", "member", nil},
+	"ListOtherIncome":       {"GET", "/v1/businesses/{b}/other-income", "read_only", nil},
+	"RecordOtherIncome":     {"POST", "/v1/businesses/{b}/other-income", "member", object{"description": "d", "category": "vat_refund", "vat_rate_permyriad": 0, "gross_cents": 1, "payment_date": "2026-01-02", "money_account_id": uuid.Nil}},
+	"ReverseBooking":        {"POST", "/v1/businesses/{b}/bookings/{x}/reverse", "member", nil},
 }
 
 func TestEveryOperationIsListed(t *testing.T) {

@@ -204,3 +204,67 @@ export function useQuoteQuery(businessId: string, quoteId: string) {
       ),
   })
 }
+
+export function useMoneyAccountsQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['moneyAccounts', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/money-accounts', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function usePaymentsQuery(businessId: string, invoiceId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['payments', businessId, invoiceId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/invoices/{invoice_id}/payments', {
+            params: { path: { business_id: businessId, invoice_id: invoiceId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useWriteOffsQuery(businessId: string, invoiceId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['writeOffs', businessId, invoiceId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/invoices/{invoice_id}/write-offs', {
+            params: { path: { business_id: businessId, invoice_id: invoiceId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useOtherIncomeQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['otherIncome', businessId],
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/other-income', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}

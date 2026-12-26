@@ -11,3 +11,9 @@ export function formatDay(value: string, locale: string): string {
 export function firstOfYear(now = new Date()): string {
   return `${now.getFullYear()}-01-01`
 }
+
+/** The day of `now` in Germany, which decides what a payment date may be. */
+export function todayInBerlin(now = new Date()): string {
+  // The Swedish format of a day is the one an input field takes.
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(now)
+}

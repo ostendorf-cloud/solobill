@@ -33,6 +33,16 @@ export type DocumentReference = Schemas['DocumentReference']
 export type Quote = Schemas['Quote']
 export type QuoteSummary = Schemas['QuoteSummary']
 export type QuoteInput = Schemas['QuoteInput']
+export type Settlement = Schemas['Settlement']
+export type SettlementStatus = NonNullable<Settlement['status']>
+export type MoneyAccount = Schemas['MoneyAccount']
+export type MoneyAccountInput = Schemas['MoneyAccountInput']
+export type MoneyAccountType = MoneyAccount['type']
+export type Booking = Schemas['Booking']
+export type PaymentInput = Schemas['PaymentInput']
+export type OtherIncomeInput = Schemas['OtherIncomeInput']
+export type IncomeCategory = OtherIncomeInput['category']
+export type WriteOff = Schemas['WriteOff']
 export type Unit = LineInput['unit']
 export type Language = Customer['language']
 
@@ -54,6 +64,23 @@ export const fieldErrorCodes = [
   'invalid',
   'not_printable',
 ] as const satisfies readonly FieldErrorCode[]
+
+export const settlementStatuses = [
+  'open',
+  'partly_paid',
+  'paid',
+  'overdue',
+  'written_off',
+  'refund_due',
+] as const satisfies readonly SettlementStatus[]
+export const moneyAccountTypes = ['bank', 'cash', 'other'] as const satisfies readonly MoneyAccountType[]
+export const incomeCategories = [
+  'small_business_income',
+  'taxable_income',
+  'tax_free_income',
+  'vat_refund',
+  'asset_sale',
+] as const satisfies readonly IncomeCategory[]
 
 /** Error thrown for every answer that is not successful. Carries the status and, when the API sent one, the problem. */
 export class ApiError extends Error {

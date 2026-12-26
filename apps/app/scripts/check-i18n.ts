@@ -8,8 +8,11 @@ import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   fieldErrorCodes,
+  incomeCategories,
   invoiceStates,
+  moneyAccountTypes,
   roles,
+  settlementStatuses,
   units,
   vatRegimes,
 } from '../../../packages/api-client/src/index.ts'
@@ -70,6 +73,9 @@ const findings: Finding[] = [
     { prefix: 'vatRegime', values: vatRegimes },
     { prefix: 'invoiceState', values: invoiceStates },
     { prefix: 'fieldError', values: fieldErrorCodes },
+    { prefix: 'settlementStatus', values: settlementStatuses },
+    { prefix: 'accountType', values: moneyAccountTypes },
+    { prefix: 'incomeCategory', values: incomeCategories },
   ]),
 ]
 const defined = new Set(sourceKeys)

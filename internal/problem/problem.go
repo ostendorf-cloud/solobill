@@ -35,6 +35,9 @@ const (
 	NotIssued          = "not_issued"
 	InvoiceCanceled    = "invoice_canceled"
 	CorrectionBase     = "correction_base_changed"
+	AlreadyReversed    = "already_reversed"
+	RefundTooHigh      = "refund_too_high"
+	OpenAmountChanged  = "open_amount_changed"
 )
 
 // The codes of a field.

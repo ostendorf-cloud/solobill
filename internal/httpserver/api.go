@@ -525,6 +525,7 @@ func invoiceOf(v invoice.View) gen.Invoice {
 		PaymentTerms: d.PaymentTerms, Notes: d.Notes, CustomerReference: d.CustomerReference, Lines: linesOf(v),
 		Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals), Corrects: optionalReference(v.Corrects),
 		SupersededBy: optionalReference(v.SupersededBy), SourceQuote: optionalReference(v.SourceQuote),
+		Settlement: settlementOf(v.Settlement),
 	}
 	if v.SaveRegime != "" {
 		out.SaveVatRegime = (*gen.InvoiceSaveVatRegime)(&v.SaveRegime)
@@ -601,6 +602,7 @@ func (a *api) ListInvoices(ctx context.Context, req gen.ListInvoicesRequestObjec
 		items[i] = gen.InvoiceSummary{
 			Id: v.ID, Type: gen.InvoiceSummaryType(v.Type), Cancellation: v.Cancellation, Superseded: v.Superseded, State: gen.InvoiceSummaryState(v.State), Number: v.Number, CustomerId: v.CustomerID,
 			CustomerName: v.CustomerName, IssueDate: dateOf(v.IssueDate), GrossCents: v.GrossCents, CreatedAt: v.CreatedAt.UTC(),
+			Settlement: settlementOf(v.Settlement),
 		}
 	}
 	return gen.ListInvoices200JSONResponse{Items: items, NextCursor: next}, nil

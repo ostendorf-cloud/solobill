@@ -13,7 +13,8 @@
     "customers": "Customers",
     "settings": "Settings",
     "businesses": "Switch business",
-    "quotes": "Quotes"
+    "quotes": "Quotes",
+    "otherIncome": "Other income"
   },
   "userMenu": {
     "label": "Open your menu",
@@ -86,7 +87,7 @@
       "tooLarge": "The input is too large. Shorten it and save again.",
       "rateLimited": "Too many requests. Wait a minute and try again.",
       "unavailable": "The server cannot do this right now. Try again in a few minutes.",
-      "vatRegimeMissing": "No VAT period applies to this draft. An owner has to add one under Settings, VAT periods.",
+      "vatRegimeMissing": "No VAT period applies to this day. An owner has to add one under Settings, VAT periods.",
       "vatRegimeMismatch": "The VAT regime has changed since the draft was saved. Save the draft again, check the totals and issue it.",
       "draftChanged": "Someone else saved this draft in the meantime. Load it again, then repeat your changes.",
       "notDraft": "This document is already issued and cannot be changed.",
@@ -98,10 +99,13 @@
       "numberSeriesLower": "The counter can only go up. Enter a higher number.",
       "numberFormatLocked": "A document with this kind of number is already issued, so only the prefix of its number format can change.",
       "numberTaken": "The next number is already used. Change the number format or the counter in the settings.",
-      "archived": "The customer is archived. Restore the customer or choose another one.",
+      "archived": "The customer or the money account is archived. Restore it or choose another one.",
       "notIssued": "This is still a draft. Issue it first.",
       "invoiceCanceled": "This invoice is canceled. It cannot be corrected or canceled again. Write a new invoice instead.",
-      "correctionBaseChanged": "A newer correction of this invoice was issued in the meantime. Delete this draft and start again from the newest document."
+      "correctionBaseChanged": "A newer correction of this invoice was issued in the meantime. Delete this draft and start again from the newest document.",
+      "alreadyReversed": "This entry is already reversed. Reload the page to see the reversal.",
+      "refundTooHigh": "This would leave less than nothing paid. Enter a smaller refund, or reverse the refund first.",
+      "openAmountChanged": "The open amount has changed in the meantime. Close this dialog, check the amount and write it off again."
     }
   },
   "form": {
@@ -113,7 +117,9 @@
     "number": "Enter a whole number from 1.",
     "email": "Enter an email address.",
     "percent": "Enter a percentage above 0 and up to 100 with up to 2 decimals, for example 2.5.",
-    "discountAmount": "Enter an amount above 0 with up to 2 decimals, for example 10.00."
+    "discountAmount": "Enter an amount above 0 with up to 2 decimals, for example 10.00.",
+    "amount": "Enter an amount above 0 with up to 2 decimals, for example 90.00.",
+    "period": "Fill in both dates of the service period, or neither."
   },
   "fieldError": {
     "required": "is missing.",
@@ -172,7 +178,14 @@
     "quoteNumber": "Quote number",
     "validUntil": "Valid until",
     "discount": "Discount",
-    "quoteNumberFormat": "Quote number format"
+    "quoteNumberFormat": "Quote number format",
+    "amount": "Amount (EUR)",
+    "paymentDate": "Payment date",
+    "moneyAccount": "Money account",
+    "note": "Note",
+    "reason": "Reason",
+    "category": "Category",
+    "accountType": "Kind of account"
   },
   "role": {
     "owner": "Owner",
@@ -232,7 +245,8 @@
       "vat": "VAT periods",
       "numbers": "Invoice numbers",
       "members": "Members",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "accounts": "Money accounts"
     },
     "appearance": {
       "title": "Appearance",
@@ -385,7 +399,9 @@
     },
     "corrects": "Corrects invoice {number}",
     "supersededBy": "Replaced by {number}. Open the newest document",
-    "fromQuote": "Made from quote {number}"
+    "fromQuote": "Made from quote {number}",
+    "open": "Open: {amount}",
+    "toRefund": "To refund: {amount}"
   },
   "totals": {
     "title": "Totals",
@@ -469,5 +485,103 @@
     "delete": {
       "done": "Draft deleted"
     }
+  },
+  "settlementStatus": {
+    "open": "Open",
+    "partly_paid": "Partly paid",
+    "paid": "Paid",
+    "overdue": "Overdue",
+    "written_off": "Rest written off",
+    "refund_due": "Refund due"
+  },
+  "accountType": {
+    "bank": "Bank account",
+    "cash": "Cash",
+    "other": "Other"
+  },
+  "incomeCategory": {
+    "small_business_income": "Income as a small business",
+    "taxable_income": "Income with VAT",
+    "tax_free_income": "Income without VAT",
+    "vat_refund": "VAT refund from the tax office",
+    "asset_sale": "Sale of an asset"
+  },
+  "payments": {
+    "title": "Payments",
+    "paid": "Paid",
+    "writtenOff": "Written off",
+    "open": "Open",
+    "toRefund": "To refund",
+    "record": "Record payment",
+    "recordText": "Enter what the customer paid. It counts in the year of the payment date.",
+    "saved": "Payment recorded",
+    "refund": "Record refund",
+    "refundText": "Enter what you paid back to the customer. It counts in the year of the payment date.",
+    "refundSaved": "Refund recorded",
+    "payment": "Payment",
+    "refundKind": "Refund",
+    "reversal": "Reversal",
+    "reversed": "Reversed",
+    "dateHint": "The day the money arrived or left. It cannot be in the future.",
+    "noteHint": "For your records, for example the reference of the bank statement. Empty means no note.",
+    "writeOff": "Write off rest",
+    "writeOffText": "This closes the open {amount}. No money moves, and the invoice stays unchanged.",
+    "reasonHint": "Say why the rest will not be paid, for example \"Bank fee\".",
+    "writeOffSaved": "Rest written off",
+    "writeOffs": "Write-offs",
+    "writeOffKind": "Write-off",
+    "reverse": "Reverse",
+    "reverseTitle": "Reverse this entry?",
+    "reverseText": "A second entry undoes {amount}, with the same payment date. Both stay in the list. You cannot undo a reversal.",
+    "reverseWriteOffText": "The {amount} written off is open again. Both entries stay in the list. You cannot undo a reversal.",
+    "reversedDone": "Entry reversed",
+    "empty": {
+      "title": "No payment yet",
+      "text": "Record a payment when the money arrives.",
+      "readOnly": "Payments appear here when an owner or a member records them."
+    }
+  },
+  "otherIncome": {
+    "title": "Other income",
+    "text": "Money you received without an invoice, for example a VAT refund.",
+    "record": "Record income",
+    "recordText": "Enter money you received without an invoice.",
+    "saved": "Income recorded",
+    "amountHint": "The amount you received, including VAT.",
+    "categoryHint": "Choose what the money is for.",
+    "periodHint": "The period the income belongs to. Leave both dates empty if it has none.",
+    "empty": {
+      "title": "No other income yet",
+      "text": "Record money you received without an invoice.",
+      "readOnly": "Other income appears here when an owner or a member records it."
+    }
+  },
+  "accounts": {
+    "text": "A money account says where money arrived, for example your bank account or your cash box.",
+    "create": "Create money account",
+    "change": "Change",
+    "changeTitle": "Change money account",
+    "save": "Save money account",
+    "saved": "Money account saved",
+    "formText": "solobill keeps no balance. The account only names where the money is.",
+    "nameHint": "For example \"Business account\".",
+    "archived": "Archived",
+    "archive": {
+      "action": "Archive",
+      "title": "Archive {name}?",
+      "text": "The account takes no new payments until you restore it. Entries that are there stay and can still be reversed.",
+      "done": "Money account archived"
+    },
+    "restore": {
+      "action": "Restore",
+      "done": "Money account restored"
+    },
+    "empty": {
+      "title": "No money account yet",
+      "text": "Create one for each bank account or cash box that receives your money."
+    },
+    "missingOwner": "You need a money account before you can record money.",
+    "missingMember": "An owner has to create a money account first.",
+    "toSettings": "Open the money accounts"
   }
 }

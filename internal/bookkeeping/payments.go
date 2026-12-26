@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+package bookkeeping
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/ostendorf-cloud/solobill/internal/business"
+	"github.com/ostendorf-cloud/solobill/internal/category"
+	"github.com/ostendorf-cloud/solobill/internal/db"
+	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/invoice"
+	"github.com/ostendorf-cloud/solobill/internal/money"
+	"github.com/ostendorf-cloud/solobill/internal/problem"
+)
+
+// Payment is what a person enters about a payment or a refund of an invoice. The amount is above 0
+// for both.
+type Payment struct {
+	Refund         bool
+	AmountCents    int64
+	PaymentDate    time.Time
+	MoneyAccountID uuid.UUID
+	Note           string
+}
+
+// originalOf returns the original invoice of an issued document of an invoice.
+func originalOf(ctx context.Context, q *sqlcgen.Queries, businessID, documentID uuid.UUID) (uuid.UUID, error) {
+	doc, err := q.GetDocument(ctx, sqlcgen.GetDocumentParams{
+		BusinessID: businessID, ID: documentID, Types: []string{docpayload.TypeInvoice, docpayload.TypeCorrection},
+	})
+	if db.IsNoRows(err) {
+		return uuid.Nil, problem.NotFoundError()
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("read the document: %w", err)
+	}
+	if doc.State != invoice.StateIssued {
+		return uuid.Nil, conflict(problem.NotIssued, "The invoice is not issued")
+	}
+	if doc.CorrectsID != nil {
+		return *doc.CorrectsID, nil
+	}
+	return doc.ID, nil
+}
+
+// lock takes the original invoice until the transaction ends, so two writes at once cannot both
+// read the same balance.
+func lock(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUID) error {
+	_, err := q.LockDocument(ctx, sqlcgen.LockDocumentParams{BusinessID: businessID, ID: original, Types: []string{docpayload.TypeInvoice}})
+	if err != nil {
+		return fmt.Errorf("lock the invoice: %w", err)
+	}
+	return nil
+}
+
+// issued is an issued document of an invoice with its checked payload.
+type issued struct {
+	sqlcgen.ListIssuedOfInvoiceRow
+	payload docpayload.FrozenPayloadV1
+}
+
+// documents returns the issued documents of an invoice, the one that counts first.
+func documents(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUID) ([]issued, error) {
+	rows, err := q.ListIssuedOfInvoice(ctx, sqlcgen.ListIssuedOfInvoiceParams{BusinessID: businessID, OriginalID: original})
+	if err != nil {
+		return nil, fmt.Errorf("list the documents of the invoice: %w", err)
+	}
+	if len(rows) == 0 {
+		return nil, errors.New("an invoice without an issued document")
+	}
+	out := make([]issued, len(rows))
+	for i, r := range rows {
+		p, err := invoice.Frozen(r.FrozenPayload, r.FrozenPayloadSha256)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = issued{ListIssuedOfInvoiceRow: r, payload: p}
+	}
+	return out, nil
+}
+
+// splitDocument is the document whose VAT totals split a payment of a day: the newest one issued
+// on or before the day, or the original when there is none. A cancellation has no amounts, so the
+// newest one before it that has some counts. It is false when there is none.
+func splitDocument(chain []issued, day time.Time) (issued, bool) {
+	from := len(chain) - 1
+	for i, d := range chain {
+		if d.IssueDate != nil && !d.IssueDate.After(day) {
+			from = i
+			break
+		}
+	}
+	for _, d := range chain[from:] {
+		if d.payload.Totals.GrandTotalCents > 0 {
+			return d, true
+		}
+	}
+	return issued{}, false
+}
+
+// categoryOf is the category of a payment at a rate.
+func categoryOf(regime string, rate money.Permyriad) string {
+	switch {
+	case regime == docpayload.RegimeKleinunternehmer:
+		return category.SmallBusinessIncome
+	case rate > 0:
+		return category.TaxableIncome
+	default:
+		return category.TaxFreeIncome
+	}
+}
+
+// split turns an amount, negative for a refund, into the lines of a booking.
+func split(doc docpayload.FrozenPayloadV1, balance []sqlcgen.InvoiceBalanceRow, amount int64) ([]Line, error) {
+	document := make([]money.RateAmount, len(doc.Totals.VAT))
+	for i, b := range doc.Totals.VAT {
+		document[i] = money.RateAmount{
+			RatePermyriad: money.Permyriad(b.RatePermyriad), VATCents: money.Cents(b.VATCents),
+			GrossCents: money.Cents(b.NetCents + b.VATCents),
+		}
+	}
+	booked := make([]money.RateAmount, len(balance))
+	for i, b := range balance {
+		booked[i] = money.RateAmount{
+			RatePermyriad: money.Permyriad(b.VatRatePermyriad), VATCents: money.Cents(b.VatCents), GrossCents: money.Cents(b.GrossCents),
+		}
+	}
+	parts, err := money.SplitPayment(document, booked, money.Cents(amount))
+	if err != nil {
+		return nil, err
+	}
+	lines := make([]Line, len(parts))
+	for i, p := range parts {
+		lines[i] = Line{
+			Category: categoryOf(doc.VATRegime, p.RatePermyriad), VATRatePermyriad: int32(p.RatePermyriad),
+			NetCents: int64(p.GrossCents - p.VATCents), VATCents: int64(p.VATCents), GrossCents: int64(p.GrossCents),
+		}
+	}
+	return lines, nil
+}
+
+func paidOf(balance []sqlcgen.InvoiceBalanceRow) int64 {
+	var paid int64
+	for _, b := range balance {
+		paid += b.GrossCents
+	}
+	return paid
+}
+
+func balanceOf(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUID) ([]sqlcgen.InvoiceBalanceRow, error) {
+	rows, err := q.InvoiceBalance(ctx, sqlcgen.InvoiceBalanceParams{BusinessID: businessID, OriginalID: original})
+	if err != nil {
+		return nil, fmt.Errorf("read what is booked: %w", err)
+	}
+	return rows, nil
+}
+
+func refundTooHigh() error {
+	return conflict(problem.RefundTooHigh, "Less than nothing would be paid")
+}
+
+// RecordPayment books a payment or a refund for the original of an invoice.
+func (s *Service) RecordPayment(ctx context.Context, businessID, user, documentID uuid.UUID, p Payment) (Booking, error) {
+	if err := checkAmount("amount_cents", p.AmountCents); err != nil {
+		return Booking{}, err
+	}
+	if err := problem.Text("note", p.Note, maxText); err != nil {
+		return Booking{}, err
+	}
+	if err := s.checkDate(p.PaymentDate); err != nil {
+		return Booking{}, err
+	}
+	var out Booking
+	err := s.tx(ctx, businessID, user, business.Member, func(q *sqlcgen.Queries) error {
+		original, err := originalOf(ctx, q, businessID, documentID)
+		if err != nil {
+			return err
+		}
+		if err := lock(ctx, q, businessID, original); err != nil {
+			return err
+		}
+		if err := usableAccount(ctx, q, businessID, p.MoneyAccountID); err != nil {
+			return err
+		}
+		balance, err := balanceOf(ctx, q, businessID, original)
+		if err != nil {
+			return err
+		}
+		amount, action := p.AmountCents, "payment.recorded"
+		if p.Refund {
+			amount, action = -amount, "refund.recorded"
+			if paidOf(balance)+amount < 0 {
+				return refundTooHigh()
+			}
+		}
+		chain, err := documents(ctx, q, businessID, original)
+		if err != nil {
+			return err
+		}
+		doc, ok := splitDocument(chain, p.PaymentDate)
+		if !ok {
+			return conflict(problem.Conflict, "The invoice has nothing to pay")
+		}
+		lines, err := split(doc.payload, balance, amount)
+		if err != nil {
+			return fmt.Errorf("split the payment: %w", err)
+		}
+		b := Booking{
+			Kind: KindPayment, DocumentID: &original, MoneyAccountID: p.MoneyAccountID, PaymentDate: p.PaymentDate,
+			GrossCents: amount, Description: p.Note, Lines: lines,
+		}
+		if period := doc.payload.ServicePeriod; period != nil {
+			from, errFrom := time.Parse(docpayload.DateLayout, period.From)
+			to, errTo := time.Parse(docpayload.DateLayout, period.To)
+			if err := errors.Join(errFrom, errTo); err != nil {
+				return fmt.Errorf("read the service period: %w", err)
+			}
+			b.ServiceFrom, b.ServiceTo = &from, &to
+		}
+		out, err = insert(ctx, q, businessID, user, action, b)
+		return err
+	})
+	return out, err
+}
+
+// Payments returns up to limit payments, refunds and reversals of an invoice older than before,
+// the newest first.
+func (s *Service) Payments(ctx context.Context, businessID, user, documentID, before uuid.UUID, limit int32) ([]Booking, error) {
+	var out []Booking
+	err := s.tx(ctx, businessID, user, business.ReadOnly, func(q *sqlcgen.Queries) error {
+		original, err := originalOf(ctx, q, businessID, documentID)
+		if err != nil {
+			return err
+		}
+		rows, err := q.ListPayments(ctx, sqlcgen.ListPaymentsParams{BusinessID: businessID, OriginalID: original, Before: before, MaxRows: limit})
+		if err != nil {
+			return fmt.Errorf("list the payments: %w", err)
+		}
+		out = make([]Booking, len(rows))
+		for i, r := range rows {
+			out[i] = booking(sqlcgen.GetBookingRow(r))
+		}
+		return withLines(ctx, q, businessID, out)
+	})
+	return out, err
+}
+
+// ReverseBooking undoes a payment, a refund or other income by a booking that negates it, with the
+// same payment date, service period and money account. An archived account still takes it.
+func (s *Service) ReverseBooking(ctx context.Context, businessID, user, id uuid.UUID) (Booking, error) {
+	var out Booking
+	err := s.tx(ctx, businessID, user, business.Member, func(q *sqlcgen.Queries) error {
+		b, err := getBooking(ctx, q, businessID, id)
+		if err != nil {
+			return err
+		}
+		if b.ReversesID != nil {
+			return conflict(problem.Conflict, "A reversal cannot be reversed")
+		}
+		if b.DocumentID != nil {
+			if err := lock(ctx, q, businessID, *b.DocumentID); err != nil {
+				return err
+			}
+			balance, err := balanceOf(ctx, q, businessID, *b.DocumentID)
+			if err != nil {
+				return err
+			}
+			// Read again: a reversal may have ended while this one waited for the lock.
+			if b, err = getBooking(ctx, q, businessID, id); err != nil {
+				return err
+			}
+			if !b.Reversed && paidOf(balance)-b.GrossCents < 0 {
+				return refundTooHigh()
+			}
+		}
+		if b.Reversed {
+			return alreadyReversed()
+		}
+		out, err = insert(ctx, q, businessID, user, "booking.reversed", reversal(b))
+		if errors.Is(err, errReversed) {
+			return alreadyReversed()
+		}
+		return err
+	})
+	return out, err
+}

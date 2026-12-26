@@ -149,4 +149,6 @@ type View struct {
 	Corrects, SupersededBy, SourceQuote *Reference
 	// Invoices are those made from a quote, the newest first.
 	Invoices []Reference
+	// Settlement is set for the issued document of an invoice that counts.
+	Settlement *Settlement
 }

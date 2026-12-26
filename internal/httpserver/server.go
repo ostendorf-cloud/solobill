@@ -18,6 +18,7 @@ import (
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
+	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
@@ -66,6 +67,7 @@ type server struct {
 	customers  *customer.Service
 	invoices   *invoice.Service
 	quotes     *invoice.Service
+	books      *bookkeeping.Service
 }
 
 // New builds the handler of the API with its middleware: telemetry, request ID, request log,
@@ -91,6 +93,7 @@ func New(opts Options) http.Handler {
 		Options: opts, limits: newLimits(opts.Now),
 		businesses: &business.Service{Pool: opts.Pool, Today: func() time.Time { return invoice.Today(opts.Now()) }},
 		customers:  &customer.Service{Pool: opts.Pool},
+		books:      &bookkeeping.Service{Pool: opts.Pool, Now: opts.Now},
 		invoices:   &invoice.Service{Pool: opts.Pool, Renderer: opts.Renderer, Counter: opts.Counter, Now: opts.Now},
 		quotes:     &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Now: opts.Now},
 	}
