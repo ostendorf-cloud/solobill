@@ -37,6 +37,11 @@ test('a receipt is uploaded, booked and reversed', async ({ page, request }) => 
   await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
   await page.getByRole('textbox', { name: 'Amount' }).fill('119.00')
   await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('19.00')
+  // An emptied field stays empty while the person is in it and shows the computed tax afterwards.
+  await page.getByRole('textbox', { name: 'VAT on the receipt' }).fill('')
+  await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('')
+  await page.getByRole('textbox', { name: 'VAT on the receipt' }).blur()
+  await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('19.00')
   await page.getByRole('textbox', { name: 'VAT on the receipt' }).fill('19.10')
   await page.getByRole('button', { name: 'Book expense' }).click()
   await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toBeFocused()

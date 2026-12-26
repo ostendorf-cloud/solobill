@@ -26,11 +26,11 @@ interface Line {
   category: string
   rate: string
   gross: string
-  /** Empty while the person has not typed one: the computed tax applies. */
-  tax: string
+  /** Null while the person has not typed one. Without a value the computed tax applies. */
+  tax: string | null
 }
 let keys = 0
-const line = (): Line => ({ key: ++keys, category: '', rate: '', gross: '', tax: '' })
+const line = (): Line => ({ key: ++keys, category: '', rate: '', gross: '', tax: null })
 
 const description = ref('')
 const date = ref(todayInBerlin())
@@ -188,12 +188,13 @@ async function submit() {
       />
       <TextField
         v-if="Number(entry.rate) > 0"
-        :model-value="entry.tax || computedTax(entry)"
+        :model-value="entry.tax ?? computedTax(entry)"
         inputmode="decimal"
         :label="t('fields.tax')"
         :hint="t('expenses.taxHint')"
         :error="errors[`${index}.tax`]"
         @update:model-value="entry.tax = $event"
+        @focusout="entry.tax ||= null"
       />
       <UiButton
         v-if="lines.length > 1"
