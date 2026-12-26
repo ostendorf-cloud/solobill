@@ -21,6 +21,7 @@ solobill schreibt Rechnungen für Einzelunternehmer in Deutschland. Du betreibst
 - [Das Anlagenverzeichnis führen](/guides/keep-the-asset-register) und die Abschreibung je Jahr sehen.
 - [E-Rechnungen senden und empfangen](/guides/e-invoices), als ZUGFeRD und XRechnung.
 - [Ein Jahr abschließen](/guides/close-a-year), mit den Zahlen der Anlage EÜR.
+- [Frühere Jahre importieren](/guides/import-earlier-years) ab 2024 und mit den eingereichten Werten vergleichen.
 - [Daten für eine Betriebsprüfung exportieren](/guides/export-data-for-a-tax-audit).
 - [Die Verfahrensdokumentation schreiben](/guides/write-your-procedure-documentation).
 - [Was eine Steuerberatung prüfen muss](/concepts/what-a-tax-advisor-must-check), bevor du dich darauf verlässt.

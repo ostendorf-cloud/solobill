@@ -99,6 +99,10 @@
     "bank": {
       "title": "Import from your bank",
       "text": "Import a CSV export of N26 or a CAMT.053 file, or connect your bank through Enable Banking, for which you need your own access there. solobill suggests the invoice or booking of each amount and books only what you confirm. An owner can get a push message when a consent ends or syncs keep failing."
+    },
+    "import": {
+      "title": "Earlier years",
+      "text": "Bring the invoices, bookings and assets of 2024 and later in from CSV tables and the original files. Enter the figures you filed, and solobill shows where its own differ."
     }
   },
   "how": {
