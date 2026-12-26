@@ -38,8 +38,8 @@ const (
 	transferTimeout = 5 * time.Minute
 )
 
-// extendDeadlines gives a transfer of a receipt or of a file of the bank its time. It runs after the check of the session,
-// so nobody else can hold a connection that long.
+// extendDeadlines gives a transfer of a receipt or of a file of the bank its time. It runs after
+// the check of the session, so nobody else can hold a connection that long.
 func extendDeadlines(w http.ResponseWriter, r *http.Request, pattern string) {
 	control := http.NewResponseController(w)
 	deadline := time.Now().Add(transferTimeout)

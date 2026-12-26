@@ -163,7 +163,8 @@ func parseCAMT(data []byte) (Statement, error) {
 }
 
 // balances takes the earliest opening and the latest closing balance of the statements. On one day,
-// the first statement opens and the last one closes. The opening one of a statement is OPBD, or PRCD without it: the closing one of the day before.
+// the first statement opens and the last one closes. The opening one of a statement is OPBD, or PRCD
+// without it: the closing one of the day before.
 func balances(out *Statement, all []camtBalance) error {
 	var opening, previous *Balance
 	for _, b := range all {
