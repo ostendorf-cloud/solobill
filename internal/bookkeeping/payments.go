@@ -3,9 +3,11 @@
 package bookkeeping
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -117,14 +119,18 @@ func categoryOf(regime string, rate money.Permyriad) string {
 	}
 }
 
-// split turns an amount, negative for a refund, into the lines of a booking.
+// split turns an amount, negative for a refund, into the lines of a booking. At a rate that the
+// document charges nothing at, the whole balance is taken back in the categories it is booked in:
+// after a change of the VAT regime, the document alone would name another one.
 func split(doc docpayload.FrozenPayloadV1, balance []sqlcgen.InvoiceBalanceRow, amount int64) ([]Line, error) {
+	charged := map[money.Permyriad]bool{}
 	document := make([]money.RateAmount, len(doc.Totals.VAT))
 	for i, b := range doc.Totals.VAT {
 		document[i] = money.RateAmount{
 			RatePermyriad: money.Permyriad(b.RatePermyriad), VATCents: money.Cents(b.VATCents),
 			GrossCents: money.Cents(b.NetCents + b.VATCents),
 		}
+		charged[document[i].RatePermyriad] = document[i].GrossCents != 0
 	}
 	booked := make([]money.RateAmount, len(balance))
 	for i, b := range balance {
@@ -136,13 +142,24 @@ func split(doc docpayload.FrozenPayloadV1, balance []sqlcgen.InvoiceBalanceRow, 
 	if err != nil {
 		return nil, err
 	}
-	lines := make([]Line, len(parts))
-	for i, p := range parts {
-		lines[i] = Line{
-			Category: categoryOf(doc.VATRegime, p.RatePermyriad), VATRatePermyriad: int32(p.RatePermyriad),
-			NetCents: int64(p.GrossCents - p.VATCents), VATCents: int64(p.VATCents), GrossCents: int64(p.GrossCents),
+	lines := []Line{}
+	add := func(category string, rate money.Permyriad, gross, vat money.Cents) {
+		lines = append(lines, Line{
+			Category: category, VATRatePermyriad: int32(rate),
+			NetCents: int64(gross - vat), VATCents: int64(vat), GrossCents: int64(gross),
+		})
+	}
+	for _, p := range parts {
+		if charged[p.RatePermyriad] {
+			add(categoryOf(doc.VATRegime, p.RatePermyriad), p.RatePermyriad, p.GrossCents, p.VATCents)
 		}
 	}
+	for i, b := range booked {
+		if !charged[b.RatePermyriad] && (b.GrossCents != 0 || b.VATCents != 0) {
+			add(balance[i].Category, b.RatePermyriad, -b.GrossCents, -b.VATCents)
+		}
+	}
+	slices.SortStableFunc(lines, func(a, b Line) int { return cmp.Compare(a.VATRatePermyriad, b.VATRatePermyriad) })
 	return lines, nil
 }
 

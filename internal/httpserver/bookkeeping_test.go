@@ -172,6 +172,74 @@ func TestPaymentsRefundsAndCorrections(t *testing.T) {
 	}
 }
 
+// byCategory sums the bookings of an invoice as net and tax per category.
+func (b books) byCategory(i gen.Invoice) map[string][2]int64 {
+	b.f.t.Helper()
+	out := map[string][2]int64{}
+	for _, booking := range call[gen.BookingList](b.person, http.MethodGet, b.path(i)+"/payments", nil, http.StatusOK).Items {
+		for _, l := range booking.Lines {
+			sum := out[string(l.Category)]
+			out[string(l.Category)] = [2]int64{sum[0] + l.NetCents, sum[1] + l.VatCents}
+		}
+	}
+	return out
+}
+
+// An owner replaces a wrong VAT period and corrects the invoice. What was booked under the old
+// regime is taken back in the category it was booked in.
+func TestCorrectionsWithAnotherVATRegime(t *testing.T) {
+	for name, tt := range map[string]struct {
+		from, to         string
+		fromRate, toRate int
+		paid, next       int64
+		refund           bool
+		before, after    map[string][2]int64
+	}{
+		"standard to small business": {
+			from: "standard", to: "kleinunternehmer", fromRate: 1900, toRate: 0, paid: 11900, next: 1900, refund: true,
+			before: map[string][2]int64{"taxable_income": {10000, 1900}},
+			after:  map[string][2]int64{"taxable_income": {0, 0}, "small_business_income": {10000, 0}},
+		},
+		"small business to standard": {
+			from: "kleinunternehmer", to: "standard", fromRate: 0, toRate: 1900, paid: 10000, next: 1900,
+			before: map[string][2]int64{"small_business_income": {10000, 0}},
+			after:  map[string][2]int64{"small_business_income": {0, 0}, "taxable_income": {10000, 1900}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			owner := f.person(ada)
+			business := call[gen.Business](owner, http.MethodPost, "/v1/businesses", seller(tt.from), http.StatusCreated)
+			s := shop{person: owner, id: business.Id.String(), base: "/v1/businesses/" + business.Id.String()}
+			s.customer = call[gen.Customer](owner, http.MethodPost, s.base+"/customers", buyer, http.StatusCreated).Id.String()
+			b := s.books()
+			invoice := b.issued(b.twoRates(tt.fromRate))
+			b.pay(invoice, tt.paid)
+			if diff := cmp.Diff(tt.before, b.byCategory(invoice)); diff != "" {
+				t.Errorf("before (-want +got):\n%s", diff)
+			}
+
+			periods := call[gen.VatRegimePeriodList](owner, http.MethodGet, s.base+"/vat-regime-periods", nil, http.StatusOK)
+			call[gen.VatRegimePeriod](owner, http.MethodPost, s.base+"/vat-regime-periods", object{
+				"valid_from": "2020-01-01", "regime": tt.to, "supersedes_id": periods.Items[0].Id.String(),
+			}, http.StatusCreated)
+			draft := b.follow(invoice, "correct")
+			change := b.twoRates(tt.toRate)
+			change["revision"] = draft.Revision
+			b.issue(call[gen.Invoice](owner, http.MethodPut, b.path(draft), change, http.StatusOK))
+
+			if tt.refund {
+				b.refund(invoice, tt.next)
+			} else {
+				b.pay(invoice, tt.next)
+			}
+			if diff := cmp.Diff(tt.after, b.byCategory(invoice)); diff != "" {
+				t.Errorf("after (-want +got):\n%s", diff)
+			}
+		})
+	}
+}
+
 func TestReversalsRefundsAndRefusals(t *testing.T) {
 	f := newFixture(t)
 	s := f.person(ada).shop().books()
