@@ -149,10 +149,6 @@ FROM filed_statements WHERE business_id = $1 AND tax_year = $2
 ORDER BY revision DESC
 LIMIT 1;
 
--- name: GetFiledStatement :one
-SELECT id, revision, figures, figures_sha256, created_at
-FROM filed_statements WHERE business_id = $1 AND id = $2;
-
 -- name: InsertFiledStatement :exec
 INSERT INTO filed_statements (id, business_id, tax_year, revision, figures, figures_sha256, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7);

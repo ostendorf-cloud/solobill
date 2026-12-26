@@ -83,37 +83,6 @@ func (q *Queries) CountUnreviewedTurnOfYear(ctx context.Context, arg CountUnrevi
 	return count, err
 }
 
-const getFiledStatement = `-- name: GetFiledStatement :one
-SELECT id, revision, figures, figures_sha256, created_at
-FROM filed_statements WHERE business_id = $1 AND id = $2
-`
-
-type GetFiledStatementParams struct {
-	BusinessID uuid.UUID
-	ID         uuid.UUID
-}
-
-type GetFiledStatementRow struct {
-	ID            uuid.UUID
-	Revision      int32
-	Figures       []byte
-	FiguresSha256 []byte
-	CreatedAt     time.Time
-}
-
-func (q *Queries) GetFiledStatement(ctx context.Context, arg GetFiledStatementParams) (GetFiledStatementRow, error) {
-	row := q.db.QueryRow(ctx, getFiledStatement, arg.BusinessID, arg.ID)
-	var i GetFiledStatementRow
-	err := row.Scan(
-		&i.ID,
-		&i.Revision,
-		&i.Figures,
-		&i.FiguresSha256,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
 const getNewestFiledStatement = `-- name: GetNewestFiledStatement :one
 SELECT id, revision, figures, figures_sha256, created_at
 FROM filed_statements WHERE business_id = $1 AND tax_year = $2

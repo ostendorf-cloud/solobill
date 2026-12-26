@@ -12,7 +12,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 )
 
-const beforeDataImport = 20261226200037
+const beforeDataImport = 20261226215847
 
 // seedImports adds one row to each table of the import of earlier years.
 func seedImports(business string) string {
