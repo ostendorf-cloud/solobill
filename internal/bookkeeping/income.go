@@ -4,6 +4,7 @@ package bookkeeping
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -66,8 +67,13 @@ func (s *Service) checkIncome(in *Income) error {
 	if (in.ServiceFrom == nil) != (in.ServiceTo == nil) {
 		return problem.Invalid("service_date_to", "both dates of the service period or neither")
 	}
-	if in.ServiceFrom != nil && in.ServiceTo.Before(*in.ServiceFrom) {
-		return problem.Invalid("service_date_to", "before the start of the service period")
+	if in.ServiceFrom != nil {
+		if err := errors.Join(checkCentury("service_date_from", *in.ServiceFrom), checkCentury("service_date_to", *in.ServiceTo)); err != nil {
+			return err
+		}
+		if in.ServiceTo.Before(*in.ServiceFrom) {
+			return problem.Invalid("service_date_to", "before the start of the service period")
+		}
 	}
 	return s.checkDate(in.PaymentDate)
 }

@@ -46,7 +46,18 @@ func (s *Service) tx(ctx context.Context, businessID, user uuid.UUID, need busin
 
 func (s *Service) today() time.Time { return invoice.Today(s.Now()) }
 
+// checkCentury refuses a year that is a slip, such as 26 for 2026. Drafts have the same limits.
+func checkCentury(field string, day time.Time) error {
+	if day.Year() < 2000 || day.Year() > 2999 {
+		return problem.Invalid(field, "not a date of this century")
+	}
+	return nil
+}
+
 func (s *Service) checkDate(day time.Time) error {
+	if err := checkCentury("payment_date", day); err != nil {
+		return err
+	}
 	if day.After(s.today()) {
 		return problem.Invalid("payment_date", "not after today")
 	}

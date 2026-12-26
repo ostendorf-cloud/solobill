@@ -268,6 +268,12 @@ func TestReversalsRefundsAndRefusals(t *testing.T) {
 	tomorrow["payment_date"] = f.clock.Now().AddDate(0, 0, 2).Format(time.DateOnly)
 	refused(s.person, http.MethodPost, payments, tomorrow, http.StatusBadRequest, gen.InvalidRequest)
 	refused(s.person, http.MethodPost, payments, s.payment(0, false), http.StatusBadRequest, gen.InvalidRequest)
+	// A year typed as "26" is a slip.
+	for _, date := range []string{"0026-03-04", "1999-12-31"} {
+		early := s.payment(1, false)
+		early["payment_date"] = date
+		refused(s.person, http.MethodPost, payments, early, http.StatusBadRequest, gen.InvalidRequest)
+	}
 
 	// An archived account takes no new booking, but still a reversal.
 	call[gen.MoneyAccount](s.person, http.MethodPost, s.base+"/money-accounts/"+s.account+"/archive", nil, http.StatusOK)
@@ -401,6 +407,18 @@ func TestOtherIncome(t *testing.T) {
 	wantLines(t, back, "1900 -84 -16")
 	if back.ServiceDateFrom == nil || back.Description != "Secret text" {
 		t.Errorf("reversal = %+v", back)
+	}
+	for _, dates := range [][3]string{
+		{"0026-03-04", "2025-01-01", "2025-01-31"},
+		{f.today(), "0025-01-01", "2025-01-31"},
+		{f.today(), "2025-01-01", "9999-12-31"},
+	} {
+		wrong := object{
+			"description": "Work", "category": "taxable_income", "vat_rate_permyriad": 1900, "gross_cents": 100,
+			"money_account_id": standard.account,
+			"payment_date":     dates[0], "service_date_from": dates[1], "service_date_to": dates[2],
+		}
+		refused(standard.person, http.MethodPost, standard.base+"/other-income", wrong, http.StatusBadRequest, gen.InvalidRequest)
 	}
 	// The regime of the end of the service period counts, and 2019 has none.
 	input["service_date_from"], input["service_date_to"] = "2019-01-01", "2019-01-31"
