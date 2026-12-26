@@ -913,10 +913,10 @@
         "title": "Nichts zu prüfen",
         "text": "Um diesen Jahreswechsel liegt keine Buchung."
       },
-      "countsIn": "Zählt in {year}",
+      "countsIn": "Zählt im Jahr {year}",
       "reviewed": "Geprüft",
-      "countIn": "In {year} zählen",
-      "keep": "In {year} lassen",
+      "countIn": "Im Jahr {year} zählen",
+      "keep": "Im Jahr {year} lassen",
       "saved": "Jahr gespeichert"
     },
     "close": {
