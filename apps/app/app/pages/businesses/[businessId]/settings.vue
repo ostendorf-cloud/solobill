@@ -23,9 +23,16 @@ const allTabs = [
   { id: 'import', labelKey: 'settings.tabs.import' },
   { id: 'export', labelKey: 'settings.tabs.export' },
   { id: 'notifications', labelKey: 'settings.tabs.notifications' },
+  { id: 'mail', labelKey: 'mail.title' },
   { id: 'appearance', labelKey: 'settings.tabs.appearance' },
 ] as const
-const tabs = computed(() => allTabs.filter((item) => item.id !== 'notifications' || notifications.value))
+const tabs = computed(() =>
+  allTabs.filter((item) =>
+    item.id === 'mail'
+      ? business.data.value?.role === 'owner'
+      : item.id !== 'notifications' || notifications.value,
+  ),
+)
 const tab = computed(() => tabs.value.find((item) => item.id === route.query.tab)?.id ?? 'business')
 // Until the answer is there, nobody knows whether this tab exists.
 const undecided = computed(() => route.query.tab === 'notifications' && push.status.value === 'pending')
@@ -52,6 +59,7 @@ const undecided = computed(() => route.query.tab === 'notifications' && push.sta
       <SettingsMembers v-else-if="tab === 'members'" :business="business.data.value" />
       <SettingsImport v-else-if="tab === 'import'" :business="business.data.value" />
       <SettingsExport v-else-if="tab === 'export'" :business="business.data.value" />
+      <SettingsMail v-else-if="tab === 'mail'" />
       <SettingsNotifications v-else-if="tab === 'notifications'" />
       <SettingsAppearance v-else />
     </template>

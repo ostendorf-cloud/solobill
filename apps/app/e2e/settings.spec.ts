@@ -13,6 +13,45 @@ test.describe('settings and roles', () => {
     await signIn(context)
   })
 
+  test('an owner tests the saved relay without seeing the password', async ({ page }) => {
+    await page.route('**/mail-settings', (route) =>
+      route.fulfill({
+        json: {
+          enabled: true,
+          configured: true,
+          host: 'smtp.example.org',
+          port: 587,
+          encryption: 'starttls',
+          sender: 'shop@example.org',
+          username: 'shop',
+          sender_name: 'Shop',
+          reply_to: '',
+          bcc: '',
+        },
+      }),
+    )
+    await page.route('**/mail-templates/invoice/de-DE', (route) =>
+      route.fulfill({ json: { subject: 'Rechnung', body: 'Guten Tag' } }),
+    )
+    await page.route('**/mail-settings/test', (route) =>
+      route.fulfill({ json: { state: 'failed', failure: 'authentication' } }),
+    )
+    await page.goto(`/en-US/businesses/${ids.business}/settings?tab=mail`)
+    await expect(page.getByLabel('SMTP password')).toHaveValue('')
+    await page.getByRole('button', { name: 'Test saved sender' }).press('Enter')
+    await expect(page.getByText(/Check the relay login/)).toBeVisible()
+    await expectAccessible(page)
+  })
+
+  test('mail stays hidden on a draft and readers cannot configure the relay', async ({ page, request }) => {
+    await page.goto(`/de-DE/businesses/${ids.business}/invoices/${ids.invoice}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'E-Mail und Verlauf' })).toHaveCount(0)
+    await request.post(`${apiOrigin}/__mock/role?role=read_only`)
+    await page.goto(`/de-DE/businesses/${ids.business}/settings`)
+    await expect(page.getByRole('link', { name: 'E-Mail-Versand' })).toHaveCount(0)
+  })
+
   test('an owner adds VAT periods, a counter and an invitation', async ({ page }) => {
     await page.goto(`/en-US/businesses/${ids.business}/settings`)
     await expect(page.getByRole('textbox', { name: 'Legal name' })).toHaveValue('Erika Muster IT')
@@ -38,7 +77,7 @@ test.describe('settings and roles', () => {
     await expectAccessible(page)
 
     await page.getByRole('link', { name: 'Members' }).click()
-    await expect(page.getByRole('main')).toContainText('solobill sends no mail.')
+    await expect(page.getByRole('main')).toContainText('solobill sends no invitation email.')
     await page.getByRole('button', { name: 'Invite person' }).click()
     await page.getByRole('dialog').getByRole('textbox', { name: 'Email' }).fill('max@example.com')
     await page.getByRole('dialog').getByRole('button', { name: 'Invite person' }).click()

@@ -275,3 +275,53 @@ test('without a VAT period the form of a quote speaks of the draft', async ({ pa
   await page.goto(`/en-US/businesses/${ids.business}/quotes/new`)
   await expect(page.getByRole('alert')).toContainText('the draft cannot be saved')
 })
+
+test('sending an edited invoice twice needs confirmation after a lost reply', async ({
+  page,
+  context,
+  request,
+}) => {
+  const ids = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+  await request.post(`${apiOrigin}/__mock/tax-number`)
+  await signIn(context)
+  const attempts: Record<string, unknown>[] = []
+  await page.route('**/mail-preview', (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        attachment: 'RE.pdf',
+        recipient: '',
+        subject: 'Invoice',
+        body: 'Hello',
+        bcc: 'archive@example.org',
+      },
+    }),
+  )
+  await page.route('**/mail-attempts', async (route) => {
+    if (route.request().method() === 'GET')
+      return route.fulfill({ json: { items: attempts, next_cursor: '' } })
+    const row = {
+      ...route.request().postDataJSON(),
+      actor_id: 'member',
+      created_at: '2026-03-01T10:00:00Z',
+      expires_at: '2026-05-30T10:00:00Z',
+      state: 'unknown',
+      failure: 'connection',
+    }
+    attempts.unshift(row)
+    await route.fulfill({ json: row })
+  })
+  await page.goto(`/en-US/businesses/${ids.business}/invoices/${ids.invoice}`)
+  await page.getByLabel('Service date from').fill('2026-03-01')
+  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click()
+  await page.getByRole('button', { name: 'Email and history' }).press('Enter')
+  await page.getByLabel('Recipient', { exact: true }).fill('buyer@example.org')
+  await page.getByLabel('Subject', { exact: true }).fill('Edited')
+  await page.getByRole('button', { name: 'Send email' }).dblclick()
+  await expect(page.getByRole('checkbox', { name: 'Send another copy' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Send email' })).toBeDisabled()
+  expect(attempts).toHaveLength(1)
+  expect(attempts[0]?.subject).toBe('Edited')
+  await expectAccessible(page)
+})
