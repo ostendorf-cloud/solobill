@@ -25,7 +25,7 @@ solobill writes invoices for a sole trader in Germany, on your own server. You k
 
 A hosted invoicing service needs no server of your own and offers more, such as tax reports and a bank connection without a setup of your own. solobill fits when you want your invoices to stay with you. It reads the file that you export from your bank, or connects to it through Enable Banking with your own access, and suggests which invoice each amount pays.
 
-solobill gives no tax advice, no authority certifies software of this kind and nobody has reviewed it. Before you rely on it, [have a tax advisor check these points](docs/03.concepts/2.what-a-tax-advisor-must-check.md).
+Read about the [limits of solobill and what a tax advisor must check](docs/03.concepts/2.what-a-tax-advisor-must-check.md).
 
 ## 🚀 Quick start
 
