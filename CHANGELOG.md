@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.2.0](https://github.com/ostendorf-cloud/solobill/compare/v0.1.0...v0.2.0) (2026-12-27)
+
+### Features
+
+- **chart:** add the landing page and the documentation site ([#20](https://github.com/ostendorf-cloud/solobill/pull/20))
+- keep receipts readable after a restore of the file store ([#18](https://github.com/ostendorf-cloud/solobill/pull/18))
+- send web push messages about the bank connection ([#16](https://github.com/ostendorf-cloud/solobill/pull/16))
+
 ## v0.1.0 (2026-12-26)
 
 ### Features
