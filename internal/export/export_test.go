@@ -51,6 +51,9 @@ var exceptions = map[string]string{
 // internalTables have a business_id and are not exported: they hold how solobill reaches the bank,
 // not books.
 var internalTables = map[string]string{
+	"mail_settings":            "relay credentials",
+	"mail_templates":           "private correspondence defaults",
+	"mail_attempts":            "temporary correspondence history",
 	"bank_applications":        "the application at Enable Banking with its sealed key",
 	"bank_connections":         "the consent with its sealed session",
 	"bank_connection_accounts": "which account of a consent is read",

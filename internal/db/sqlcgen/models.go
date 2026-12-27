@@ -433,6 +433,53 @@ type LoginAttempt struct {
 	UpdatedAt  time.Time
 }
 
+type MailAttempt struct {
+	ID               uuid.UUID
+	BusinessID       uuid.UUID
+	DocumentID       uuid.UUID
+	ActorID          uuid.UUID
+	Recipient        string
+	Bcc              string
+	Subject          string
+	Body             string
+	ExpectedLatestID *uuid.UUID
+	ConfirmCopy      bool
+	State            string
+	Failure          *string
+	Deadline         time.Time
+	CompletedAt      *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
+type MailSetting struct {
+	ID             uuid.UUID
+	BusinessID     uuid.UUID
+	Host           string
+	Port           int32
+	Encryption     string
+	Username       string
+	SenderName     string
+	Sender         string
+	ReplyTo        string
+	Bcc            string
+	SealedPassword []byte
+	KeyID          string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type MailTemplate struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	Kind       string
+	Locale     string
+	Subject    string
+	Body       string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type ManualAmount struct {
 	ID          uuid.UUID
 	BusinessID  uuid.UUID
