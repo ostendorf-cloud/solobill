@@ -433,7 +433,7 @@ docs:
   # -- Container security context. Used only with `hardeningEnabled: false`.
   securityContext: {}
 
-  # -- Resource requests and limits, for example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}`.
+  # -- Resource requests and limits, for example `{requests: {cpu: 10m, memory: 288Mi}, limits: {memory: 288Mi}}`.
   resources: {}
   # -- Annotations of the pod.
   podAnnotations: {}

@@ -148,7 +148,7 @@ Kubernetes: `>=1.30.0-0`
 | docs.privacyUrl | string | `""` | Address of your privacy policy, which the documentation site links, for example `https://<landing host>/privacy`. Empty means no link. |
 | docs.publicUrl | string | `""` | Address of the documentation site as browsers reach it (`STATIC_SERVER_PUBLIC_URL`), with `https` and without a path. Empty means `https://` plus `docs.host`. |
 | docs.replicaCount | int | `1` | Number of documentation site pods. |
-| docs.resources | object | `{}` | Resource requests and limits, for example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}`. |
+| docs.resources | object | `{}` | Resource requests and limits, for example `{requests: {cpu: 10m, memory: 288Mi}, limits: {memory: 288Mi}}`. |
 | docs.securityContext | object | `{}` | Container security context. Used only with `hardeningEnabled: false`. |
 | docs.serviceAccountAnnotations | object | `{}` | Annotations of the ServiceAccount. |
 | docs.serviceAccountCreate | bool | `true` | Create a ServiceAccount. The pod mounts no token. |
