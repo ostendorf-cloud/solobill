@@ -4,7 +4,7 @@
   },
   "meta": {
     "title": "solobill, invoices for sole traders in Germany",
-    "description": "solobill writes invoices for sole traders in Germany on your own server: numbers without gaps, a PDF that never changes, small business and standard VAT."
+    "description": "Write euro invoices on your own server with solobill. Track payments and record paid expenses with receipts."
   },
   "a11y": {
     "skip": "Skip to content"
@@ -26,124 +26,113 @@
   },
   "hero": {
     "eyebrow": "Self-hosted invoicing",
-    "title": "Invoices for sole traders in Germany, on your own server",
-    "lead": "You keep your customers, write a draft and issue it: the invoice gets a number without gaps and a PDF that stays the same.",
+    "title": "Invoices for sole traders in Germany",
+    "lead": "Write invoices in euros on your own server and see what customers still owe you.",
     "start": "Read the documentation",
     "source": "View the source",
-    "screenshot": "The invoice list of solobill with example data: drafts and issued invoices with their numbers, customers and amounts."
+    "screenshot": "Drafts and issued invoices with customers and amounts in solobill."
   },
   "run": {
     "label": "Ways to run solobill",
     "docker": "Docker",
     "podman": "Podman",
     "helm": "Helm",
-    "composeNote": "You need Git and either Docker or Podman with Compose. Use this setup only on your own machine. The sign-in stub lets you in without a password. For Podman, the Compose provider must support profiles and dependency conditions.",
+    "composeNote": "Use Git and Docker or Podman with Compose. Run locally only. The sign-in stub needs no password. Podman needs a Compose provider with profiles and dependency conditions.",
     "helmNote": "Write values.yaml, create the Secrets and pick a release.",
     "helmLink": "The install page shows how."
   },
   "features": {
     "eyebrow": "What it does",
-    "title": "An invoice stays as you sent it",
-    "intro": "solobill writes invoices, records what you were paid and what you paid, and computes your depreciation.",
+    "title": "From quote to payment",
     "numbers": {
-      "title": "Numbers without gaps",
-      "text": "Issuing takes the next number of the year in the same transaction. If issuing fails, no number is used."
+      "title": "Gapless numbering",
+      "text": "Issue an invoice to assign the next number for the year."
     },
     "frozen": {
-      "title": "Issued means unchanged",
-      "text": "An issued invoice and its PDF never change, also when your address or the customer changes later."
+      "title": "Fixed PDF",
+      "text": "The issued invoice and its PDF never change."
     },
     "quotes": {
       "title": "Quotes",
-      "text": "A quote has its own numbers and a validity date. You turn it into a draft invoice, with its lines and discounts."
+      "text": "Turn a quote into a draft invoice."
     },
     "corrections": {
       "title": "Corrections and cancellations",
-      "text": "A new document replaces or cancels an issued invoice, which stays as it is."
+      "text": "A separate document replaces or cancels the invoice."
     },
     "vat": {
-      "title": "Both VAT regimes",
-      "text": "A small business under section 19 UStG prints no VAT and the note that goes with it. With standard VAT, lines carry 19 % or 7 %."
+      "title": "VAT",
+      "text": "Small business under section 19 UStG or standard VAT"
     },
     "languages": {
-      "title": "German and English",
-      "text": "You choose the language of each invoice."
+      "title": "Invoice language",
+      "text": "German or English per invoice"
     },
     "businesses": {
-      "title": "Several businesses",
-      "text": "Each business is separate. People join by invitation as owner, member or reader."
+      "title": "Separate businesses",
+      "text": "Roles for owners, members and readers."
     },
     "cents": {
       "title": "Amounts in cents",
-      "text": "The server computes every amount in cents, so the browser cannot send a total of its own."
+      "text": "The server calculates every total."
     },
     "payments": {
-      "title": "Payments, expenses and assets",
-      "text": "Record payments and refunds and see what is open. Book expenses by category and VAT rate, each with its receipt, which stays locked in your store. The asset register computes the depreciation of each year."
+      "title": "Payments and expenses",
+      "text": "Track partial payments and record paid expenses with receipts. Calculate straight-line or declining balance depreciation."
     },
     "taxYears": {
-      "title": "Income surplus statement",
-      "text": "solobill shows the amounts of a year by line of Anlage EÜR, and your assets by line of Anlage AVEÜR. You close the year, which locks it, and export all data for a tax audit."
+      "title": "EÜR and AVEÜR",
+      "text": "Figures for selected lines from 2024 through 2026. solobill sends nothing to the tax office."
     },
     "eInvoices": {
       "title": "E-invoices",
-      "text": "An invoice with complete data is a ZUGFeRD e-invoice. For an authority you also download it as XRechnung with its Leitweg-ID."
+      "text": "ZUGFeRD requires complete data at issue. XRechnung needs additional details."
     },
     "taxCases": {
-      "title": "Without German VAT",
-      "text": "Reverse charge under section 13b UStG, services abroad and exempt services, each with its note. A small business can bill services abroad."
+      "title": "One tax case per invoice",
+      "text": "For services abroad, bill businesses in other EU countries or customers outside the EU."
     },
     "received": {
-      "title": "Read what you receive",
-      "text": "Upload an XML or ZUGFeRD e-invoice. You see what it says, and in most domestic cases the expense is filled in."
+      "title": "Incoming e-invoices",
+      "text": "solobill can suggest an expense from an uploaded e-invoice."
     },
     "bank": {
-      "title": "Import from your bank",
-      "text": "Import a CSV export of N26 or a CAMT.053 file, or connect your bank through Enable Banking, for which you need your own access there. solobill suggests the invoice or booking of each amount and books only what you confirm. An owner can get a push message when a consent ends or syncs keep failing."
+      "title": "Bank transactions",
+      "text": "Import N26 CSV or CAMT.053 files. Owners can connect a bank with their own Enable Banking access. Only confirmed suggestions become bookings."
     },
     "import": {
-      "title": "Earlier years",
-      "text": "Bring the invoices, bookings and assets of 2024 and later in from CSV tables and the original files. Enter the figures you filed, and solobill shows where its own differ."
+      "title": "Books from 2024 onward",
+      "text": "Owners import solobill CSV tables and original files."
     }
   },
   "how": {
     "eyebrow": "How it works",
-    "title": "From a new business to a PDF",
-    "intro": "You set up the business once.",
+    "title": "Your first invoice",
     "business": {
       "title": "Set up the business",
-      "text": "Enter the name, the address, your tax number or VAT ID and the day from which your VAT regime applies."
+      "text": "Enter your business address, tax number or VAT ID and VAT regime."
     },
     "draft": {
       "title": "Write a draft",
-      "text": "Pick a customer, add the lines and the service date. A preview shows the PDF with a watermark."
+      "text": "Choose a customer, enter the service dates and add line items."
     },
     "issue": {
       "title": "Issue and download",
-      "text": "The invoice gets its number and today's date. You download the PDF and send it to your customer yourself."
-    }
-  },
-  "limits": {
-    "eyebrow": "Limits",
-    "title": "What it leaves out",
-    "hosted": "There is no hosted service. Whoever uses solobill runs it.",
-    "bookkeeping": "It sends nothing to the tax office.",
-    "currency": "It knows no currency but the euro.",
-    "mail": "It sends no mail.",
-    "advice": "solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.",
-    "adviceLink": "Read what a tax advisor must check.",
-    "assets": "The asset register computes no deduction under section 7g EStG and no schedule for electric vehicles, and it takes no buildings and no assets from private property."
+      "text": "Issue the invoice, download the PDF and send it to your customer yourself."
+    },
+    "screenshot": "Draft invoice in solobill with customer, service dates and tax case."
   },
   "hosting": {
     "eyebrow": "Self hosting",
-    "title": "You run it yourself",
-    "intro": "Run it with Compose on your machine or with Helm on Kubernetes. The invoices stay in your PostgreSQL database, receipts and logos in your own S3 store with object lock.",
-    "security": "People sign in through your own OpenID Connect provider, and only by your allow list or an invitation. Row-level security in the database separates the businesses.",
+    "title": "Deploy with Helm on Kubernetes",
+    "intro": "PostgreSQL stores your invoices. Receipts and logos go into your S3 store with Object Lock.",
+    "security": "Use an OpenID Connect provider that verifies email addresses. Access requires an invitation or a place on your allowlist.",
     "license": "solobill is source available under the Elastic License 2.0"
   },
   "cta": {
-    "title": "Run it on your machine",
-    "text": "The first guide starts solobill with Compose and signs you in."
+    "title": "Try solobill locally",
+    "text": "Follow the Compose guide to sign in on your machine.",
+    "scope": "See what solobill covers and leaves out."
   },
   "footer": {
     "text": "The source and the license are in the repository.",

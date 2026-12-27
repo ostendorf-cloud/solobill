@@ -47,7 +47,6 @@ const features = [
       :eyebrow="t('features.eyebrow')"
       :icon="Layers"
       :title="t('features.title')"
-      :intro="t('features.intro')"
     />
     <ul class="mx-auto mt-14 grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="feature in features" :key="feature.title">

@@ -44,8 +44,8 @@ async function expectAccessible(page: Page) {
 }
 
 const pages = [
-  { locale: 'en-US', heading: 'Invoices for sole traders in Germany, on your own server' },
-  { locale: 'de-DE', heading: 'Rechnungen für Einzelunternehmer in Deutschland, auf deinem eigenen Server' },
+  { locale: 'en-US', heading: 'Invoices for sole traders in Germany' },
+  { locale: 'de-DE', heading: 'Rechnungen für Einzelunternehmer in Deutschland' },
 ]
 
 for (const { locale, heading } of pages) {
@@ -53,9 +53,31 @@ for (const { locale, heading } of pages) {
     test('has one heading, the sections and no finding of axe', async ({ page }) => {
       await page.goto(`/${locale}/`)
       await expect(page.locator('html')).toHaveAttribute('lang', locale)
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading)
-      await expect(page.getByRole('heading', { level: 2 })).toHaveCount(5)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText([heading])
+      await expect(page.getByRole('heading', { level: 2 })).toHaveCount(4)
       await expect(page.getByRole('heading', { level: 3 })).toHaveCount(18)
+      const german = locale === 'de-DE'
+      await expect(
+        page.getByText(
+          /What it leaves out|Was solobill nicht kann|tax advice|Steuerberatung|certifies|Zertifikat|reviewed solobill/i,
+        ),
+      ).toHaveCount(0)
+      const figures = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /AVEÜR/ }) })
+      await expect(figures).toContainText(
+        german
+          ? 'solobill übermittelt nichts an das Finanzamt.'
+          : 'solobill sends nothing to the tax office.',
+      )
+      const scope = page.locator('a[href*="what-a-tax-advisor-must-check"]')
+      await expect(scope).toHaveCount(1)
+      await expect(
+        page
+          .getByRole('region', { name: german ? 'solobill lokal ausprobieren' : 'Try solobill locally' })
+          .getByRole('link', { name: german ? /was solobill abdeckt/ : /what solobill covers/ }),
+      ).toHaveAttribute(
+        'href',
+        `https://docs.example.com${german ? '/de-DE' : ''}/concepts/what-a-tax-advisor-must-check/`,
+      )
       await expectAccessible(page)
     })
 
@@ -75,10 +97,22 @@ for (const { locale, heading } of pages) {
       await page.goto(`/${locale}/`)
       for (const mode of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: mode })
-        const shot = page.locator(`img[src$="app-${locale}-${mode}.png"]`)
-        await shot.scrollIntoViewIfNeeded()
-        await expect(shot).toBeVisible()
-        await expect.poll(() => shot.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1920)
+        const german = locale === 'de-DE'
+        for (const [view, alt] of [
+          ['app', german ? /^Rechnungsliste in solobill/ : /^Drafts and issued invoices/],
+          ['draft', german ? /^Rechnungsentwurf in solobill/ : /^Draft invoice in solobill/],
+        ] as const) {
+          const shot = page.getByRole('img', { name: alt })
+          await expect(shot).toHaveAttribute('src', `/${view}-${locale}-${mode}.png`)
+          await expect(shot).toHaveAttribute('width', '1920')
+          await expect(shot).toHaveAttribute('height', '1200')
+          await shot.scrollIntoViewIfNeeded()
+          await expect(shot).toBeVisible()
+          await expect
+            .poll(() => shot.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight]))
+            .toEqual([1920, 1200])
+        }
+        await expect(page.locator('figure img:visible')).toHaveCount(2)
       }
     })
 
@@ -125,10 +159,6 @@ test('takes its links from the settings', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Dokumentation lesen' }).first()).toHaveAttribute(
     'href',
     'https://docs.example.com/de-DE/getting-started/run-solobill/',
-  )
-  await expect(page.getByRole('link', { name: 'Was eine Steuerberatung prüfen muss' })).toHaveAttribute(
-    'href',
-    'https://docs.example.com/de-DE/concepts/what-a-tax-advisor-must-check/',
   )
   await expect(page.getByRole('banner').getByRole('link', { name: 'Quellcode auf GitHub' })).toHaveAttribute(
     'href',

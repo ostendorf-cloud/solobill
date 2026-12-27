@@ -6,6 +6,8 @@ icon: lucide:house
 
 solobill writes invoices for a sole trader in Germany. You run it on your own server. You keep your customers, write a draft and issue it. The issued invoice has a number without gaps and a PDF that stays the same.
 
+[Limits of solobill and what a tax advisor must check](/concepts/what-a-tax-advisor-must-check)
+
 - [Run solobill](/getting-started/run-solobill) on your machine with Compose.
 - [Install solobill with Helm](/getting-started/install-with-helm) on a Kubernetes cluster.
 - [Set up a business](/guides/set-up-a-business).
@@ -24,15 +26,3 @@ solobill writes invoices for a sole trader in Germany. You run it on your own se
 - [Import earlier years](/guides/import-earlier-years) from 2024 and compare them with the filed figures.
 - [Export data for a tax audit](/guides/export-data-for-a-tax-audit).
 - [Write your procedure documentation](/guides/write-your-procedure-documentation).
-- [What a tax advisor must check](/concepts/what-a-tax-advisor-must-check) before you rely on it.
-
-solobill gives no tax advice. No authority certifies software of this kind, and nobody has reviewed solobill.
-
-## Limits
-
-- An issued invoice cannot be changed. A [correction or a cancellation](/guides/correct-or-cancel-an-invoice) is a new document.
-- The only currency is the euro.
-- solobill computes the figures of Anlage EÜR and Anlage AVEÜR and sends nothing to the tax office.
-- Receipts and logos need an [S3 store with object lock](/operations/file-store).
-- It sends no mail.
-- There is no hosted service.

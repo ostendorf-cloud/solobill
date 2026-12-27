@@ -27,6 +27,6 @@ const links = useSiteLinks()
         </UiButton>
       </div>
     </div>
-    <AppScreenshot class="mx-auto mt-14 max-w-5xl" />
+    <AppScreenshot view="list" class="mx-auto mt-14 max-w-5xl" />
   </section>
 </template>

@@ -4,7 +4,7 @@
   },
   "meta": {
     "title": "solobill, Rechnungen für Einzelunternehmer in Deutschland",
-    "description": "Mit solobill schreibst du als Einzelunternehmer in Deutschland Rechnungen auf deinem eigenen Server, mit lückenlosen Nummern und unveränderlichem PDF, als Kleinunternehmer oder mit Regelbesteuerung."
+    "description": "Mit solobill schreibst du Rechnungen in Euro auf deinem eigenen Server. Du siehst offene Beträge und erfasst bezahlte Ausgaben mit Beleg."
   },
   "a11y": {
     "skip": "Zum Inhalt springen"
@@ -25,125 +25,114 @@
     "system": "System"
   },
   "hero": {
-    "eyebrow": "Rechnungsprogramm zum Selbsthosten",
-    "title": "Rechnungen für Einzelunternehmer in Deutschland, auf deinem eigenen Server",
-    "lead": "Du legst deine Kunden an und schreibst einen Entwurf. Wenn du ihn ausstellst, bekommt die Rechnung eine lückenlose Nummer und ein PDF, das sich nicht mehr ändert.",
+    "eyebrow": "Auf deinem eigenen Server",
+    "title": "Rechnungen für Einzelunternehmer in Deutschland",
+    "lead": "Schreib Rechnungen in Euro und sieh nach, welche Beträge noch offen sind.",
     "start": "Dokumentation lesen",
     "source": "Quellcode ansehen",
-    "screenshot": "Die Rechnungsliste von solobill mit Beispieldaten, in der Entwürfe und ausgestellte Rechnungen mit Nummern, Kunden und Beträgen stehen."
+    "screenshot": "Rechnungsliste in solobill mit Entwürfen, ausgestellten Rechnungen, Kunden und Beträgen."
   },
   "run": {
     "label": "Installationsart",
     "docker": "Docker",
     "podman": "Podman",
     "helm": "Helm",
-    "composeNote": "Du brauchst Git und Docker oder Podman mit Compose. Nutze diese Einrichtung nur auf deinem Rechner, weil die Test-Anmeldung kein Passwort verlangt. Für Podman muss der Compose-Provider Profile und Bedingungen für Abhängigkeiten unterstützen.",
+    "composeNote": "Du brauchst Git und Docker oder Podman mit Compose. Nutze das Beispiel nur lokal, weil die Testanmeldung kein Passwort verlangt. Bei Podman muss der Compose-Provider Profile und Bedingungen für Abhängigkeiten unterstützen.",
     "helmNote": "Vorher schreibst du eine values.yaml, legst die Secrets an und wählst ein Release.",
     "helmLink": "Zur Anleitung für Helm"
   },
   "features": {
     "eyebrow": "Funktionen",
-    "title": "Eine Rechnung bleibt, wie du sie verschickt hast",
-    "intro": "Mit solobill schreibst du Rechnungen, hältst fest, was du bekommen und bezahlt hast, und rechnest deine Abschreibung aus.",
+    "title": "Vom Angebot bis zur Zahlung",
     "numbers": {
       "title": "Lückenlose Nummern",
-      "text": "Die Rechnung bekommt die nächste Nummer des Jahres in derselben Transaktion, in der sie ausgestellt wird. Deshalb ist keine Nummer verbraucht, wenn das Ausstellen fehlschlägt."
+      "text": "Beim Ausstellen die nächste Nummer des Jahres"
     },
     "frozen": {
-      "title": "Ausgestellt heißt unveränderlich",
-      "text": "Eine ausgestellte Rechnung und ihr PDF ändern sich nie, auch wenn sich später deine Anschrift oder der Kunde ändert."
+      "title": "Unveränderliches PDF",
+      "text": "Rechnung und PDF bleiben nach dem Ausstellen unverändert."
     },
     "quotes": {
       "title": "Angebote",
-      "text": "Ein Angebot hat eigene Nummern und ein Gültigkeitsdatum. Du machst daraus einen Rechnungsentwurf mit seinen Positionen und Rabatten."
+      "text": "Aus dem Angebot einen Rechnungsentwurf erstellen"
     },
     "corrections": {
-      "title": "Korrektur und Stornierung",
-      "text": "Ein neues Dokument ersetzt oder storniert eine ausgestellte Rechnung, die selbst unverändert bleibt."
+      "title": "Korrektur und Storno",
+      "text": "Ein eigener Beleg ersetzt oder storniert die Rechnung."
     },
     "vat": {
-      "title": "Beide Umsatzsteuer-Regelungen",
-      "text": "Als Kleinunternehmer nach § 19 UStG weist du keine Umsatzsteuer aus, und auf der Rechnung steht der passende Hinweis. Bei Regelbesteuerung gilt für jede Position ein Steuersatz von 19 % oder 7 %."
+      "title": "Umsatzsteuer",
+      "text": "Kleinunternehmer nach § 19 UStG oder Regelbesteuerung"
     },
     "languages": {
-      "title": "Deutsch und Englisch",
-      "text": "Für jede Rechnung wählst du, ob sie auf Deutsch oder Englisch geschrieben wird."
+      "title": "Rechnungssprache",
+      "text": "Deutsch oder Englisch je Rechnung"
     },
     "businesses": {
-      "title": "Mehrere Unternehmen",
-      "text": "Die Unternehmen sind voneinander getrennt. Weitere Personen lädst du als Inhaber, als Mitglied oder nur mit Leserecht ein."
+      "title": "Getrennte Unternehmen",
+      "text": "Rollen für Inhaber, Mitglieder und Leser"
     },
     "cents": {
       "title": "Beträge in Cent",
-      "text": "Alle Beträge rechnet der Server in Cent, sodass der Browser keine eigene Summe schicken kann."
+      "text": "Der Server berechnet jede Summe."
     },
     "payments": {
-      "title": "Zahlungen, Ausgaben und Anlagen",
-      "text": "Du erfasst Zahlungen und Erstattungen und siehst, was offen ist. Ausgaben buchst du nach Kategorie und Steuersatz, jede mit Beleg, der in deinem Speicher gesperrt bleibt. Aus dem Anlagenverzeichnis rechnet solobill die Abschreibung je Jahr aus."
+      "title": "Zahlungen und Ausgaben",
+      "text": "Teilzahlungen und bezahlte Ausgaben mit Beleg erfassen. Anlagen linear oder degressiv abschreiben."
     },
     "taxYears": {
-      "title": "Zahlen für die EÜR",
-      "text": "solobill zeigt die Beträge eines Jahres nach Zeilen der Anlage EÜR und deine Anlagegüter nach Zeilen der Anlage AVEÜR. Du schließt das Jahr ab, was es sperrt, und exportierst alle Daten für eine Betriebsprüfung."
+      "title": "EÜR und AVEÜR",
+      "text": "Beträge für einzelne Zeilen von 2024 bis 2026. solobill übermittelt nichts an das Finanzamt."
     },
     "eInvoices": {
       "title": "E-Rechnungen",
-      "text": "Eine Rechnung mit vollständigen Angaben ist eine ZUGFeRD-E-Rechnung. Für Behörden lädst du sie auch als XRechnung mit Leitweg-ID herunter."
+      "text": "Sind beim Ausstellen alle Angaben vorhanden, bekommst du eine ZUGFeRD-Rechnung. Für eine XRechnung brauchst du weitere Angaben."
     },
     "taxCases": {
-      "title": "Ohne deutsche Umsatzsteuer",
-      "text": "Reverse Charge nach § 13b UStG, Leistungen ins Ausland und steuerfreie Leistungen, jeweils mit ihrem Hinweis. Ein Kleinunternehmer kann Leistungen ins Ausland abrechnen."
+      "title": "Ein Steuerfall je Rechnung",
+      "text": "Leistungen im Ausland für Unternehmen in anderen EU-Staaten oder Kunden außerhalb der EU"
     },
     "received": {
-      "title": "Empfangene Rechnungen lesen",
-      "text": "Lade eine E-Rechnung als XML oder ZUGFeRD hoch. Du siehst, was darin steht, und in den meisten Inlandsfällen ist die Ausgabe ausgefüllt."
+      "title": "Eingangsrechnungen",
+      "text": "Aus einer hochgeladenen E-Rechnung kann solobill eine Ausgabe vorschlagen."
     },
     "bank": {
-      "title": "Umsätze der Bank importieren",
-      "text": "Importiere einen CSV-Export von N26 oder eine CAMT.053-Datei, oder verbinde deine Bank über Enable Banking, wofür du dort einen eigenen Zugang brauchst. solobill schlägt zu jedem Betrag Rechnung oder Buchung vor und bucht nur, was du bestätigst. Endet eine Zustimmung oder schlagen Abrufe wiederholt fehl, bekommst du als Inhaber auf Wunsch eine Push-Mitteilung."
+      "title": "Bankumsätze",
+      "text": "N26-CSV oder CAMT.053 importieren. Als Inhaber verbindest du deine Bank über deinen eigenen Zugang zu Enable Banking. Erst wenn du einen Vorschlag bestätigst, bucht solobill."
     },
     "import": {
-      "title": "Frühere Jahre",
-      "text": "Übernimm Rechnungen, Buchungen und Anlagegüter ab 2024 aus CSV-Tabellen und den Originaldateien. Trage die eingereichten Werte ein, und solobill zeigt, wo seine abweichen."
+      "title": "Buchführung ab 2024",
+      "text": "Als Inhaber importierst du die CSV-Tabellen von solobill zusammen mit den Originaldateien."
     }
   },
   "how": {
     "eyebrow": "So funktioniert es",
-    "title": "Vom neuen Unternehmen zum PDF",
-    "intro": "Dein Unternehmen richtest du nur einmal ein.",
+    "title": "Deine erste Rechnung",
     "business": {
       "title": "Unternehmen einrichten",
-      "text": "Du trägst Name, Anschrift, Steuernummer oder USt-IdNr ein und außerdem den Tag, ab dem deine Umsatzsteuer-Regelung gilt."
+      "text": "Trag deine Geschäftsanschrift, Steuernummer oder USt-IdNr. und die Umsatzsteuerregelung ein."
     },
     "draft": {
       "title": "Entwurf schreiben",
-      "text": "Du wählst einen Kunden und ergänzt die Positionen und das Leistungsdatum. In der Vorschau siehst du das PDF mit einem Wasserzeichen."
+      "text": "Wähle einen Kunden und gib den Leistungszeitraum und die Positionen ein."
     },
     "issue": {
       "title": "Ausstellen und herunterladen",
-      "text": "Beim Ausstellen bekommt die Rechnung ihre Nummer und das heutige Datum. Danach lädst du das PDF herunter und schickst es selbst an deinen Kunden."
-    }
-  },
-  "limits": {
-    "eyebrow": "Grenzen",
-    "title": "Was solobill nicht kann",
-    "hosted": "Es gibt keinen gehosteten Dienst, du betreibst solobill selbst.",
-    "bookkeeping": "An das Finanzamt übermittelt solobill nichts.",
-    "currency": "Andere Währungen als den Euro gibt es nicht.",
-    "mail": "Mails verschickt solobill nicht.",
-    "advice": "solobill ist keine Steuerberatung. Für Software dieser Art gibt es kein Zertifikat einer Behörde, und geprüft hat solobill auch niemand.",
-    "adviceLink": "Was eine Steuerberatung prüfen muss",
-    "assets": "Das Anlagenverzeichnis rechnet weder Abzüge nach § 7g EStG noch die Staffel für Elektrofahrzeuge. Gebäude und Güter aus dem Privatvermögen nimmt es nicht auf."
+      "text": "Stell die Rechnung aus, lade das PDF herunter und schick es selbst an deinen Kunden."
+    },
+    "screenshot": "Rechnungsentwurf in solobill mit Kunde, Leistungszeitraum und Steuerfall."
   },
   "hosting": {
     "eyebrow": "Selbsthosting",
-    "title": "Auf deinem eigenen Server",
-    "intro": "Du kannst solobill mit Compose auf deinem Rechner oder mit Helm auf Kubernetes starten. Die Rechnungen bleiben in deiner PostgreSQL-Datenbank, Belege und Logos in deinem eigenen S3-Speicher mit Objektsperre.",
-    "security": "Die Anmeldung läuft über deinen eigenen OpenID-Connect-Anbieter. Zugang hat nur, wer auf deiner Liste steht oder eingeladen ist. In der Datenbank trennt Row-Level Security die Unternehmen voneinander.",
+    "title": "Mit Helm auf Kubernetes installieren",
+    "intro": "Deine Rechnungen liegen in PostgreSQL, Belege und Logos in deinem S3-Speicher mit Objektsperre.",
+    "security": "Für die Anmeldung brauchst du einen OpenID-Connect-Anbieter, der E-Mail-Adressen bestätigt. Zugang hat nur, wer auf deiner Liste steht oder eingeladen ist.",
     "license": "Der Quellcode von solobill ist verfügbar und steht unter der Elastic License 2.0"
   },
   "cta": {
-    "title": "solobill auf deinem Rechner starten",
-    "text": "In der ersten Anleitung startest du solobill mit Compose und meldest dich an."
+    "title": "solobill lokal ausprobieren",
+    "text": "Die Anleitung zeigt dir, wie du solobill mit Compose startest und dich anmeldest.",
+    "scope": "Lies nach, was solobill abdeckt und wo die Grenzen liegen."
   },
   "footer": {
     "text": "Den Quellcode und die Lizenz findest du im Repository.",
