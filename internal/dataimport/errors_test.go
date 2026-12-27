@@ -335,6 +335,24 @@ func TestSequenceMissing(t *testing.T) {
 	}
 }
 
+// A whole number that does not fit 32 bits is refused and not cut to one that does.
+func TestWholeNumberTooLarge(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{
+		tables: map[string][]string{
+			dataimport.Customers: {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"},
+			dataimport.Invoices:  {"A-1;;;C1;2024-03-01;;;;;100.00;19.00;;;;119.00;4294967297;2024;a.pdf"},
+			dataimport.Assets:    {"A1;Laptop;computer;linear;2023-01-01;4294967332;100.00;;;2024;50.00"},
+		},
+		files: map[string]string{"a.pdf": "%PDF-1.7\n"},
+	}
+	want := []string{"invoices:2:sequence:value_invalid", "assets:2:useful_life_months:value_invalid"}
+	if diff := cmp.Diff(want, problems(b.check(s.zip(t)))); diff != "" {
+		t.Errorf("problems (-want +got):\n%s", diff)
+	}
+}
+
 // The newest document of an invoice counts, so no older one comes above it, neither within one ZIP
 // nor from a later one.
 func TestOlderCorrectionRefused(t *testing.T) {

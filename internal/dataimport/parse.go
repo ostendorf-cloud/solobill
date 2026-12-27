@@ -4,6 +4,7 @@ package dataimport
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"strconv"
 	"time"
@@ -224,17 +225,17 @@ func (c cells) rate(column string) int32 {
 }
 
 // number returns a whole number of an optional column, 0 for an empty cell.
-func (c cells) number(column string, least, most int64) int64 {
+func (c cells) number(column string, least, most int32) int32 {
 	v := c.cells[column]
 	if v == "" {
 		return 0
 	}
-	n, err := strconv.ParseInt(v, 10, 64)
-	if err != nil || n < least || n > most {
-		c.fail(column, ValueInvalid, strconv.FormatInt(least, 10)+" to "+strconv.FormatInt(most, 10))
+	n, err := strconv.ParseInt(v, 10, 32)
+	if err != nil || n < int64(least) || n > int64(most) {
+		c.fail(column, ValueInvalid, fmt.Sprintf("%d to %d", least, most))
 		return 0
 	}
-	return n
+	return int32(n)
 }
 
 func (c cells) year(column string) int { return int(c.number(column, 2000, 2999)) }
@@ -318,7 +319,7 @@ func (b *batch) parseInvoices(a *archive, report *Report) {
 			IssueDate: c.requiredDate("issue_date"), ServiceFrom: c.date("service_from"), ServiceTo: c.date("service_to"),
 			DueDate: c.date("due_date"), TaxCase: cmp.Or(c.text("tax_case"), "domestic"),
 			Net19: c.cents("net_19"), VAT19: c.cents("vat_19"), Net7: c.cents("net_7"), VAT7: c.cents("vat_7"),
-			Net0: c.cents("net_0"), Sequence: c.number("sequence", 1, 999_999_999), SequenceYear: c.year("sequence_year"),
+			Net0: c.cents("net_0"), Sequence: int64(c.number("sequence", 1, 999_999_999)), SequenceYear: c.year("sequence_year"),
 		}
 		i := &item[invoiceData]{ref: c.required("number"), rows: []*record{r}}
 		if d.Type == typeCancellation {
@@ -466,7 +467,7 @@ func (b *batch) parseAssets(report *Report) {
 			AcquiredOn: c.requiredDate("acquired_on"), Price: c.requiredCents("price"), VAT: c.amount("vat"),
 			Expense: c.text("expense"), OpeningYear: c.year("opening_year"), OpeningValue: c.amount("opening_value"),
 		}
-		if months := int32(c.number("useful_life_months", 1, 600)); months != 0 { //nolint:gosec // At most 600.
+		if months := c.number("useful_life_months", 1, 600); months != 0 {
 			d.LifeMonths = &months
 		}
 		opening := c.text("opening_year") != "" || c.text("opening_value") != ""
