@@ -13,20 +13,23 @@ The image is built from the root of the repository with the Containerfile that s
 
 Usage:
     python scripts/image_run.py "<compose command>"
+    python scripts/image_run.py --compose-smoke "docker compose"
 
-The container engine is the first word of the Compose command.
+Only the API check takes the first word as the engine. The smoke check runs the full stack.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Mapping, Sequence
+import uuid
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,6 +45,8 @@ REQUIRED_LABELS = (
     "org.opencontainers.image.revision",
 )
 HEALTH_WAIT_SECONDS = 20
+SERVICES = {"postgres", "oidc-stub", "bank-stub", "api", "web", "docs", "landing"}
+SMOKE_ERRORS = (RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError)
 NETWORK = f"{PROGRAM}-check"
 DATABASE = f"{PROGRAM}-check-postgres"
 # The image of compose.yaml.
@@ -279,9 +284,78 @@ def _config(inspected: Mapping[str, object]) -> Mapping[str, object]:
     return config if isinstance(config, dict) else {}
 
 
+def stack_ready(output: str) -> bool:
+    """Compose ps --all includes the stopped migration and emits one JSON object per line."""
+    healthy = set()
+    migrated = False
+    for line in output.splitlines():
+        row = json.loads(line)
+        service = row["Service"]
+        state = row["State"]
+        if service == "migrate" and state == "exited":
+            if row["ExitCode"] != 0:
+                raise RuntimeError(f"migrate exited with {row['ExitCode']}")
+            migrated = True
+        elif service in SERVICES:
+            if state in {"dead", "exited"} or row["Health"] == "unhealthy":
+                raise RuntimeError(f"{service} is {state}, health {row['Health']}")
+            if state == "running" and row["Health"] == "healthy":
+                healthy.add(service)
+    return migrated and healthy == SERVICES
+
+
+def wait_stack(
+    status: Callable[[], str], clock: Callable[[], float], sleep: Callable[[float], None]
+) -> None:
+    deadline = clock() + 180
+    while clock() < deadline:
+        if stack_ready(status()):
+            return
+        sleep(2)
+    raise RuntimeError("Compose services did not become ready within 180 seconds")
+
+
+def smoke_stack(compose: str) -> None:
+    command = [*shlex.split(compose), "--profile", "app"]
+    env = {**os.environ, "COMPOSE_PROJECT_NAME": f"solobill-smoke-{uuid.uuid4().hex}"}
+
+    def invoke(*args: str, timeout: int = 30) -> str:
+        result = subprocess.run(
+            [*command, *args],
+            cwd=ROOT,
+            env=env,
+            text=True,
+            check=True,
+            timeout=timeout,
+            stdout=subprocess.PIPE if args[0] == "ps" else None,
+        )
+        return result.stdout or ""
+
+    try:
+        invoke("up", "--build", "--detach", timeout=2400)
+        wait_stack(lambda: invoke("ps", "--all", "--format", "json"), time.monotonic, time.sleep)
+        for port in (3000, 3100, 3200):
+            url = f"http://localhost:{port}/"
+            code, _, _ = fetch(url)
+            if code != 200:
+                raise RuntimeError(f"{url} returned HTTP {code}")
+    except SMOKE_ERRORS:
+        print(invoke("ps", "--all"), file=sys.stderr)
+        raise
+    finally:
+        invoke("down", "--volumes", timeout=120)
+
+
 def main(argv: Sequence[str]) -> int:
+    if len(argv) == 2 and argv[0] == "--compose-smoke":
+        try:
+            smoke_stack(argv[1])
+        except SMOKE_ERRORS as error:
+            print(f"Compose smoke check: {error}", file=sys.stderr)
+            return 1
+        return 0
     if len(argv) != 1:
-        print("usage: image_run.py <compose command>", file=sys.stderr)
+        print("usage: image_run.py [--compose-smoke] <compose command>", file=sys.stderr)
         return 2
     engine = engine_of(argv[0])
     run(build_command(engine))

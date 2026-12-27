@@ -34,9 +34,10 @@
   },
   "run": {
     "label": "Ways to run solobill",
-    "compose": "Compose",
+    "docker": "Docker",
+    "podman": "Podman",
     "helm": "Helm",
-    "composeNote": "This setup is for your own machine: its sign-in is a stub. You need mise and Podman or Docker with Compose. With Docker, add COMPOSE=\"docker compose\" to the last command.",
+    "composeNote": "You need Git and either Docker or Podman with Compose. Use this setup only on your own machine. The sign-in stub lets you in without a password. For Podman, the Compose provider must support profiles and dependency conditions.",
     "helmNote": "Write values.yaml, create the Secrets and pick a release.",
     "helmLink": "The install page shows how."
   },

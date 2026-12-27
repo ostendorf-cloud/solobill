@@ -1,9 +1,14 @@
 # SPDX-License-Identifier: Elastic-2.0
 """Tests of the image run check, with the container engine replaced."""
 
+import io
+import json
+import subprocess
 import sys
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
+from unittest.mock import Mock, call, patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -130,6 +135,93 @@ class AnswerFindingsTest(unittest.TestCase):
         for name, value in cases.items():
             with self.subTest(name):
                 self.assertEqual(len(self.findings(**{name: value})), 1)
+
+
+class ComposeTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.rows = [
+            {"Service": name, "State": "running", "Health": "healthy"}
+            for name in ("postgres", "oidc-stub", "bank-stub", "api", "web", "docs", "landing")
+        ]
+        self.rows.append({"Service": "migrate", "State": "exited", "ExitCode": 0})
+        self.run = self.enterContext(patch("image_run.subprocess.run"))
+        self.fetch = self.enterContext(patch("image_run.fetch", return_value=(200, {}, "")))
+        self.command = ["docker", "compose", "--profile", "app"]
+
+    def output(self) -> str:
+        return "\n".join(map(json.dumps, self.rows))
+
+    def smoke(self, expected: int) -> str:
+        self.run.return_value.stdout = self.output()
+        with redirect_stderr(io.StringIO()) as errors:
+            result = image_run.main(["--compose-smoke", "docker compose"])
+        self.assertEqual(result, expected, errors.getvalue())
+        calls = self.run.call_args_list
+        self.assertEqual(calls[0].args[0], [*self.command, "up", "--build", "--detach"])
+        if expected:
+            self.assertEqual(calls[-2].args[0], [*self.command, "ps", "--all"])
+        self.assertEqual(calls[-1].args[0], [*self.command, "down", "--volumes"])
+        projects = {c.kwargs["env"]["COMPOSE_PROJECT_NAME"] for c in calls}
+        self.assertEqual(len(projects), 1)
+        self.assertRegex(projects.pop(), r"^solobill-smoke-[0-9a-f]{32}$")
+        return errors.getvalue()
+
+    def test_quick_start_probes_all_sites_and_removes_only_its_volumes(self) -> None:
+        self.smoke(0)
+        self.assertEqual(
+            self.run.call_args_list[1].args[0], [*self.command, "ps", "--all", "--format", "json"]
+        )
+        self.assertEqual(
+            self.fetch.call_args_list,
+            [
+                call("http://localhost:3000/"),
+                call("http://localhost:3100/"),
+                call("http://localhost:3200/"),
+            ],
+        )
+
+    def test_partial_startup_still_runs_cleanup(self) -> None:
+        self.run.side_effect = [
+            subprocess.CalledProcessError(1, "up"),
+            Mock(stdout="api exited"),
+            Mock(),
+        ]
+        self.assertIn("api exited", self.smoke(1))
+        self.fetch.assert_not_called()
+
+    def test_failed_migration(self) -> None:
+        self.rows[-1]["ExitCode"] = 2
+        self.assertIn("migrate exited with 2", self.smoke(1))
+        self.fetch.assert_not_called()
+
+    def test_unhealthy_service(self) -> None:
+        self.rows[1]["Health"] = "unhealthy"
+        self.assertIn("oidc-stub", self.smoke(1))
+        self.fetch.assert_not_called()
+
+    def test_wait_requires_every_service_and_completed_migration(self) -> None:
+        for i in range(len(self.rows)):
+            with self.subTest(missing=self.rows[i]["Service"]):
+                incomplete = self.rows[:i] + self.rows[i + 1 :]
+                self.assertFalse(image_run.stack_ready("\n".join(map(json.dumps, incomplete))))
+        ready = self.output()
+        self.rows[-1]["State"] = "running"
+        sleep = Mock()
+        image_run.wait_stack(Mock(side_effect=[self.output(), ready]), lambda: 0, sleep)
+        sleep.assert_called_once_with(2)
+
+    def test_readiness_timeout(self) -> None:
+        self.rows[0]["Health"] = "starting"
+        with (
+            patch("image_run.time.monotonic", side_effect=[0, 0, 180]),
+            patch("image_run.time.sleep"),
+        ):
+            self.assertIn("180 seconds", self.smoke(1))
+        self.fetch.assert_not_called()
+
+    def test_failed_probe(self) -> None:
+        self.fetch.return_value = (503, {}, "")
+        self.assertIn("http://localhost:3000/ returned HTTP 503", self.smoke(1))
 
 
 class MainTest(unittest.TestCase):

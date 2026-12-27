@@ -34,9 +34,10 @@
   },
   "run": {
     "label": "Installationsart",
-    "compose": "Compose",
+    "docker": "Docker",
+    "podman": "Podman",
     "helm": "Helm",
-    "composeNote": "Diese Einrichtung ist nur für deinen eigenen Rechner gedacht, denn sie verwendet eine Test-Anmeldung. Du brauchst mise und Podman oder Docker mit Compose. Wenn du Docker verwendest, hängst du an den letzten Befehl COMPOSE=\"docker compose\" an.",
+    "composeNote": "Du brauchst Git und Docker oder Podman mit Compose. Nutze diese Einrichtung nur auf deinem Rechner, weil die Test-Anmeldung kein Passwort verlangt. Für Podman muss der Compose-Provider Profile und Bedingungen für Abhängigkeiten unterstützen.",
     "helmNote": "Vorher schreibst du eine values.yaml, legst die Secrets an und wählst ein Release.",
     "helmLink": "Zur Anleitung für Helm"
   },
