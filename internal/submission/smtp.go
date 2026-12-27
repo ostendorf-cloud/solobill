@@ -24,9 +24,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
 	"github.com/ostendorf-cloud/solobill/internal/secret"
 )
 
+// Relay holds credentials and the sender envelope for one handoff.
 type Relay struct {
 	Host, Username, Sender, Name, Reply, BCC string
 	Port                                     int32
@@ -34,17 +36,20 @@ type Relay struct {
 	Password                                 secret.String
 }
 
+// Message carries plain text and an optional PDF.
 type Message struct {
 	To, Subject, Body, Filename string
 	PDF                         []byte
 }
 
+// Transport validates relay destinations before opening a TLS session.
 type Transport struct {
 	lookup func(context.Context, string, string) ([]netip.Addr, error)
 	dial   func(context.Context, string, string) (net.Conn, error)
 	roots  *x509.CertPool
 }
 
+// Mailbox accepts one bare ASCII address.
 func Mailbox(s string) bool {
 	if len(s) > 254 || strings.ContainsAny(s, "\r\n<>") || strings.IndexFunc(s, func(r rune) bool { return r > 126 || r < 33 }) >= 0 {
 		return false
@@ -107,7 +112,7 @@ func (t Transport) Send(ctx context.Context, r Relay, m Message) (string, string
 	if conn == nil {
 		return "failed", reason
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 	defer stop()
 	end, _ := ctx.Deadline()
@@ -115,7 +120,7 @@ func (t Transport) Send(ctx context.Context, r Relay, m Message) (string, string
 		return "failed", "connection"
 	}
 	config := &tls.Config{ServerName: r.Host, RootCAs: t.roots, MinVersion: tls.VersionTLS12}
-	var stream net.Conn = conn
+	stream := conn
 	if r.Implicit {
 		encrypted := tls.Client(conn, config)
 		if encrypted.HandshakeContext(ctx) != nil {
@@ -158,7 +163,7 @@ func (t Transport) Send(ctx context.Context, r Relay, m Message) (string, string
 func encoded(w io.Writer, data []byte) {
 	for len(data) > 0 {
 		n := min(len(data), 57)
-		fmt.Fprintf(w, "%s\r\n", base64.StdEncoding.EncodeToString(data[:n]))
+		_, _ = fmt.Fprintf(w, "%s\r\n", base64.StdEncoding.EncodeToString(data[:n]))
 		data = data[n:]
 	}
 }

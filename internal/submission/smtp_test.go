@@ -45,10 +45,10 @@ func TestHandoff(t *testing.T) {
 			done := make(chan struct{})
 			go func() {
 				defer close(done)
-				defer server.Close()
+				defer func() { _ = server.Close() }()
 				c := tls.Server(server, fixture.TLS.Clone())
 				reader := textproto.NewReader(bufio.NewReader(c))
-				fmt.Fprint(c, "220 ready\r\n")
+				_, _ = fmt.Fprint(c, "220 ready\r\n")
 				for i, verb := range []string{"EHLO", "AUTH PLAIN", "MAIL FROM", "RCPT TO:<to@example.org>", "RCPT TO:<copy@example.org>", "DATA"} {
 					line, err := reader.ReadLine()
 					if err != nil || !strings.HasPrefix(line, verb) {
@@ -57,16 +57,16 @@ func TestHandoff(t *testing.T) {
 					}
 					switch {
 					case i == 0:
-						fmt.Fprint(c, "250-local\r\n250 AUTH PLAIN\r\n")
+						_, _ = fmt.Fprint(c, "250-local\r\n250 AUTH PLAIN\r\n")
 					case i == 1:
-						fmt.Fprint(c, "235 ok\r\n")
+						_, _ = fmt.Fprint(c, "235 ok\r\n")
 					case i == 3 && tc.stop == "first" || i == 4 && tc.stop == "second":
-						fmt.Fprint(c, "550 no\r\n")
+						_, _ = fmt.Fprint(c, "550 no\r\n")
 						return
 					case i == 5:
-						fmt.Fprint(c, "354 go\r\n")
+						_, _ = fmt.Fprint(c, "354 go\r\n")
 					default:
-						fmt.Fprint(c, "250 ok\r\n")
+						_, _ = fmt.Fprint(c, "250 ok\r\n")
 					}
 				}
 				data, err := reader.ReadDotBytes()
@@ -77,10 +77,10 @@ func TestHandoff(t *testing.T) {
 					return
 				}
 				if tc.stop == "reject" {
-					fmt.Fprint(c, "550 no\r\n")
+					_, _ = fmt.Fprint(c, "550 no\r\n")
 					return
 				}
-				fmt.Fprint(c, "250 accepted\r\n")
+				_, _ = fmt.Fprint(c, "250 accepted\r\n")
 			}()
 			state, reason := tr.Send(t.Context(), Relay{Host: "example.com", Implicit: true, Sender: "sender@example.org", BCC: "copy@example.org"}, Message{To: "to@example.org", PDF: []byte("pdf"), Filename: "a.pdf"})
 			<-done
