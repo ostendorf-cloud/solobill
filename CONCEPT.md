@@ -14,6 +14,8 @@ A person signs in through an OpenID provider and sets up a business, with its ta
 
 An owner imports the books of 2024 and later from one ZIP file with CSV tables and the original files. A person enters the figures of a filed statement, and solobill compares them.
 
+Owners and members can download an issued invoice or quote or email the same PDF through the business’s mail server. Owners configure the server, templates and optional blind copy. The business archives correspondence separately. Sending history lasts 90 days.
+
 A quote has a number series of its own and a validity date, and becomes a draft invoice on request. Lines and whole documents can have a discount, as a percentage or an amount. A correction replaces an issued invoice with a document of its own, and a cancellation cancels it in full.
 
 A person records payments and refunds on a money account, also in parts, writes off a rest and records income without an invoice. A booking is never changed: a reversal undoes it.
@@ -37,7 +39,7 @@ An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers a
 - No booking without a confirmation: a suggestion can be wrong.
 - No CSV file of a bank other than N26.
 - No unpaid expenses, money back from a supplier, reverse charge on purchases or foreign VAT.
-- No invoice with several tax cases, no export or intra-Community supply of goods, no recapitulative statement, and no sending or receiving by mail or Peppol.
+- No invoice with several tax cases, no export or intra-Community supply of goods, no recapitulative statement, and no incoming mail or Peppol.
 - No annex of the EÜR besides Anlage AVEÜR, and in it no land, buildings, financial or current assets and no special depreciation. No lines below the sum of expenses and so no taxable profit, and no transfer to ELSTER.
 - No deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property.
 - No removal of a stored file: a receipt has to be kept unchanged.

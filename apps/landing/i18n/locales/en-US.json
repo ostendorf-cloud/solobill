@@ -117,8 +117,8 @@
       "text": "Choose a customer, enter the service dates and add line items."
     },
     "issue": {
-      "title": "Issue and download",
-      "text": "Issue the invoice, download the PDF and send it to your customer yourself."
+      "title": "Issue and send",
+      "text": "Download your issued invoice or quote as a PDF or send it through your own mail server."
     },
     "screenshot": "Draft invoice in solobill with customer, service dates and tax case."
   },
