@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-// Writes the screenshots of the invoice list for the landing page, from the built web app against
+// Writes the screenshots of the list and draft for the landing page, from the built web app against
 // the mock API with its example data. Run `task build:web` first, then in apps/app:
 // `node e2e/screenshot.ts`.
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
-import { chromium, type Browser } from '@playwright/test'
+import { chromium, expect, type Browser } from '@playwright/test'
 
 /** A port that is free now, so a run does not collide with another one. */
 function freePort(): Promise<string> {
@@ -46,6 +46,7 @@ async function shoot(
   path: string,
   options: { locale: string; mode: 'light' | 'dark'; width: number; height: number; scale: number },
   file: string,
+  draftFile?: string,
 ) {
   const context = await browser.newContext({
     locale: options.locale,
@@ -61,6 +62,13 @@ async function shoot(
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(400)
   await page.screenshot({ path: here(`../../landing/public/${file}`) })
+  if (draftFile) {
+    await page.getByRole('main').getByRole('listitem').first().getByRole('link').click()
+    const name = options.locale === 'de-DE' ? 'Beschreibung' : 'Description'
+    await expect(page.getByRole('textbox', { name })).toHaveValue('Consulting')
+    await page.evaluate(() => document.fonts.ready)
+    await page.screenshot({ path: here(`../../landing/public/${draftFile}`) })
+  }
   await context.close()
 }
 
@@ -75,7 +83,7 @@ try {
     for (const mode of ['light', 'dark'] as const) {
       // 1920 by 1200 pixels, the size that the landing page reserves.
       const size = { locale, mode, width: 1280, height: 800, scale: 1.5 }
-      await shoot(browser, path, size, `app-${locale}-${mode}.png`)
+      await shoot(browser, path, size, `app-${locale}-${mode}.png`, `draft-${locale}-${mode}.png`)
     }
     // The picture of a link preview.
     const size = { locale, mode: 'light' as const, width: 1200, height: 630, scale: 1 }

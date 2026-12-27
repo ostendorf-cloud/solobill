@@ -27,7 +27,6 @@ useHead(() =>
     <HeroSection />
     <FeaturesSection />
     <HowSection />
-    <LimitsSection />
     <HostingSection />
     <ClosingCta />
   </div>

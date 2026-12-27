@@ -13,6 +13,9 @@ const links = useSiteLinks()
         {{ t('cta.title') }}
       </h2>
       <p class="mx-auto mt-4 max-w-xl text-lg text-muted-foreground text-pretty">{{ t('cta.text') }}</p>
+      <p v-if="links.taxAdvisor" class="mt-4">
+        <a :href="links.taxAdvisor" class="underline underline-offset-4">{{ t('cta.scope') }}</a>
+      </p>
       <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
         <UiButton v-if="links.start" as-child size="lg">
           <a :href="links.start">{{ t('hero.start') }}<ArrowRight aria-hidden="true" /></a>
