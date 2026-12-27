@@ -193,27 +193,51 @@ test('shows no legal link without the addresses, and no error', async ({ page })
   await expect(page.getByRole('tabpanel')).toContainText('helm install solobill')
 })
 
+// The shared block on the copies is followed by what only solobill says on them.
 const copiesPages = [
-  { locale: 'en-US', backups: 'up to 30 days', files: 'for 4000 days' },
-  { locale: 'de-DE', backups: 'bis zu 30 Tage', files: 'für 4000 Tage' },
+  {
+    locale: 'en-US',
+    backups: 'up to 30 days',
+    lock: 'for 4000 days',
+    word: 'receipts and logos',
+    database: 'imported bank files',
+    business: 'Data of a business',
+  },
+  {
+    locale: 'de-DE',
+    backups: 'bis zu 30 Tage',
+    lock: 'für 4000 Tage',
+    word: 'Belege und Logos',
+    database: 'importierte Bankdateien',
+    business: 'Daten eines Unternehmens',
+  },
 ]
 
-for (const { locale, backups, files } of copiesPages) {
+for (const { locale, backups, lock, word, database, business } of copiesPages) {
   test(`names both kinds of copies on ${locale}/privacy`, async ({ page }) => {
     await page.goto(`/${locale}/privacy/`, { waitUntil: 'networkidle' })
-    const copies = page.locator('#copies')
-    await expect(copies.getByRole('paragraph')).toHaveCount(3)
-    await expect(copies).toContainText(backups)
-    await expect(copies).toContainText(files)
+    const shared = page.locator('#copies-at-hetzner')
+    await expect(shared.getByRole('paragraph')).toHaveCount(4)
+    await expect(shared).toContainText(backups)
+    await expect(shared).toContainText(lock)
+    await expect(shared).toContainText(word)
+    const own = page.locator('#copies')
+    await expect(own.getByRole('paragraph')).toHaveCount(2)
+    await expect(own).toContainText(database)
+    await expect(own).toContainText(business)
   })
 
   test(`names only the backups on ${locale}/privacy without the lock`, async ({ page }) => {
     await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_BACKUPS_ONLY_PORT}/${locale}/privacy/`, {
       waitUntil: 'networkidle',
     })
-    const copies = page.locator('#copies')
-    await expect(copies.getByRole('paragraph')).toHaveCount(2)
-    await expect(copies).toContainText(backups)
+    const shared = page.locator('#copies-at-hetzner')
+    await expect(shared.getByRole('paragraph')).toHaveCount(3)
+    await expect(shared).toContainText(backups)
+    await expect(shared).not.toContainText(word)
+    const own = page.locator('#copies')
+    await expect(own.getByRole('paragraph')).toHaveCount(1)
+    await expect(own).toContainText(database)
   })
 
   test(`names no copies on ${locale}/privacy without the settings`, async ({ page }) => {
@@ -221,6 +245,7 @@ for (const { locale, backups, files } of copiesPages) {
       waitUntil: 'networkidle',
     })
     await expect(page.locator('#business')).toBeVisible()
+    await expect(page.locator('#copies-at-hetzner')).toHaveCount(0)
     await expect(page.locator('#copies')).toHaveCount(0)
     await expect(page.getByRole('main')).not.toContainText('Hetzner')
   })

@@ -159,7 +159,8 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "description": "Which data this website, the solobill app and its documentation process."
+    "description": "Which data this website, the solobill app and its documentation process.",
+    "files": "receipts and logos"
   },
   "legal": {
     "missing": "No details about the operator are set for this website."

@@ -56,13 +56,11 @@ describe('the own text of the privacy page', () => {
     )
   })
 
-  it('names the days of the settings and the section on the first lock', () => {
+  it('names the section on the first lock in the own text on the copies', () => {
     for (const language of ['de-DE', 'en-US'] as const) {
       const text = copiesText[language]
       const business = privacySections[language].find((section) => section.id === 'business')!
-      expect(text.database('30')).toContain(' 30 ')
-      expect(text.files('4000')).toContain(' 4000 ')
-      expect(text.files('4000')).toContain(business.title)
+      expect(text.files).toContain(business.title)
     }
   })
 })

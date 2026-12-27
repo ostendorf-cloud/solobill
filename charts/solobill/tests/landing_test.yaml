@@ -170,6 +170,17 @@ tests:
       - notContains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING }, any: true }
       - notContains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE }, any: true }
 
+  - it: sets no variable for a number of days that is 0
+    set:
+      landing.enabled: true
+      landing.host: www.example.com
+      landing.privacyHetznerDatabaseBackupDays: 0
+      landing.privacyHetznerFileLockDays: 0
+    template: templates/deployment-landing.yaml
+    asserts:
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_PRIVACY_HETZNER_DATABASE_BACKUP_DAYS }, any: true }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_PRIVACY_HETZNER_FILE_LOCK_DAYS }, any: true }
+
   - it: refuses an operator value that the server would refuse
     set:
       landing.enabled: true

@@ -2,17 +2,14 @@
 <script setup lang="ts">
 import {
   cloudflarePlaceholder,
+  hetznerDatabaseBackupDaysPlaceholder,
+  hetznerFileLockDaysPlaceholder,
   hetznerHostingPlaceholder,
   hetznerMailPlaceholder,
   operatorPlaceholders,
   selfHostingPlaceholder,
 } from '#ui/operator'
-import {
-  browserStorage,
-  databaseBackupDaysPlaceholder,
-  fileLockDaysPlaceholder,
-  privacySections,
-} from '../legal/text'
+import { browserStorage, privacySections } from '../legal/text'
 
 // The blocks of the UI library with the sections of solobill between them. The settings of the
 // running image choose the blocks on hosting, Cloudflare and mail.
@@ -46,12 +43,19 @@ useLegalHead('/privacy', () => ({ title: t('privacy.title'), description: t('pri
           <h2 class="text-xl font-semibold">{{ section.title }}</h2>
           <p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
         </section>
-        <PrivacyCopies
-          v-if="section.id === 'business'"
-          :language="language"
-          :database-days="databaseBackupDaysPlaceholder"
-          :file-days="fileLockDaysPlaceholder"
-        />
+        <template v-if="section.id === 'business'">
+          <LegalCopies
+            :locale="locale"
+            :database-backup-days="hetznerDatabaseBackupDaysPlaceholder"
+            :file-lock-days="hetznerFileLockDaysPlaceholder"
+            :files="t('privacy.files')"
+          />
+          <PrivacyCopies
+            :language="language"
+            :database-days="hetznerDatabaseBackupDaysPlaceholder"
+            :file-days="hetznerFileLockDaysPlaceholder"
+          />
+        </template>
       </template>
     </div>
     <LegalLocalStorage :locale="locale">

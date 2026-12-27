@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import { copiesText } from '../legal/text'
 
-// The copies at Hetzner. The placeholders come in as props: a build could fold a condition on a
-// constant, and an empty setting would then no longer remove its paragraph in the browser.
+// What only solobill says on the copies at Hetzner, next to the block LegalCopies. The placeholders
+// come in as props: a build could fold a condition on a constant, and an empty setting would then no
+// longer remove its paragraph in the browser.
 const props = defineProps<{
   language: 'de-DE' | 'en-US'
   /** The setting privacy_hetzner_database_backup_days of the deployment. */
@@ -24,8 +25,7 @@ const either = computed(() =>
 <template>
   <section v-for="value in either" id="copies" :key="value" :data-ss-any="value" class="flex flex-col gap-3">
     <h2 class="text-xl font-semibold">{{ text.title }}</h2>
-    <p>{{ text.intro }}</p>
-    <p v-for="days in database" :key="days" :data-ss-any="days">{{ text.database(days) }}</p>
-    <p v-for="days in files" :key="days" :data-ss-any="days">{{ text.files(days) }}</p>
+    <p v-for="days in database" :key="days" :data-ss-any="days">{{ text.database }}</p>
+    <p v-for="days in files" :key="days" :data-ss-any="days">{{ text.files }}</p>
   </section>
 </template>
