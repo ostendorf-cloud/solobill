@@ -33,6 +33,12 @@ func readTable(t Table, content []byte, report *Report) (rows []*record, ok bool
 		fail(0, "", ValueInvalid, "the file is not UTF-8")
 		return nil, false, nil
 	}
+	// The parser holds every cell of a row at once, so a row is measured before it is parsed.
+	most := 2 * len(t.Columns)
+	if line := wideRow(content, most); line > 0 {
+		fail(line, "", ValueInvalid, fmt.Sprintf("more than %d cells", most))
+		return nil, false, nil
+	}
 	r := csv.NewReader(bytes.NewReader(content))
 	r.Comma = ';'
 	r.FieldsPerRecord = -1
@@ -103,4 +109,26 @@ func readTable(t Table, content []byte, report *Report) (rows []*record, ok bool
 		}
 		rows = append(rows, row)
 	}
+}
+
+// wideRow returns the line on which the first row of more than most cells begins, 0 when there is
+// none. A semicolon or a line break between quotes belongs to its cell.
+func wideRow(content []byte, most int) int {
+	line, start, cells, quoted := 1, 1, 1, false
+	for _, c := range content {
+		switch {
+		case c == '\n':
+			line++
+			if !quoted {
+				start, cells = line, 1
+			}
+		case c == '"':
+			quoted = !quoted
+		case c == ';' && !quoted:
+			if cells++; cells > most {
+				return start
+			}
+		}
+	}
+	return 0
 }

@@ -456,6 +456,37 @@ func TestUnpackedSize(t *testing.T) {
 	refusedAs("too much unpacked", out.Bytes(), "more than 400 MiB unpacked")
 }
 
+// A few bytes of ZIP must not become a row of millions of cells, each with a problem of its own.
+func TestRowsWithTooManyCells(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	wide := strings.Repeat(";", dataimport.MaxTableSize)
+	header := "reference;name;name_line2;street;postal_code;city;country_code;email;vat_id;language\n"
+	for name, c := range map[string]struct {
+		content string
+		want    []string
+	}{
+		"a header":              {wide, []string{"customers:1::value_invalid"}},
+		"a row":                 {header + "\n" + wide[len(header)+1:], []string{"customers:3::value_invalid"}},
+		"a row after two lines": {header + "C1;\"A\nB\";;;;;;;;\n" + strings.Repeat(";", 100), []string{"customers:4::value_invalid"}},
+		"semicolons in a cell":  {header + "C1;\"" + strings.Repeat(";", 100) + "\";;;;;;;;\n", []string{}},
+	} {
+		var out bytes.Buffer
+		z := zip.NewWriter(&out)
+		w, err := z.Create("customers.csv")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte(c.content))
+		if err := z.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff(c.want, problems(b.check(out.Bytes()))); diff != "" {
+			t.Errorf("%s (-want +got):\n%s", name, diff)
+		}
+	}
+}
+
 // The store cannot take an upload back, so a transaction that fails after it logs the keys.
 func TestFailureAfterTheUpload(t *testing.T) {
 	t.Parallel()

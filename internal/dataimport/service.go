@@ -127,7 +127,6 @@ func (r *run) result() Report {
 		out.Tables[i] = *r.tables[t.Name]
 	}
 	out.Problems = slices.Clone(out.Problems)
-	out.finish()
 	return out
 }
 

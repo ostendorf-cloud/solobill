@@ -39,7 +39,7 @@ const (
 	SeverityWarning = "warning"
 )
 
-// MaxProblems is how many problems a report holds. It counts all of them.
+// MaxProblems is how many problems a report holds, also while it collects. It counts all of them.
 const MaxProblems = 500
 
 // Problem is one thing that is wrong with a row, or worth a look.
@@ -70,22 +70,24 @@ type Report struct {
 // Errors is how many problems stand against the import.
 func (r Report) Errors() int { return r.errors }
 
+// add counts a problem and keeps it when it is among the first MaxProblems of the answer: errors
+// before warnings, then by table and row, then as they were found.
 func (r *Report) add(p Problem) {
+	r.ProblemCount++
 	if p.Severity == SeverityError {
 		r.errors++
 	}
-	r.Problems = append(r.Problems, p)
+	// Behind every kept problem of the same place.
+	i, _ := slices.BinarySearchFunc(r.Problems, p, func(kept, added Problem) int { return cmp.Or(compare(kept, added), -1) })
+	if i == MaxProblems {
+		return
+	}
+	r.Problems = slices.Insert(r.Problems[:min(len(r.Problems), MaxProblems-1)], i, p)
 }
 
-// finish puts the problems in the order of the tables and their rows, errors first, and cuts the
-// list.
-func (r *Report) finish() {
+func compare(a, b Problem) int {
 	order := func(table string) int {
 		return slices.IndexFunc(Tables, func(t Table) bool { return t.Name == table })
 	}
-	slices.SortStableFunc(r.Problems, func(a, b Problem) int {
-		return cmp.Or(cmp.Compare(a.Severity, b.Severity), cmp.Compare(order(a.Table), order(b.Table)), cmp.Compare(a.Row, b.Row))
-	})
-	r.ProblemCount = len(r.Problems)
-	r.Problems = r.Problems[:min(len(r.Problems), MaxProblems)]
+	return cmp.Or(cmp.Compare(a.Severity, b.Severity), cmp.Compare(order(a.Table), order(b.Table)), cmp.Compare(a.Row, b.Row))
 }
