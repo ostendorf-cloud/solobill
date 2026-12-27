@@ -487,6 +487,27 @@ func TestRowsWithTooManyCells(t *testing.T) {
 	}
 }
 
+// The list of entries is not read to its end when it is far longer than one of MaxEntries.
+func TestLargeDirectory(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	var out bytes.Buffer
+	z := zip.NewWriter(&out)
+	for i := range 100_000 {
+		if _, err := z.CreateRaw(&zip.FileHeader{Name: itoa(i) + ".pdf"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	_, err := b.service.Check(t.Context(), business, person, bytes.NewReader(out.Bytes()))
+	var p *problem.Error
+	if !errors.As(err, &p) || p.Code != problem.ImportUnreadable || p.Detail != "the list of entries is too large" {
+		t.Errorf("check: %v", err)
+	}
+}
+
 // The store cannot take an upload back, so a transaction that fails after it logs the keys.
 func TestFailureAfterTheUpload(t *testing.T) {
 	t.Parallel()

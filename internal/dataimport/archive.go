@@ -27,6 +27,30 @@ const (
 	MaxTableRows    = 10_000
 )
 
+// maxDirectory is how much of a ZIP is read to list its entries. Every entry is held in memory
+// before they can be counted, and the count at the end of a ZIP is what its sender wrote. The
+// list of MaxEntries entries is far smaller.
+const maxDirectory = 4 << 20
+
+var errDirectory = errors.New("the list of entries is too large")
+
+// budgetReader fails once more than left bytes were read, until it is lifted.
+type budgetReader struct {
+	r      io.ReaderAt
+	left   int64
+	lifted bool
+}
+
+func (b *budgetReader) ReadAt(p []byte, off int64) (int, error) {
+	if !b.lifted {
+		if int64(len(p)) > b.left {
+			return 0, errDirectory
+		}
+		b.left -= int64(len(p))
+	}
+	return b.r.ReadAt(p, off)
+}
+
 // entry is one file of the archive. Its size and hash are those of the bytes as they unpack.
 type entry struct {
 	name string
@@ -103,10 +127,16 @@ func open(upload io.Reader) (_ *archive, err error) {
 		return nil, unreadable("the upload broke off")
 	}
 	a.sum = hash.Sum(nil)
-	z, err := zip.NewReader(temp, size)
+	directory := &budgetReader{r: temp, left: maxDirectory}
+	z, err := zip.NewReader(directory, size)
+	if errors.Is(err, errDirectory) {
+		return nil, unreadable(errDirectory.Error())
+	}
 	if err != nil {
 		return nil, unreadable("not a ZIP file")
 	}
+	// The entries are unpacked through the same reader, within their own limits.
+	directory.lifted = true
 	if len(z.File) > MaxEntries {
 		return nil, unreadable(fmt.Sprintf("more than %d entries", MaxEntries))
 	}
