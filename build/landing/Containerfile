@@ -40,7 +40,8 @@ COPY --from=site /src/apps/landing/.output/public /public
 COPY build/landing/static-server.yaml /static-server.yaml
 
 # The defaults make a plain run show the public addresses. Set the variables to change them. The
-# imprint and the privacy policy have no default, and without an address the page shows no link.
+# links to the imprint and the privacy page have no default, and without an address the page shows
+# no link. The two pages show their text only with the variables of an operator.
 ENV STATIC_SERVER_PUBLIC_URL=https://solobill.de \
     STATIC_SERVER_VAR_DOCS_URL=https://docs.solobill.de \
     STATIC_SERVER_VAR_REPOSITORY_URL=https://github.com/ostendorf-cloud/solobill

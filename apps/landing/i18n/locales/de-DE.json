@@ -147,8 +147,18 @@
     "github": "GitHub",
     "licenseLink": "Lizenz",
     "imprint": "Impressum",
-    "privacy": "Datenschutzerklärung",
-    "newTab": "(öffnet in neuem Tab)"
+    "privacy": "Datenschutzerklärung"
+  },
+  "imprint": {
+    "title": "Impressum",
+    "description": "Wer diese Website betreibt."
+  },
+  "privacy": {
+    "title": "Datenschutzerklärung",
+    "description": "Welche Daten diese Website, die App solobill und ihre Dokumentation verarbeiten."
+  },
+  "legal": {
+    "missing": "Für diese Website sind keine Angaben zum Betreiber hinterlegt."
   },
   "error": {
     "title": "Diese Seite gibt es nicht",

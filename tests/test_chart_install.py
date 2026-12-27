@@ -113,7 +113,7 @@ class ClusterTest(unittest.TestCase):
 class InstallArgumentsTest(unittest.TestCase):
     def test_points_the_chart_at_the_local_images_and_never_pulls(self) -> None:
         joined = " ".join(chart_install.install_arguments())
-        for component in ("api", "app"):
+        for component in ("api", "app", "landing", "docs"):
             self.assertIn(f"{component}.imageRepository=localhost/solobill-{component}", joined)
             self.assertIn(f"{component}.imageTag=local", joined)
             self.assertIn(f"{component}.imagePullPolicy=Never", joined)
@@ -124,9 +124,19 @@ class InstallArgumentsTest(unittest.TestCase):
             "networkPolicyEnabled=true",
             "api.ingressEnabled=true",
             "app.ingressEnabled=true",
+            "landing.enabled=true",
+            "landing.ingressEnabled=true",
+            "docs.enabled=true",
+            "docs.ingressEnabled=true",
             "api.replicaCount=2",
         ):
             self.assertIn(part, joined)
+
+    def test_passes_the_operator_as_text(self) -> None:
+        arguments = chart_install.install_arguments()
+        strings = [arguments[i + 1] for i, a in enumerate(arguments) if a == "--set-string"]
+        self.assertIn("landing.operator.postalCode=12345", strings)
+        self.assertEqual(len(strings), len(chart_install.OPERATOR))
 
     def test_the_policy_admits_the_own_namespace_only(self) -> None:
         arguments = chart_install.install_arguments()
@@ -215,7 +225,7 @@ class RunInstallTest(unittest.TestCase):
         flat = run.flat()
         imports = [i for i, c in enumerate(flat) if " images import " in c]
         install = next(i for i, c in enumerate(flat) if c.startswith("helm install"))
-        self.assertEqual(len(imports), 5)
+        self.assertEqual(len(imports), 7)
         self.assertLess(max(imports), install)
 
     def test_saves_only_names_that_a_step_before_has_tagged(self) -> None:
@@ -263,6 +273,8 @@ class RunInstallTest(unittest.TestCase):
             "get events",
             "component=api",
             "component=migrate",
+            "component=landing",
+            "component=docs",
             "get pods,networkpolicies --all-namespaces",
         ):
             self.assertTrue(any(needle in c for c in flat), needle)
@@ -313,6 +325,15 @@ class SignInTest(unittest.TestCase):
 
 
 class AddressesTest(unittest.TestCase):
+    def test_reads_the_imprint_and_the_documentation(self) -> None:
+        self.assertIn(
+            ("solobill-landing", "/de-DE/imprint/", "Erika Beispiel"), chart_install.ADDRESSES
+        )
+        self.assertIn(
+            ("solobill-docs", "/getting-started/run-solobill/", chart_install.IMPRINT_URL),
+            chart_install.ADDRESSES,
+        )
+
     def test_loads_every_address_through_the_service(self) -> None:
         run = Recorder()
         run.go()
@@ -341,7 +362,7 @@ class UpgradeAndTestPodTest(unittest.TestCase):
         upgrades = [c for c in run.flat() if c.startswith("helm upgrade")]
         self.assertEqual(len(upgrades), 2)
         self.assertIn("api.logLevel=debug", upgrades[0])
-        for component in ("api", "app"):
+        for component in ("api", "app", "landing", "docs"):
             self.assertIn(f"{component}.hardeningEnabled=false", upgrades[1])
         for upgrade in upgrades:
             self.assertIn("--wait", upgrade)

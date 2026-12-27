@@ -1,0 +1,101 @@
+{{- /* SPDX-License-Identifier: Elastic-2.0 */ -}}
+{{- if .Values.landing.enabled }}
+{{- include "solobill.checkHost" (dict "root" . "component" "landing") }}
+{{- $ctx := dict "root" . "component" "landing" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "solobill.componentName" $ctx }}
+  labels:
+    {{- include "solobill.labels" $ctx | nindent 4 }}
+  {{- with include "solobill.annotations" (dict "root" .) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ .Values.landing.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "solobill.selectorLabels" $ctx | nindent 6 }}
+  template:
+    metadata:
+      {{- with include "solobill.annotations" (dict "root" . "extra" .Values.landing.podAnnotations) }}
+      annotations:
+        {{- . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "solobill.labels" (dict "root" . "component" "landing" "extra" .Values.landing.podLabels) | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "solobill.serviceAccountName" (dict "root" . "component" "landing" "values" .Values.landing) }}
+      automountServiceAccountToken: false
+      {{- with .Values.landing.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      {{- with include "solobill.podSecurityContext" .Values.landing }}
+      securityContext:
+        {{- . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: landing
+          image: {{ include "solobill.image" (dict "root" . "values" .Values.landing) | quote }}
+          imagePullPolicy: {{ .Values.landing.imagePullPolicy }}
+          {{- with include "solobill.securityContext" .Values.landing }}
+          securityContext:
+            {{- . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            {{- include "solobill.landingEnv" . | nindent 12 }}
+            {{- with .Values.landing.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          {{- with .Values.landing.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.landing.extraVolumeMounts }}
+          volumeMounts:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      {{- with .Values.landing.extraVolumes }}
+      volumes:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.landing.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.landing.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.landing.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.landing.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

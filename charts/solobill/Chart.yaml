@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Elastic-2.0
 apiVersion: v2
 name: solobill
-description: Invoices for sole traders in Germany, the API and the web app.
+description: Invoices for sole traders in Germany, the API and the web app, with an optional landing page and documentation site.
 type: application
 # The release sets version and appVersion to the release version.
 version: 0.1.0

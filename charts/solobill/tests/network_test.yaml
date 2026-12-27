@@ -15,6 +15,14 @@ templates:
   - templates/networkpolicy-app.yaml
   - templates/pdb-api.yaml
   - templates/pdb-app.yaml
+  - templates/service-landing.yaml
+  - templates/service-docs.yaml
+  - templates/httproute-landing.yaml
+  - templates/httproute-docs.yaml
+  - templates/networkpolicy-landing.yaml
+  - templates/networkpolicy-docs.yaml
+  - templates/pdb-landing.yaml
+  - templates/pdb-docs.yaml
 tests:
   - it: serves the metrics only on the metrics Service
     templates: [templates/service-api.yaml, templates/service-api-metrics.yaml]
@@ -70,7 +78,7 @@ tests:
       - equal: { path: spec.tls, value: [{ hosts: [app.example.com], secretName: app-tls }] }
 
   - it: routes the HTTPRoute to the Service of the component
-    set: { api.httpRouteEnabled: true }
+    set: { api.httpRouteEnabled: true, api.httpRouteParentRefs: [{ name: gateway }] }
     template: templates/httproute-api.yaml
     asserts:
       - equal: { path: spec.hostnames, value: [api.example.com] }
@@ -107,3 +115,59 @@ tests:
         template: templates/pdb-api.yaml
       - hasDocuments: { count: 0 }
         template: templates/pdb-app.yaml
+
+  - it: fails the HTTPRoute of api without parentRefs
+    set: { api.httpRouteEnabled: true }
+    template: templates/httproute-api.yaml
+    asserts:
+      - failedTemplate: { errorMessage: set api.httpRouteParentRefs }
+
+  - it: fails the HTTPRoute of app without parentRefs
+    set: { app.httpRouteEnabled: true }
+    template: templates/httproute-app.yaml
+    asserts:
+      - failedTemplate: { errorMessage: set app.httpRouteParentRefs }
+
+  - it: fails the HTTPRoute of landing without parentRefs
+    set: { landing.httpRouteEnabled: true, landing.enabled: true, landing.host: landing-own.example.com }
+    template: templates/httproute-landing.yaml
+    asserts:
+      - failedTemplate: { errorMessage: set landing.httpRouteParentRefs }
+
+  - it: fails the HTTPRoute of docs without parentRefs
+    set: { docs.httpRouteEnabled: true, docs.enabled: true, docs.host: docs-own.example.com }
+    template: templates/httproute-docs.yaml
+    asserts:
+      - failedTemplate: { errorMessage: set docs.httpRouteParentRefs }
+
+  - it: creates the Service, the policy and the disruption budget of the landing page and the documentation
+    set:
+      networkPolicyEnabled: true
+      networkPolicyIngressFrom: [{ podSelector: {} }]
+      landing.enabled: true
+      landing.host: www.example.com
+      landing.replicaCount: 2
+      docs.enabled: true
+      docs.host: docs.example.com
+      docs.replicaCount: 2
+    templates:
+      - templates/service-landing.yaml
+      - templates/service-docs.yaml
+      - templates/networkpolicy-landing.yaml
+      - templates/networkpolicy-docs.yaml
+      - templates/pdb-landing.yaml
+      - templates/pdb-docs.yaml
+    asserts:
+      - hasDocuments: { count: 1 }
+      - equal: { path: "spec.ports[0].port", value: 8080 }
+        template: templates/service-landing.yaml
+      - equal: { path: "spec.ports[0].port", value: 8080 }
+        template: templates/service-docs.yaml
+      - equal: { path: "spec.ingress[0].from", value: [{ podSelector: {} }] }
+        template: templates/networkpolicy-landing.yaml
+      - equal: { path: "spec.podSelector.matchLabels[\"app.kubernetes.io/component\"]", value: docs }
+        template: templates/networkpolicy-docs.yaml
+      - equal: { path: spec.maxUnavailable, value: 1 }
+        template: templates/pdb-landing.yaml
+      - equal: { path: spec.maxUnavailable, value: 1 }
+        template: templates/pdb-docs.yaml

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { describe, expect, it } from 'vitest'
-import { rootPage } from '../shared/root-page'
 import { buildHead, robotsTxt, sitemapXml, structuredData } from '../shared/seo'
 import { readSettings } from '../shared/settings'
+import { languageStartPage } from '../shared/start'
 
 // The tests use their own addresses, so they do not depend on the name of the repository.
 const settings = readSettings({ SITE_URL: 'https://example.com', DOCS_URL: 'https://docs.example.com' })
@@ -112,15 +112,13 @@ describe('robotsTxt and sitemapXml', () => {
     expect(robotsTxt(settings)).not.toContain('docs')
   })
 
-  it('writes the base path into the links of the root page', () => {
-    const page = rootPage(readSettings({ BASE_PATH: '/site' }))
-    expect(page).toContain('href="/site/en-US/"')
-    expect(page).toContain('src="/site/choose-language.js"')
-  })
-
-  it('lists each page once with the alternates', () => {
+  it('lists the start page and the legal pages of both languages', () => {
     const xml = sitemapXml(settings)
-    expect(xml.split('<url>')).toHaveLength(3)
+    expect([...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1])).toEqual(
+      ['', 'imprint/', 'privacy/'].flatMap((path) =>
+        ['en-US', 'de-DE'].map((locale) => `https://example.com/${locale}/${path}`),
+      ),
+    )
     expect(xml).toContain('<loc>https://example.com/de-DE/</loc>')
     expect(xml).toContain('hreflang="x-default" href="https://example.com/en-US/"')
   })
@@ -131,14 +129,33 @@ describe('robotsTxt and sitemapXml', () => {
   })
 })
 
-describe('rootPage', () => {
-  it('links both languages, loads its script from a file and is not indexed', () => {
-    const page = rootPage(settings)
-    expect(page).toContain('href="/en-US/"')
-    expect(page).toContain('href="/de-DE/"')
-    expect(page).toContain('<script src="/choose-language.js"></script>')
-    // No inline script, no style and no event handler.
-    expect(page).not.toMatch(/<script(?![^>]*\ssrc=)|<style|\s(?:style|on\w+)=/)
-    expect(page).toContain('noindex')
+describe('the head of a legal page', () => {
+  it('has addresses that end in a slash, one for each language and the default', () => {
+    expect(buildHead({ ...input, path: '/imprint' }).link).toEqual([
+      { rel: 'canonical', href: 'https://example.com/de-DE/imprint/' },
+      { rel: 'alternate', hreflang: 'en-US', href: 'https://example.com/en-US/imprint/' },
+      { rel: 'alternate', hreflang: 'de-DE', href: 'https://example.com/de-DE/imprint/' },
+      { rel: 'alternate', hreflang: 'x-default', href: 'https://example.com/en-US/imprint/' },
+    ])
+  })
+
+  it('has no structured data', () => {
+    expect(buildHead({ ...input, path: '/privacy' }).script).toEqual([])
+  })
+})
+
+describe('the start pages', () => {
+  it.each(['/', '/imprint/', '/privacy/'])('link both languages of %s', (path) => {
+    const page = languageStartPage(settings, 'solobill', path)
+    for (const locale of ['en-US', 'de-DE']) {
+      expect(page).toContain(`href="/${locale}${path}"`)
+      expect(page).toContain(`hreflang="${locale}" href="https://example.com/${locale}${path}"`)
+    }
+  })
+
+  it('carry the base path', () => {
+    const page = languageStartPage(readSettings({ BASE_PATH: '/site' }), 'solobill', '/imprint/')
+    expect(page).toContain('href="/site/de-DE/imprint/"')
+    expect(page).toContain('href="/site/favicon.svg"')
   })
 })

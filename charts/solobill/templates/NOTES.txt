@@ -14,3 +14,13 @@ The chart created no Ingress and no HTTPRoute for the API. Route a host to the S
 
 The chart created no Ingress and no HTTPRoute for the web app. Route a host to the Service {{ include "solobill.componentName" (dict "root" . "component" "app") }} yourself.
 {{- end }}
+{{- range $component, $label := dict "landing" "landing page" "docs" "documentation site" }}
+{{- $values := index $.Values $component }}
+{{- if $values.enabled }}
+
+The {{ $label }} is configured for {{ include (printf "solobill.%sUrl" $component) $ }}.
+{{- if not (or $values.ingressEnabled $values.httpRouteEnabled) }}
+The chart created no Ingress and no HTTPRoute for the {{ $label }}. Route a host to the Service {{ include "solobill.componentName" (dict "root" $ "component" $component) }} yourself.
+{{- end }}
+{{- end }}
+{{- end }}

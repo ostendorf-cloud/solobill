@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: Elastic-2.0
+suite: the documentation site
+values:
+  - ../ci/minimal-values.yaml
+release:
+  name: sb
+templates:
+  - templates/deployment-docs.yaml
+  - templates/service-docs.yaml
+  - templates/serviceaccount-docs.yaml
+  - templates/ingress-docs.yaml
+  - templates/httproute-docs.yaml
+  - templates/networkpolicy-docs.yaml
+  - templates/pdb-docs.yaml
+tests:
+  - it: renders nothing by default, also with routes and NetworkPolicy on
+    set:
+      networkPolicyEnabled: true
+      docs.host: docs.example.com
+      docs.ingressEnabled: true
+      docs.httpRouteEnabled: true
+      docs.replicaCount: 2
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: takes the image and the version of the chart as its tag
+    set: { docs.enabled: true, docs.host: docs.example.com }
+    chart: { appVersion: "9.9.9" }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].image", value: "ghcr.io/ostendorf-cloud/solobill-docs:9.9.9" }
+
+  - it: prefers the tag over the version of the chart
+    set: { docs.enabled: true, docs.host: docs.example.com, docs.imageTag: "1.2.3" }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].image", value: "ghcr.io/ostendorf-cloud/solobill-docs:1.2.3" }
+
+  - it: fails without an address, so it never takes the public one of the image
+    set: { docs.enabled: true }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - failedTemplate: { errorMessage: set docs.publicUrl or docs.host }
+
+  - it: prefers the public URL over the host
+    set: { docs.enabled: true, docs.publicUrl: "https://docs.example.org/" }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_PUBLIC_URL, value: "https://docs.example.org" } }
+
+  - it: fails on the host of the web app
+    set: { docs.enabled: true, docs.host: app.example.com }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - failedTemplate: { errorMessage: "set docs.host to a host of its own: app uses app.example.com" }
+
+  - it: fails on the host of the API
+    set: { docs.enabled: true, docs.host: api.example.com }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - failedTemplate: { errorMessage: "set docs.host to a host of its own: api uses api.example.com" }
+
+  - it: fails on the host of the other site
+    set: { docs.enabled: true, docs.host: one.example.com, landing.enabled: true, landing.host: one.example.com }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - failedTemplate: { errorMessage: "set docs.host to a host of its own: landing uses one.example.com" }
+
+  - it: takes the host of a site that is off
+    set: { docs.enabled: true, docs.host: one.example.com, landing.host: one.example.com }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - hasDocuments: { count: 1 }
+
+  - it: creates a Service, an Ingress and a route on the host
+    set:
+      docs.enabled: true
+      docs.host: docs.example.com
+      docs.ingressEnabled: true
+      docs.httpRouteEnabled: true
+      docs.httpRouteParentRefs: [{ name: gateway }]
+    templates: [templates/service-docs.yaml, templates/ingress-docs.yaml, templates/httproute-docs.yaml]
+    asserts:
+      - equal: { path: metadata.name, value: sb-solobill-docs }
+      - equal: { path: "spec.rules[0].host", value: docs.example.com }
+        template: templates/ingress-docs.yaml
+      - equal: { path: spec.hostnames, value: [docs.example.com] }
+        template: templates/httproute-docs.yaml
+      - equal: { path: spec.parentRefs, value: [{ name: gateway }] }
+        template: templates/httproute-docs.yaml
+
+  - it: sets only what an install needs when nothing else is set
+    set: { docs.enabled: true, docs.host: docs.example.com }
+    template: templates/deployment-docs.yaml
+    asserts:
+      - equal:
+          path: "spec.template.spec.containers[0].env"
+          value:
+            - { name: STATIC_SERVER_LISTEN_ADDR, value: ":8080" }
+            - { name: STATIC_SERVER_PUBLIC_URL, value: "https://docs.example.com" }
+            - { name: STATIC_SERVER_BEHIND_TLS_PROXY, value: "true" }
+
+  - it: sets every variable
+    set:
+      docs.enabled: true
+      docs.host: docs.example.com
+      docs.imprintUrl: "https://www.example.com/imprint"
+      docs.privacyUrl: "https://www.example.com/privacy"
+    template: templates/deployment-docs.yaml
+    asserts:
+      - equal:
+          path: "spec.template.spec.containers[0].env"
+          value:
+            - { name: STATIC_SERVER_LISTEN_ADDR, value: ":8080" }
+            - { name: STATIC_SERVER_PUBLIC_URL, value: "https://docs.example.com" }
+            - { name: STATIC_SERVER_VAR_IMPRINT_URL, value: "https://www.example.com/imprint" }
+            - { name: STATIC_SERVER_VAR_PRIVACY_URL, value: "https://www.example.com/privacy" }
+            - { name: STATIC_SERVER_BEHIND_TLS_PROXY, value: "true" }

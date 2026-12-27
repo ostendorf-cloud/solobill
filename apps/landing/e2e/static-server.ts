@@ -1,29 +1,39 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-// Serves the build of the image for the browser tests, like static-server: it writes addresses into
-// the files in place of the placeholders of build/landing/build.env, and it sends a
-// Content-Security-Policy that allows inline scripts only by their hash.
+// Serves the build of the image for the browser tests, like static-server: it writes values into the
+// files in place of the placeholders of build/landing/build.env and of the UI library, removes the
+// elements of an empty value, redirects a folder without its slash and sends a
+// Content-Security-Policy that allows inline scripts and styles only by their hash.
 import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { substitute } from './placeholders.ts'
 
 const port = Number(process.env.E2E_LANDING_PORT)
 const root = fileURLToPath(new URL('../.output/public', import.meta.url))
 
-// A second server of the suite runs without legal addresses, as a container without them does.
+// A second server of the suite runs without legal addresses and without an operator, as a container
+// without them does.
 const noLegal = process.env.E2E_LANDING_NO_LEGAL === '1'
 
-// The longer placeholder first: it holds the shorter one.
-const settings: [string, string][] = [
-  ['https://__ss_origin__.invalid/__ss_base__', 'https://solobill.de'],
-  ['https://__ss_docs_url__.invalid', 'https://docs.example.com'],
-  ['https://__ss_repository_url__.invalid', 'https://git.example.com/solobill'],
-  ['https://__ss_imprint_url__.invalid', noLegal ? '' : 'https://example.com/imprint'],
-  ['https://__ss_privacy_url__.invalid', noLegal ? '' : 'https://example.com/privacy'],
-  ['/__ss_base__', ''],
-]
+const values: Record<string, string> = {
+  docs_url: 'https://docs.example.com',
+  repository_url: 'https://git.example.com/solobill',
+  ...(noLegal
+    ? {}
+    : {
+        imprint_url: 'https://example.com/imprint',
+        privacy_url: 'https://example.com/privacy',
+        privacy_self_hosting: 'on',
+        operator_name: 'Erika Beispiel',
+        operator_street: 'Beispielweg 1',
+        operator_postal_code: '12345',
+        operator_city: 'Beispielstadt',
+        operator_email: 'mail@example.com',
+      }),
+}
 
 const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -36,17 +46,13 @@ const types: Record<string, string> = {
   '.xml': 'application/xml',
 }
 
-async function find(pathname: string): Promise<string | null> {
-  const clean = normalize(decodeURIComponent(pathname)).replace(/^(\.\.[/\\])+/, '')
-  for (const candidate of [join(root, clean), join(root, clean, 'index.html')]) {
-    if (!candidate.startsWith(root)) continue
-    try {
-      if ((await stat(candidate)).isFile()) return candidate
-    } catch {
-      // Try the next candidate.
-    }
+async function kind(path: string): Promise<'file' | 'folder' | null> {
+  try {
+    const found = await stat(path)
+    return found.isFile() ? 'file' : found.isDirectory() ? 'folder' : null
+  } catch {
+    return null
   }
-  return null
 }
 
 function policy(html: string): string {
@@ -67,17 +73,28 @@ function policy(html: string): string {
 
 createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
-  const file = await find(url.pathname)
-  const path = file ?? join(root, '404.html')
-  let content: Buffer | string = await readFile(path)
-  if (['.html', '.js', '.css', '.json', '.txt', '.xml'].includes(extname(path))) {
-    content = settings.reduce((text, [from, to]) => text.replaceAll(from, to), content.toString())
-    // As static-server does: a list item whose addresses are all empty leaves the page.
-    content = content.replace(/<li data-ss-any="\s*">[\s\S]*?<\/li>/g, '')
+  const clean = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '')
+  let path = join(root, clean)
+  let status = 200
+  const found = path.startsWith(root) ? await kind(path) : null
+  if (found === 'folder' && (await kind(join(path, 'index.html'))) === 'file') {
+    if (!url.pathname.endsWith('/')) {
+      response.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end()
+      return
+    }
+    path = join(path, 'index.html')
+  } else if (found !== 'file') {
+    path = join(root, '404.html')
+    status = 404
   }
-  response.writeHead(file ? 200 : 404, {
-    'Content-Type': types[extname(path)] ?? 'application/octet-stream',
-    ...(extname(path) === '.html' ? { 'Content-Security-Policy': policy(content.toString()) } : {}),
+  const suffix = extname(path)
+  let content: Buffer | string = await readFile(path)
+  if (['.html', '.js', '.css', '.json', '.txt', '.xml'].includes(suffix)) {
+    content = substitute(content.toString(), suffix, 'https://solobill.de', values)
+  }
+  response.writeHead(status, {
+    'Content-Type': types[suffix] ?? 'application/octet-stream',
+    ...(suffix === '.html' ? { 'Content-Security-Policy': policy(content.toString()) } : {}),
   })
   response.end(content)
 }).listen(port, '127.0.0.1', () => {

@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: Elastic-2.0
+suite: the landing page
+values:
+  - ../ci/minimal-values.yaml
+release:
+  name: sb
+templates:
+  - templates/deployment-landing.yaml
+  - templates/service-landing.yaml
+  - templates/serviceaccount-landing.yaml
+  - templates/ingress-landing.yaml
+  - templates/httproute-landing.yaml
+  - templates/networkpolicy-landing.yaml
+  - templates/pdb-landing.yaml
+tests:
+  - it: renders nothing by default, also with routes and NetworkPolicy on
+    set:
+      networkPolicyEnabled: true
+      landing.host: www.example.com
+      landing.ingressEnabled: true
+      landing.httpRouteEnabled: true
+      landing.replicaCount: 2
+    asserts:
+      - hasDocuments: { count: 0 }
+
+  - it: takes the image and the version of the chart as its tag
+    set: { landing.enabled: true, landing.host: www.example.com }
+    chart: { appVersion: "9.9.9" }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].image", value: "ghcr.io/ostendorf-cloud/solobill-landing:9.9.9" }
+
+  - it: prefers the tag over the version of the chart
+    set: { landing.enabled: true, landing.host: www.example.com, landing.imageTag: "1.2.3" }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].image", value: "ghcr.io/ostendorf-cloud/solobill-landing:1.2.3" }
+
+  - it: fails without an address, so it never takes the public one of the image
+    set: { landing.enabled: true }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - failedTemplate: { errorMessage: set landing.publicUrl or landing.host }
+
+  - it: prefers the public URL over the host
+    set: { landing.enabled: true, landing.publicUrl: "https://landing.example.org/" }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_PUBLIC_URL, value: "https://landing.example.org" } }
+
+  - it: fails on the host of the web app
+    set: { landing.enabled: true, landing.host: app.example.com }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - failedTemplate: { errorMessage: "set landing.host to a host of its own: app uses app.example.com" }
+
+  - it: fails on the host of the API
+    set: { landing.enabled: true, landing.host: api.example.com }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - failedTemplate: { errorMessage: "set landing.host to a host of its own: api uses api.example.com" }
+
+  - it: fails on the host of the other site
+    set: { landing.enabled: true, landing.host: one.example.com, docs.enabled: true, docs.host: one.example.com }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - failedTemplate: { errorMessage: "set landing.host to a host of its own: docs uses one.example.com" }
+
+  - it: takes the host of a site that is off
+    set: { landing.enabled: true, landing.host: one.example.com, docs.host: one.example.com }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - hasDocuments: { count: 1 }
+
+  - it: creates a Service, an Ingress and a route on the host
+    set:
+      landing.enabled: true
+      landing.host: www.example.com
+      landing.ingressEnabled: true
+      landing.httpRouteEnabled: true
+      landing.httpRouteParentRefs: [{ name: gateway }]
+    templates: [templates/service-landing.yaml, templates/ingress-landing.yaml, templates/httproute-landing.yaml]
+    asserts:
+      - equal: { path: metadata.name, value: sb-solobill-landing }
+      - equal: { path: "spec.rules[0].host", value: www.example.com }
+        template: templates/ingress-landing.yaml
+      - equal: { path: spec.hostnames, value: [www.example.com] }
+        template: templates/httproute-landing.yaml
+      - equal: { path: spec.parentRefs, value: [{ name: gateway }] }
+        template: templates/httproute-landing.yaml
+
+  - it: sets only what an install needs when nothing else is set
+    set: { landing.enabled: true, landing.host: www.example.com }
+    template: templates/deployment-landing.yaml
+    asserts:
+      - equal:
+          path: "spec.template.spec.containers[0].env"
+          value:
+            - { name: STATIC_SERVER_LISTEN_ADDR, value: ":8080" }
+            - { name: STATIC_SERVER_PUBLIC_URL, value: "https://www.example.com" }
+            - { name: STATIC_SERVER_BEHIND_TLS_PROXY, value: "true" }
+
+  - it: sets every variable
+    set:
+      landing:
+        enabled: true
+        host: www.example.com
+        docsUrl: "https://docs.example.com"
+        repositoryUrl: "https://git.example.com/solobill"
+        imprintUrl: "https://www.example.com/imprint"
+        privacyUrl: "https://www.example.com/privacy"
+        privacySelfHosting: true
+        privacyHetznerHosting: true
+        privacyCloudflare: true
+        privacyHetznerMail: true
+        operator:
+          name: "Erika Beispiel"
+          street: "Beispielweg 1"
+          postalCode: "12345"
+          city: "Beispielstadt"
+          email: "mail@example.com"
+          country: "Deutschland"
+          phone: "+49 30 1234567"
+          representative: "Max Beispiel"
+          register: "HRB 1"
+          vatId: "DE123456789"
+          contentResponsible: "Erika Beispiel"
+          dataProtection: "privacy@example.com"
+    template: templates/deployment-landing.yaml
+    asserts:
+      - equal:
+          path: "spec.template.spec.containers[0].env"
+          value:
+            - { name: STATIC_SERVER_LISTEN_ADDR, value: ":8080" }
+            - { name: STATIC_SERVER_PUBLIC_URL, value: "https://www.example.com" }
+            - { name: STATIC_SERVER_VAR_DOCS_URL, value: "https://docs.example.com" }
+            - { name: STATIC_SERVER_VAR_REPOSITORY_URL, value: "https://git.example.com/solobill" }
+            - { name: STATIC_SERVER_VAR_IMPRINT_URL, value: "https://www.example.com/imprint" }
+            - { name: STATIC_SERVER_VAR_PRIVACY_URL, value: "https://www.example.com/privacy" }
+            - { name: STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING, value: "true" }
+            - { name: STATIC_SERVER_VAR_PRIVACY_HETZNER_HOSTING, value: "true" }
+            - { name: STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE, value: "true" }
+            - { name: STATIC_SERVER_VAR_PRIVACY_HETZNER_MAIL, value: "true" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_NAME, value: "Erika Beispiel" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_STREET, value: "Beispielweg 1" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_POSTAL_CODE, value: "12345" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_CITY, value: "Beispielstadt" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_EMAIL, value: "mail@example.com" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_COUNTRY, value: "Deutschland" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_PHONE, value: "+49 30 1234567" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_REPRESENTATIVE, value: "Max Beispiel" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_REGISTER, value: "HRB 1" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_VAT_ID, value: "DE123456789" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_CONTENT_RESPONSIBLE, value: "Erika Beispiel" }
+            - { name: STATIC_SERVER_VAR_OPERATOR_DATA_PROTECTION, value: "privacy@example.com" }
+            - { name: STATIC_SERVER_BEHIND_TLS_PROXY, value: "true" }
+
+  - it: sets no variable for a switch that is false
+    set:
+      landing.enabled: true
+      landing.host: www.example.com
+      landing.privacySelfHosting: false
+      landing.privacyCloudflare: false
+    template: templates/deployment-landing.yaml
+    asserts:
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_PRIVACY_SELF_HOSTING }, any: true }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_PRIVACY_CLOUDFLARE }, any: true }
+
+  - it: refuses an operator value that the server would refuse
+    set:
+      landing.enabled: true
+      landing.host: www.example.com
+      landing.operator.street: "Beispielstraße 1"
+    template: templates/deployment-landing.yaml
+    asserts:
+      - failedTemplate: { errorPattern: "operator.*street" }

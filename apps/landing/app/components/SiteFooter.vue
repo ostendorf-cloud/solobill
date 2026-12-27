@@ -7,10 +7,9 @@ const linkClass =
   'rounded-sm underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none'
 
 // Every link is one item of one list, and a link without an address is no item. The imprint and the
-// privacy policy are hosted by the operator: they show when the settings of the running image name
-// them. The file server takes the item of an empty address out of the page (data-ss-any). One list
-// keeps the page it sends and the page the browser renders alike, which a block of its own with a
-// v-if would not.
+// privacy page show when the settings of the running image name them. The file server takes the
+// item of an empty address out of the page (data-ss-any). One list keeps the page it sends and the
+// page the browser renders alike, which a block of its own with a v-if would not.
 const items = computed(() =>
   [
     { href: links.value.docs, label: t('footer.docs'), legal: false },
@@ -35,13 +34,9 @@ const items = computed(() =>
       <nav :aria-label="t('footer.label')">
         <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <li v-for="item in items" :key="item.label" :data-ss-any="item.href">
-            <a
-              :class="[linkClass, item.legal && 'text-muted-foreground']"
-              :href="item.href"
-              :target="item.legal ? '_blank' : undefined"
-              :rel="item.legal ? 'noopener noreferrer' : undefined"
-              >{{ item.label }}<span v-if="item.legal" class="sr-only"> {{ t('footer.newTab') }}</span></a
-            >
+            <a :class="[linkClass, item.legal && 'text-muted-foreground']" :href="item.href">{{
+              item.label
+            }}</a>
           </li>
         </ul>
       </nav>

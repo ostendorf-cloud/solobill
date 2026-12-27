@@ -115,14 +115,67 @@ test('takes its links from the settings', async ({ page }) => {
   )
 })
 
-test('switches the language and keeps the choice', async ({ page }) => {
-  await page.goto('/en-US/')
-  await page.getByRole('button', { name: 'Language: English' }).click()
-  await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
-  await expect(page).toHaveURL(/\/de-DE\/$/)
-  await page.goto('/')
-  await expect(page).toHaveURL(/\/de-DE\/$/)
-})
+for (const path of ['/', '/imprint', '/privacy']) {
+  const target = path === '/' ? '/' : `${path}/`
+
+  test(`leads ${path} to the language of the browser, else to English`, async ({ browser, baseURL }) => {
+    for (const [locale, expected] of [
+      ['de-DE', 'de-DE'],
+      ['fr-FR', 'en-US'],
+    ] as const) {
+      const context = await browser.newContext({ locale })
+      const page = await context.newPage()
+      await page.goto(`${baseURL}${path}`)
+      await expect(page).toHaveURL(new RegExp(`/${expected}${target}$`))
+      expect(await context.cookies()).toEqual([])
+      await context.close()
+    }
+  })
+
+  test(`leads ${path} to the stored language`, async ({ page, context }) => {
+    await page.goto('/en-US/')
+    await page.getByRole('button', { name: 'Language: English' }).click()
+    await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
+    await expect(page).toHaveURL(/\/de-DE\/$/)
+    await page.goto(path)
+    await expect(page).toHaveURL(new RegExp(`/de-DE${target}$`))
+    expect(await context.cookies()).toEqual([])
+  })
+}
+
+const legalPages = [
+  {
+    locale: 'en-US',
+    missing: 'No details about the operator are set for this website.',
+    titles: ['Imprint', 'Privacy policy'],
+  },
+  {
+    locale: 'de-DE',
+    missing: 'Für diese Website sind keine Angaben zum Betreiber hinterlegt.',
+    titles: ['Impressum', 'Datenschutzerklärung'],
+  },
+]
+
+for (const { locale, missing, titles } of legalPages) {
+  for (const [index, path] of ['imprint', 'privacy'].entries()) {
+    test(`shows the operator on ${locale}/${path}, accessible and as narrow as a phone`, async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 })
+      await page.goto(`/${locale}/${path}/`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(titles[index]!)
+      await expect(page.getByRole('main')).toContainText('Erika Beispiel')
+      await expect(page.getByRole('main')).not.toContainText(missing)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+      await expectAccessible(page)
+    })
+
+    test(`shows the title and one sentence on ${locale}/${path} without an operator`, async ({ page }) => {
+      await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}/${locale}/${path}/`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(titles[index]!)
+      await expect(page.getByRole('main')).toContainText(missing)
+      await expect(page.getByRole('main').getByRole('heading')).toHaveCount(1)
+    })
+  }
+}
 
 test('shows no legal link without the addresses, and no error', async ({ page }) => {
   await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}/de-DE/`)

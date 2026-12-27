@@ -11,7 +11,7 @@ additionalAnnotations: {}
 # -- Names of existing image pull Secrets, for example `[{name: registry-pull}]`.
 imagePullSecrets: []
 
-# -- Create a NetworkPolicy for the API and one for the web app. They limit ingress only.
+# -- Create a NetworkPolicy for the API, the web app and, when they are on, the landing page and the documentation site. They limit ingress only.
 networkPolicyEnabled: false
 # -- Peers that may reach the HTTP ports, in the form of `NetworkPolicy` `from` entries. Empty allows every source.
 networkPolicyIngressFrom: []
@@ -178,9 +178,9 @@ app:
   host: ""
   # -- Address of the web app (`SOLOBILL_APP_URL`), with `https` and without a path. Empty means `https://` plus `app.host`.
   publicUrl: ""
-  # -- Address of your imprint, which the web app links. Empty means no link.
+  # -- Address of your imprint, which the web app links, for example `https://<landing host>/imprint`. Empty means no link.
   imprintUrl: ""
-  # -- Address of your privacy policy, which the web app links. Empty means no link.
+  # -- Address of your privacy policy, which the web app links, for example `https://<landing host>/privacy`. Empty means no link.
   privacyUrl: ""
   # -- A proxy in front of the web app ends TLS (`STATIC_SERVER_BEHIND_TLS_PROXY`).
   behindTlsProxy: true
@@ -213,6 +213,216 @@ app:
   httpRouteAnnotations: {}
 
   # -- Hardening of the pod of the web app, like `api.hardeningEnabled`.
+  hardeningEnabled: true
+  # -- Pod security context. Used only with `hardeningEnabled: false`.
+  podSecurityContext: {}
+  # -- Container security context. Used only with `hardeningEnabled: false`.
+  securityContext: {}
+
+  # -- Resource requests and limits, for example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}`.
+  resources: {}
+  # -- Annotations of the pod.
+  podAnnotations: {}
+  # -- Labels of the pod, added to the labels of the chart.
+  podLabels: {}
+  # -- Node selector of the pod.
+  nodeSelector: {}
+  # -- Affinity of the pod.
+  affinity: {}
+  # -- Tolerations of the pod.
+  tolerations: []
+  # -- Topology spread constraints of the pod.
+  topologySpreadConstraints: []
+  # -- Name of the PriorityClass of the pod. Empty sets none.
+  priorityClassName: ""
+  # -- More volumes of the pod, in the form of a pod `volumes` list.
+  extraVolumes: []
+  # -- More volume mounts of the container, in the form of a container `volumeMounts` list.
+  extraVolumeMounts: []
+
+  # -- Create a ServiceAccount. The pod mounts no token.
+  serviceAccountCreate: true
+  # -- Name of the ServiceAccount. Empty means the name of the Deployment.
+  serviceAccountName: ""
+  # -- Annotations of the ServiceAccount.
+  serviceAccountAnnotations: {}
+
+# The landing page, a static site with the imprint and the privacy page.
+landing:
+  # -- Install the landing page.
+  enabled: false
+  # -- Repository of the landing page image.
+  imageRepository: "ghcr.io/ostendorf-cloud/solobill-landing"
+  # -- Tag of the landing page image. Empty means the `appVersion` of the chart.
+  imageTag: ""
+  # -- Digest of the landing page image. It replaces the tag.
+  imageDigest: ""
+  # -- Pull policy of the landing page image.
+  imagePullPolicy: "IfNotPresent"
+
+  # -- Host of the Ingress and the HTTPRoute of the landing page, a host that no other component uses.
+  host: ""
+  # -- Address of the landing page as browsers reach it (`STATIC_SERVER_PUBLIC_URL`), with `https` and without a path. Empty means `https://` plus `landing.host`.
+  publicUrl: ""
+  # -- Address of your imprint, which the landing page links, for example `https://<landing host>/imprint`. Empty means no link.
+  imprintUrl: ""
+  # -- Address of your privacy policy, which the landing page links, for example `https://<landing host>/privacy`. Empty means no link.
+  privacyUrl: ""
+  # -- Address of the documentation that the landing page links. Empty keeps the default of the image, `https://docs.solobill.de`.
+  docsUrl: ""
+  # -- Address of the source repository that the landing page links. Empty keeps the default of the image.
+  repositoryUrl: ""
+  # -- The privacy page says that the site runs on your own hardware in Germany.
+  privacySelfHosting: false
+  # -- The privacy page says that the site runs on a rented server in the European Union.
+  privacyHetznerHosting: false
+  # -- The privacy page describes the delivery through the proxy of Cloudflare.
+  privacyCloudflare: false
+  # -- The privacy page names your mail server on a server rented from Hetzner Online GmbH.
+  privacyHetznerMail: false
+  # The operator that the imprint and the privacy page name. The two pages show their text only with `name`, `street`, `postalCode`, `city` and `email`. The values are ASCII only, for example `Beispielstrasse`.
+  operator:
+    # -- Name of the operator.
+    name: ""
+    # -- Street and house number.
+    street: ""
+    # -- Postal code, as text.
+    postalCode: ""
+    # -- City.
+    city: ""
+    # -- Email address.
+    email: ""
+    # -- Country. The German text shows none.
+    country: ""
+    # -- Phone number.
+    phone: ""
+    # -- Person who represents the operator.
+    representative: ""
+    # -- Register and number of the entry.
+    register: ""
+    # -- VAT identification number.
+    vatId: ""
+    # -- Person responsible for the content.
+    contentResponsible: ""
+    # -- Contact for data protection.
+    dataProtection: ""
+  # -- A proxy in front of the landing page ends TLS (`STATIC_SERVER_BEHIND_TLS_PROXY`).
+  behindTlsProxy: true
+
+  # -- Number of landing page pods.
+  replicaCount: 1
+  # -- More environment variables of the landing page, in the form of a container `env` list.
+  extraEnv: []
+
+  # -- Type of the Service of the landing page.
+  serviceType: "ClusterIP"
+  # -- Port of the Service of the landing page.
+  servicePort: 8080
+  # -- Annotations of the Service.
+  serviceAnnotations: {}
+
+  # -- Create an Ingress for the landing page. It needs `landing.host`.
+  ingressEnabled: false
+  # -- Class of the Ingress. Empty uses the default class of the cluster.
+  ingressClassName: ""
+  # -- Annotations of the Ingress.
+  ingressAnnotations: {}
+  # -- Name of the Secret with the TLS certificate. Empty creates no TLS section.
+  ingressTlsSecret: ""
+  # -- Create a Gateway API HTTPRoute for the landing page. It needs `landing.host`.
+  httpRouteEnabled: false
+  # -- Parent references of the HTTPRoute.
+  httpRouteParentRefs: []
+  # -- Annotations of the HTTPRoute.
+  httpRouteAnnotations: {}
+
+  # -- Hardening of the pod of the landing page, like `api.hardeningEnabled`.
+  hardeningEnabled: true
+  # -- Pod security context. Used only with `hardeningEnabled: false`.
+  podSecurityContext: {}
+  # -- Container security context. Used only with `hardeningEnabled: false`.
+  securityContext: {}
+
+  # -- Resource requests and limits, for example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}`.
+  resources: {}
+  # -- Annotations of the pod.
+  podAnnotations: {}
+  # -- Labels of the pod, added to the labels of the chart.
+  podLabels: {}
+  # -- Node selector of the pod.
+  nodeSelector: {}
+  # -- Affinity of the pod.
+  affinity: {}
+  # -- Tolerations of the pod.
+  tolerations: []
+  # -- Topology spread constraints of the pod.
+  topologySpreadConstraints: []
+  # -- Name of the PriorityClass of the pod. Empty sets none.
+  priorityClassName: ""
+  # -- More volumes of the pod, in the form of a pod `volumes` list.
+  extraVolumes: []
+  # -- More volume mounts of the container, in the form of a container `volumeMounts` list.
+  extraVolumeMounts: []
+
+  # -- Create a ServiceAccount. The pod mounts no token.
+  serviceAccountCreate: true
+  # -- Name of the ServiceAccount. Empty means the name of the Deployment.
+  serviceAccountName: ""
+  # -- Annotations of the ServiceAccount.
+  serviceAccountAnnotations: {}
+
+# The documentation site, a static site.
+docs:
+  # -- Install the documentation site.
+  enabled: false
+  # -- Repository of the documentation site image.
+  imageRepository: "ghcr.io/ostendorf-cloud/solobill-docs"
+  # -- Tag of the documentation site image. Empty means the `appVersion` of the chart.
+  imageTag: ""
+  # -- Digest of the documentation site image. It replaces the tag.
+  imageDigest: ""
+  # -- Pull policy of the documentation site image.
+  imagePullPolicy: "IfNotPresent"
+
+  # -- Host of the Ingress and the HTTPRoute of the documentation site, a host that no other component uses.
+  host: ""
+  # -- Address of the documentation site as browsers reach it (`STATIC_SERVER_PUBLIC_URL`), with `https` and without a path. Empty means `https://` plus `docs.host`.
+  publicUrl: ""
+  # -- Address of your imprint, which the documentation site links, for example `https://<landing host>/imprint`. Empty means no link.
+  imprintUrl: ""
+  # -- Address of your privacy policy, which the documentation site links, for example `https://<landing host>/privacy`. Empty means no link.
+  privacyUrl: ""
+  # -- A proxy in front of the documentation site ends TLS (`STATIC_SERVER_BEHIND_TLS_PROXY`).
+  behindTlsProxy: true
+
+  # -- Number of documentation site pods.
+  replicaCount: 1
+  # -- More environment variables of the documentation site, in the form of a container `env` list.
+  extraEnv: []
+
+  # -- Type of the Service of the documentation site.
+  serviceType: "ClusterIP"
+  # -- Port of the Service of the documentation site.
+  servicePort: 8080
+  # -- Annotations of the Service.
+  serviceAnnotations: {}
+
+  # -- Create an Ingress for the documentation site. It needs `docs.host`.
+  ingressEnabled: false
+  # -- Class of the Ingress. Empty uses the default class of the cluster.
+  ingressClassName: ""
+  # -- Annotations of the Ingress.
+  ingressAnnotations: {}
+  # -- Name of the Secret with the TLS certificate. Empty creates no TLS section.
+  ingressTlsSecret: ""
+  # -- Create a Gateway API HTTPRoute for the documentation site. It needs `docs.host`.
+  httpRouteEnabled: false
+  # -- Parent references of the HTTPRoute.
+  httpRouteParentRefs: []
+  # -- Annotations of the HTTPRoute.
+  httpRouteAnnotations: {}
+
+  # -- Hardening of the pod of the documentation site, like `api.hardeningEnabled`.
   hardeningEnabled: true
   # -- Pod security context. Used only with `hardeningEnabled: false`.
   podSecurityContext: {}

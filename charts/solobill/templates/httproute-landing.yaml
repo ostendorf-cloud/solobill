@@ -1,0 +1,27 @@
+{{- /* SPDX-License-Identifier: Elastic-2.0 */ -}}
+{{- if and .Values.landing.enabled .Values.landing.httpRouteEnabled }}
+{{- $ctx := dict "root" . "component" "landing" }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "solobill.componentName" $ctx }}
+  labels:
+    {{- include "solobill.labels" $ctx | nindent 4 }}
+  {{- with include "solobill.annotations" (dict "root" . "extra" .Values.landing.httpRouteAnnotations) }}
+  annotations:
+    {{- . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- include "solobill.parentRefs" (dict "component" "landing" "values" .Values.landing) | nindent 4 }}
+  hostnames:
+    - {{ required "set landing.host" .Values.landing.host | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "solobill.componentName" $ctx }}
+          port: {{ .Values.landing.servicePort }}
+{{- end }}

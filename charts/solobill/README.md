@@ -1,10 +1,10 @@
 # solobill
 
-Invoices for sole traders in Germany, the API and the web app.
+Invoices for sole traders in Germany, the API and the web app, with an optional landing page and documentation site.
 
 **Homepage:** <https://github.com/ostendorf-cloud/solobill>
 
-The chart installs the API server and the web app, each as a Deployment with a Service, and runs the database migration as a Job before an install and before an upgrade. It can create Ingresses or Gateway API HTTPRoutes, NetworkPolicies, a ServiceMonitor and alert rules. It installs no database and no sign-in provider: you need PostgreSQL 18 and an OpenID Connect client.
+The chart installs the API server and the web app, each as a Deployment with a Service. With `landing.enabled` and `docs.enabled` it also installs the landing page, which holds the imprint and the privacy page, and the documentation site. Both are off by default and need a host of their own. The chart runs the database migration as a Job before an install and before an upgrade. It can create Ingresses or Gateway API HTTPRoutes, NetworkPolicies, a ServiceMonitor and alert rules. It installs no database and no sign-in provider: you need PostgreSQL 18 and an OpenID Connect client.
 
 [Install solobill with Helm](https://github.com/ostendorf-cloud/solobill/blob/main/docs/01.getting-started/2.install-with-helm.md) shows the database roles, the three Secrets and the steps. The file `ci/minimal-values.yaml` of the repository holds the values an install needs.
 
@@ -97,7 +97,7 @@ Kubernetes: `>=1.30.0-0`
 | app.imagePullPolicy | string | `"IfNotPresent"` | Pull policy of the web app image. |
 | app.imageRepository | string | `"ghcr.io/ostendorf-cloud/solobill-app"` | Repository of the web app image. |
 | app.imageTag | string | `""` | Tag of the web app image. Empty means the `appVersion` of the chart. |
-| app.imprintUrl | string | `""` | Address of your imprint, which the web app links. Empty means no link. |
+| app.imprintUrl | string | `""` | Address of your imprint, which the web app links, for example `https://<landing host>/imprint`. Empty means no link. |
 | app.ingressAnnotations | object | `{}` | Annotations of the Ingress. |
 | app.ingressClassName | string | `""` | Class of the Ingress. Empty uses the default class of the cluster. |
 | app.ingressEnabled | bool | `false` | Create an Ingress for the web app. It needs `app.host`. |
@@ -107,7 +107,7 @@ Kubernetes: `>=1.30.0-0`
 | app.podLabels | object | `{}` | Labels of the pod, added to the labels of the chart. |
 | app.podSecurityContext | object | `{}` | Pod security context. Used only with `hardeningEnabled: false`. |
 | app.priorityClassName | string | `""` | Name of the PriorityClass of the pod. Empty sets none. |
-| app.privacyUrl | string | `""` | Address of your privacy policy, which the web app links. Empty means no link. |
+| app.privacyUrl | string | `""` | Address of your privacy policy, which the web app links, for example `https://<landing host>/privacy`. Empty means no link. |
 | app.publicUrl | string | `""` | Address of the web app (`SOLOBILL_APP_URL`), with `https` and without a path. Empty means `https://` plus `app.host`. |
 | app.replicaCount | int | `1` | Number of web app pods. |
 | app.resources | object | `{}` | Resource requests and limits, for example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}`. |
@@ -120,15 +120,109 @@ Kubernetes: `>=1.30.0-0`
 | app.serviceType | string | `"ClusterIP"` | Type of the Service of the web app. |
 | app.tolerations | list | `[]` | Tolerations of the pod. |
 | app.topologySpreadConstraints | list | `[]` | Topology spread constraints of the pod. |
+| docs.affinity | object | `{}` | Affinity of the pod. |
+| docs.behindTlsProxy | bool | `true` | A proxy in front of the documentation site ends TLS (`STATIC_SERVER_BEHIND_TLS_PROXY`). |
+| docs.enabled | bool | `false` | Install the documentation site. |
+| docs.extraEnv | list | `[]` | More environment variables of the documentation site, in the form of a container `env` list. |
+| docs.extraVolumeMounts | list | `[]` | More volume mounts of the container, in the form of a container `volumeMounts` list. |
+| docs.extraVolumes | list | `[]` | More volumes of the pod, in the form of a pod `volumes` list. |
+| docs.hardeningEnabled | bool | `true` | Hardening of the pod of the documentation site, like `api.hardeningEnabled`. |
+| docs.host | string | `""` | Host of the Ingress and the HTTPRoute of the documentation site, a host that no other component uses. |
+| docs.httpRouteAnnotations | object | `{}` | Annotations of the HTTPRoute. |
+| docs.httpRouteEnabled | bool | `false` | Create a Gateway API HTTPRoute for the documentation site. It needs `docs.host`. |
+| docs.httpRouteParentRefs | list | `[]` | Parent references of the HTTPRoute. |
+| docs.imageDigest | string | `""` | Digest of the documentation site image. It replaces the tag. |
+| docs.imagePullPolicy | string | `"IfNotPresent"` | Pull policy of the documentation site image. |
+| docs.imageRepository | string | `"ghcr.io/ostendorf-cloud/solobill-docs"` | Repository of the documentation site image. |
+| docs.imageTag | string | `""` | Tag of the documentation site image. Empty means the `appVersion` of the chart. |
+| docs.imprintUrl | string | `""` | Address of your imprint, which the documentation site links, for example `https://<landing host>/imprint`. Empty means no link. |
+| docs.ingressAnnotations | object | `{}` | Annotations of the Ingress. |
+| docs.ingressClassName | string | `""` | Class of the Ingress. Empty uses the default class of the cluster. |
+| docs.ingressEnabled | bool | `false` | Create an Ingress for the documentation site. It needs `docs.host`. |
+| docs.ingressTlsSecret | string | `""` | Name of the Secret with the TLS certificate. Empty creates no TLS section. |
+| docs.nodeSelector | object | `{}` | Node selector of the pod. |
+| docs.podAnnotations | object | `{}` | Annotations of the pod. |
+| docs.podLabels | object | `{}` | Labels of the pod, added to the labels of the chart. |
+| docs.podSecurityContext | object | `{}` | Pod security context. Used only with `hardeningEnabled: false`. |
+| docs.priorityClassName | string | `""` | Name of the PriorityClass of the pod. Empty sets none. |
+| docs.privacyUrl | string | `""` | Address of your privacy policy, which the documentation site links, for example `https://<landing host>/privacy`. Empty means no link. |
+| docs.publicUrl | string | `""` | Address of the documentation site as browsers reach it (`STATIC_SERVER_PUBLIC_URL`), with `https` and without a path. Empty means `https://` plus `docs.host`. |
+| docs.replicaCount | int | `1` | Number of documentation site pods. |
+| docs.resources | object | `{}` | Resource requests and limits, for example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}`. |
+| docs.securityContext | object | `{}` | Container security context. Used only with `hardeningEnabled: false`. |
+| docs.serviceAccountAnnotations | object | `{}` | Annotations of the ServiceAccount. |
+| docs.serviceAccountCreate | bool | `true` | Create a ServiceAccount. The pod mounts no token. |
+| docs.serviceAccountName | string | `""` | Name of the ServiceAccount. Empty means the name of the Deployment. |
+| docs.serviceAnnotations | object | `{}` | Annotations of the Service. |
+| docs.servicePort | int | `8080` | Port of the Service of the documentation site. |
+| docs.serviceType | string | `"ClusterIP"` | Type of the Service of the documentation site. |
+| docs.tolerations | list | `[]` | Tolerations of the pod. |
+| docs.topologySpreadConstraints | list | `[]` | Topology spread constraints of the pod. |
 | fullnameOverride | string | `""` | Replaces the base of every resource name. |
 | imagePullSecrets | list | `[]` | Names of existing image pull Secrets, for example `[{name: registry-pull}]`. |
+| landing.affinity | object | `{}` | Affinity of the pod. |
+| landing.behindTlsProxy | bool | `true` | A proxy in front of the landing page ends TLS (`STATIC_SERVER_BEHIND_TLS_PROXY`). |
+| landing.docsUrl | string | `""` | Address of the documentation that the landing page links. Empty keeps the default of the image, `https://docs.solobill.de`. |
+| landing.enabled | bool | `false` | Install the landing page. |
+| landing.extraEnv | list | `[]` | More environment variables of the landing page, in the form of a container `env` list. |
+| landing.extraVolumeMounts | list | `[]` | More volume mounts of the container, in the form of a container `volumeMounts` list. |
+| landing.extraVolumes | list | `[]` | More volumes of the pod, in the form of a pod `volumes` list. |
+| landing.hardeningEnabled | bool | `true` | Hardening of the pod of the landing page, like `api.hardeningEnabled`. |
+| landing.host | string | `""` | Host of the Ingress and the HTTPRoute of the landing page, a host that no other component uses. |
+| landing.httpRouteAnnotations | object | `{}` | Annotations of the HTTPRoute. |
+| landing.httpRouteEnabled | bool | `false` | Create a Gateway API HTTPRoute for the landing page. It needs `landing.host`. |
+| landing.httpRouteParentRefs | list | `[]` | Parent references of the HTTPRoute. |
+| landing.imageDigest | string | `""` | Digest of the landing page image. It replaces the tag. |
+| landing.imagePullPolicy | string | `"IfNotPresent"` | Pull policy of the landing page image. |
+| landing.imageRepository | string | `"ghcr.io/ostendorf-cloud/solobill-landing"` | Repository of the landing page image. |
+| landing.imageTag | string | `""` | Tag of the landing page image. Empty means the `appVersion` of the chart. |
+| landing.imprintUrl | string | `""` | Address of your imprint, which the landing page links, for example `https://<landing host>/imprint`. Empty means no link. |
+| landing.ingressAnnotations | object | `{}` | Annotations of the Ingress. |
+| landing.ingressClassName | string | `""` | Class of the Ingress. Empty uses the default class of the cluster. |
+| landing.ingressEnabled | bool | `false` | Create an Ingress for the landing page. It needs `landing.host`. |
+| landing.ingressTlsSecret | string | `""` | Name of the Secret with the TLS certificate. Empty creates no TLS section. |
+| landing.nodeSelector | object | `{}` | Node selector of the pod. |
+| landing.operator.city | string | `""` | City. |
+| landing.operator.contentResponsible | string | `""` | Person responsible for the content. |
+| landing.operator.country | string | `""` | Country. The German text shows none. |
+| landing.operator.dataProtection | string | `""` | Contact for data protection. |
+| landing.operator.email | string | `""` | Email address. |
+| landing.operator.name | string | `""` | Name of the operator. |
+| landing.operator.phone | string | `""` | Phone number. |
+| landing.operator.postalCode | string | `""` | Postal code, as text. |
+| landing.operator.register | string | `""` | Register and number of the entry. |
+| landing.operator.representative | string | `""` | Person who represents the operator. |
+| landing.operator.street | string | `""` | Street and house number. |
+| landing.operator.vatId | string | `""` | VAT identification number. |
+| landing.podAnnotations | object | `{}` | Annotations of the pod. |
+| landing.podLabels | object | `{}` | Labels of the pod, added to the labels of the chart. |
+| landing.podSecurityContext | object | `{}` | Pod security context. Used only with `hardeningEnabled: false`. |
+| landing.priorityClassName | string | `""` | Name of the PriorityClass of the pod. Empty sets none. |
+| landing.privacyCloudflare | bool | `false` | The privacy page describes the delivery through the proxy of Cloudflare. |
+| landing.privacyHetznerHosting | bool | `false` | The privacy page says that the site runs on a rented server in the European Union. |
+| landing.privacyHetznerMail | bool | `false` | The privacy page names your mail server on a server rented from Hetzner Online GmbH. |
+| landing.privacySelfHosting | bool | `false` | The privacy page says that the site runs on your own hardware in Germany. |
+| landing.privacyUrl | string | `""` | Address of your privacy policy, which the landing page links, for example `https://<landing host>/privacy`. Empty means no link. |
+| landing.publicUrl | string | `""` | Address of the landing page as browsers reach it (`STATIC_SERVER_PUBLIC_URL`), with `https` and without a path. Empty means `https://` plus `landing.host`. |
+| landing.replicaCount | int | `1` | Number of landing page pods. |
+| landing.repositoryUrl | string | `""` | Address of the source repository that the landing page links. Empty keeps the default of the image. |
+| landing.resources | object | `{}` | Resource requests and limits, for example `{requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 32Mi}}`. |
+| landing.securityContext | object | `{}` | Container security context. Used only with `hardeningEnabled: false`. |
+| landing.serviceAccountAnnotations | object | `{}` | Annotations of the ServiceAccount. |
+| landing.serviceAccountCreate | bool | `true` | Create a ServiceAccount. The pod mounts no token. |
+| landing.serviceAccountName | string | `""` | Name of the ServiceAccount. Empty means the name of the Deployment. |
+| landing.serviceAnnotations | object | `{}` | Annotations of the Service. |
+| landing.servicePort | int | `8080` | Port of the Service of the landing page. |
+| landing.serviceType | string | `"ClusterIP"` | Type of the Service of the landing page. |
+| landing.tolerations | list | `[]` | Tolerations of the pod. |
+| landing.topologySpreadConstraints | list | `[]` | Topology spread constraints of the pod. |
 | migrate.activeDeadlineSeconds | int | `240` |  |
 | migrate.backoffLimit | int | `2` | How often the Job tries again. |
 | migrate.databaseUrlSecretKey | string | `"url"` | Key in that Secret. |
 | migrate.databaseUrlSecretName | string | `""` | Name of the existing Secret that holds the PostgreSQL connection string of the owner of the schema. Required. |
 | migrate.resources | object | `{}` | Resource requests and limits of the Job. |
 | nameOverride | string | `""` | Replaces the chart name in resource names. |
-| networkPolicyEnabled | bool | `false` | Create a NetworkPolicy for the API and one for the web app. They limit ingress only. |
+| networkPolicyEnabled | bool | `false` | Create a NetworkPolicy for the API, the web app and, when they are on, the landing page and the documentation site. They limit ingress only. |
 | networkPolicyIngressFrom | list | `[]` | Peers that may reach the HTTP ports, in the form of `NetworkPolicy` `from` entries. Empty allows every source. |
 | networkPolicyMetricsFrom | list | `[]` | Peers that may reach the metrics port of the API, in the form of `NetworkPolicy` `from` entries. Empty creates no rule for the port, so no source may reach it. |
 | prometheusRuleEnabled | bool | `false` | Create a PrometheusRule with the alerts. It needs the CRDs of the Prometheus Operator. |
