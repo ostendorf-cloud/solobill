@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.3.0](https://github.com/ostendorf-cloud/solobill/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+### Features
+
+- import earlier years and compare them with the filed EÜR ([#23](https://github.com/ostendorf-cloud/solobill/pull/23))
+- name the copies at Hetzner on the privacy page ([#21](https://github.com/ostendorf-cloud/solobill/pull/21))
+
+### Performance
+
+- raise static-server to 0.4.2 ([#24](https://github.com/ostendorf-cloud/solobill/pull/24))
+
 ## [v0.2.0](https://github.com/ostendorf-cloud/solobill/compare/v0.1.0...v0.2.0) (2026-12-27)
 
 ### Features
