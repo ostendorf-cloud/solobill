@@ -13,8 +13,15 @@ const test = base.extend({
     page.on('pageerror', (error) => problems.push(error.message))
     page.on('request', (request) => {
       const url = new URL(request.url())
-      // The server without legal addresses is the same build on another port of this machine.
-      const own = [new URL(baseURL!).origin, `http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}`]
+      // The other servers are the same build on other ports of this machine.
+      const own = [
+        new URL(baseURL!).origin,
+        ...[
+          process.env.E2E_LANDING_NO_LEGAL_PORT,
+          process.env.E2E_LANDING_NO_COPIES_PORT,
+          process.env.E2E_LANDING_BACKUPS_ONLY_PORT,
+        ].map((port) => `http://127.0.0.1:${port}`),
+      ]
       if (url.protocol !== 'data:' && !own.includes(url.origin)) {
         problems.push(`request to another origin: ${url.href}`)
       }
@@ -185,3 +192,36 @@ test('shows no legal link without the addresses, and no error', async ({ page })
   await page.getByRole('tab', { name: 'Helm' }).click()
   await expect(page.getByRole('tabpanel')).toContainText('helm install solobill')
 })
+
+const copiesPages = [
+  { locale: 'en-US', backups: 'up to 30 days', files: 'for 4000 days' },
+  { locale: 'de-DE', backups: 'bis zu 30 Tage', files: 'für 4000 Tage' },
+]
+
+for (const { locale, backups, files } of copiesPages) {
+  test(`names both kinds of copies on ${locale}/privacy`, async ({ page }) => {
+    await page.goto(`/${locale}/privacy/`, { waitUntil: 'networkidle' })
+    const copies = page.locator('#copies')
+    await expect(copies.getByRole('paragraph')).toHaveCount(3)
+    await expect(copies).toContainText(backups)
+    await expect(copies).toContainText(files)
+  })
+
+  test(`names only the backups on ${locale}/privacy without the lock`, async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_BACKUPS_ONLY_PORT}/${locale}/privacy/`, {
+      waitUntil: 'networkidle',
+    })
+    const copies = page.locator('#copies')
+    await expect(copies.getByRole('paragraph')).toHaveCount(2)
+    await expect(copies).toContainText(backups)
+  })
+
+  test(`names no copies on ${locale}/privacy without the settings`, async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_NO_COPIES_PORT}/${locale}/privacy/`, {
+      waitUntil: 'networkidle',
+    })
+    await expect(page.locator('#business')).toBeVisible()
+    await expect(page.locator('#copies')).toHaveCount(0)
+    await expect(page.getByRole('main')).not.toContainText('Hetzner')
+  })
+}

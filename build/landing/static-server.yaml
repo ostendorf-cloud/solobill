@@ -12,6 +12,9 @@ variables:
   privacy_hetzner_hosting: {type: text}
   privacy_cloudflare: {type: text}
   privacy_hetzner_mail: {type: text}
+  # Days, which the text on the copies at Hetzner names. A value turns its paragraph on.
+  privacy_hetzner_database_backup_days: {type: text}
+  privacy_hetzner_file_lock_days: {type: text}
   # The operator of the site, for the imprint and the privacy page. The pages show their text only
   # when name, street, postal code, city and email are set.
   operator_name: {type: text}

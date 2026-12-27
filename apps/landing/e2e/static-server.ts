@@ -18,6 +18,9 @@ const root = fileURLToPath(new URL('../.output/public', import.meta.url))
 // without them does.
 const noLegal = process.env.E2E_LANDING_NO_LEGAL === '1'
 
+// Two more servers run with an operator and without the copies at Hetzner, or with the backups only.
+const copies = process.env.E2E_LANDING_COPIES ?? 'both'
+
 const values: Record<string, string> = {
   docs_url: 'https://docs.example.com',
   repository_url: 'https://git.example.com/solobill',
@@ -27,6 +30,8 @@ const values: Record<string, string> = {
         imprint_url: 'https://example.com/imprint',
         privacy_url: 'https://example.com/privacy',
         privacy_self_hosting: 'on',
+        ...(copies === 'none' ? {} : { privacy_hetzner_database_backup_days: '30' }),
+        ...(copies === 'both' ? { privacy_hetzner_file_lock_days: '4000' } : {}),
         operator_name: 'Erika Beispiel',
         operator_street: 'Beispielweg 1',
         operator_postal_code: '12345',

@@ -7,7 +7,12 @@ import {
   operatorPlaceholders,
   selfHostingPlaceholder,
 } from '#ui/operator'
-import { browserStorage, privacySections } from '../legal/text'
+import {
+  browserStorage,
+  databaseBackupDaysPlaceholder,
+  fileLockDaysPlaceholder,
+  privacySections,
+} from '../legal/text'
 
 // The blocks of the UI library with the sections of solobill between them. The settings of the
 // running image choose the blocks on hosting, Cloudflare and mail.
@@ -36,15 +41,18 @@ useLegalHead('/privacy', () => ({ title: t('privacy.title'), description: t('pri
     <LegalRights :locale="locale" />
     <LegalEncryption :locale="locale" :cloudflare="cloudflarePlaceholder" />
     <div :lang="language" class="flex flex-col gap-8">
-      <section
-        v-for="section in privacySections[language]"
-        :id="section.id"
-        :key="section.id"
-        class="flex flex-col gap-3"
-      >
-        <h2 class="text-xl font-semibold">{{ section.title }}</h2>
-        <p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
-      </section>
+      <template v-for="section in privacySections[language]" :key="section.id">
+        <section :id="section.id" class="flex flex-col gap-3">
+          <h2 class="text-xl font-semibold">{{ section.title }}</h2>
+          <p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
+        </section>
+        <PrivacyCopies
+          v-if="section.id === 'business'"
+          :language="language"
+          :database-days="databaseBackupDaysPlaceholder"
+          :file-days="fileLockDaysPlaceholder"
+        />
+      </template>
     </div>
     <LegalLocalStorage :locale="locale">
       <p v-for="paragraph in browserStorage[language]" :key="paragraph">{{ paragraph }}</p>

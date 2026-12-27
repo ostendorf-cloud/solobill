@@ -14,6 +14,8 @@ process.env.E2E_LANDING_PORT ||= freePort()
 const site = `http://127.0.0.1:${process.env.E2E_LANDING_PORT}`
 process.env.E2E_LANDING_NO_LEGAL_PORT ||= freePort()
 const noLegal = `http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}`
+process.env.E2E_LANDING_NO_COPIES_PORT ||= freePort()
+process.env.E2E_LANDING_BACKUPS_ONLY_PORT ||= freePort()
 
 // The suite runs the build of the image. `task check:landing-e2e` builds first.
 export default defineConfig({
@@ -32,5 +34,14 @@ export default defineConfig({
       env: { E2E_LANDING_PORT: process.env.E2E_LANDING_NO_LEGAL_PORT, E2E_LANDING_NO_LEGAL: '1' },
       reuseExistingServer: false,
     },
+    ...[
+      { port: process.env.E2E_LANDING_NO_COPIES_PORT, copies: 'none' },
+      { port: process.env.E2E_LANDING_BACKUPS_ONLY_PORT, copies: 'database' },
+    ].map(({ port, copies }) => ({
+      command: 'node e2e/static-server.ts',
+      url: `http://127.0.0.1:${port}/en-US/`,
+      env: { E2E_LANDING_PORT: port, E2E_LANDING_COPIES: copies },
+      reuseExistingServer: false,
+    })),
   ],
 })

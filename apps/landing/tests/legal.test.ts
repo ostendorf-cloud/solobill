@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { describe, expect, it } from 'vitest'
-import { browserStorage, privacySections } from '../app/legal/text'
+import { browserStorage, copiesText, privacySections } from '../app/legal/text'
 
 // The German text is the binding one, so the English one has to say the same: the same sections and
 // paragraphs with the same names of cookies and of what the browser stores.
@@ -54,5 +54,15 @@ describe('the own text of the privacy page', () => {
         'content_',
       ]),
     )
+  })
+
+  it('names the days of the settings and the section on the first lock', () => {
+    for (const language of ['de-DE', 'en-US'] as const) {
+      const text = copiesText[language]
+      const business = privacySections[language].find((section) => section.id === 'business')!
+      expect(text.database('30')).toContain(' 30 ')
+      expect(text.files('4000')).toContain(' 4000 ')
+      expect(text.files('4000')).toContain(business.title)
+    }
   })
 })
