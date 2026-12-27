@@ -15,9 +15,10 @@
 // an empty database, or a package without TestMain, uses New.
 //
 // A PostgreSQL that this package starts lives no longer than its test binary,
-// so its durability is off: a commit does not wait for the disk. compose.yaml
-// keeps the defaults, because `task dev` and `task up` use it too. A server
-// from outside keeps its settings.
+// so its durability is off: a commit does not wait for the disk. It also allows
+// more connections than the default, for the parallel tests of a host with many
+// cores. compose.yaml keeps the defaults, because `task dev` and `task up` use
+// it too. A server from outside keeps its settings.
 package dbtest
 
 import (
@@ -51,6 +52,10 @@ const (
 
 	// urlVariable names a server from outside.
 	urlVariable = "SOLOBILL_TEST_DATABASE_URL"
+
+	// maxConnections is the connection limit of a server this package starts. The
+	// default of 100 is too low for the parallel tests of a host with many cores.
+	maxConnections = "500"
 )
 
 // source says where the PostgreSQL of the tests comes from.
@@ -322,7 +327,7 @@ func (p *composeProject) run(ctx context.Context, args ...string) ([]byte, error
 	cmd := exec.CommandContext(ctx, p.compose[0], full...) //nolint:gosec // The command is the developer's own COMPOSE setting.
 	cmd.Dir = p.root
 	// An empty POSTGRES_PORT publishes the port on a free host port.
-	cmd.Env = append(os.Environ(), "POSTGRES_PORT=")
+	cmd.Env = append(os.Environ(), "POSTGRES_PORT=", "POSTGRES_MAX_CONNECTIONS="+maxConnections)
 	return cmd.CombinedOutput()
 }
 
