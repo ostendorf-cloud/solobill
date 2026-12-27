@@ -99,6 +99,10 @@
     "bank": {
       "title": "Umsätze der Bank importieren",
       "text": "Importiere einen CSV-Export von N26 oder eine CAMT.053-Datei, oder verbinde deine Bank über Enable Banking, wofür du dort einen eigenen Zugang brauchst. solobill schlägt zu jedem Betrag Rechnung oder Buchung vor und bucht nur, was du bestätigst. Endet eine Zustimmung oder schlagen Abrufe wiederholt fehl, bekommst du als Inhaber auf Wunsch eine Push-Mitteilung."
+    },
+    "import": {
+      "title": "Frühere Jahre",
+      "text": "Übernimm Rechnungen, Buchungen und Anlagegüter ab 2024 aus CSV-Tabellen und den Originaldateien. Trage die eingereichten Werte ein, und solobill zeigt, wo seine abweichen."
     }
   },
   "how": {

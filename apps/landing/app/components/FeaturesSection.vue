@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import {
+  ArchiveRestore,
   Banknote,
   Building2,
   Calculator,
@@ -29,6 +30,7 @@ const features = [
   { icon: Landmark, title: 'features.bank.title', text: 'features.bank.text' },
   { icon: Percent, title: 'features.vat.title', text: 'features.vat.text' },
   { icon: CalendarCheck, title: 'features.taxYears.title', text: 'features.taxYears.text' },
+  { icon: ArchiveRestore, title: 'features.import.title', text: 'features.import.text' },
   { icon: FileCode, title: 'features.eInvoices.title', text: 'features.eInvoices.text' },
   { icon: FileInput, title: 'features.received.title', text: 'features.received.text' },
   { icon: Globe, title: 'features.taxCases.title', text: 'features.taxCases.text' },

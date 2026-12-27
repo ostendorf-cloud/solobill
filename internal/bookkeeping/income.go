@@ -76,33 +76,9 @@ func (s *Service) RecordIncome(ctx context.Context, businessID, user uuid.UUID, 
 	}
 	var out Booking
 	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
-		regime, err := regimeOfService(ctx, q, businessID, in.PaymentDate, in.ServiceTo)
-		if err != nil {
-			return err
-		}
-		rates, ok := incomeRates[regime][in.Category]
-		if !ok {
-			return problem.Invalid("category", "not possible with the VAT regime of the day")
-		}
-		if !slices.Contains(rates, in.VATRatePermyriad) {
-			return problem.Invalid("vat_rate_permyriad", "not a rate of this category")
-		}
-		if err := usableAccount(ctx, q, businessID, in.MoneyAccountID); err != nil {
-			return err
-		}
-		tax := int64(money.TaxInGross(money.Cents(in.GrossCents), money.Permyriad(in.VATRatePermyriad)))
-		out, err = insert(ctx, q, businessID, user, "other_income.recorded", Booking{
-			Kind: KindOtherIncome, MoneyAccountID: in.MoneyAccountID, PaymentDate: in.PaymentDate,
-			ServiceFrom: in.ServiceFrom, ServiceTo: in.ServiceTo, GrossCents: in.GrossCents, Description: in.Description,
-			Lines: []Line{{
-				Category: in.Category, VATRatePermyriad: in.VATRatePermyriad,
-				NetCents: in.GrossCents - tax, VATCents: tax, GrossCents: in.GrossCents,
-			}},
-		})
-		if err != nil {
-			return err
-		}
-		return matchNew(ctx, q, businessID, user, out, in.BankTransactionID)
+		var err error
+		out, err = recordIncome(ctx, q, businessID, user, in)
+		return err
 	})
 	return out, err
 }
@@ -123,4 +99,44 @@ func (s *Service) OtherIncome(ctx context.Context, businessID, user, before uuid
 		return withLines(ctx, q, businessID, out)
 	})
 	return out, err
+}
+
+// RecordIncomeIn is RecordIncome inside a transaction of the caller, which has checked the role and
+// locked the business.
+func (s *Service) RecordIncomeIn(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, in Income) (Booking, error) {
+	if err := s.checkIncome(&in); err != nil {
+		return Booking{}, err
+	}
+	return recordIncome(ctx, q, businessID, user, in)
+}
+
+func recordIncome(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, in Income) (Booking, error) {
+	var out Booking
+	regime, err := regimeOfService(ctx, q, businessID, in.PaymentDate, in.ServiceTo)
+	if err != nil {
+		return Booking{}, err
+	}
+	rates, ok := incomeRates[regime][in.Category]
+	if !ok {
+		return Booking{}, problem.Invalid("category", "not possible with the VAT regime of the day")
+	}
+	if !slices.Contains(rates, in.VATRatePermyriad) {
+		return Booking{}, problem.Invalid("vat_rate_permyriad", "not a rate of this category")
+	}
+	if err := usableAccount(ctx, q, businessID, in.MoneyAccountID); err != nil {
+		return Booking{}, err
+	}
+	tax := int64(money.TaxInGross(money.Cents(in.GrossCents), money.Permyriad(in.VATRatePermyriad)))
+	out, err = insert(ctx, q, businessID, user, "other_income.recorded", Booking{
+		Kind: KindOtherIncome, MoneyAccountID: in.MoneyAccountID, PaymentDate: in.PaymentDate,
+		ServiceFrom: in.ServiceFrom, ServiceTo: in.ServiceTo, GrossCents: in.GrossCents, Description: in.Description,
+		Lines: []Line{{
+			Category: in.Category, VATRatePermyriad: in.VATRatePermyriad,
+			NetCents: in.GrossCents - tax, VATCents: tax, GrossCents: in.GrossCents,
+		}},
+	})
+	if err != nil {
+		return Booking{}, err
+	}
+	return out, matchNew(ctx, q, businessID, user, out, in.BankTransactionID)
 }

@@ -51,6 +51,12 @@ const closed = computed(() => statement.data.value?.closed ?? false)
         :writes="canWrite(role) && !closed"
       />
       <TaxYearTurn :key="`turn-${year}`" :business-id="businessId" :year="year" :writes="canWrite(role)" />
+      <TaxYearFiled
+        :key="`filed-${year}`"
+        :business-id="businessId"
+        :year="year"
+        :writes="canWrite(role) && !closed"
+      />
       <TaxYearClose :key="`close-${year}`" :business-id="businessId" :year="year" :owner="canManage(role)" />
     </template>
   </ViewFrame>

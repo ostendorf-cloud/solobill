@@ -754,9 +754,31 @@ func (e ClosingCheckBlockers) Valid() bool {
 	}
 }
 
+// Defines values for ClosingCheckFiledFigures.
+const (
+	ClosingFiledDifferent ClosingCheckFiledFigures = "different"
+	ClosingFiledEqual     ClosingCheckFiledFigures = "equal"
+	ClosingFiledNone      ClosingCheckFiledFigures = "none"
+)
+
+// Valid indicates whether the value is a known member of the ClosingCheckFiledFigures enum.
+func (e ClosingCheckFiledFigures) Valid() bool {
+	switch e {
+	case ClosingFiledDifferent:
+		return true
+	case ClosingFiledEqual:
+		return true
+	case ClosingFiledNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ClosingCheckWarnings.
 const (
 	EarlierYearOpen        ClosingCheckWarnings = "earlier_year_open"
+	FiledFiguresMissing    ClosingCheckWarnings = "filed_figures_missing"
 	ReceiptsWithoutExpense ClosingCheckWarnings = "receipts_without_expense"
 	TurnOfYearUnreviewed   ClosingCheckWarnings = "turn_of_year_unreviewed"
 )
@@ -765,6 +787,8 @@ const (
 func (e ClosingCheckWarnings) Valid() bool {
 	switch e {
 	case EarlierYearOpen:
+		return true
+	case FiledFiguresMissing:
 		return true
 	case ReceiptsWithoutExpense:
 		return true
@@ -805,6 +829,135 @@ func (e CustomerInputLanguage) Valid() bool {
 	case CustomerInputLanguageDeDE:
 		return true
 	case CustomerInputLanguageEnUS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataImportProblemCode.
+const (
+	ImportCodeAccountUnknown     DataImportProblemCode = "account_unknown"
+	ImportCodeColumnMissing      DataImportProblemCode = "column_missing"
+	ImportCodeColumnUnknown      DataImportProblemCode = "column_unknown"
+	ImportCodeContentChanged     DataImportProblemCode = "content_changed"
+	ImportCodeDependsOnError     DataImportProblemCode = "depends_on_error"
+	ImportCodeFileMissing        DataImportProblemCode = "file_missing"
+	ImportCodeFileTooLarge       DataImportProblemCode = "file_too_large"
+	ImportCodeFileType           DataImportProblemCode = "file_type"
+	ImportCodeFileUnused         DataImportProblemCode = "file_unused"
+	ImportCodeNumberTaken        DataImportProblemCode = "number_taken"
+	ImportCodeReferenceDuplicate DataImportProblemCode = "reference_duplicate"
+	ImportCodeReferenceUnknown   DataImportProblemCode = "reference_unknown"
+	ImportCodeRuleRefused        DataImportProblemCode = "rule_refused"
+	ImportCodeSequenceMissing    DataImportProblemCode = "sequence_missing"
+	ImportCodeTableUnknown       DataImportProblemCode = "table_unknown"
+	ImportCodeTotalsDiffer       DataImportProblemCode = "totals_differ"
+	ImportCodeValueInvalid       DataImportProblemCode = "value_invalid"
+	ImportCodeValueMissing       DataImportProblemCode = "value_missing"
+	ImportCodeVatDeviates        DataImportProblemCode = "vat_deviates"
+	ImportCodeVatPeriodMissing   DataImportProblemCode = "vat_period_missing"
+	ImportCodeYearClosed         DataImportProblemCode = "year_closed"
+	ImportCodeYearTooEarly       DataImportProblemCode = "year_too_early"
+)
+
+// Valid indicates whether the value is a known member of the DataImportProblemCode enum.
+func (e DataImportProblemCode) Valid() bool {
+	switch e {
+	case ImportCodeAccountUnknown:
+		return true
+	case ImportCodeColumnMissing:
+		return true
+	case ImportCodeColumnUnknown:
+		return true
+	case ImportCodeContentChanged:
+		return true
+	case ImportCodeDependsOnError:
+		return true
+	case ImportCodeFileMissing:
+		return true
+	case ImportCodeFileTooLarge:
+		return true
+	case ImportCodeFileType:
+		return true
+	case ImportCodeFileUnused:
+		return true
+	case ImportCodeNumberTaken:
+		return true
+	case ImportCodeReferenceDuplicate:
+		return true
+	case ImportCodeReferenceUnknown:
+		return true
+	case ImportCodeRuleRefused:
+		return true
+	case ImportCodeSequenceMissing:
+		return true
+	case ImportCodeTableUnknown:
+		return true
+	case ImportCodeTotalsDiffer:
+		return true
+	case ImportCodeValueInvalid:
+		return true
+	case ImportCodeValueMissing:
+		return true
+	case ImportCodeVatDeviates:
+		return true
+	case ImportCodeVatPeriodMissing:
+		return true
+	case ImportCodeYearClosed:
+		return true
+	case ImportCodeYearTooEarly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataImportProblemSeverity.
+const (
+	SeverityError   DataImportProblemSeverity = "error"
+	SeverityWarning DataImportProblemSeverity = "warning"
+)
+
+// Valid indicates whether the value is a known member of the DataImportProblemSeverity enum.
+func (e DataImportProblemSeverity) Valid() bool {
+	switch e {
+	case SeverityError:
+		return true
+	case SeverityWarning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataImportTableTable.
+const (
+	ImportTableAssets      DataImportTableTable = "assets"
+	ImportTableCustomers   DataImportTableTable = "customers"
+	ImportTableDisposals   DataImportTableTable = "disposals"
+	ImportTableExpenses    DataImportTableTable = "expenses"
+	ImportTableInvoices    DataImportTableTable = "invoices"
+	ImportTableOtherIncome DataImportTableTable = "other_income"
+	ImportTablePayments    DataImportTableTable = "payments"
+)
+
+// Valid indicates whether the value is a known member of the DataImportTableTable enum.
+func (e DataImportTableTable) Valid() bool {
+	switch e {
+	case ImportTableAssets:
+		return true
+	case ImportTableCustomers:
+		return true
+	case ImportTableDisposals:
+		return true
+	case ImportTableExpenses:
+		return true
+	case ImportTableInvoices:
+		return true
+	case ImportTableOtherIncome:
+		return true
+	case ImportTablePayments:
 		return true
 	default:
 		return false
@@ -1018,6 +1171,45 @@ func (e FileStoreState) Valid() bool {
 	case Ready:
 		return true
 	case Unreachable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FiledComparisonRowTotal.
+const (
+	ComparisonTotalExpense FiledComparisonRowTotal = "expense"
+	ComparisonTotalIncome  FiledComparisonRowTotal = "income"
+)
+
+// Valid indicates whether the value is a known member of the FiledComparisonRowTotal enum.
+func (e FiledComparisonRowTotal) Valid() bool {
+	switch e {
+	case ComparisonTotalExpense:
+		return true
+	case ComparisonTotalIncome:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FiledFiguresState.
+const (
+	FiledStateDifferent FiledFiguresState = "different"
+	FiledStateEqual     FiledFiguresState = "equal"
+	FiledStateNone      FiledFiguresState = "none"
+)
+
+// Valid indicates whether the value is a known member of the FiledFiguresState enum.
+func (e FiledFiguresState) Valid() bool {
+	switch e {
+	case FiledStateDifferent:
+		return true
+	case FiledStateEqual:
+		return true
+	case FiledStateNone:
 		return true
 	default:
 		return false
@@ -1591,7 +1783,10 @@ const (
 	FiguresChanged            ProblemCode = "figures_changed"
 	FileStoreUnavailable      ProblemCode = "file_store_unavailable"
 	FileTypeNotAllowed        ProblemCode = "file_type_not_allowed"
+	FiledFiguresDiffer        ProblemCode = "filed_figures_differ"
 	Forbidden                 ProblemCode = "forbidden"
+	ImportRefused             ProblemCode = "import_refused"
+	ImportUnreadable          ProblemCode = "import_unreadable"
 	Internal                  ProblemCode = "internal"
 	InvalidRequest            ProblemCode = "invalid_request"
 	InvoiceCanceled           ProblemCode = "invoice_canceled"
@@ -1685,7 +1880,13 @@ func (e ProblemCode) Valid() bool {
 		return true
 	case FileTypeNotAllowed:
 		return true
+	case FiledFiguresDiffer:
+		return true
 	case Forbidden:
+		return true
+	case ImportRefused:
+		return true
+	case ImportUnreadable:
 		return true
 	case Internal:
 		return true
@@ -3350,12 +3551,22 @@ type ClosingCheck struct {
 	// Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
 	FiguresSha256 string `json:"figures_sha256"`
 
+	// FiledFigures How the filed figures of an open year stand to those of solobill. A difference needs a note to close.
+	//
+	// Example: none
+	FiledFigures ClosingCheckFiledFigures `json:"filed_figures"`
+
 	// Warnings Example: []
 	Warnings []ClosingCheckWarnings `json:"warnings"`
 }
 
 // ClosingCheckBlockers defines model for ClosingCheck.Blockers.
 type ClosingCheckBlockers string
+
+// ClosingCheckFiledFigures How the filed figures of an open year stand to those of solobill. A difference needs a note to close.
+//
+// Example: none
+type ClosingCheckFiledFigures string
 
 // ClosingCheckWarnings defines model for ClosingCheck.Warnings.
 type ClosingCheckWarnings string
@@ -3455,6 +3666,116 @@ type CustomerList struct {
 	// Example:
 	NextCursor string `json:"next_cursor"`
 }
+
+// DataImport One import that was carried out.
+type DataImport struct {
+	// Added Example: 120
+	Added int32 `json:"added"`
+
+	// CreatedAt Example: 2026-12-01T09:15:00Z
+	CreatedAt time.Time `json:"created_at"`
+
+	// CreatedBy Example: Erika Muster
+	CreatedBy string `json:"created_by"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Known Example: 0
+	Known int32 `json:"known"`
+
+	// Name Example: books-2024.zip
+	Name string `json:"name"`
+}
+
+// DataImportList One page of imports, the newest first.
+type DataImportList struct {
+	Items []DataImport `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+}
+
+// DataImportProblem One thing that is wrong with a row, or worth a look.
+type DataImportProblem struct {
+	// Code Example: totals_differ
+	Code DataImportProblemCode `json:"code"`
+
+	// Column Empty for the whole row.
+	//
+	// Example: gross
+	Column string `json:"column"`
+
+	// Detail What the code is about: a reference, a name or the text of a rule.
+	//
+	// Example:
+	Detail string `json:"detail"`
+
+	// Row The line in the file, 0 for the whole table.
+	//
+	// Example: 3
+	Row int32 `json:"row"`
+
+	// Severity Example: error
+	Severity DataImportProblemSeverity `json:"severity"`
+
+	// Table The table, empty for a file that no table names.
+	//
+	// Example: invoices
+	Table string `json:"table"`
+}
+
+// DataImportProblemCode Example: totals_differ
+type DataImportProblemCode string
+
+// DataImportProblemSeverity Example: error
+type DataImportProblemSeverity string
+
+// DataImportReport The result of a check.
+type DataImportReport struct {
+	// ErrorCount An import needs 0.
+	//
+	// Example: 0
+	ErrorCount int32 `json:"error_count"`
+
+	// ProblemCount All problems.
+	//
+	// Example: 0
+	ProblemCount int32 `json:"problem_count"`
+
+	// Problems Errors first, at most 500.
+	Problems []DataImportProblem `json:"problems"`
+	Tables   []DataImportTable   `json:"tables"`
+}
+
+// DataImportTable What a check found in one table.
+type DataImportTable struct {
+	// Known Rows an earlier import brought in.
+	//
+	// Example: 2
+	Known int32 `json:"known"`
+
+	// New Rows an import would add.
+	//
+	// Example: 10
+	New int32 `json:"new"`
+
+	// Rows Example: 12
+	Rows int32 `json:"rows"`
+
+	// SumCents The sum of the amounts of all rows.
+	//
+	// Example: 1190000
+	SumCents int64 `json:"sum_cents"`
+
+	// Table Example: invoices
+	Table DataImportTableTable `json:"table"`
+}
+
+// DataImportTableTable Example: invoices
+type DataImportTableTable string
 
 // DepreciationItem An amount of one asset, or of a pool and its assets.
 type DepreciationItem struct {
@@ -3652,6 +3973,73 @@ type FileStoreLock string
 // FileStoreState Example: ready
 type FileStoreState string
 
+// FiledComparisonRow One Kennzahl of the filed statement beside solobill.
+type FiledComparisonRow struct {
+	// AmountCents The amount of solobill.
+	//
+	// Example: 100000
+	AmountCents int64 `json:"amount_cents"`
+
+	// Code The Kennzahl.
+	//
+	// Example: 112
+	Code string `json:"code"`
+
+	// DifferenceCents The filed amount less that of solobill.
+	//
+	// Example: 0
+	DifferenceCents int64 `json:"difference_cents"`
+
+	// FiledCents Absent for a Kennzahl that was not entered.
+	//
+	// Example: 100000
+	FiledCents *int64 `json:"filed_cents,omitempty"`
+
+	// Label The label of the form, empty for a total and for a Kennzahl that solobill does not fill.
+	//
+	// Example: Umsatzsteuerpflichtige Betriebseinnahmen
+	Label string `json:"label"`
+
+	// Line The line of the form, 0 for a Kennzahl that solobill does not fill.
+	//
+	// Example: 15
+	Line int32 `json:"line"`
+
+	// Total Set for the line that sums a side.
+	//
+	// Example: income
+	Total *FiledComparisonRowTotal `json:"total,omitempty"`
+}
+
+// FiledComparisonRowTotal Set for the line that sums a side.
+//
+// Example: income
+type FiledComparisonRowTotal string
+
+// FiledFigures The filed figures of a year beside those of solobill.
+type FiledFigures struct {
+	// RecordedAt Example: 2026-12-01T09:15:00Z
+	RecordedAt *time.Time           `json:"recorded_at,omitempty"`
+	Rows       []FiledComparisonRow `json:"rows"`
+
+	// State Example: equal
+	State FiledFiguresState `json:"state"`
+}
+
+// FiledFiguresState Example: equal
+type FiledFiguresState string
+
+// FiledFiguresInput The figures of a filed statement.
+type FiledFiguresInput struct {
+	Amounts []struct {
+		// AmountCents Example: 100000
+		AmountCents int64 `json:"amount_cents"`
+
+		// Code Example: 112
+		Code string `json:"code"`
+	} `json:"amounts"`
+}
+
 // IncomeSurplusStatement The statement of a year.
 type IncomeSurplusStatement struct {
 	// Closed Example: false
@@ -3737,6 +4125,11 @@ type Invoice struct {
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	Id openapi_types.UUID `json:"id"`
+
+	// Imported Imported from an earlier year. Its PDF is the original.
+	//
+	// Example: false
+	Imported bool `json:"imported"`
 
 	// IssueDate Example: 2026-03-04
 	IssueDate *openapi_types.Date `json:"issue_date,omitempty"`
@@ -3909,6 +4302,11 @@ type InvoiceSummary struct {
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	Id openapi_types.UUID `json:"id"`
+
+	// Imported Imported from an earlier year. Its PDF is the original.
+	//
+	// Example: false
+	Imported bool `json:"imported"`
 
 	// IssueDate Example: 2026-03-04
 	IssueDate *openapi_types.Date `json:"issue_date,omitempty"`
@@ -4888,6 +5286,9 @@ type TaxYearClosing struct {
 	// FiguresSha256 Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
 	FiguresSha256 string `json:"figures_sha256"`
 
+	// FiledFigures The comparison with the filed figures. Absent for a close without them.
+	FiledFigures *[]FiledComparisonRow `json:"filed_figures,omitempty"`
+
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	Id openapi_types.UUID `json:"id"`
 
@@ -5379,6 +5780,27 @@ type ListCustomersParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// ListDataImportsParams defines parameters for ListDataImports.
+type ListDataImportsParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ImportDataMultipartBody defines body for ImportData for multipart/form-data ContentType.
+type ImportDataMultipartBody struct {
+	// File The ZIP, at most 90 MiB.
+	File openapi_types.File `json:"file"`
+}
+
+// CheckDataImportMultipartBody defines body for CheckDataImport for multipart/form-data ContentType.
+type CheckDataImportMultipartBody struct {
+	// File The ZIP, at most 90 MiB.
+	File openapi_types.File `json:"file"`
+}
+
 // ListExpensesParams defines parameters for ListExpenses.
 type ListExpensesParams struct {
 	// Limit How many items a page holds.
@@ -5586,6 +6008,12 @@ type CreateCustomerJSONRequestBody = CustomerInput
 // UpdateCustomerJSONRequestBody defines body for UpdateCustomer for application/json ContentType.
 type UpdateCustomerJSONRequestBody = CustomerInput
 
+// ImportDataMultipartRequestBody defines body for ImportData for multipart/form-data ContentType.
+type ImportDataMultipartRequestBody ImportDataMultipartBody
+
+// CheckDataImportMultipartRequestBody defines body for CheckDataImport for multipart/form-data ContentType.
+type CheckDataImportMultipartRequestBody CheckDataImportMultipartBody
+
 // RecordExpenseJSONRequestBody defines body for RecordExpense for application/json ContentType.
 type RecordExpenseJSONRequestBody = ExpenseInput
 
@@ -5642,6 +6070,9 @@ type UploadReceiptMultipartRequestBody UploadReceiptMultipartBody
 
 // CloseTaxYearJSONRequestBody defines body for CloseTaxYear for application/json ContentType.
 type CloseTaxYearJSONRequestBody = CloseTaxYearInput
+
+// RecordFiledFiguresJSONRequestBody defines body for RecordFiledFigures for application/json ContentType.
+type RecordFiledFiguresJSONRequestBody = FiledFiguresInput
 
 // RecordManualAmountJSONRequestBody defines body for RecordManualAmount for application/json ContentType.
 type RecordManualAmountJSONRequestBody = ManualAmountInput
@@ -5762,6 +6193,15 @@ type ServerInterface interface {
 	// UnarchiveCustomer Restore a customer
 	// (POST /v1/businesses/{business_id}/customers/{customer_id}/unarchive)
 	UnarchiveCustomer(w http.ResponseWriter, r *http.Request, businessId BusinessId, customerId CustomerId)
+	// ListDataImports List the imports
+	// (GET /v1/businesses/{business_id}/data-imports)
+	ListDataImports(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListDataImportsParams)
+	// ImportData Import a ZIP of earlier years
+	// (POST /v1/businesses/{business_id}/data-imports)
+	ImportData(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// CheckDataImport Check a ZIP of earlier years
+	// (POST /v1/businesses/{business_id}/data-imports/check)
+	CheckDataImport(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// GetDepreciation The figures of a year
 	// (GET /v1/businesses/{business_id}/depreciation/{year})
 	GetDepreciation(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
@@ -5927,6 +6367,12 @@ type ServerInterface interface {
 	// ListTaxYearEntries The bookings behind an amount
 	// (GET /v1/businesses/{business_id}/tax-years/{year}/entries)
 	ListTaxYearEntries(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListTaxYearEntriesParams)
+	// GetFiledFigures The filed figures of a year beside those of solobill
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/filed-figures)
+	GetFiledFigures(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
+	// RecordFiledFigures Enter the filed figures of a year
+	// (POST /v1/businesses/{business_id}/tax-years/{year}/filed-figures)
+	RecordFiledFigures(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
 	// GetIncomeSurplusStatement The income surplus statement of a year
 	// (GET /v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement)
 	GetIncomeSurplusStatement(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
@@ -5951,6 +6397,9 @@ type ServerInterface interface {
 	// ReverseWriteOff Reverse a write-off
 	// (POST /v1/businesses/{business_id}/write-offs/{write_off_id}/reverse)
 	ReverseWriteOff(w http.ResponseWriter, r *http.Request, businessId BusinessId, writeOffId WriteOffId)
+	// GetDataImportTemplate Download the empty tables of an import
+	// (GET /v1/data-import-template)
+	GetDataImportTemplate(w http.ResponseWriter, r *http.Request)
 	// GetFileStore Say whether files can be stored
 	// (GET /v1/file-store)
 	GetFileStore(w http.ResponseWriter, r *http.Request)
@@ -7290,6 +7739,113 @@ func (siw *ServerInterfaceWrapper) UnarchiveCustomer(w http.ResponseWriter, r *h
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UnarchiveCustomer(w, r, businessId, customerId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListDataImports operation middleware
+func (siw *ServerInterfaceWrapper) ListDataImports(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListDataImportsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListDataImports(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImportData operation middleware
+func (siw *ServerInterfaceWrapper) ImportData(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportData(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckDataImport operation middleware
+func (siw *ServerInterfaceWrapper) CheckDataImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckDataImport(w, r, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9447,6 +10003,76 @@ func (siw *ServerInterfaceWrapper) ListTaxYearEntries(w http.ResponseWriter, r *
 	handler.ServeHTTP(w, r)
 }
 
+// GetFiledFigures operation middleware
+func (siw *ServerInterfaceWrapper) GetFiledFigures(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFiledFigures(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RecordFiledFigures operation middleware
+func (siw *ServerInterfaceWrapper) RecordFiledFigures(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "year" -------------
+	var year int32
+
+	err = runtime.BindStyledParameterWithOptions("simple", "year", r.PathValue("year"), &year, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: "int32", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "year", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecordFiledFigures(w, r, businessId, year)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetIncomeSurplusStatement operation middleware
 func (siw *ServerInterfaceWrapper) GetIncomeSurplusStatement(w http.ResponseWriter, r *http.Request) {
 
@@ -9796,6 +10422,20 @@ func (siw *ServerInterfaceWrapper) ReverseWriteOff(w http.ResponseWriter, r *htt
 	handler.ServeHTTP(w, r)
 }
 
+// GetDataImportTemplate operation middleware
+func (siw *ServerInterfaceWrapper) GetDataImportTemplate(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDataImportTemplate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFileStore operation middleware
 func (siw *ServerInterfaceWrapper) GetFileStore(w http.ResponseWriter, r *http.Request) {
 
@@ -10088,6 +10728,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/close", wrapper.CloseTaxYear)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/reopen", wrapper.ReopenTaxYear)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/export", wrapper.ExportBusiness)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/data-import-template", wrapper.GetDataImportTemplate)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports/check", wrapper.CheckDataImport)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports", wrapper.ListDataImports)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports", wrapper.ImportData)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/filed-figures", wrapper.GetFiledFigures)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/filed-figures", wrapper.RecordFiledFigures)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-application", wrapper.RemoveBankApplication)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-application", wrapper.GetBankApplication)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bank-application", wrapper.AddBankApplication)
@@ -13040,6 +13686,305 @@ func (response UnarchiveCustomer404ApplicationProblemPlusJSONResponse) VisitUnar
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataImportsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     ListDataImportsParams
+}
+
+type ListDataImportsResponseObject interface {
+	VisitListDataImportsResponse(w http.ResponseWriter) error
+}
+
+type ListDataImports200JSONResponse DataImportList
+
+func (response ListDataImports200JSONResponse) VisitListDataImportsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataImports400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListDataImports400ApplicationProblemPlusJSONResponse) VisitListDataImportsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataImports401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDataImports401ApplicationProblemPlusJSONResponse) VisitListDataImportsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListDataImports404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListDataImports404ApplicationProblemPlusJSONResponse) VisitListDataImportsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportDataRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *multipart.Reader
+}
+
+type ImportDataResponseObject interface {
+	VisitImportDataResponse(w http.ResponseWriter) error
+}
+
+type ImportData201JSONResponse DataImport
+
+func (response ImportData201JSONResponse) VisitImportDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportData400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ImportData400ApplicationProblemPlusJSONResponse) VisitImportDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportData401ApplicationProblemPlusJSONResponse Problem
+
+func (response ImportData401ApplicationProblemPlusJSONResponse) VisitImportDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportData403ApplicationProblemPlusJSONResponse Problem
+
+func (response ImportData403ApplicationProblemPlusJSONResponse) VisitImportDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportData404ApplicationProblemPlusJSONResponse Problem
+
+func (response ImportData404ApplicationProblemPlusJSONResponse) VisitImportDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportData409ApplicationProblemPlusJSONResponse Problem
+
+func (response ImportData409ApplicationProblemPlusJSONResponse) VisitImportDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportData413ApplicationProblemPlusJSONResponse Problem
+
+func (response ImportData413ApplicationProblemPlusJSONResponse) VisitImportDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportData503ApplicationProblemPlusJSONResponse Problem
+
+func (response ImportData503ApplicationProblemPlusJSONResponse) VisitImportDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDataImportRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *multipart.Reader
+}
+
+type CheckDataImportResponseObject interface {
+	VisitCheckDataImportResponse(w http.ResponseWriter) error
+}
+
+type CheckDataImport200JSONResponse DataImportReport
+
+func (response CheckDataImport200JSONResponse) VisitCheckDataImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDataImport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CheckDataImport400ApplicationProblemPlusJSONResponse) VisitCheckDataImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDataImport401ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckDataImport401ApplicationProblemPlusJSONResponse) VisitCheckDataImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDataImport403ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckDataImport403ApplicationProblemPlusJSONResponse) VisitCheckDataImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDataImport404ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckDataImport404ApplicationProblemPlusJSONResponse) VisitCheckDataImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDataImport413ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckDataImport413ApplicationProblemPlusJSONResponse) VisitCheckDataImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckDataImport503ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckDataImport503ApplicationProblemPlusJSONResponse) VisitCheckDataImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -17855,6 +18800,169 @@ func (response ListTaxYearEntries404ApplicationProblemPlusJSONResponse) VisitLis
 	return err
 }
 
+type GetFiledFiguresRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+}
+
+type GetFiledFiguresResponseObject interface {
+	VisitGetFiledFiguresResponse(w http.ResponseWriter) error
+}
+
+type GetFiledFigures200JSONResponse FiledFigures
+
+func (response GetFiledFigures200JSONResponse) VisitGetFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFiledFigures400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetFiledFigures400ApplicationProblemPlusJSONResponse) VisitGetFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFiledFigures401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetFiledFigures401ApplicationProblemPlusJSONResponse) VisitGetFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFiledFigures404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetFiledFigures404ApplicationProblemPlusJSONResponse) VisitGetFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordFiledFiguresRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Year       int32      `json:"year"`
+	Body       *RecordFiledFiguresJSONRequestBody
+}
+
+type RecordFiledFiguresResponseObject interface {
+	VisitRecordFiledFiguresResponse(w http.ResponseWriter) error
+}
+
+type RecordFiledFigures201JSONResponse FiledFigures
+
+func (response RecordFiledFigures201JSONResponse) VisitRecordFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordFiledFigures400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response RecordFiledFigures400ApplicationProblemPlusJSONResponse) VisitRecordFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordFiledFigures401ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordFiledFigures401ApplicationProblemPlusJSONResponse) VisitRecordFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordFiledFigures403ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordFiledFigures403ApplicationProblemPlusJSONResponse) VisitRecordFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordFiledFigures404ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordFiledFigures404ApplicationProblemPlusJSONResponse) VisitRecordFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecordFiledFigures409ApplicationProblemPlusJSONResponse Problem
+
+func (response RecordFiledFigures409ApplicationProblemPlusJSONResponse) VisitRecordFiledFiguresResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetIncomeSurplusStatementRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Year       int32      `json:"year"`
@@ -18507,6 +19615,49 @@ func (response ReverseWriteOff409ApplicationProblemPlusJSONResponse) VisitRevers
 	return err
 }
 
+type GetDataImportTemplateRequestObject struct {
+}
+
+type GetDataImportTemplateResponseObject interface {
+	VisitGetDataImportTemplateResponse(w http.ResponseWriter) error
+}
+
+type GetDataImportTemplate200ApplicationzipResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetDataImportTemplate200ApplicationzipResponse) VisitGetDataImportTemplateResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/zip")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetDataImportTemplate401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDataImportTemplate401ApplicationProblemPlusJSONResponse) VisitGetDataImportTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFileStoreRequestObject struct {
 }
 
@@ -18865,6 +20016,15 @@ type StrictServerInterface interface {
 	// UnarchiveCustomer Restore a customer
 	// (POST /v1/businesses/{business_id}/customers/{customer_id}/unarchive)
 	UnarchiveCustomer(ctx context.Context, request UnarchiveCustomerRequestObject) (UnarchiveCustomerResponseObject, error)
+	// ListDataImports List the imports
+	// (GET /v1/businesses/{business_id}/data-imports)
+	ListDataImports(ctx context.Context, request ListDataImportsRequestObject) (ListDataImportsResponseObject, error)
+	// ImportData Import a ZIP of earlier years
+	// (POST /v1/businesses/{business_id}/data-imports)
+	ImportData(ctx context.Context, request ImportDataRequestObject) (ImportDataResponseObject, error)
+	// CheckDataImport Check a ZIP of earlier years
+	// (POST /v1/businesses/{business_id}/data-imports/check)
+	CheckDataImport(ctx context.Context, request CheckDataImportRequestObject) (CheckDataImportResponseObject, error)
 	// GetDepreciation The figures of a year
 	// (GET /v1/businesses/{business_id}/depreciation/{year})
 	GetDepreciation(ctx context.Context, request GetDepreciationRequestObject) (GetDepreciationResponseObject, error)
@@ -19030,6 +20190,12 @@ type StrictServerInterface interface {
 	// ListTaxYearEntries The bookings behind an amount
 	// (GET /v1/businesses/{business_id}/tax-years/{year}/entries)
 	ListTaxYearEntries(ctx context.Context, request ListTaxYearEntriesRequestObject) (ListTaxYearEntriesResponseObject, error)
+	// GetFiledFigures The filed figures of a year beside those of solobill
+	// (GET /v1/businesses/{business_id}/tax-years/{year}/filed-figures)
+	GetFiledFigures(ctx context.Context, request GetFiledFiguresRequestObject) (GetFiledFiguresResponseObject, error)
+	// RecordFiledFigures Enter the filed figures of a year
+	// (POST /v1/businesses/{business_id}/tax-years/{year}/filed-figures)
+	RecordFiledFigures(ctx context.Context, request RecordFiledFiguresRequestObject) (RecordFiledFiguresResponseObject, error)
 	// GetIncomeSurplusStatement The income surplus statement of a year
 	// (GET /v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement)
 	GetIncomeSurplusStatement(ctx context.Context, request GetIncomeSurplusStatementRequestObject) (GetIncomeSurplusStatementResponseObject, error)
@@ -19054,6 +20220,9 @@ type StrictServerInterface interface {
 	// ReverseWriteOff Reverse a write-off
 	// (POST /v1/businesses/{business_id}/write-offs/{write_off_id}/reverse)
 	ReverseWriteOff(ctx context.Context, request ReverseWriteOffRequestObject) (ReverseWriteOffResponseObject, error)
+	// GetDataImportTemplate Download the empty tables of an import
+	// (GET /v1/data-import-template)
+	GetDataImportTemplate(ctx context.Context, request GetDataImportTemplateRequestObject) (GetDataImportTemplateResponseObject, error)
 	// GetFileStore Say whether files can be stored
 	// (GET /v1/file-store)
 	GetFileStore(ctx context.Context, request GetFileStoreRequestObject) (GetFileStoreResponseObject, error)
@@ -20130,6 +21299,99 @@ func (sh *strictHandler) UnarchiveCustomer(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UnarchiveCustomerResponseObject); ok {
 		if err := validResponse.VisitUnarchiveCustomerResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListDataImports operation middleware
+func (sh *strictHandler) ListDataImports(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListDataImportsParams) {
+	var request ListDataImportsRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListDataImports(ctx, request.(ListDataImportsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListDataImports")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListDataImportsResponseObject); ok {
+		if err := validResponse.VisitListDataImportsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportData operation middleware
+func (sh *strictHandler) ImportData(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request ImportDataRequestObject
+
+	request.BusinessId = businessId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ImportData(ctx, request.(ImportDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportDataResponseObject); ok {
+		if err := validResponse.VisitImportDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckDataImport operation middleware
+func (sh *strictHandler) CheckDataImport(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request CheckDataImportRequestObject
+
+	request.BusinessId = businessId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckDataImport(ctx, request.(CheckDataImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckDataImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckDataImportResponseObject); ok {
+		if err := validResponse.VisitCheckDataImportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -21748,6 +23010,67 @@ func (sh *strictHandler) ListTaxYearEntries(w http.ResponseWriter, r *http.Reque
 	}
 }
 
+// GetFiledFigures operation middleware
+func (sh *strictHandler) GetFiledFigures(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request GetFiledFiguresRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetFiledFigures(ctx, request.(GetFiledFiguresRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFiledFigures")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFiledFiguresResponseObject); ok {
+		if err := validResponse.VisitGetFiledFiguresResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RecordFiledFigures operation middleware
+func (sh *strictHandler) RecordFiledFigures(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
+	var request RecordFiledFiguresRequestObject
+
+	request.BusinessId = businessId
+	request.Year = year
+
+	var body RecordFiledFiguresJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RecordFiledFigures(ctx, request.(RecordFiledFiguresRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecordFiledFigures")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecordFiledFiguresResponseObject); ok {
+		if err := validResponse.VisitRecordFiledFiguresResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetIncomeSurplusStatement operation middleware
 func (sh *strictHandler) GetIncomeSurplusStatement(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32) {
 	var request GetIncomeSurplusStatementRequestObject
@@ -21979,6 +23302,30 @@ func (sh *strictHandler) ReverseWriteOff(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ReverseWriteOffResponseObject); ok {
 		if err := validResponse.VisitReverseWriteOffResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDataImportTemplate operation middleware
+func (sh *strictHandler) GetDataImportTemplate(w http.ResponseWriter, r *http.Request) {
+	var request GetDataImportTemplateRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDataImportTemplate(ctx, request.(GetDataImportTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDataImportTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDataImportTemplateResponseObject); ok {
+		if err := validResponse.VisitGetDataImportTemplateResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -67,6 +67,7 @@ const create = computed(() => localePath(`/businesses/${businessId}/invoices/new
             <UiBadge v-else-if="invoice.type === 'correction'" variant="outline">{{
               t('badge.correction')
             }}</UiBadge>
+            <UiBadge v-if="invoice.imported" variant="outline">{{ t('badge.imported') }}</UiBadge>
             <UiBadge v-if="invoice.superseded" variant="outline">{{ t('badge.superseded') }}</UiBadge>
             <UiBadge :variant="invoice.state === 'issued' ? 'default' : 'secondary'">
               {{ t(`invoiceState.${invoice.state}`) }}

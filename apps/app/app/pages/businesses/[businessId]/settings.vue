@@ -20,6 +20,7 @@ const allTabs = [
   { id: 'numbers', labelKey: 'settings.tabs.numbers' },
   { id: 'accounts', labelKey: 'settings.tabs.accounts' },
   { id: 'members', labelKey: 'settings.tabs.members' },
+  { id: 'import', labelKey: 'settings.tabs.import' },
   { id: 'export', labelKey: 'settings.tabs.export' },
   { id: 'notifications', labelKey: 'settings.tabs.notifications' },
   { id: 'appearance', labelKey: 'settings.tabs.appearance' },
@@ -49,6 +50,7 @@ const undecided = computed(() => route.query.tab === 'notifications' && push.sta
       <SettingsNumbers v-else-if="tab === 'numbers'" :business="business.data.value" />
       <SettingsMoneyAccounts v-else-if="tab === 'accounts'" :business="business.data.value" />
       <SettingsMembers v-else-if="tab === 'members'" :business="business.data.value" />
+      <SettingsImport v-else-if="tab === 'import'" :business="business.data.value" />
       <SettingsExport v-else-if="tab === 'export'" :business="business.data.value" />
       <SettingsNotifications v-else-if="tab === 'notifications'" />
       <SettingsAppearance v-else />

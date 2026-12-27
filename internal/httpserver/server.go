@@ -24,6 +24,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/connection"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
+	"github.com/ostendorf-cloud/solobill/internal/dataimport"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 	"github.com/ostendorf-cloud/solobill/internal/euer"
 	"github.com/ostendorf-cloud/solobill/internal/export"
@@ -93,6 +94,7 @@ type server struct {
 	years      *euer.Service
 	exports    *export.Service
 	bank       *bank.Service
+	imports    *dataimport.Service
 	// connections is Options.Connections for the operations.
 	connections *connection.Service
 	push        *push.Service
@@ -146,6 +148,9 @@ func New(opts Options) http.Handler {
 
 		connections: opts.Connections,
 		push:        opts.Push,
+	}
+	s.imports = &dataimport.Service{
+		Pool: opts.Pool, Vault: files, Books: s.books, Assets: s.assets, Years: s.years, Logger: opts.Logger, Now: opts.Now,
 	}
 
 	mux := http.NewServeMux()

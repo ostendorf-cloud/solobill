@@ -691,3 +691,35 @@ export function usePushConfigQuery() {
     query: async ({ signal }) => body(await $api.GET('/v1/push/config', { signal })),
   })
 }
+
+export function useDataImportsQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['data-imports', businessId],
+    refetchOnMount: 'always',
+    query: ({ signal }) =>
+      all(async (cursor) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/data-imports', {
+            params: { path: { business_id: businessId }, query: query(cursor) },
+            signal,
+          }),
+        ),
+      ),
+  })
+}
+
+export function useFiledFiguresQuery(businessId: string, year: MaybeRefOrGetter<number>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['tax-year', businessId, toValue(year), 'filed'],
+    refetchOnMount: 'always',
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/tax-years/{year}/filed-figures', {
+          params: taxYear(businessId, year),
+          signal,
+        }),
+      ),
+  })
+}

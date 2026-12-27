@@ -14,6 +14,8 @@ const { status, error, retry } = useCombinedState(check, closings)
 const history = computed(() => closings.data.value ?? [])
 const historyStatus = useViewState(closings, () => history.value.length)
 
+const differs = computed(() => check.data.value?.filed_figures === 'different')
+
 const closing = ref(false)
 const reopening = ref(false)
 const note = ref('')
@@ -34,6 +36,8 @@ function start(dialog: 'close' | 'reopen') {
 
 async function close() {
   const year = String(props.year)
+  errors.value = differs.value && !note.value.trim() ? { note: messageKey('form.required') } : {}
+  if (errors.value.note) return
   if (!(await run(() => closeTaxYear(props.businessId, props.year, seen.value, note.value.trim())))) return
   closing.value = false
   notify.success(`${t('taxYear.close.done')}: ${year}`)
@@ -112,6 +116,27 @@ const moment = (value: string) => day(todayInBerlin(new Date(value)))
               })
             }}
           </span>
+          <template v-if="item.filed_figures">
+            <span v-if="item.filed_figures.every((row) => row.difference_cents === 0)">
+              {{ t('taxYear.history.filedEqual') }}
+            </span>
+            <template v-else>
+              <span>{{ t('taxYear.history.filedDifferent') }}</span>
+              <ul class="list-disc pl-4 tabular-nums">
+                <li
+                  v-for="row in item.filed_figures.filter((entry) => entry.difference_cents !== 0)"
+                  :key="row.code"
+                >
+                  {{
+                    t('taxYear.history.difference', {
+                      code: row.code,
+                      difference: money(row.difference_cents),
+                    })
+                  }}
+                </li>
+              </ul>
+            </template>
+          </template>
           <span v-if="item.note">{{ item.note }}</span>
           <span v-if="item.reopening">
             {{
@@ -129,7 +154,11 @@ const moment = (value: string) => day(todayInBerlin(new Date(value)))
     <FormDialog
       v-model:open="closing"
       :title="t('taxYear.close.open', { year: String(year) })"
-      :description="t('taxYear.close.dialogText', { year: String(year) })"
+      :description="
+        differs
+          ? t('taxYear.close.dialogTextDiffers', { year: String(year) })
+          : t('taxYear.close.dialogText', { year: String(year) })
+      "
       :submit-label="t('taxYear.close.open', { year: String(year) })"
       :failure="failure"
       :busy="busy"
@@ -138,7 +167,9 @@ const moment = (value: string) => day(todayInBerlin(new Date(value)))
       <TextField
         v-model="note"
         :label="t('taxYear.close.note')"
-        :hint="t('taxYear.close.noteHint')"
+        :hint="differs ? t('taxYear.close.noteHintDiffers') : t('taxYear.close.noteHint')"
+        :error="errors.note"
+        :required="differs"
         :maxlength="500"
       />
     </FormDialog>

@@ -21,6 +21,7 @@ solobill writes invoices for a sole trader in Germany. You run it on your own se
 - [Keep the asset register](/guides/keep-the-asset-register) and see the depreciation of each year.
 - [Send and receive e-invoices](/guides/e-invoices) as ZUGFeRD and XRechnung.
 - [Close a year](/guides/close-a-year) with the figures of Anlage EÜR.
+- [Import earlier years](/guides/import-earlier-years) from 2024 and compare them with the filed figures.
 - [Export data for a tax audit](/guides/export-data-for-a-tax-audit).
 - [Write your procedure documentation](/guides/write-your-procedure-documentation).
 - [What a tax advisor must check](/concepts/what-a-tax-advisor-must-check) before you rely on it.

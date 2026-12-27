@@ -122,43 +122,77 @@ func (v *Vault) Add(ctx context.Context, businessID, user uuid.UUID, need busine
 	if err := v.Allowed(ctx, businessID, user, need); err != nil {
 		return File{}, err
 	}
-	id, err := uuid.NewV7()
-	if err != nil {
-		return File{}, fmt.Errorf("make an id: %w", err)
-	}
-	sum := sha256.Sum256(up.Content)
-	f := File{
-		ID: id, Purpose: up.Purpose, Key: businessID.String() + "/" + id.String(), SHA256: sum[:], Size: int64(len(up.Content)),
-		ContentType: up.ContentType, Name: CleanName(up.Name), RetainUntil: filestore.RetainUntil(v.Now()),
-	}
 	// A client that goes away must not leave the question open whether the file is stored.
 	ctx = context.WithoutCancel(ctx)
-	stored, err := v.Monitor.Store().Put(ctx, filestore.Object{
-		Key: f.Key, Body: up.Content, ContentType: f.ContentType, SHA256: f.SHA256, RetainUntil: f.RetainUntil,
-	})
+	f, err := v.Put(ctx, businessID, up)
 	if err != nil {
-		v.Logger.ErrorContext(ctx, "upload failed, the store may hold an object without a row", "object_key", f.Key, "error", err)
-		return File{}, unavailable()
+		return File{}, err
 	}
-	f.Version, f.Lock = stored.Version, string(stored.Lock)
 	check := business.Allow(businessID, user, need)
 	err = db.InBusinessTx(ctx, v.Pool, businessID, func(q *sqlcgen.Queries) error {
 		if err := check(ctx, q); err != nil {
 			return err
 		}
-		f.CreatedAt, err = q.InsertFile(ctx, sqlcgen.InsertFileParams{
-			ID: f.ID, BusinessID: businessID, Purpose: f.Purpose, ObjectKey: f.Key, ObjectVersion: f.Version, Sha256: f.SHA256,
-			SizeBytes: f.Size, ContentType: f.ContentType, OriginalName: f.Name, LockMode: f.Lock, RetainUntil: f.RetainUntil,
-			UploadedBy: user,
-		})
-		if err != nil {
-			return fmt.Errorf("store the row of the file: %w", err)
+		if f, err = Insert(ctx, q, businessID, user, f); err != nil {
+			return err
 		}
 		return record(q, f)
 	})
 	if err != nil {
 		v.Logger.WarnContext(ctx, "an object without a row stays in the file store", "object_key", f.Key)
 		return File{}, err
+	}
+	return f, nil
+}
+
+// Describe is the row a file will have, before its object is stored.
+func (v *Vault) Describe(businessID uuid.UUID, up Upload) (File, error) {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return File{}, fmt.Errorf("make an id: %w", err)
+	}
+	sum := sha256.Sum256(up.Content)
+	return File{
+		ID: id, Purpose: up.Purpose, Key: businessID.String() + "/" + id.String(), SHA256: sum[:], Size: int64(len(up.Content)),
+		ContentType: up.ContentType, Name: CleanName(up.Name), Lock: string(filestore.LockNone),
+		RetainUntil: filestore.RetainUntil(v.Now()),
+	}, nil
+}
+
+// Store stores the object of a described file and returns it with what the store confirmed. The
+// caller has checked the role and the state of the store.
+func (v *Vault) Store(ctx context.Context, f File, content []byte) (File, error) {
+	stored, err := v.Monitor.Store().Put(ctx, filestore.Object{
+		Key: f.Key, Body: content, ContentType: f.ContentType, SHA256: f.SHA256, RetainUntil: f.RetainUntil,
+	})
+	if err != nil {
+		v.Logger.ErrorContext(ctx, "upload failed, the store may hold an object without a row", "object_key", f.Key, "error", err)
+		return File{}, unavailable()
+	}
+	f.Version, f.Lock = stored.Version, string(stored.Lock)
+	return f, nil
+}
+
+// Put describes a file and stores its object. Its row is written with Insert.
+func (v *Vault) Put(ctx context.Context, businessID uuid.UUID, up Upload) (File, error) {
+	f, err := v.Describe(businessID, up)
+	if err != nil {
+		return File{}, err
+	}
+	return v.Store(ctx, f, up.Content)
+}
+
+// Insert writes the row of a file inside a transaction of the business, and returns it with the
+// time it was written.
+func Insert(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, f File) (File, error) {
+	var err error
+	f.CreatedAt, err = q.InsertFile(ctx, sqlcgen.InsertFileParams{
+		ID: f.ID, BusinessID: businessID, Purpose: f.Purpose, ObjectKey: f.Key, ObjectVersion: f.Version, Sha256: f.SHA256,
+		SizeBytes: f.Size, ContentType: f.ContentType, OriginalName: f.Name, LockMode: f.Lock, RetainUntil: f.RetainUntil,
+		UploadedBy: user,
+	})
+	if err != nil {
+		return f, fmt.Errorf("store the row of the file: %w", err)
 	}
 	return f, nil
 }

@@ -269,6 +269,31 @@ type Customer struct {
 	BuyerReference string
 }
 
+type DataImport struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	OriginalName  string
+	ContentSha256 []byte
+	AddedCount    int32
+	KnownCount    int32
+	CreatedBy     uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+type DataImportRow struct {
+	ID           uuid.UUID
+	BusinessID   uuid.UUID
+	DataImportID uuid.UUID
+	Kind         string
+	Reference    string
+	Content      string
+	FileSha256   []byte
+	EntityID     uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
 type Document struct {
 	ID                       uuid.UUID
 	BusinessID               uuid.UUID
@@ -305,6 +330,7 @@ type Document struct {
 	BuyerReference           string
 	TaxCase                  string
 	TaxExemptionReason       string
+	Imported                 bool
 }
 
 type DocumentLine struct {
@@ -369,6 +395,18 @@ type File struct {
 	LockMode      string
 	RetainUntil   time.Time
 	UploadedBy    uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+type FiledStatement struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	TaxYear       int32
+	Revision      int32
+	Figures       []byte
+	FiguresSha256 []byte
+	CreatedBy     uuid.UUID
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 }
@@ -512,6 +550,7 @@ type YearClosing struct {
 	UpdatedAt           time.Time
 	AssetSchedule       []byte
 	AssetScheduleSha256 []byte
+	FiledStatementID    *uuid.UUID
 }
 
 type YearReopening struct {

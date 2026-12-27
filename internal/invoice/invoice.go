@@ -175,9 +175,11 @@ type View struct {
 	ID           uuid.UUID
 	Type         string
 	Cancellation bool
-	State        string
-	Revision     int64
-	VATRegime    string
+	// Imported is set for a document from an earlier year, whose PDF is the original.
+	Imported  bool
+	State     string
+	Revision  int64
+	VATRegime string
 	// SaveRegime is the regime the next save of a draft applies, empty when there is none.
 	SaveRegime   string
 	Number       string

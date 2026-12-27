@@ -86,7 +86,8 @@
     "go.sum",
     "internal/**",
     "build/postgres/**",
-    "compose.yaml"
+    "compose.yaml",
+    "docs/**"
   ],
   "go-vuln": [
     "**/*.go",

@@ -71,6 +71,7 @@ type books struct {
 	closings   []sqlcgen.ExportYearClosingsRow
 	reopenings []sqlcgen.YearReopening
 	imports    []sqlcgen.ExportBankImportsRow
+	filed      []sqlcgen.ExportFiledStatementsRow
 }
 
 func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, a *Archive) error {
@@ -185,6 +186,19 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			func(after uuid.UUID) ([]sqlcgen.BankTransactionMark, error) {
 				return q.ExportBankTransactionMarks(ctx, sqlcgen.ExportBankTransactionMarksParams{BusinessID: b, After: after, MaxRows: page})
 			}),
+		tableFrom("data_imports", "Imports of earlier years", func(r sqlcgen.DataImport) uuid.UUID { return r.ID }, nil,
+			func(after uuid.UUID) ([]sqlcgen.DataImport, error) {
+				return q.ExportDataImports(ctx, sqlcgen.ExportDataImportsParams{BusinessID: b, After: after, MaxRows: page})
+			}),
+		tableFrom("data_import_rows", "What each import brought in", func(r sqlcgen.DataImportRow) uuid.UUID { return r.ID }, nil,
+			func(after uuid.UUID) ([]sqlcgen.DataImportRow, error) {
+				return q.ExportDataImportRows(ctx, sqlcgen.ExportDataImportRowsParams{BusinessID: b, After: after, MaxRows: page})
+			}),
+		tableFrom("filed_statements", "Figures of the filed income surplus statements, the newest revision counts",
+			func(r sqlcgen.ExportFiledStatementsRow) uuid.UUID { return r.ID }, &k.filed,
+			func(after uuid.UUID) ([]sqlcgen.ExportFiledStatementsRow, error) {
+				return q.ExportFiledStatements(ctx, sqlcgen.ExportFiledStatementsParams{BusinessID: b, After: after, MaxRows: page})
+			}),
 		tableFrom("audit_events", "The log of changes", func(r sqlcgen.AuditEvent) uuid.UUID { return r.ID }, nil,
 			func(after uuid.UUID) ([]sqlcgen.AuditEvent, error) {
 				return q.ExportAuditEvents(ctx, sqlcgen.ExportAuditEventsParams{BusinessID: b, After: after, MaxRows: page})
@@ -230,6 +244,13 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			return fmt.Errorf("read the asset schedule of a close: %w", err)
 		}
 		a.files = append(a.files, memory{fmt.Sprintf("closings/%d-%d-aveuer.json", c.TaxYear, c.Revision), schedule})
+	}
+	for _, f := range k.filed {
+		figures, err := q.ExportFiledFigures(ctx, sqlcgen.ExportFiledFiguresParams{BusinessID: b, ID: f.ID})
+		if err != nil {
+			return fmt.Errorf("read filed figures: %w", err)
+		}
+		a.files = append(a.files, memory{fmt.Sprintf("filed/%d-%d.json", f.TaxYear, f.Revision), figures})
 	}
 	a.blobs = s.blobs(b, &k)
 	return nil

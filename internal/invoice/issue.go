@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -261,12 +262,24 @@ func (s *Service) prepare(ctx context.Context, q *sqlcgen.Queries, business sqlc
 	if newest.CorrectionSeq != nil {
 		seq = int(*newest.CorrectionSeq) + 1
 	}
+	// An imported correction keeps its old number, which may be the one a later sequence gives.
+	number := numbering.Correction(*from.DisplayNumber, seq)
+	for ; seq <= numbering.MaxCorrectionSeq; seq++ {
+		number = numbering.Correction(*from.DisplayNumber, seq)
+		taken, err := q.ListDocumentsByNumbers(ctx, sqlcgen.ListDocumentsByNumbersParams{BusinessID: business.ID, Numbers: []string{number}})
+		if err != nil {
+			return out, fmt.Errorf("look for the number: %w", err)
+		}
+		if !slices.ContainsFunc(taken, func(d sqlcgen.ListDocumentsByNumbersRow) bool { return d.Type != docpayload.TypeOffer }) {
+			break
+		}
+	}
 	if seq > numbering.MaxCorrectionSeq {
 		return out, problem.New(http.StatusConflict, problem.Conflict, "An invoice has at most 999 corrections")
 	}
 	out.original = &from
 	p := &out.payload
-	p.CorrectionSeq, p.Number = seq, numbering.Correction(*from.DisplayNumber, seq)
+	p.CorrectionSeq, p.Number = seq, number
 	p.NumberValue, p.NumberYear = *from.Number, int(*from.NumberYear)
 	return out, nil
 }

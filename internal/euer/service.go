@@ -255,54 +255,9 @@ func (s *Service) Assign(ctx context.Context, businessID, user, bookingID uuid.U
 		return out, err
 	}
 	err := s.write(ctx, businessID, user, business.Member, func(q *sqlcgen.Queries) error {
-		b, err := q.GetBooking(ctx, sqlcgen.GetBookingParams{BusinessID: businessID, ID: bookingID})
-		if db.IsNoRows(err) {
-			return problem.NotFoundError()
-		}
-		if err != nil {
-			return fmt.Errorf("read the booking: %w", err)
-		}
-		if b.ReversesID != nil || b.Reversed {
-			return conflict(problem.Conflict, "A reversal and a reversed booking are not assigned")
-		}
-		neighbor, inWindow := NeighborYear(b.PaymentDate)
-		if !inWindow {
-			return conflict(problem.Conflict, "The booking is not near the turn of the year")
-		}
-		if year != b.PaymentDate.Year() && year != neighbor {
-			return problem.Invalid("tax_year", fmt.Sprintf("%d or %d", min(neighbor, b.PaymentDate.Year()), max(neighbor, b.PaymentDate.Year())))
-		}
-		revision, err := q.NextAssignmentRevision(ctx, sqlcgen.NextAssignmentRevisionParams{BusinessID: businessID, BookingID: bookingID})
-		if err != nil {
-			return fmt.Errorf("number the assignment: %w", err)
-		}
-		id, err := newID()
-		if err != nil {
-			return err
-		}
-		err = q.InsertTaxYearAssignment(ctx, sqlcgen.InsertTaxYearAssignmentParams{
-			ID: id, BusinessID: businessID, BookingID: bookingID, Revision: revision, TaxYear: int32(year), CreatedBy: user, //nolint:gosec // A year.
-		})
-		if err != nil {
-			return fmt.Errorf("store the assignment: %w", err)
-		}
-		err = audit.Record(ctx, q, audit.Event{
-			Business: businessID, Actor: user, Action: "booking.tax_year_assigned", Entity: "booking", EntityID: bookingID,
-			Changes: map[string]any{"tax_year": year},
-		})
-		if err != nil {
-			return err
-		}
-		// The booking is in the list of the year of its payment date. The cursor is one past it.
-		found, err := turnEntries(ctx, q, businessID, b.PaymentDate.Year(), next(bookingID), 1)
-		if err != nil {
-			return err
-		}
-		if len(found) != 1 || found[0].ID != bookingID {
-			return fmt.Errorf("the assigned booking %s is not in the list", bookingID)
-		}
-		out = found[0]
-		return nil
+		var err error
+		out, err = assign(ctx, q, businessID, user, bookingID, year)
+		return err
 	})
 	return out, err
 }
@@ -410,4 +365,63 @@ func (s *Service) RecordManualAmount(ctx context.Context, businessID, user uuid.
 		})
 	})
 	return out, err
+}
+
+// AssignIn is Assign inside a transaction of the caller, which has checked the role and locked the
+// business.
+func (s *Service) AssignIn(ctx context.Context, q *sqlcgen.Queries, businessID, user, bookingID uuid.UUID, year int) (TurnEntry, error) {
+	if err := checkYear("tax_year", year); err != nil {
+		return TurnEntry{}, err
+	}
+	return assign(ctx, q, businessID, user, bookingID, year)
+}
+
+func assign(ctx context.Context, q *sqlcgen.Queries, businessID, user, bookingID uuid.UUID, year int) (TurnEntry, error) {
+	b, err := q.GetBooking(ctx, sqlcgen.GetBookingParams{BusinessID: businessID, ID: bookingID})
+	if db.IsNoRows(err) {
+		return TurnEntry{}, problem.NotFoundError()
+	}
+	if err != nil {
+		return TurnEntry{}, fmt.Errorf("read the booking: %w", err)
+	}
+	if b.ReversesID != nil || b.Reversed {
+		return TurnEntry{}, conflict(problem.Conflict, "A reversal and a reversed booking are not assigned")
+	}
+	neighbor, inWindow := NeighborYear(b.PaymentDate)
+	if !inWindow {
+		return TurnEntry{}, conflict(problem.Conflict, "The booking is not near the turn of the year")
+	}
+	if year != b.PaymentDate.Year() && year != neighbor {
+		return TurnEntry{}, problem.Invalid("tax_year", fmt.Sprintf("%d or %d", min(neighbor, b.PaymentDate.Year()), max(neighbor, b.PaymentDate.Year())))
+	}
+	revision, err := q.NextAssignmentRevision(ctx, sqlcgen.NextAssignmentRevisionParams{BusinessID: businessID, BookingID: bookingID})
+	if err != nil {
+		return TurnEntry{}, fmt.Errorf("number the assignment: %w", err)
+	}
+	id, err := newID()
+	if err != nil {
+		return TurnEntry{}, err
+	}
+	err = q.InsertTaxYearAssignment(ctx, sqlcgen.InsertTaxYearAssignmentParams{
+		ID: id, BusinessID: businessID, BookingID: bookingID, Revision: revision, TaxYear: int32(year), CreatedBy: user, //nolint:gosec // A year.
+	})
+	if err != nil {
+		return TurnEntry{}, fmt.Errorf("store the assignment: %w", err)
+	}
+	err = audit.Record(ctx, q, audit.Event{
+		Business: businessID, Actor: user, Action: "booking.tax_year_assigned", Entity: "booking", EntityID: bookingID,
+		Changes: map[string]any{"tax_year": year},
+	})
+	if err != nil {
+		return TurnEntry{}, err
+	}
+	// The booking is in the list of the year of its payment date. The cursor is one past it.
+	found, err := turnEntries(ctx, q, businessID, b.PaymentDate.Year(), next(bookingID), 1)
+	if err != nil {
+		return TurnEntry{}, err
+	}
+	if len(found) != 1 || found[0].ID != bookingID {
+		return TurnEntry{}, fmt.Errorf("the assigned booking %s is not in the list", bookingID)
+	}
+	return found[0], nil
 }

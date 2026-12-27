@@ -54,7 +54,7 @@ func TestEInvoicesMigrationKeepsTheRowsAndStopsTheWayDown(t *testing.T) {
 				var out []string
 				for _, table := range []string{"businesses", "customers", "documents"} {
 					out = append(out, column(t, conn, "SELECT (to_jsonb(r) - ARRAY['contact_name', 'buyer_reference', 'tax_case', "+
-						"'tax_exemption_reason'])::text FROM "+table+" r ORDER BY id")...)
+						"'tax_exemption_reason', 'imported'])::text FROM "+table+" r ORDER BY id")...)
 				}
 				return out
 			}

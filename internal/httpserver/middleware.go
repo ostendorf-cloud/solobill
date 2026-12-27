@@ -177,6 +177,8 @@ func bodyLimitMiddleware(route func(*http.Request) string) Middleware {
 				limit = maxUploadBytes
 			case bankUpload:
 				limit = maxBankBodyBytes
+			case importCheck, importRoute:
+				limit = maxImportBodyBytes
 			}
 			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			next.ServeHTTP(w, r)

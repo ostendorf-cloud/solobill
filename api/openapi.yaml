@@ -24,6 +24,7 @@ tags:
   - { name: bankConnection, description: "The connection to a bank through Enable Banking. It is off unless the operator sets an encryption key." }
   - { name: push, description: "Web push messages about the bank connection, on the devices of a person. They are off unless the operator sets a key pair." }
   - { name: taxYears, description: "The income surplus statement, closing a year and the export for a tax audit." }
+  - { name: dataImports, description: "The import of the books of earlier years." }
 paths:
   /v1/auth/login:
     get:
@@ -1750,6 +1751,125 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
         "500": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /v1/data-import-template:
+    get:
+      operationId: getDataImportTemplate
+      tags: [dataImports]
+      summary: Download the empty tables of an import
+      description: "Signed in people. A ZIP with the seven CSV tables, each with its header only."
+      responses:
+        "200":
+          description: The template.
+          content: { application/zip: { schema: { type: string, format: binary, example: PK } } }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/data-imports/check:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    post:
+      operationId: checkDataImport
+      tags: [dataImports]
+      summary: Check a ZIP of earlier years
+      description: "Owners. Applies every row and returns all problems. It stores nothing. At most 90 MiB, 2,000 files and 400 MiB unpacked, and 400 MiB of PDFs over the new invoices, counted once for each invoice. One check or import runs at a time."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary, description: "The ZIP, at most 90 MiB." }
+              required: [file]
+      responses:
+        "200":
+          description: The report.
+          content: { application/json: { schema: { $ref: "#/components/schemas/DataImportReport" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/data-imports:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    post:
+      operationId: importData
+      tags: [dataImports]
+      summary: Import a ZIP of earlier years
+      description: "Owners. Checks the ZIP again and then writes everything or nothing. Imported invoices never change."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file: { type: string, format: binary, description: "The ZIP, at most 90 MiB." }
+              required: [file]
+      responses:
+        "201":
+          description: Imported.
+          content: { application/json: { schema: { $ref: "#/components/schemas/DataImport" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    get:
+      operationId: listDataImports
+      tags: [dataImports]
+      summary: List the imports
+      description: "The imports that were carried out, the newest first."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: One page.
+          content: { application/json: { schema: { $ref: "#/components/schemas/DataImportList" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/tax-years/{year}/filed-figures:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - name: year
+        in: path
+        required: true
+        description: The tax year.
+        example: 2026
+        schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
+    get:
+      operationId: getFiledFigures
+      tags: [taxYears]
+      summary: The filed figures of a year beside those of solobill
+      description: "Every Kennzahl of the form and every one that was entered, with the amount of solobill, the filed amount and the difference."
+      responses:
+        "200":
+          description: Found.
+          content: { application/json: { schema: { $ref: "#/components/schemas/FiledFigures" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: recordFiledFigures
+      tags: [taxYears]
+      summary: Enter the filed figures of a year
+      description: "Owners and members. The figures of the income surplus statement that was filed, as a new revision. An empty list withdraws them. The year must be open."
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/FiledFiguresInput" } } }
+      responses:
+        "201":
+          description: Recorded.
+          content: { application/json: { schema: { $ref: "#/components/schemas/FiledFigures" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/bank-application:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -2220,6 +2340,9 @@ components:
             - bank_file_currency
             - already_imported
             - already_matched
+            - import_refused
+            - import_unreadable
+            - filed_figures_differ
             - bank_connection_off
             - bank_application_missing
             - bank_application_exists
@@ -3095,8 +3218,9 @@ components:
         type: { type: string, enum: [invoice, correction], example: invoice }
         cancellation: { type: boolean, example: false, description: A correction that cancels the invoice. }
         superseded: { type: boolean, example: false, description: A newer correction of the invoice is issued. }
+        imported: { type: boolean, example: false, description: "Imported from an earlier year. Its PDF is the original." }
         settlement: { $ref: "#/components/schemas/Settlement" }
-      required: [id, type, state, cancellation, superseded, number, customer_id, customer_name, gross_cents, created_at]
+      required: [id, type, state, cancellation, superseded, imported, number, customer_id, customer_name, gross_cents, created_at]
     InvoiceList:
       type: object
       description: One page of invoices, the newest first.
@@ -3193,6 +3317,7 @@ components:
       properties:
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         state: { type: string, enum: [draft, issued], example: draft }
+        imported: { type: boolean, example: false, description: "Imported from an earlier year. Its PDF is the original." }
         revision: { type: integer, format: int64, example: 1 }
         vat_regime: { type: string, enum: [standard, kleinunternehmer], example: kleinunternehmer }
         number: { type: string, description: Empty for a draft., example: RE-20260010 }
@@ -3228,6 +3353,7 @@ components:
         - id
         - type
         - cancellation
+        - imported
         - state
         - revision
         - vat_regime
@@ -3639,15 +3765,98 @@ components:
         amount_cents: { type: integer, format: int64, minimum: 0, maximum: 1000000000000, description: 0 withdraws the entry., example: 120000 }
         note: { type: string, minLength: 1, maxLength: 500, example: "1 percent of the list price" }
       required: [key, amount_cents, note]
+    DataImportTable:
+      type: object
+      description: What a check found in one table.
+      properties:
+        table: { type: string, enum: [customers, invoices, payments, other_income, expenses, assets, disposals], x-enum-varnames: [ImportTableCustomers, ImportTableInvoices, ImportTablePayments, ImportTableOtherIncome, ImportTableExpenses, ImportTableAssets, ImportTableDisposals], example: invoices }
+        rows: { type: integer, format: int32, example: 12 }
+        new: { type: integer, format: int32, description: Rows an import would add., example: 10 }
+        known: { type: integer, format: int32, description: Rows an earlier import brought in., example: 2 }
+        sum_cents: { type: integer, format: int64, description: The sum of the amounts of all rows., example: 1190000 }
+      required: [table, rows, new, known, sum_cents]
+    DataImportProblem:
+      type: object
+      description: One thing that is wrong with a row, or worth a look.
+      properties:
+        severity: { type: string, enum: [error, warning], x-enum-varnames: [SeverityError, SeverityWarning], example: error }
+        table: { type: string, description: "The table, empty for a file that no table names.", example: invoices }
+        row: { type: integer, format: int32, description: "The line in the file, 0 for the whole table.", example: 3 }
+        column: { type: string, description: Empty for the whole row., example: gross }
+        code: { type: string, enum: [column_missing, column_unknown, table_unknown, value_missing, value_invalid, reference_duplicate, reference_unknown, depends_on_error, content_changed, number_taken, sequence_missing, totals_differ, vat_period_missing, account_unknown, year_too_early, year_closed, file_missing, file_type, file_too_large, rule_refused, vat_deviates, file_unused], x-enum-varnames: [ImportCodeColumnMissing, ImportCodeColumnUnknown, ImportCodeTableUnknown, ImportCodeValueMissing, ImportCodeValueInvalid, ImportCodeReferenceDuplicate, ImportCodeReferenceUnknown, ImportCodeDependsOnError, ImportCodeContentChanged, ImportCodeNumberTaken, ImportCodeSequenceMissing, ImportCodeTotalsDiffer, ImportCodeVatPeriodMissing, ImportCodeAccountUnknown, ImportCodeYearTooEarly, ImportCodeYearClosed, ImportCodeFileMissing, ImportCodeFileType, ImportCodeFileTooLarge, ImportCodeRuleRefused, ImportCodeVatDeviates, ImportCodeFileUnused], example: totals_differ }
+        detail: { type: string, description: "What the code is about: a reference, a name or the text of a rule.", example: "" }
+      required: [severity, table, row, column, code, detail]
+    DataImportReport:
+      type: object
+      description: The result of a check.
+      properties:
+        tables: { type: array, items: { $ref: "#/components/schemas/DataImportTable" } }
+        problems: { type: array, maxItems: 500, items: { $ref: "#/components/schemas/DataImportProblem" }, description: "Errors first, at most 500." }
+        problem_count: { type: integer, format: int32, description: All problems., example: 0 }
+        error_count: { type: integer, format: int32, description: An import needs 0., example: 0 }
+      required: [tables, problems, problem_count, error_count]
+    DataImport:
+      type: object
+      description: One import that was carried out.
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        name: { type: string, example: books-2024.zip }
+        added: { type: integer, format: int32, example: 120 }
+        known: { type: integer, format: int32, example: 0 }
+        created_at: { type: string, format: date-time, example: "2026-12-01T09:15:00Z" }
+        created_by: { type: string, example: "Erika Muster" }
+      required: [id, name, added, known, created_at, created_by]
+    DataImportList:
+      type: object
+      description: "One page of imports, the newest first."
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/DataImport" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [items, next_cursor]
+    FiledComparisonRow:
+      type: object
+      description: One Kennzahl of the filed statement beside solobill.
+      properties:
+        code: { type: string, description: The Kennzahl., example: "112" }
+        line: { type: integer, format: int32, description: "The line of the form, 0 for a Kennzahl that solobill does not fill.", example: 15 }
+        label: { type: string, description: "The label of the form, empty for a total and for a Kennzahl that solobill does not fill.", example: Umsatzsteuerpflichtige Betriebseinnahmen }
+        total: { type: string, enum: [income, expense], x-enum-varnames: [ComparisonTotalIncome, ComparisonTotalExpense], description: Set for the line that sums a side., example: income }
+        amount_cents: { type: integer, format: int64, description: The amount of solobill., example: 100000 }
+        filed_cents: { type: integer, format: int64, description: Absent for a Kennzahl that was not entered., example: 100000 }
+        difference_cents: { type: integer, format: int64, description: The filed amount less that of solobill., example: 0 }
+      required: [code, line, label, amount_cents, difference_cents]
+    FiledFigures:
+      type: object
+      description: The filed figures of a year beside those of solobill.
+      properties:
+        state: { type: string, enum: [none, equal, different], x-enum-varnames: [FiledStateNone, FiledStateEqual, FiledStateDifferent], example: equal }
+        recorded_at: { type: string, format: date-time, example: "2026-12-01T09:15:00Z" }
+        rows: { type: array, items: { $ref: "#/components/schemas/FiledComparisonRow" } }
+      required: [state, rows]
+    FiledFiguresInput:
+      type: object
+      description: The figures of a filed statement.
+      properties:
+        amounts:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            properties:
+              code: { type: string, pattern: "^[0-9]{3}$", example: "112" }
+              amount_cents: { type: integer, format: int64, minimum: -1000000000000, maximum: 1000000000000, example: 100000 }
+            required: [code, amount_cents]
+      required: [amounts]
     ClosingCheck:
       type: object
       description: Whether a year can be closed.
       properties:
         closed: { type: boolean, example: false }
         blockers: { type: array, items: { type: string, enum: [too_early, no_checked_mapping, asset_entry_missing] }, example: [] }
-        warnings: { type: array, items: { type: string, enum: [turn_of_year_unreviewed, earlier_year_open, receipts_without_expense] }, example: [] }
+        warnings: { type: array, items: { type: string, enum: [turn_of_year_unreviewed, earlier_year_open, receipts_without_expense, filed_figures_missing] }, example: [] }
+        filed_figures: { type: string, enum: [none, equal, different], x-enum-varnames: [ClosingFiledNone, ClosingFiledEqual, ClosingFiledDifferent], description: "How the filed figures of an open year stand to those of solobill. A difference needs a note to close.", example: none }
         figures_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: "Covers the figures of Anlage EÜR and of the asset schedule of an open year. Send it back as received to close the year.", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }
-      required: [closed, blockers, warnings, figures_sha256]
+      required: [closed, blockers, warnings, filed_figures, figures_sha256]
     TaxYearReopening:
       type: object
       description: "Who opened a closed year again, when and why."
@@ -3669,6 +3878,7 @@ components:
         figures_sha256: { type: string, pattern: "^[0-9a-f]{64}$", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }
         asset_schedule: { $ref: "#/components/schemas/AssetScheduleFigures" }
         asset_schedule_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: Absent for a close from before the asset schedule was stored., example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }
+        filed_figures: { type: array, items: { $ref: "#/components/schemas/FiledComparisonRow" }, description: "The comparison with the filed figures. Absent for a close without them." }
         reopening: { $ref: "#/components/schemas/TaxYearReopening" }
       required: [id, revision, closed_at, closed_by, note, figures, figures_sha256]
     TaxYearClosingList:

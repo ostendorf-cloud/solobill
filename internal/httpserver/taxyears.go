@@ -3,6 +3,7 @@
 package httpserver
 
 import (
+	"cmp"
 	"context"
 	"encoding/hex"
 
@@ -174,7 +175,7 @@ func (a *api) CheckTaxYear(ctx context.Context, req gen.CheckTaxYearRequestObjec
 		return nil, err
 	}
 	out := gen.CheckTaxYear200JSONResponse{
-		Closed: v.Closed, FiguresSha256: hex.EncodeToString(v.SHA256),
+		Closed: v.Closed, FiguresSha256: hex.EncodeToString(v.SHA256), FiledFigures: gen.ClosingCheckFiledFigures(cmp.Or(v.Filed, euer.FiledNone)),
 		Blockers: make([]gen.ClosingCheckBlockers, len(v.Blockers)), Warnings: make([]gen.ClosingCheckWarnings, len(v.Warnings)),
 	}
 	for i, b := range v.Blockers {
@@ -194,6 +195,10 @@ func closingOf(c euer.Closing) gen.TaxYearClosing {
 	if c.AssetSchedule != nil {
 		schedule, sum := assetScheduleOf(*c.AssetSchedule), hex.EncodeToString(c.AssetScheduleSHA256)
 		out.AssetSchedule, out.AssetScheduleSha256 = &schedule, &sum
+	}
+	if c.Filed != nil {
+		rows := comparisonOf(c.Filed)
+		out.FiledFigures = &rows
 	}
 	if r := c.Reopening; r != nil {
 		out.Reopening = &gen.TaxYearReopening{Reason: r.Reason, ReopenedAt: r.At.UTC(), ReopenedBy: r.By}
@@ -245,4 +250,54 @@ func (a *api) ReopenTaxYear(ctx context.Context, req gen.ReopenTaxYearRequestObj
 		return nil, err
 	}
 	return gen.ReopenTaxYear200JSONResponse(closingOf(v)), nil
+}
+
+func comparisonOf(rows []euer.ComparisonRow) []gen.FiledComparisonRow {
+	out := make([]gen.FiledComparisonRow, len(rows))
+	for i, r := range rows {
+		out[i] = gen.FiledComparisonRow{
+			Code: r.Code, Line: int32(r.Line), Label: r.Label, AmountCents: r.AmountCents, //nolint:gosec // A line of a form.
+			FiledCents: r.FiledCents, DifferenceCents: r.Difference(),
+		}
+		if r.Total != "" {
+			total := gen.FiledComparisonRowTotal(r.Total)
+			out[i].Total = &total
+		}
+	}
+	return out
+}
+
+func filedOf(f euer.Filed) gen.FiledFigures {
+	out := gen.FiledFigures{State: gen.FiledFiguresState(f.State), Rows: comparisonOf(f.Rows)}
+	if f.At != nil {
+		at := f.At.UTC()
+		out.RecordedAt = &at
+	}
+	return out
+}
+
+// GetFiledFigures implements gen.StrictServerInterface.
+func (a *api) GetFiledFigures(ctx context.Context, req gen.GetFiledFiguresRequestObject) (gen.GetFiledFiguresResponseObject, error) {
+	v, err := a.years.FiledFigures(ctx, req.BusinessId, userFrom(ctx).ID, int(req.Year))
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetFiledFigures200JSONResponse(filedOf(v)), nil
+}
+
+// RecordFiledFigures implements gen.StrictServerInterface.
+func (a *api) RecordFiledFigures(ctx context.Context, req gen.RecordFiledFiguresRequestObject) (gen.RecordFiledFiguresResponseObject, error) {
+	b, err := body(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	amounts := make([]euer.FiledAmount, len(b.Amounts))
+	for i, v := range b.Amounts {
+		amounts[i] = euer.FiledAmount{Code: v.Code, Cents: v.AmountCents}
+	}
+	filed, err := a.years.RecordFiledFigures(ctx, req.BusinessId, userFrom(ctx).ID, int(req.Year), amounts)
+	if err != nil {
+		return nil, err
+	}
+	return gen.RecordFiledFigures201JSONResponse(filedOf(filed)), nil
 }

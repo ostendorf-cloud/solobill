@@ -46,8 +46,11 @@ type Check struct {
 	Blockers, Warnings []string
 	// SHA256 covers both forms of an open year, and the close sends it back. Of a closed year it is
 	// the hash of its stored figures of Anlage EÜR.
-	SHA256          []byte
+	SHA256 []byte
+	// Filed says how the filed figures of an open year stand to those of solobill.
+	Filed           string
 	figures, assets stored
+	filed           *newestFiled
 }
 
 // stored is one set of figures as a close stores it, with its hash.
@@ -74,7 +77,7 @@ func openClosing(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, 
 }
 
 func (s *Service) check(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, year int) (Check, error) {
-	out := Check{Blockers: []string{}, Warnings: []string{}}
+	out := Check{Blockers: []string{}, Warnings: []string{}, Filed: FiledNone}
 	closing, closed, err := openClosing(ctx, q, businessID, year)
 	if err != nil {
 		return out, err
@@ -136,7 +139,27 @@ func (s *Service) check(ctx context.Context, q *sqlcgen.Queries, businessID uuid
 	if out.assets, err = encode(schedule); err != nil {
 		return out, err
 	}
-	sum := sha256.Sum256(slices.Concat(out.figures.sum, out.assets.sum))
+	covered := slices.Concat(out.figures.sum, out.assets.sum)
+	if out.filed, _, err = readFiled(ctx, q, businessID, year); err != nil {
+		return out, err
+	}
+	if out.filed != nil {
+		// The person saw these filed figures too.
+		covered = append(covered, out.filed.sum...)
+		out.Filed = FiledEqual
+		if differs(compare(figures, out.filed.figures.Amounts)) {
+			out.Filed = FiledDifferent
+		}
+	} else {
+		imported, err := q.HasImportedBookings(ctx, sqlcgen.HasImportedBookingsParams{BusinessID: businessID, TaxYear: y})
+		if err != nil {
+			return out, fmt.Errorf("look for imported bookings: %w", err)
+		}
+		if imported {
+			out.Warnings = append(out.Warnings, FiledFiguresMissing)
+		}
+	}
+	sum := sha256.Sum256(covered)
 	out.SHA256 = sum[:]
 	return out, nil
 }
@@ -171,10 +194,12 @@ type Closing struct {
 	// AssetSchedule and its hash are nil for a close from before solobill stored them.
 	AssetSchedule       *AssetScheduleV1
 	AssetScheduleSHA256 []byte
-	Note                string
-	ClosedAt            time.Time
-	ClosedBy            string
-	Reopening           *Reopening
+	// Filed is the comparison with the filed figures, nil for a close without them.
+	Filed     []ComparisonRow
+	Note      string
+	ClosedAt  time.Time
+	ClosedBy  string
+	Reopening *Reopening
 }
 
 func closings(ctx context.Context, q *sqlcgen.Queries, p sqlcgen.ListClosingsParams) ([]Closing, error) {
@@ -198,6 +223,13 @@ func closings(ctx context.Context, q *sqlcgen.Queries, p sqlcgen.ListClosingsPar
 				return nil, err
 			}
 			out[i].AssetSchedule, out[i].AssetScheduleSHA256 = &schedule, r.AssetScheduleSha256
+		}
+		if r.FiledFigures != nil {
+			filed, err := decodeFiled(r.FiledFigures)
+			if err != nil {
+				return nil, err
+			}
+			out[i].Filed = compare(figures, filed.Amounts)
 		}
 		if r.ReopenedAt != nil && r.ReopenReason != nil && r.ReopenedByName != nil {
 			out[i].Reopening = &Reopening{Reason: *r.ReopenReason, At: *r.ReopenedAt, By: *r.ReopenedByName}
@@ -262,6 +294,12 @@ func (s *Service) Close(ctx context.Context, businessID, user uuid.UUID, year in
 			return p
 		case hex.EncodeToString(check.SHA256) != hex.EncodeToString(sum):
 			return conflict(problem.FiguresChanged, "The figures changed meanwhile")
+		case check.Filed == FiledDifferent && note == "":
+			return conflict(problem.FiledFiguresDiffer, "The filed figures differ, which needs a note")
+		}
+		var filedID *uuid.UUID
+		if check.filed != nil {
+			filedID = &check.filed.id
 		}
 		revision, err := q.NextClosingRevision(ctx, sqlcgen.NextClosingRevisionParams{BusinessID: businessID, TaxYear: int32(year)}) //nolint:gosec // A year.
 		if err != nil {
@@ -274,7 +312,7 @@ func (s *Service) Close(ctx context.Context, businessID, user uuid.UUID, year in
 		err = q.InsertClosing(ctx, sqlcgen.InsertClosingParams{
 			ID: id, BusinessID: businessID, TaxYear: int32(year), Revision: revision, Figures: check.figures.content, //nolint:gosec // A year.
 			FiguresSha256: check.figures.sum, AssetSchedule: check.assets.content, AssetScheduleSha256: check.assets.sum,
-			Note: note, CreatedBy: user,
+			Note: note, CreatedBy: user, FiledStatementID: filedID,
 		})
 		if err != nil {
 			return fmt.Errorf("store the closing: %w", err)
@@ -283,7 +321,7 @@ func (s *Service) Close(ctx context.Context, businessID, user uuid.UUID, year in
 			Business: businessID, Actor: user, Action: "tax_year.closed", Entity: "tax_year", EntityID: id,
 			Changes: map[string]any{
 				"tax_year": year, "revision": revision, "figures_sha256": hex.EncodeToString(check.figures.sum),
-				"asset_schedule_sha256": hex.EncodeToString(check.assets.sum),
+				"asset_schedule_sha256": hex.EncodeToString(check.assets.sum), "filed_figures": check.Filed,
 			},
 		})
 		if err != nil {

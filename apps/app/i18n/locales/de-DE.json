@@ -141,7 +141,10 @@
       "bankConnectionNotActive": "Diese Verbindung hat keine gültige Zustimmung. Ein Inhaber muss sie erneuern.",
       "bankAccountMismatch": "Dieses Geldkonto gehört zu einem anderen Bankkonto, oder dieses Bankkonto ist schon zugeordnet. Wähle ein anderes.",
       "bankSyncLimit": "Diese Bank wurde vorerst oft genug gelesen. Versuche es später wieder.",
-      "pushOff": "Diese Installation sendet keine Mitteilungen. Wer sie betreibt, muss das einrichten."
+      "pushOff": "Diese Installation sendet keine Mitteilungen. Wer sie betreibt, muss das einrichten.",
+      "importRefused": "Die Datei hat Fehler, deshalb wurde nichts importiert. Prüfe sie erneut und korrigiere die genannten Zeilen.",
+      "importUnreadable": "solobill kann diese Datei nicht lesen. Wähle eine ZIP-Datei mit den Tabellen der Vorlage in einem Ordner, mit höchstens 2.000 Dateien und 400 MiB entpackt.",
+      "filedFiguresDiffer": "Die eingereichten Werte weichen von denen in solobill ab. Schreibe den Grund in die Notiz und schließe das Jahr dann ab."
     }
   },
   "form": {
@@ -304,7 +307,8 @@
       "appearance": "Darstellung",
       "accounts": "Geldkonten",
       "export": "Export",
-      "notifications": "Mitteilungen"
+      "notifications": "Mitteilungen",
+      "import": "Import"
     },
     "appearance": {
       "title": "Darstellung",
@@ -471,7 +475,8 @@
     "fromQuote": "Aus Angebot {number}",
     "open": "Offen: {amount}",
     "toRefund": "Zu erstatten: {amount}",
-    "buyerReferenceHint": "Gib das Zeichen an, das dein Kunde auf der E-Rechnung verlangt, bei Behörden die Leitweg-ID. Ohne das Feld gibt es keine XRechnung."
+    "buyerReferenceHint": "Gib das Zeichen an, das dein Kunde auf der E-Rechnung verlangt, bei Behörden die Leitweg-ID. Ohne das Feld gibt es keine XRechnung.",
+    "imported": "Dieses Dokument wurde aus einem früheren Jahr importiert und kann nicht geändert werden. Sein PDF ist das Original, deshalb hat solobill keine Positionen dazu."
   },
   "totals": {
     "title": "Summen",
@@ -487,7 +492,8 @@
   "badge": {
     "correction": "Korrektur",
     "cancellation": "Stornierung",
-    "superseded": "Ersetzt"
+    "superseded": "Ersetzt",
+    "imported": "Importiert"
   },
   "discount": {
     "line": "Rabatt auf die Position",
@@ -969,7 +975,9 @@
       "reopenText": "Das Jahr lässt sich wieder ändern, bis du es abschließt. solobill bewahrt die Zahlen des früheren Abschlusses auf.",
       "reason": "Begründung",
       "reasonHint": "Sag, warum sich das Jahr ändern muss, zum Beispiel „Ein Beleg hat gefehlt“.",
-      "reopened": "Jahr wieder geöffnet"
+      "reopened": "Jahr wieder geöffnet",
+      "dialogTextDiffers": "Die eingereichten Werte weichen von denen in solobill ab. solobill bewahrt beide auf und sperrt {year}. Schreibe in die Notiz, warum sie abweichen.",
+      "noteHintDiffers": "Schreibe, warum die Werte abweichen, zum Beispiel „Ein Beleg kam nach der Abgabe dazu“."
     },
     "history": {
       "title": "Verlauf",
@@ -979,7 +987,34 @@
       },
       "closed": "Abschluss {revision}: {name}, {date}",
       "reopened": "Wieder geöffnet von {name}, {date}: {reason}",
-      "figures": "Einnahmen {income}, Ausgaben {expense}"
+      "figures": "Einnahmen {income}, Ausgaben {expense}",
+      "filedEqual": "Gleich wie die eingereichten Werte.",
+      "filedDifferent": "Abweichung von den eingereichten Werten:",
+      "difference": "Kennzahl {code}: {difference}"
+    },
+    "filed": {
+      "title": "Eingereichte Werte",
+      "text": "Wenn du dieses Jahr mit einem anderen Programm eingereicht hast, trage die Beträge dieser Erklärung ein. solobill vergleicht sie mit den eigenen.",
+      "none": "Keine eingereichten Werte erfasst.",
+      "enter": "Eingereichte Werte erfassen",
+      "change": "Eingereichte Werte ändern",
+      "equal": "Die eingereichten Werte und die von solobill sind gleich.",
+      "different": "Die eingereichten Werte weichen von denen in solobill ab.",
+      "solobill": "solobill",
+      "filed": "Eingereicht",
+      "difference": "Abweichung",
+      "same": "Gleich",
+      "notEntered": "Nicht erfasst",
+      "unknownCode": "solobill füllt keine Zeile mit dieser Kennzahl",
+      "emptyHint": "Lass ein Feld leer, wenn deine Erklärung dort keinen Betrag hat. Speichere mit lauter leeren Feldern, um die Werte zu entfernen.",
+      "codeLabel": "Kennzahl",
+      "amount": "Eingereichter Betrag",
+      "amountOf": "Kennzahl {code}: {name}",
+      "add": "Weitere Kennzahl hinzufügen",
+      "save": "Eingereichte Werte speichern",
+      "saved": "Eingereichte Werte gespeichert",
+      "codeInvalid": "Eine Kennzahl hat drei Ziffern.",
+      "codeTwice": "Diese Kennzahl ist doppelt erfasst."
     }
   },
   "assetSchedule": {
@@ -1023,7 +1058,8 @@
   "warning": {
     "turn_of_year_unreviewed": "Zahlungen um den Jahreswechsel sind noch nicht geprüft.",
     "earlier_year_open": "Ein früheres Jahr ist noch offen.",
-    "receipts_without_expense": "Zu einigen Belegen gibt es keine Ausgabe. Buche sie unter Ausgaben, wenn sie zählen."
+    "receipts_without_expense": "Zu einigen Belegen gibt es keine Ausgabe. Buche sie unter Ausgaben, wenn sie zählen.",
+    "filed_figures_missing": "Dieses Jahr hat importierte Buchungen und keine eingereichten Werte. Trage sie unter Eingereichte Werte ein, um vor dem Abschluss zu vergleichen."
   },
   "taxRow": {
     "vat_received": "Vereinnahmte Umsatzsteuer",
@@ -1290,6 +1326,80 @@
       "failed": "Der letzte Abruf von {bank} ist fehlgeschlagen.",
       "endingCard": "Die Zustimmung endet bald. Erneuere sie, damit weiter gelesen wird.",
       "goneCard": "Wer diese Zustimmung gegeben hat, ist kein Mitglied mehr. Ein Inhaber muss sie erneuern."
+    }
+  },
+  "dataImport": {
+    "title": "Frühere Jahre importieren",
+    "text": "Übernimm Kunden, Rechnungen, Zahlungen, sonstige Einnahmen, Ausgaben, Anlagen und Abgänge aus einer ZIP-Datei mit CSV-Tabellen und den Originaldateien. Prüfe die Datei zuerst. Ein Import schreibt alles oder nichts.",
+    "template": "Leere Tabellen herunterladen",
+    "file": "ZIP-Datei",
+    "fileHint": "Höchstens 90 MiB. Teile einen größeren Bestand auf mehrere Dateien auf.",
+    "tooLarge": "Die Datei ist größer als 90 MiB. Teile sie in mehrere auf.",
+    "check": "Datei prüfen",
+    "import": "Importieren",
+    "working": "solobill liest die Datei. Das kann einige Minuten dauern.",
+    "lookAtList": "Wenn die Verbindung abgebrochen ist, sieh in die Liste der Importe, bevor du es erneut versuchst.",
+    "ownerOnly": "Nur ein Inhaber des Unternehmens kann importieren. Die Liste zeigt, was importiert wurde.",
+    "report": "Ergebnis der Prüfung",
+    "errors": "{n} Fehler steht dem Import entgegen. | {n} Fehler stehen dem Import entgegen.",
+    "ready": "Keine Fehler. Du kannst diese Datei importieren.",
+    "nothingNew": "Alles in dieser Datei ist schon importiert.",
+    "counts": "Zeilen: {rows}, neu: {added}, schon importiert: {known}",
+    "more": "{shown} von {count} Problemen werden angezeigt. Korrigiere diese und prüfe erneut.",
+    "done": "{n} Zeile importiert | {n} Zeilen importiert",
+    "confirm": {
+      "title": "Diese Datei importieren?",
+      "text": "Importierte Rechnungen können nie geändert oder gelöscht werden. Du kannst sie nur berichtigen oder stornieren."
+    },
+    "list": {
+      "title": "Importe",
+      "entry": "{name}, {date}: {added} hinzugefügt, {known} schon vorhanden",
+      "empty": {
+        "title": "Noch nichts importiert",
+        "text": "Jeder Import erscheint hier."
+      }
+    },
+    "table": {
+      "customers": "Kunden",
+      "invoices": "Rechnungen",
+      "payments": "Zahlungen",
+      "other_income": "Sonstige Einnahmen",
+      "expenses": "Ausgaben",
+      "assets": "Anlagen",
+      "disposals": "Abgänge"
+    },
+    "severity": {
+      "error": "Fehler",
+      "warning": "Warnung"
+    },
+    "place": {
+      "file": "{file}",
+      "row": "{file}, Zeile {row}",
+      "cell": "{file}, Zeile {row}, Spalte {column}"
+    },
+    "problem": {
+      "columnMissing": "In der Kopfzeile fehlt diese Spalte. Ergänze sie, auch wenn sie leer bleibt.",
+      "columnUnknown": "Das Format hat keine solche Spalte. Entferne sie oder korrigiere ihren Namen.",
+      "tableUnknown": "Das Format hat keine Tabelle mit diesem Namen. Entferne die Datei oder korrigiere ihren Namen.",
+      "valueMissing": "Trage einen Wert ein.",
+      "valueInvalid": "solobill kann diesen Wert nicht lesen. {detail}",
+      "referenceDuplicate": "Eine frühere Zeile hat dieselbe Referenz oder Nummer. Gib jeder eine eigene.",
+      "referenceUnknown": "Nichts hat die Referenz {detail}. Korrigiere sie oder ergänze die gemeinte Zeile.",
+      "dependsOnError": "Diese Zeile braucht {detail}, und dort ist ein Fehler. Korrigiere zuerst jenen.",
+      "contentChanged": "Ein früherer Import hat diese Referenz mit anderen Werten oder einer anderen Datei übernommen. Stelle sie wieder her oder nimm eine neue Referenz.",
+      "numberTaken": "solobill hat schon ein Dokument mit der Nummer {detail} ausgestellt.",
+      "sequenceMissing": "solobill kann den Zähler nicht aus der Nummer lesen. Trage sequence und sequence_year ein.",
+      "totalsDiffer": "Netto und Steuer der Sätze ergeben zusammen nicht den Bruttobetrag.",
+      "vatPeriodMissing": "Am {detail} gilt kein Umsatzsteuerzeitraum. Lege ihn unter Einstellungen, Umsatzsteuer an.",
+      "accountUnknown": "Es gibt kein Geldkonto mit dem Namen {detail}. Lege es unter Einstellungen, Geldkonten an oder korrigiere den Namen.",
+      "yearTooEarly": "Die Buchung würde vor 2024 zählen, dem ersten Jahr der Bücher.",
+      "yearClosed": "Das Jahr {detail} ist abgeschlossen. Öffne es wieder oder lass die Zeile weg.",
+      "fileMissing": "Die ZIP-Datei hat keine Datei mit diesem Namen.",
+      "fileType": "Diese Dateiart wird nicht angenommen. Nimm {detail}.",
+      "fileTooLarge": "Die Datei ist zu groß: {detail}.",
+      "ruleRefused": "solobill lehnt diese Zeile ab: {detail}",
+      "vatDeviates": "Die Steuer weicht um mehr als einen Cent von Netto mal Satz ab, das ergibt {detail} Cent. solobill übernimmt den gedruckten Betrag.",
+      "fileUnused": "Keine Zeile nennt diese Datei: {detail}"
     }
   },
   "push": {

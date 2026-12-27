@@ -7,8 +7,11 @@ import {
   type ManualAmount,
   type ManualAmountKey,
   type AssetScheduleRow,
+  type FiledComparisonRow,
   type TaxYearRow,
 } from '@solobill/api-client'
+import { parseDecimal } from './decimal'
+import { messageKey } from './message-key'
 
 /** The year of the address, or null when it is none that the API takes. */
 export function parseTaxYear(value: unknown): number | null {
@@ -104,4 +107,38 @@ export function newestAmounts(
   const newest: Partial<Record<ManualAmountKey, ManualAmount>> = {}
   for (const item of items) if ((newest[item.key]?.revision ?? 0) < item.revision) newest[item.key] = item
   return newest
+}
+
+/** The rows of the comparison that hold an amount on one of the two sides, and the totals. */
+export function comparedRows(rows: readonly FiledComparisonRow[]): FiledComparisonRow[] {
+  return rows.filter((row) => row.total || row.amount_cents !== 0 || row.filed_cents !== undefined)
+}
+
+export interface FiledEntry {
+  code: string
+  amount: string
+}
+
+/**
+ * Reads the inputs of the filed figures. An empty amount is not entered. Returns the amounts, or
+ * the message keys of what is wrong by the index of the input.
+ */
+export function filedAmounts(
+  entries: readonly FiledEntry[],
+  locale: string,
+): { amounts: { code: string; amount_cents: number }[]; errors: Record<number, string> } {
+  const amounts: { code: string; amount_cents: number }[] = []
+  const errors: Record<number, string> = {}
+  const seen = new Set<string>()
+  entries.forEach((entry, index) => {
+    const code = entry.code.trim()
+    if (!entry.amount.trim()) return
+    const cents = parseDecimal(entry.amount, locale, 2)
+    if (!/^[0-9]{3}$/.test(code)) errors[index] = messageKey('taxYear.filed.codeInvalid')
+    else if (seen.has(code)) errors[index] = messageKey('taxYear.filed.codeTwice')
+    else if (cents === null) errors[index] = messageKey('form.price')
+    else amounts.push({ code, amount_cents: cents })
+    seen.add(code)
+  })
+  return { amounts, errors }
 }

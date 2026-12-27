@@ -41,7 +41,7 @@ SELECT id, business_id, type, state, customer_id, vat_regime, language, service_
     due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload_sha256, issue_date, issued_at, issued_by, created_at, updated_at, valid_until,
     source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation, discount_percent_permyriad,
-    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason
+    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported
 FROM documents WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
@@ -138,7 +138,8 @@ ORDER BY id
 LIMIT sqlc.arg(max_rows);
 
 -- name: ExportYearClosings :many
-SELECT id, business_id, tax_year, revision, figures_sha256, asset_schedule_sha256, note, created_by, created_at, updated_at
+SELECT id, business_id, tax_year, revision, figures_sha256, asset_schedule_sha256, note, created_by, created_at, updated_at,
+    filed_statement_id
 FROM year_closings WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
@@ -230,3 +231,24 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: ExportBankFileContent :one
 SELECT content FROM bank_imports WHERE business_id = $1 AND id = $2;
+
+-- name: ExportDataImports :many
+SELECT id, business_id, original_name, content_sha256, added_count, known_count, created_by, created_at, updated_at
+FROM data_imports WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);
+
+-- name: ExportDataImportRows :many
+SELECT id, business_id, data_import_id, kind, reference, content, file_sha256, entity_id, created_at, updated_at
+FROM data_import_rows WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);
+
+-- name: ExportFiledStatements :many
+SELECT id, business_id, tax_year, revision, figures_sha256, created_by, created_at, updated_at
+FROM filed_statements WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);
+
+-- name: ExportFiledFigures :one
+SELECT figures FROM filed_statements WHERE business_id = $1 AND id = $2;

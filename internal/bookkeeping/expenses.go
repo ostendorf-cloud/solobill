@@ -146,32 +146,9 @@ func (s *Service) RecordExpense(ctx context.Context, businessID, user uuid.UUID,
 	}
 	var out Booking
 	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
-		regime, err := regimeOfService(ctx, q, businessID, e.PaymentDate, e.ServiceTo)
-		if err != nil {
-			return err
-		}
-		lines := make([]Line, len(e.Lines))
-		var gross int64
-		for i, l := range e.Lines {
-			if lines[i], err = expenseLine(regime, i, l); err != nil {
-				return err
-			}
-			gross += lines[i].GrossCents
-		}
-		if err := usableAccount(ctx, q, businessID, e.MoneyAccountID); err != nil {
-			return err
-		}
-		if err := usableReceipt(ctx, q, businessID, e.ReceiptID); err != nil {
-			return err
-		}
-		out, err = insert(ctx, q, businessID, user, "expense.recorded", Booking{
-			Kind: KindExpense, MoneyAccountID: e.MoneyAccountID, ReceiptID: &e.ReceiptID, PaymentDate: e.PaymentDate,
-			ServiceFrom: e.ServiceFrom, ServiceTo: e.ServiceTo, GrossCents: gross, Description: e.Description, Lines: lines,
-		})
-		if err != nil {
-			return err
-		}
-		return matchNew(ctx, q, businessID, user, out, e.BankTransactionID)
+		var err error
+		out, err = recordExpense(ctx, q, businessID, user, e)
+		return err
 	})
 	return out, err
 }
@@ -225,4 +202,43 @@ func (s *Service) Expenses(ctx context.Context, businessID, user, before uuid.UU
 		return withLines(ctx, q, businessID, out)
 	})
 	return out, err
+}
+
+// RecordExpenseIn is RecordExpense inside a transaction of the caller, which has checked the role
+// and locked the business.
+func (s *Service) RecordExpenseIn(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, e Expense) (Booking, error) {
+	if err := s.checkExpense(&e); err != nil {
+		return Booking{}, err
+	}
+	return recordExpense(ctx, q, businessID, user, e)
+}
+
+func recordExpense(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, e Expense) (Booking, error) {
+	var out Booking
+	regime, err := regimeOfService(ctx, q, businessID, e.PaymentDate, e.ServiceTo)
+	if err != nil {
+		return Booking{}, err
+	}
+	lines := make([]Line, len(e.Lines))
+	var gross int64
+	for i, l := range e.Lines {
+		if lines[i], err = expenseLine(regime, i, l); err != nil {
+			return Booking{}, err
+		}
+		gross += lines[i].GrossCents
+	}
+	if err := usableAccount(ctx, q, businessID, e.MoneyAccountID); err != nil {
+		return Booking{}, err
+	}
+	if err := usableReceipt(ctx, q, businessID, e.ReceiptID); err != nil {
+		return Booking{}, err
+	}
+	out, err = insert(ctx, q, businessID, user, "expense.recorded", Booking{
+		Kind: KindExpense, MoneyAccountID: e.MoneyAccountID, ReceiptID: &e.ReceiptID, PaymentDate: e.PaymentDate,
+		ServiceFrom: e.ServiceFrom, ServiceTo: e.ServiceTo, GrossCents: gross, Description: e.Description, Lines: lines,
+	})
+	if err != nil {
+		return Booking{}, err
+	}
+	return out, matchNew(ctx, q, businessID, user, out, e.BankTransactionID)
 }

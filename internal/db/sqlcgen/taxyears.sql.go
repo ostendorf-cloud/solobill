@@ -83,8 +83,42 @@ func (q *Queries) CountUnreviewedTurnOfYear(ctx context.Context, arg CountUnrevi
 	return count, err
 }
 
+const getNewestFiledStatement = `-- name: GetNewestFiledStatement :one
+SELECT id, revision, figures, figures_sha256, created_at
+FROM filed_statements WHERE business_id = $1 AND tax_year = $2
+ORDER BY revision DESC
+LIMIT 1
+`
+
+type GetNewestFiledStatementParams struct {
+	BusinessID uuid.UUID
+	TaxYear    int32
+}
+
+type GetNewestFiledStatementRow struct {
+	ID            uuid.UUID
+	Revision      int32
+	Figures       []byte
+	FiguresSha256 []byte
+	CreatedAt     time.Time
+}
+
+func (q *Queries) GetNewestFiledStatement(ctx context.Context, arg GetNewestFiledStatementParams) (GetNewestFiledStatementRow, error) {
+	row := q.db.QueryRow(ctx, getNewestFiledStatement, arg.BusinessID, arg.TaxYear)
+	var i GetNewestFiledStatementRow
+	err := row.Scan(
+		&i.ID,
+		&i.Revision,
+		&i.Figures,
+		&i.FiguresSha256,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getOpenClosing = `-- name: GetOpenClosing :one
-SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.created_at
+SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.created_at,
+    c.filed_statement_id
 FROM year_closings c
 WHERE c.business_id = $1 AND c.tax_year = $2
     AND NOT EXISTS (SELECT 1 FROM year_reopenings r WHERE r.business_id = c.business_id AND r.closing_id = c.id)
@@ -105,6 +139,7 @@ type GetOpenClosingRow struct {
 	AssetSchedule       []byte
 	AssetScheduleSha256 []byte
 	CreatedAt           time.Time
+	FiledStatementID    *uuid.UUID
 }
 
 // The closing of a year that is not reopened, when the year is closed.
@@ -119,6 +154,7 @@ func (q *Queries) GetOpenClosing(ctx context.Context, arg GetOpenClosingParams) 
 		&i.AssetSchedule,
 		&i.AssetScheduleSha256,
 		&i.CreatedAt,
+		&i.FiledStatementID,
 	)
 	return i, err
 }
@@ -149,9 +185,33 @@ func (q *Queries) HasEarlierOpenYear(ctx context.Context, arg HasEarlierOpenYear
 	return exists, err
 }
 
+const hasImportedBookings = `-- name: HasImportedBookings :one
+SELECT EXISTS (
+    SELECT 1 FROM data_import_rows i
+    JOIN bookings b ON b.business_id = i.business_id AND b.id = i.entity_id
+    WHERE i.business_id = $1 AND i.kind IN ('payment', 'other_income', 'expense')
+        AND solobill_tax_year(b.business_id, b.id) = $2::integer
+        AND NOT EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+)
+`
+
+type HasImportedBookingsParams struct {
+	BusinessID uuid.UUID
+	TaxYear    int32
+}
+
+// Whether an imported booking that is not reversed counts in the year.
+func (q *Queries) HasImportedBookings(ctx context.Context, arg HasImportedBookingsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasImportedBookings, arg.BusinessID, arg.TaxYear)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const insertClosing = `-- name: InsertClosing :exec
-INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, asset_schedule, asset_schedule_sha256, note, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, asset_schedule, asset_schedule_sha256, note, created_by,
+    filed_statement_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 `
 
 type InsertClosingParams struct {
@@ -165,6 +225,7 @@ type InsertClosingParams struct {
 	AssetScheduleSha256 []byte
 	Note                string
 	CreatedBy           uuid.UUID
+	FiledStatementID    *uuid.UUID
 }
 
 func (q *Queries) InsertClosing(ctx context.Context, arg InsertClosingParams) error {
@@ -178,6 +239,35 @@ func (q *Queries) InsertClosing(ctx context.Context, arg InsertClosingParams) er
 		arg.AssetSchedule,
 		arg.AssetScheduleSha256,
 		arg.Note,
+		arg.CreatedBy,
+		arg.FiledStatementID,
+	)
+	return err
+}
+
+const insertFiledStatement = `-- name: InsertFiledStatement :exec
+INSERT INTO filed_statements (id, business_id, tax_year, revision, figures, figures_sha256, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type InsertFiledStatementParams struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	TaxYear       int32
+	Revision      int32
+	Figures       []byte
+	FiguresSha256 []byte
+	CreatedBy     uuid.UUID
+}
+
+func (q *Queries) InsertFiledStatement(ctx context.Context, arg InsertFiledStatementParams) error {
+	_, err := q.db.Exec(ctx, insertFiledStatement,
+		arg.ID,
+		arg.BusinessID,
+		arg.TaxYear,
+		arg.Revision,
+		arg.Figures,
+		arg.FiguresSha256,
 		arg.CreatedBy,
 	)
 	return err
@@ -268,11 +358,12 @@ func (q *Queries) InsertTaxYearAssignment(ctx context.Context, arg InsertTaxYear
 const listClosings = `-- name: ListClosings :many
 SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.note, c.created_at,
     u.name AS created_by_name,
-    r.reason AS reopen_reason, r.created_at AS reopened_at, ru.name AS reopened_by_name
+    r.reason AS reopen_reason, r.created_at AS reopened_at, ru.name AS reopened_by_name, f.figures AS filed_figures
 FROM year_closings c
 JOIN users u ON u.id = c.created_by
 LEFT JOIN year_reopenings r ON r.business_id = c.business_id AND r.closing_id = c.id
 LEFT JOIN users ru ON ru.id = r.created_by
+LEFT JOIN filed_statements f ON f.business_id = c.business_id AND f.id = c.filed_statement_id
 WHERE c.business_id = $1 AND c.tax_year = $2 AND c.id < $3::uuid
     AND ($4::uuid IS NULL OR c.id = $4::uuid)
 ORDER BY c.id DESC
@@ -300,6 +391,7 @@ type ListClosingsRow struct {
 	ReopenReason        *string
 	ReopenedAt          *time.Time
 	ReopenedByName      *string
+	FiledFigures        []byte
 }
 
 // The closes of a year with what reopened them, the newest first. With only_id, one of them.
@@ -331,6 +423,7 @@ func (q *Queries) ListClosings(ctx context.Context, arg ListClosingsParams) ([]L
 			&i.ReopenReason,
 			&i.ReopenedAt,
 			&i.ReopenedByName,
+			&i.FiledFigures,
 		); err != nil {
 			return nil, err
 		}

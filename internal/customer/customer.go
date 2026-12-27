@@ -147,58 +147,79 @@ func (s *Service) Update(ctx context.Context, businessID, user, id uuid.UUID, f 
 }
 
 func (s *Service) save(ctx context.Context, businessID, user, id uuid.UUID, f Fields) (View, error) {
-	if err := f.check(); err != nil {
+	if err := f.prepare(); err != nil {
 		return View{}, err
+	}
+	var out View
+	err := s.tx(ctx, businessID, business.Allow(businessID, user, business.Member), func(q *sqlcgen.Queries) error {
+		var err error
+		out, err = store(ctx, q, businessID, user, id, f)
+		return err
+	})
+	return out, err
+}
+
+// prepare checks the fields and fills the country.
+func (f *Fields) prepare() error {
+	if err := f.check(); err != nil {
+		return err
 	}
 	if f.CountryCode == "" {
 		f.CountryCode = "DE"
 	}
-	var out View
-	err := s.tx(ctx, businessID, business.Allow(businessID, user, business.Member), func(q *sqlcgen.Queries) error {
-		var before View
-		if id != uuid.Nil {
-			var err error
-			if before, err = get(ctx, q, businessID, id); err != nil {
-				return err
-			}
-		}
-		if f.Language == "" {
-			b, err := q.GetBusiness(ctx, businessID)
-			if err != nil {
-				return fmt.Errorf("read the business: %w", err)
-			}
-			f.Language = b.DefaultLanguage
-		}
-		action, target := "customer.updated", id
+	return nil
+}
+
+// CreateIn is Create inside a transaction of the caller, which has checked the role.
+func CreateIn(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, f Fields) (View, error) {
+	if err := f.prepare(); err != nil {
+		return View{}, err
+	}
+	return store(ctx, q, businessID, user, uuid.Nil, f)
+}
+
+func store(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID, f Fields) (View, error) {
+	var before View
+	if id != uuid.Nil {
 		var err error
-		if id == uuid.Nil {
-			action, target = "customer.created", uuid.Must(uuid.NewV7())
-			err = q.InsertCustomer(ctx, sqlcgen.InsertCustomerParams{
-				ID: target, BusinessID: businessID, Name: f.Name, NameLine2: f.NameLine2, Street: f.Street,
-				PostalCode: f.PostalCode, City: f.City, CountryCode: f.CountryCode, Email: f.Email, VatID: f.VATID, Language: f.Language,
-				BuyerReference: f.BuyerReference,
-			})
-		} else {
-			err = q.UpdateCustomer(ctx, sqlcgen.UpdateCustomerParams{
-				BusinessID: businessID, ID: target, Name: f.Name, NameLine2: f.NameLine2, Street: f.Street,
-				PostalCode: f.PostalCode, City: f.City, CountryCode: f.CountryCode, Email: f.Email, VatID: f.VATID, Language: f.Language,
-				BuyerReference: f.BuyerReference,
-			})
+		if before, err = get(ctx, q, businessID, id); err != nil {
+			return View{}, err
 		}
+	}
+	if f.Language == "" {
+		b, err := q.GetBusiness(ctx, businessID)
 		if err != nil {
-			return fmt.Errorf("store the customer: %w", err)
+			return View{}, fmt.Errorf("read the business: %w", err)
 		}
-		err = audit.Record(ctx, q, audit.Event{
-			Business: businessID, Actor: user, Action: action, Entity: "customer", EntityID: target,
-			Changes: map[string]any{"fields": audit.Names(before.Fields.audited(), f.audited())},
+		f.Language = b.DefaultLanguage
+	}
+	action, target := "customer.updated", id
+	var err error
+	if id == uuid.Nil {
+		action, target = "customer.created", uuid.Must(uuid.NewV7())
+		err = q.InsertCustomer(ctx, sqlcgen.InsertCustomerParams{
+			ID: target, BusinessID: businessID, Name: f.Name, NameLine2: f.NameLine2, Street: f.Street,
+			PostalCode: f.PostalCode, City: f.City, CountryCode: f.CountryCode, Email: f.Email, VatID: f.VATID, Language: f.Language,
+			BuyerReference: f.BuyerReference,
 		})
-		if err != nil {
-			return err
-		}
-		out, err = get(ctx, q, businessID, target)
-		return err
+	} else {
+		err = q.UpdateCustomer(ctx, sqlcgen.UpdateCustomerParams{
+			BusinessID: businessID, ID: target, Name: f.Name, NameLine2: f.NameLine2, Street: f.Street,
+			PostalCode: f.PostalCode, City: f.City, CountryCode: f.CountryCode, Email: f.Email, VatID: f.VATID, Language: f.Language,
+			BuyerReference: f.BuyerReference,
+		})
+	}
+	if err != nil {
+		return View{}, fmt.Errorf("store the customer: %w", err)
+	}
+	err = audit.Record(ctx, q, audit.Event{
+		Business: businessID, Actor: user, Action: action, Entity: "customer", EntityID: target,
+		Changes: map[string]any{"fields": audit.Names(before.Fields.audited(), f.audited())},
 	})
-	return out, err
+	if err != nil {
+		return View{}, err
+	}
+	return get(ctx, q, businessID, target)
 }
 
 // SetArchived takes a customer out of the choice for new invoices, or puts it back.
