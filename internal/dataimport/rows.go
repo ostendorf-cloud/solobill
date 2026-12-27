@@ -18,7 +18,6 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/depreciation"
 	"github.com/ostendorf-cloud/solobill/internal/euer"
-	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/receipt"
 	"github.com/ostendorf-cloud/solobill/internal/vault"
 )
@@ -133,14 +132,17 @@ func (r *run) receipt(rec *record, e *entry) (uuid.UUID, bool, error) {
 			r.fail(rec, "file", FileTooLarge, "at most 10 MiB")
 			return uuid.Nil, false, nil
 		}
-		content, err := e.read(receipt.MaxSize)
+		contentType, err := e.detect()
 		if err != nil {
 			return uuid.Nil, false, err
 		}
-		contentType, ok := filestore.DetectType(content)
-		if !ok {
+		if contentType == "" {
 			r.fail(rec, "file", FileType, "PDF, JPEG, PNG or XML")
 			return uuid.Nil, false, nil
+		}
+		content, err := e.read(receipt.MaxSize)
+		if err != nil {
+			return uuid.Nil, false, err
 		}
 		file, err := r.s.Vault.Describe(r.businessID, vault.Upload{
 			Purpose: vault.PurposeReceipt, Name: e.name, ContentType: contentType, Content: content,

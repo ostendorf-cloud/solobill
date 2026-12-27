@@ -15,7 +15,9 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
+	"github.com/ostendorf-cloud/solobill/internal/receipt"
 )
 
 // The limits of one ZIP. A larger stock is split over several.
@@ -25,6 +27,9 @@ const (
 	MaxUnpackedSize = 400 << 20
 	MaxTableSize    = 5 << 20
 	MaxTableRows    = 10_000
+	// MaxOriginalsSize is what the originals of the new invoices add up to. Each invoice stores
+	// its own copy, also of a file that others name, and no imported document can be removed.
+	MaxOriginalsSize = MaxUnpackedSize
 )
 
 // maxDirectory is how much of a ZIP is read to list its entries. Every entry is held in memory
@@ -58,6 +63,23 @@ type entry struct {
 	size int64
 	sum  [sha256.Size]byte
 	used bool
+	// examined says that contentType is known, which is empty for a type no file may have.
+	examined    bool
+	contentType string
+}
+
+// detect reads an entry at its first use and keeps what it is, also when that is refused: many
+// rows may name the same file.
+func (e *entry) detect() (string, error) {
+	if !e.examined {
+		content, err := e.read(receipt.MaxSize)
+		if err != nil {
+			return "", err
+		}
+		e.contentType, _ = filestore.DetectType(content)
+		e.examined = true
+	}
+	return e.contentType, nil
 }
 
 // read returns the bytes of an entry of at most limit.

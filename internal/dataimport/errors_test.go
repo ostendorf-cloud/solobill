@@ -456,6 +456,52 @@ func TestUnpackedSize(t *testing.T) {
 	refusedAs("too much unpacked", out.Bytes(), "more than 400 MiB unpacked")
 }
 
+// Each invoice stores its own copy of its original, so what they add up to has a limit of its own.
+func TestOriginalsTogetherTooLarge(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	const size = 9 << 20
+	s := source{
+		tables: map[string][]string{dataimport.Customers: {"C1;Example GmbH;;;;;;;;"}},
+		files:  map[string]string{"a.pdf": "%PDF-" + strings.Repeat("0", size-5)},
+	}
+	fit := dataimport.MaxOriginalsSize / size
+	for n := range fit + 1 {
+		s.tables[dataimport.Invoices] = append(s.tables[dataimport.Invoices],
+			"RE-2024"+itoa(1000+n)+";;;C1;2024-03-01;;;;;100.00;19.00;;;;119.00;;;a.pdf")
+	}
+	content := s.zip(t)
+	before := b.state()
+
+	// The header is line 1.
+	want := []string{"invoices:" + itoa(fit+2) + ":file:file_too_large"}
+	if diff := cmp.Diff(want, problems(b.check(content))); diff != "" {
+		t.Errorf("problems (-want +got):\n%s", diff)
+	}
+	if _, err := b.add(content); code(err) != problem.ImportRefused {
+		t.Errorf("import: %v", err)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Errorf("wrote (-before +after):\n%s", diff)
+	}
+}
+
+// One file of a wrong type that many expenses name is refused for each of them.
+func TestManyRowsWithARefusedFile(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{tables: map[string][]string{}, files: map[string]string{"r.pdf": "nothing"}}
+	var want []string
+	for n := range 3 {
+		s.tables[dataimport.Expenses] = append(s.tables[dataimport.Expenses],
+			"E"+itoa(n)+";2024-06-01;Bank;Paper;goods;19;119.00;;;;r.pdf;")
+		want = append(want, "expenses:"+itoa(n+2)+":file:file_type")
+	}
+	if diff := cmp.Diff(want, problems(b.check(s.zip(t)))); diff != "" {
+		t.Errorf("problems (-want +got):\n%s", diff)
+	}
+}
+
 // A few bytes of ZIP must not become a row of millions of cells, each with a problem of its own.
 func TestRowsWithTooManyCells(t *testing.T) {
 	t.Parallel()

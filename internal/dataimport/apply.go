@@ -68,6 +68,8 @@ type run struct {
 	report   *Report
 	// receipts are the files of the new expenses by their hash.
 	receipts map[[sha256.Size]byte]*storedReceipt
+	// originals are the bytes of the originals of the new invoices so far.
+	originals int64
 
 	now, today time.Time
 	business   sqlcgen.Business

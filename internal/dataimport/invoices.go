@@ -3,7 +3,6 @@
 package dataimport
 
 import (
-	"bytes"
 	"cmp"
 	"crypto/sha256"
 	"fmt"
@@ -17,6 +16,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/filestore"
 	"github.com/ostendorf-cloud/solobill/internal/numbering"
 	"github.com/ostendorf-cloud/solobill/internal/receipt"
 )
@@ -153,21 +153,32 @@ func (r *run) vat(rec *record, column string, rate int32, net, vat int64) (docpa
 	return docpayload.VATBucket{RatePermyriad: rate, NetCents: net, VATCents: vat}, true
 }
 
-// pdfOf reads the original of an invoice.
+// pdfOf checks the original of an invoice. It returns the bytes for the import only: a check stores
+// no PDF.
 func (r *run) pdfOf(rec *record, e *entry) ([]byte, bool, error) {
 	if e.size > receipt.MaxSize {
 		r.fail(rec, "file", FileTooLarge, "at most 10 MiB")
 		return nil, false, nil
 	}
-	content, err := e.read(receipt.MaxSize)
+	contentType, err := e.detect()
 	if err != nil {
 		return nil, false, err
 	}
-	if !bytes.HasPrefix(content, []byte("%PDF-")) {
+	if contentType != filestore.TypePDF {
 		r.fail(rec, "file", FileType, "PDF")
 		return nil, false, nil
 	}
-	return content, true, nil
+	if e.size > MaxOriginalsSize-r.originals {
+		r.fail(rec, "file", FileTooLarge, fmt.Sprintf(
+			"the originals of the new invoices add up to more than %d MiB, split them over several ZIP files", MaxOriginalsSize>>20))
+		return nil, false, nil
+	}
+	r.originals += e.size
+	if !r.commit {
+		return nil, true, nil
+	}
+	content, err := e.read(receipt.MaxSize)
+	return content, err == nil, err
 }
 
 // invoice writes one imported document. It returns nil when it reported why it cannot.
