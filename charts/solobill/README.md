@@ -199,6 +199,8 @@ Kubernetes: `>=1.30.0-0`
 | landing.podSecurityContext | object | `{}` | Pod security context. Used only with `hardeningEnabled: false`. |
 | landing.priorityClassName | string | `""` | Name of the PriorityClass of the pod. Empty sets none. |
 | landing.privacyCloudflare | bool | `false` | The privacy page describes the delivery through the proxy of Cloudflare. |
+| landing.privacyHetznerDatabaseBackupDays | int | `0` | Longest time in days that a deleted record stays in the database backups at a location of Hetzner Online GmbH in Germany. The privacy page then names these backups. `0` means no such text. |
+| landing.privacyHetznerFileLockDays | int | `0` | Days for which the copy of each receipt and logo at a location of Hetzner Online GmbH in Germany is locked, counted from the copy. The privacy page then names these copies. `0` means no such text. |
 | landing.privacyHetznerHosting | bool | `false` | The privacy page says that the site runs on a rented server in the European Union. |
 | landing.privacyHetznerMail | bool | `false` | The privacy page names your mail server on a server rented from Hetzner Online GmbH. |
 | landing.privacySelfHosting | bool | `false` | The privacy page says that the site runs on your own hardware in Germany. |

@@ -146,3 +146,36 @@ export const browserStorage: Record<'de-DE' | 'en-US', readonly string[]> = {
     'The documentation creates entries of its own in the local storage. From the first visit on, your browser stores the color scheme under "nuxt-color-mode", the addresses and titles of the pages you read last under "duxt:recent-pages", and the notices you have closed under "duxt:announcements". If you open the search, your browser stores the search index under keys that start with "content_". The search runs in your browser, and your search terms are not sent to our server. The entries stay stored until you delete them in the settings of your browser.',
   ],
 }
+
+// The placeholders of static-server for the two settings on copies at Hetzner. Each one is one whole
+// string: static-server does not find a marker that code builds from parts.
+export const databaseBackupDaysPlaceholder = 'https://__ss_privacy_hetzner_database_backup_days__.invalid'
+export const fileLockDaysPlaceholder = 'https://__ss_privacy_hetzner_file_lock_days__.invalid'
+
+export interface CopiesText {
+  title: string
+  intro: string
+  database: (days: string) => string
+  files: (days: string) => string
+}
+
+export const copiesText: Record<'de-DE' | 'en-US', CopiesText> = {
+  'de-DE': {
+    title: 'Kopien bei Hetzner',
+    intro:
+      'Damit Daten nach einem Ausfall oder einem Fehler wiederhergestellt werden können, speichern wir Kopien in einem Objektspeicher der Hetzner Online GmbH in Deutschland. Hetzner ist damit Empfänger der Daten in diesen Kopien. Was diese Seite zum Hosting sagt, gilt nicht für die Kopien. Grundlage ist unser berechtigtes Interesse an der Wiederherstellung der Daten nach Art. 6 Abs. 1 lit. f DSGVO.',
+    database: (days) =>
+      `Die Sicherungen der Datenbank enthalten die ganze Datenbank, darunter Konten, Kunden, Rechnungen, Buchungen, importierte Bankdateien und Umsätze. Was wir in der Datenbank ändern oder löschen, kann in den Sicherungen noch bis zu ${days} Tage gespeichert sein.`,
+    files: (days) =>
+      `Von Belegen und Logos speichern wir eine Kopie jeder Datei. Die Kopie ist ab dem Kopieren für ${days} Tage gesperrt. Diese Sperre kann länger dauern als die Sperre im Dateispeicher, die im Abschnitt „Daten eines Unternehmens“ steht. Wird eine Datei im Dateispeicher gelöscht, bleibt ihre Kopie bestehen, auch über das Ende der Sperre hinaus, bis wir sie löschen.`,
+  },
+  'en-US': {
+    title: 'Copies at Hetzner',
+    intro:
+      'So that data can be restored after an outage or an error, we store copies in an object storage of Hetzner Online GmbH in Germany. This makes Hetzner a recipient of the data in these copies. What this page says about hosting does not apply to the copies. The basis is our legitimate interest in restoring the data under Art. 6(1)(f) GDPR.',
+    database: (days) =>
+      `The backups of the database contain the whole database, including accounts, customers, invoices, bookings, imported bank files and transactions. What we change or delete in the database can remain stored in the backups for up to ${days} days.`,
+    files: (days) =>
+      `Of receipts and logos we store a copy of each file. The copy is locked for ${days} days from the time of copying. This lock can last longer than the lock in the file store, which the section "Data of a business" describes. If a file is deleted in the file store, its copy remains, also beyond the end of the lock, until we delete it.`,
+  },
+}

@@ -157,6 +157,12 @@ https://{{ required "set docs.publicUrl or docs.host" .Values.docs.host }}
   value: "true"
 {{- end }}
 {{- end }}
+{{- range $key := list "privacyHetznerDatabaseBackupDays" "privacyHetznerFileLockDays" }}
+{{- with index $values $key }}
+- name: STATIC_SERVER_VAR_{{ $key | snakecase | upper }}
+  value: {{ . | int | quote }}
+{{- end }}
+{{- end }}
 {{- range $field := list "name" "street" "postalCode" "city" "email" "country" "phone" "representative" "register" "vatId" "contentResponsible" "dataProtection" }}
 {{- with index $values.operator $field }}
 - name: STATIC_SERVER_VAR_OPERATOR_{{ $field | snakecase | upper }}
