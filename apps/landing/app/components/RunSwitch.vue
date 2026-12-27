@@ -1,13 +1,15 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-// The two ways to run solobill that exist, with the commands of the documentation.
 const { t } = useI18n()
 const links = useSiteLinks()
 
 const commands = computed(() => {
   const clone = links.value.repository ? [`git clone ${links.value.repository}`, 'cd solobill'] : []
+  const compose = (engine: string) =>
+    [...clone, `${engine} compose --profile app up --build --detach`].join('\n')
   return {
-    compose: [...clone, 'mise trust', 'mise install', 'mise exec -- task up'].join('\n'),
+    docker: compose('docker'),
+    podman: compose('podman'),
     helm: [
       'helm install solobill oci://ghcr.io/ostendorf-cloud/charts/solobill --version <version> \\',
       '  --namespace solobill --values values.yaml --wait',
@@ -18,7 +20,8 @@ const commands = computed(() => {
 const ways = computed(
   () =>
     [
-      { value: 'compose', label: 'run.compose', note: 'run.composeNote', more: null, moreLabel: '' },
+      { value: 'docker', label: 'run.docker', note: 'run.composeNote', more: null, moreLabel: '' },
+      { value: 'podman', label: 'run.podman', note: 'run.composeNote', more: null, moreLabel: '' },
       {
         value: 'helm',
         label: 'run.helm',
@@ -31,7 +34,7 @@ const ways = computed(
 </script>
 
 <template>
-  <UiTabs default-value="compose">
+  <UiTabs default-value="docker">
     <UiTabsList :aria-label="t('run.label')" class="mx-auto">
       <UiTabsTrigger v-for="way in ways" :key="way.value" :value="way.value" class="px-4">
         {{ t(way.label) }}

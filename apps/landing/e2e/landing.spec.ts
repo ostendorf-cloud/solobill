@@ -85,7 +85,21 @@ for (const { locale, heading } of pages) {
     test('fits a phone', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 })
       await page.goto(`/${locale}/`)
-      await expect(page.getByRole('tabpanel')).toContainText('mise exec -- task up')
+      const panel = page.getByRole('tabpanel')
+      for (const engine of ['Docker', 'Podman']) {
+        const tab = page.getByRole('tab', { name: engine })
+        if (engine === 'Podman') await tab.click()
+        await expect(tab).toHaveAttribute('aria-selected', 'true')
+        await expect
+          .poll(() => panel.locator('code').textContent())
+          .toBe(
+            `git clone https://git.example.com/solobill\ncd solobill\n${engine.toLowerCase()} compose --profile app up --build --detach`,
+          )
+        await expect(panel).toContainText(
+          locale === 'de-DE' ? 'Profile und Bedingungen' : 'profiles and dependency conditions',
+        )
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+      }
       // The hero hides what is wider than the screen, so the headline is measured on its own.
       const heading = page.getByRole('heading', { level: 1 })
       expect(await heading.evaluate((h1) => h1.scrollWidth - h1.clientWidth)).toBeLessThanOrEqual(0)

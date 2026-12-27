@@ -29,14 +29,21 @@ solobill gives no tax advice, no authority certifies software of this kind and n
 
 ## 🚀 Quick start
 
-You need [mise](https://mise.jdx.dev) and Podman or Docker with Compose. The sign-in of this setup is a stub, for your machine only.
+You need Git and either Docker or Podman with Compose. Use this setup only on your own machine. The sign-in stub lets you in without a password.
 
 ```sh
-task setup
-task up   # with Docker: task up COMPOSE="docker compose"
+git clone https://github.com/ostendorf-cloud/solobill
+cd solobill
+docker compose --profile app up --build --detach
 ```
 
+For Podman, replace `docker compose` with `podman compose` and use a Compose provider that supports profiles and dependency conditions.
+
 Open `http://localhost:3000` and sign in.
+
+Run `docker compose --profile app down` to stop the services and keep your data.
+
+Adding `--volumes` deletes the local data.
 
 On Kubernetes, [install solobill with Helm](docs/01.getting-started/2.install-with-helm.md) from the published chart and images.
 
@@ -46,7 +53,7 @@ The [documentation](docs/index.md) covers setup, settings and operation, also [i
 
 ## 🛠️ Development
 
-Run `task setup` once, then `task check` before every push. CONTRIBUTING.md has the rest.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development tools and checks.
 
 ## 📄 License
 
