@@ -22,6 +22,8 @@ x-hardening: &hardening
 services:
   postgres:
     image: postgres:18.7-alpine3.25@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
+    # The database tests set POSTGRES_MAX_CONNECTIONS. 100 is the default of PostgreSQL.
+    command: ["postgres", "-c", "max_connections=${POSTGRES_MAX_CONNECTIONS:-100}"]
     environment:
       # The owner of the schema, which the migration uses. The server has a role of its own.
       POSTGRES_USER: solobill
