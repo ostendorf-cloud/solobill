@@ -146,6 +146,17 @@
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml"
   ],
+  "docs-e2e": [
+    "apps/landing/e2e/placeholders.ts",
+    "apps/version.ts",
+    "apps/docs/**",
+    "docs/**",
+    "api/openapi.yaml",
+    "build/docs/**",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml"
+  ],
   "docs-i18n": [
     "apps/version.ts",
     "apps/docs/**",

@@ -27,6 +27,7 @@ tasks:
       - check:commit-signoff
       - check:commit-subjects
       - check:docs-build
+      - check:docs-e2e
       - check:docs-i18n
       - check:docs-lint
       - check:docs-links
@@ -552,6 +553,13 @@ tasks:
     desc: The documentation site builds as static files with the placeholders of its image
     cmds:
       - task: build:docs
+
+  check:docs-e2e:
+    desc: Test language switching on the built docs site, in Chromium
+    deps: [build:docs]
+    cmds:
+      - pnpm --filter @solobill/docs exec playwright install chromium
+      - pnpm --filter @solobill/docs exec playwright test
 
   check:docs-i18n:
     desc: Both languages of the documentation have the same pages, the front matter is complete and a translation keeps the structure
