@@ -3,6 +3,17 @@
 // The links to the imprint and to the privacy policy, which the operator hosts elsewhere. They
 // show when the settings name an address, open in a new tab and are absent otherwise.
 const { t } = useI18n()
+const { release } = useAppConfig()
+const version = computed(() =>
+  release.tag
+    ? {
+        kind: 'release' as const,
+        value: release.tag,
+        releaseNotesUrl: release.url,
+        label: t('legal.release', { tag: release.tag }),
+      }
+    : { kind: 'build' as const, value: t('legal.build'), label: t('legal.build') },
+)
 const { $settings } = useNuxtApp()
 
 const links = computed(() =>
@@ -14,7 +25,7 @@ const links = computed(() =>
 </script>
 
 <template>
-  <nav v-if="links.length > 0" :aria-label="t('legal.label')">
+  <nav :aria-label="t('legal.label')">
     <ul class="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
       <li v-for="link in links" :key="link.label">
         <a
@@ -26,6 +37,7 @@ const links = computed(() =>
           {{ link.label }}<span class="sr-only"> {{ t('legal.newTab') }}</span>
         </a>
       </li>
+      <li class="py-1.5"><CustomAppVersion :version="version" /></li>
     </ul>
   </nav>
 </template>

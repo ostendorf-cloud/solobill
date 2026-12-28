@@ -135,6 +135,8 @@
     "scope": "Lies nach, was solobill abdeckt und wo die Grenzen liegen."
   },
   "footer": {
+    "build": "Entwicklungsversion",
+    "release": "Versionshinweise zu solobill {tag}",
     "text": "Den Quellcode und die Lizenz findest du im Repository.",
     "label": "Links",
     "docs": "Dokumentation",

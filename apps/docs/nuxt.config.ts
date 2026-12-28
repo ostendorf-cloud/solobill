@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { releaseInfo } from '../version'
 import { legalUrls, siteUrl } from './site'
 
 // The base path of the site, without a trailing slash. The theme writes the address of the logo as
@@ -11,6 +12,7 @@ const basePath = (process.env.NUXT_APP_BASE_URL ?? '').replace(/\/+$/, '')
 // docs folder at the root of the repository. The API reference comes from api/openapi.yaml.
 export default defineNuxtConfig({
   appConfig: {
+    release: releaseInfo(process.env.VERSION),
     duxt: { logo: { src: `${basePath}/wordmark.svg`, srcDark: `${basePath}/wordmark-dark.svg` } },
   },
 

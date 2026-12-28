@@ -289,11 +289,20 @@ class Publish(unittest.TestCase):
         self.assertEqual(len(run.commands), 1)
         self.assertEqual(run.commands[0][:3], ["docker", "buildx", "build"])
         self.assertIn("linux/amd64,linux/arm64", run.commands[0])
+        self.assertIn("VERSION=1.2.3", run.commands[0])
+
+    def test_sites_consume_the_version_before_generation(self) -> None:
+        for site in ("app", "landing", "docs"):
+            with self.subTest(site=site):
+                text = (ROOT / "build" / site / "Containerfile").read_text(encoding="utf-8")
+                stage = text.split(" AS site", 1)[1].split("\nFROM ", 1)[0]
+                self.assertLess(stage.index("ARG VERSION=dev"), stage.index("nuxt generate"))
 
     def test_a_new_version_writes_the_digest_of_the_platform(self) -> None:
         recorder = Recorder()
         self.platform(metadata_writer(recorder))
         self.assertEqual(len(recorder.started("docker buildx build")), 1)
+        self.assertIn("VERSION=1.2.3", recorder.started("docker buildx build")[0])
         self.assertEqual((self.dir / "app-arm64").read_text(), DIGEST)
         self.assertEqual(recorder.started("cosign"), [])
 

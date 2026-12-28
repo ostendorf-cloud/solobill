@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { releaseInfo } from '../version'
 import { defaultLocale, readSettings } from './shared/settings'
 
 // The addresses are build-time settings, read in one place: shared/settings.ts.
 const settings = readSettings(process.env)
 // The landing page. A static site: every page is rendered to HTML at build time.
 export default defineNuxtConfig({
+  appConfig: { release: releaseInfo(process.env.VERSION) },
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },
   telemetry: false,

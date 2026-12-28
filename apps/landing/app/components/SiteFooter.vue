@@ -1,6 +1,17 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 const { t } = useI18n()
+const { release } = useAppConfig()
+const version = computed(() =>
+  release.tag
+    ? {
+        kind: 'release' as const,
+        value: release.tag,
+        releaseNotesUrl: release.url,
+        label: t('footer.release', { tag: release.tag }),
+      }
+    : { kind: 'build' as const, value: t('footer.build'), label: t('footer.build') },
+)
 const links = useSiteLinks()
 
 const linkClass =
@@ -38,6 +49,7 @@ const items = computed(() =>
               item.label
             }}</a>
           </li>
+          <li><CustomAppVersion :version="version" /></li>
         </ul>
       </nav>
     </div>

@@ -135,6 +135,8 @@
     "scope": "See what solobill covers and leaves out."
   },
   "footer": {
+    "build": "Development build",
+    "release": "Release notes for solobill {tag}",
     "text": "The source and the license are in the repository.",
     "label": "Links",
     "docs": "Documentation",
