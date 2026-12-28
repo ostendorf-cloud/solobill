@@ -201,3 +201,51 @@ func TestMailTemplates(t *testing.T) {
 		})
 	}
 }
+
+func TestMailOriginalPDF(t *testing.T) {
+	for _, kind := range []string{"import", "ZUGFeRD"} {
+		t.Run(kind, func(t *testing.T) {
+			cipher, err := seal.New(bytes.Repeat([]byte{7}, seal.KeySize))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var attachment []byte
+			f := newFixture(t, func(o *httpserver.Options) {
+				o.Mail = &documentmail.Service{Pool: o.Pool, Now: o.Now, Cipher: cipher, Send: func(_ context.Context, _ submission.Relay, m submission.Message) (string, string) {
+					attachment = m.PDF
+					return "accepted", ""
+				}}
+			})
+			s := f.person(ada).eShop()
+			var id uuid.UUID
+			var original []byte
+			if kind == "import" {
+				original = []byte("%PDF-1.7\noriginal")
+				data := importZIP(t, map[string][]string{
+					"customers": {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"},
+					"invoices":  {"OLD-1;;;C1;2026-01-05;;;2026-01-20;;;;;;100.00;100.00;1;2026;a.pdf"},
+				}, map[string][]byte{"a.pdf": original})
+				call[gen.DataImport](s.person, "POST", s.base+"/data-imports", upload{name: "books.zip", content: data}, 201)
+				id = call[gen.InvoiceList](s.person, "GET", s.base+"/invoices", nil, 200).Items[0].Id
+			} else {
+				issued := s.issue(s.eDraft(nil))
+				id = issued.Id
+				original = s.pdf(issued)
+				if !xmlAttached(t, original) {
+					t.Fatal("missing embedded XML")
+				}
+			}
+			call[gen.MailSettings](s.person, "PUT", s.base+"/mail-settings", object{"host": "smtp.example.org", "port": 465, "encryption": "tls", "username": "u", "password": "test-value", "sender": "sender@example.org", "sender_name": "Shop", "bcc": "", "reply_to": ""}, 200)
+			path := s.base + "/invoices/" + id.String()
+			preview := call[gen.MailPreview](s.person, "GET", path+"/mail-preview", nil, 200)
+			if kind == "import" && preview.Recipient != "" {
+				t.Fatal("unexpected recipient")
+			}
+			result := call[gen.MailAttempt](s.person, "POST", path+"/mail-attempts", object{"id": uuid.Must(uuid.NewV7()), "recipient": "to@example.org", "subject": preview.Subject, "body": preview.Body, "expected_latest_id": nil, "confirm_copy": false}, 200)
+			download := s.do("GET", path+"/pdf", nil)
+			if result.State != "accepted" || download.Code != 200 || !bytes.Equal(original, attachment) || !bytes.Equal(attachment, download.Body.Bytes()) {
+				t.Fatal("attachment differs from original or download")
+			}
+		})
+	}
+}
