@@ -103,6 +103,7 @@ function send() {
             run(async () => {
               await refresh()
               pending = undefined
+              confirm = false
             })
           "
           >{{ t('mail.edit') }}</UiButton

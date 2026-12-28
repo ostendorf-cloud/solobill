@@ -277,8 +277,8 @@ test('without a VAT period the form of a quote speaks of the draft', async ({ pa
 })
 
 test.describe('mail request recovery', () => {
-  test.use({ allowStatuses: [401, 503] })
-  test('sending an edited invoice twice needs confirmation after a lost reply', async ({
+  test.use({ allowStatuses: [401, 409, 503] })
+  test('replay keeps the edited request and a stale copy needs fresh confirmation', async ({
     page,
     context,
     request,
@@ -287,6 +287,7 @@ test.describe('mail request recovery', () => {
     await request.post(`${apiOrigin}/__mock/tax-number`)
     await signIn(context)
     let pending: unknown
+    const concurrentId = crypto.randomUUID()
     const attempts: Record<string, unknown>[] = []
     await page.route('**/mail-preview', (route) =>
       route.fulfill({
@@ -307,14 +308,30 @@ test.describe('mail request recovery', () => {
         pending = route.request().postDataJSON()
         return route.fulfill({ status: 503, json: {} })
       }
-      expect(route.request().postDataJSON()).toEqual(pending)
+      const submission = route.request().postDataJSON()
+      if (!attempts.length) expect(submission).toEqual(pending)
+      else {
+        expect(submission.confirm_copy).toBe(true)
+        expect(submission.expected_latest_id).toBe(attempts[0]?.id)
+        if (attempts.length === 1) {
+          attempts.unshift({ ...attempts[0], id: concurrentId, actor_id: 'other', state: 'unknown' })
+          return route.fulfill({
+            status: 409,
+            contentType: 'application/problem+json',
+            json: {
+              status: 409,
+              code: 'conflict',
+              title: 'Check the relay settings and latest sending history',
+            },
+          })
+        }
+      }
       const row = {
         ...route.request().postDataJSON(),
         actor_id: 'member',
         created_at: '2026-03-01T10:00:00Z',
         expires_at: '2026-05-30T10:00:00Z',
-        state: 'unknown',
-        failure: 'connection',
+        state: 'accepted',
       }
       attempts.unshift(row)
       await route.fulfill({ json: row })
@@ -340,6 +357,21 @@ test.describe('mail request recovery', () => {
     await expect(page.getByRole('button', { name: 'Send email' })).toBeDisabled()
     expect(attempts).toHaveLength(1)
     expect(attempts[0]?.subject).toBe('Edited')
+
+    const copy = page.getByRole('checkbox', { name: 'Send another copy' })
+    const send = page.getByRole('button', { name: 'Send email' })
+    await copy.check()
+    await send.click()
+    await page.getByRole('button', { name: 'Refresh and edit' }).click()
+    await expect(
+      page.getByText('Outcome unknown. Check the relay before sending again.', { exact: true }),
+    ).toBeVisible()
+    await expect(copy).not.toBeChecked()
+    await expect(send).toBeDisabled()
+    await copy.check()
+    await send.click()
+    await expect(page.getByRole('article')).toHaveCount(3)
+    expect(attempts[0]?.expected_latest_id).toBe(concurrentId)
     await expectAccessible(page)
   })
 })
