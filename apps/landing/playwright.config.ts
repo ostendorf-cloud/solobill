@@ -12,6 +12,7 @@ function freePort(): string {
 
 process.env.E2E_LANDING_PORT ||= freePort()
 const site = `http://127.0.0.1:${process.env.E2E_LANDING_PORT}`
+process.env.E2E_LANDING_NO_DOCS_PORT ||= freePort()
 process.env.E2E_LANDING_NO_LEGAL_PORT ||= freePort()
 const noLegal = `http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}`
 process.env.E2E_LANDING_NO_COPIES_PORT ||= freePort()
@@ -32,6 +33,12 @@ export default defineConfig({
       command: 'node e2e/static-server.ts',
       url: `${noLegal}/en-US/`,
       env: { E2E_LANDING_PORT: process.env.E2E_LANDING_NO_LEGAL_PORT, E2E_LANDING_NO_LEGAL: '1' },
+      reuseExistingServer: false,
+    },
+    {
+      command: 'node e2e/static-server.ts',
+      url: `http://127.0.0.1:${process.env.E2E_LANDING_NO_DOCS_PORT}/en-US/`,
+      env: { E2E_LANDING_PORT: process.env.E2E_LANDING_NO_DOCS_PORT, E2E_LANDING_NO_DOCS: '1' },
       reuseExistingServer: false,
     },
     ...[
