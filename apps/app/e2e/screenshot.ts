@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 // Writes the screenshots of the list and draft for the landing page, from the built web app against
-// the mock API with its example data. Run `task build:web` first, then in apps/app:
+// the mock API with its example data. Build with the latest release tag first:
+// `VERSION=$(git describe --tags --abbrev=0) task build:web`. Then in apps/app run
 // `node e2e/screenshot.ts`.
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
@@ -59,6 +60,7 @@ async function shoot(
   const page = await context.newPage()
   await page.goto(`${app}/${options.locale}/${path}`)
   await page.getByRole('main').getByRole('listitem').first().waitFor()
+  await expect(page.locator('a[href*="/solobill/releases/tag/"]:visible').first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(400)
   await page.screenshot({ path: here(`../../landing/public/${file}`) })
