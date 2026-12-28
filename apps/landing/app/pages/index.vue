@@ -8,6 +8,7 @@ const settings = useSiteSettings()
 
 useHead(() =>
   buildHead({
+    productName: t('app.name'),
     settings,
     locale: locale.value,
     title: t('meta.title'),

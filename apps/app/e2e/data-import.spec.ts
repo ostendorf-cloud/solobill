@@ -60,7 +60,7 @@ test('filed figures are entered, and a close with a difference needs a note', as
   await page.getByRole('textbox', { name: 'Filed amount' }).fill('1.00')
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Save filed figures' }).click()
-  await expect(page.getByRole('main')).toContainText('The filed figures differ from those of solobill.')
+  await expect(page.getByRole('main')).toContainText('The filed figures differ from those of Solobill.')
   await expectAccessible(page)
 
   await page.getByRole('button', { name: 'Close 2025' }).click()

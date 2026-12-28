@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Elastic-2.0
 openapi: "3.1.0"
 info:
-  title: solobill API
+  title: Solobill API
   version: "0.0.0"
-  description: solobill is accounting software for sole traders. Amounts are integers in cents of EUR.
+  description: Solobill is accounting software for sole traders. Amounts are integers in cents of EUR.
   license: { name: Elastic-2.0, identifier: Elastic-2.0 }
 servers: [{ url: "http://localhost:8080" }]
 security: [{ session: [] }]
@@ -314,7 +314,7 @@ paths:
       operationId: setNumberSeries
       tags: [numbers]
       summary: Enter the last number used elsewhere
-      description: Only an owner, only before solobill issued an invoice in that year, and only upward.
+      description: Only an owner, only before Solobill issued an invoice in that year, and only upward.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/NumberSeriesInput" } } }
@@ -1844,8 +1844,8 @@ paths:
     get:
       operationId: getFiledFigures
       tags: [taxYears]
-      summary: The filed figures of a year beside those of solobill
-      description: "Every Kennzahl of the form and every one that was entered, with the amount of solobill, the filed amount and the difference."
+      summary: The filed figures of a year beside those of Solobill
+      description: "Every Kennzahl of the form and every one that was entered, with the amount of Solobill, the filed amount and the difference."
       responses:
         "200":
           description: Found.
@@ -3160,7 +3160,7 @@ components:
         issued_count:
           type: integer
           format: int64
-          description: Invoices solobill issued in this year.
+          description: Invoices Solobill issued in this year.
           example: 0
         next_number: { type: string, example: RE-20260010 }
       required: [year, last_number, issued_count, next_number]
@@ -4164,19 +4164,19 @@ components:
       required: [items, next_cursor]
     FiledComparisonRow:
       type: object
-      description: One Kennzahl of the filed statement beside solobill.
+      description: One Kennzahl of the filed statement beside Solobill.
       properties:
         code: { type: string, description: The Kennzahl., example: "112" }
-        line: { type: integer, format: int32, description: "The line of the form, 0 for a Kennzahl that solobill does not fill.", example: 15 }
-        label: { type: string, description: "The label of the form, empty for a total and for a Kennzahl that solobill does not fill.", example: Umsatzsteuerpflichtige Betriebseinnahmen }
+        line: { type: integer, format: int32, description: "The line of the form, 0 for a Kennzahl that Solobill does not fill.", example: 15 }
+        label: { type: string, description: "The label of the form, empty for a total and for a Kennzahl that Solobill does not fill.", example: Umsatzsteuerpflichtige Betriebseinnahmen }
         total: { type: string, enum: [income, expense], x-enum-varnames: [ComparisonTotalIncome, ComparisonTotalExpense], description: Set for the line that sums a side., example: income }
-        amount_cents: { type: integer, format: int64, description: The amount of solobill., example: 100000 }
+        amount_cents: { type: integer, format: int64, description: The amount of Solobill., example: 100000 }
         filed_cents: { type: integer, format: int64, description: Absent for a Kennzahl that was not entered., example: 100000 }
-        difference_cents: { type: integer, format: int64, description: The filed amount less that of solobill., example: 0 }
+        difference_cents: { type: integer, format: int64, description: The filed amount less that of Solobill., example: 0 }
       required: [code, line, label, amount_cents, difference_cents]
     FiledFigures:
       type: object
-      description: The filed figures of a year beside those of solobill.
+      description: The filed figures of a year beside those of Solobill.
       properties:
         state: { type: string, enum: [none, equal, different], x-enum-varnames: [FiledStateNone, FiledStateEqual, FiledStateDifferent], example: equal }
         recorded_at: { type: string, format: date-time, example: "2026-12-01T09:15:00Z" }
@@ -4203,7 +4203,7 @@ components:
         closed: { type: boolean, example: false }
         blockers: { type: array, items: { type: string, enum: [too_early, no_checked_mapping, asset_entry_missing] }, example: [] }
         warnings: { type: array, items: { type: string, enum: [turn_of_year_unreviewed, earlier_year_open, receipts_without_expense, filed_figures_missing] }, example: [] }
-        filed_figures: { type: string, enum: [none, equal, different], x-enum-varnames: [ClosingFiledNone, ClosingFiledEqual, ClosingFiledDifferent], description: "How the filed figures of an open year stand to those of solobill. A difference needs a note to close.", example: none }
+        filed_figures: { type: string, enum: [none, equal, different], x-enum-varnames: [ClosingFiledNone, ClosingFiledEqual, ClosingFiledDifferent], description: "How the filed figures of an open year stand to those of Solobill. A difference needs a note to close.", example: none }
         figures_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: "Covers the figures of Anlage EÜR and of the asset schedule of an open year. Send it back as received to close the year.", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }
       required: [closed, blockers, warnings, filed_figures, figures_sha256]
     TaxYearReopening:

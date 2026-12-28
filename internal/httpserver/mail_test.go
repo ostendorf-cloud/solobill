@@ -459,7 +459,7 @@ func readMail(t *testing.T, data []byte, test bool) []byte {
 		t.Fatal(err)
 	}
 	if test {
-		if msg.Header.Get("To") != "sender@example.org" || string(body) != "solobill SMTP test" {
+		if msg.Header.Get("To") != "sender@example.org" || msg.Header.Get("Subject") != "Solobill SMTP test" || string(body) != "Solobill SMTP test" {
 			t.Fatal("unexpected test message")
 		}
 		if _, err = parts.NextPart(); !errors.Is(err, io.EOF) {

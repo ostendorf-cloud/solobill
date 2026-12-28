@@ -55,7 +55,7 @@
     "refused": "Prüfe beide Adressen und die Versandberechtigung."
   },
   "app": {
-    "name": "solobill"
+    "name": "Solobill"
   },
   "a11y": {
     "skip": "Zum Inhalt springen"
@@ -92,7 +92,7 @@
   },
   "legal": {
     "build": "Entwicklungsversion",
-    "release": "Versionshinweise zu solobill {tag}",
+    "release": "Versionshinweise zu @:{'app.name'} {tag}",
     "label": "Rechtliches",
     "imprint": "Impressum",
     "privacy": "Datenschutz",
@@ -156,7 +156,7 @@
       "lastOwner": "Ein Unternehmen braucht mindestens einen Inhaber. Mach zuerst ein anderes Mitglied zum Inhaber.",
       "alreadyMember": "Diese Person ist schon Mitglied.",
       "alreadyInvited": "Für diese Adresse gibt es schon eine offene Einladung. Widerrufe sie, um neu einzuladen.",
-      "numberSeriesLocked": "solobill hat in diesem Jahr schon eine Rechnung ausgestellt, deshalb steht der Zähler fest.",
+      "numberSeriesLocked": "@:{'app.name'} hat in diesem Jahr schon eine Rechnung ausgestellt, deshalb steht der Zähler fest.",
       "numberSeriesLower": "Der Zähler lässt sich nur erhöhen. Gib eine höhere Nummer ein.",
       "numberFormatLocked": "Ein Dokument mit dieser Art von Nummer ist schon ausgestellt. Am Nummernformat lässt sich nur noch das Präfix ändern.",
       "numberTaken": "Die nächste Nummer ist schon vergeben. Ändere in den Einstellungen das Nummernformat oder den Zähler.",
@@ -168,22 +168,22 @@
       "alreadyReversed": "Dieser Eintrag ist schon storniert. Lade die Seite neu, dann siehst du die Stornobuchung.",
       "refundTooHigh": "Dann wäre weniger als nichts bezahlt. Gib eine kleinere Erstattung ein oder storniere zuerst die Erstattung.",
       "openAmountChanged": "Der offene Betrag hat sich inzwischen geändert. Schließe den Dialog, prüfe den Betrag und buche ihn erneut aus.",
-      "fileStoreUnavailable": "solobill kann gerade keine Dateien speichern oder lesen. Bitte den Betreiber dieser Installation, den Dateispeicher zu prüfen.",
+      "fileStoreUnavailable": "@:{'app.name'} kann gerade keine Dateien speichern oder lesen. Bitte den Betreiber dieser Installation, den Dateispeicher zu prüfen.",
       "fileTypeNotAllowed": "Diese Art von Datei wird nicht angenommen. Wähle eine Datei in einem der genannten Formate.",
       "poolMixed": "Ein Anschaffungsjahr hat entweder einen Sammelposten oder geringwertige Güter über 250 EUR netto. Wähle wie bei den anderen Einträgen des Jahres.",
       "assetExists": "Das Anlagenverzeichnis hat einen Eintrag zu dieser Ausgabe. Storniere zuerst den Eintrag.",
       "assetDisposed": "Dieses Anlagegut hat einen Abgang. Storniere zuerst den Abgang.",
-      "assetLimitReached": "Das Verzeichnis hat 5.000 Einträge, mehr nimmt solobill je Unternehmen nicht an.",
+      "assetLimitReached": "Das Verzeichnis hat 5.000 Einträge, mehr nimmt @:{'app.name'} je Unternehmen nicht an.",
       "yearClosed": "Das Jahr {year} ist abgeschlossen. Bitte einen Inhaber, es unter Steuerjahre wieder zu öffnen, oder wähle ein Datum in einem offenen Jahr.",
       "yearNotClosable": "Dieses Jahr lässt sich noch nicht abschließen. Lade die Seite neu und lies, was fehlt.",
       "figuresChanged": "Die Zahlen haben sich inzwischen geändert. Prüfe sie erneut und schließ das Jahr dann ab.",
-      "bankFileUnreadable": "solobill kann diese Datei nicht lesen. Wähle einen CSV-Export von N26 oder eine CAMT.053-Datei. Entpacke eine ZIP-Datei vorher.",
+      "bankFileUnreadable": "@:{'app.name'} kann diese Datei nicht lesen. Wähle einen CSV-Export von N26 oder eine CAMT.053-Datei. Entpacke eine ZIP-Datei vorher.",
       "bankFileRow": "Zeile {row} der Datei ist nicht lesbar. Exportiere die Umsätze erneut und importiere die neue Datei.",
       "bankFileColumns": "Die Datei hat andere Spalten als ein CSV-Export von N26. Unbekannt oder doppelt: {unknown}. Es fehlen: {missing}.",
       "bankFileColumnsUnknown": "Die Datei hat andere Spalten als ein CSV-Export von N26. Unbekannt oder doppelt: {unknown}.",
       "bankFileColumnsMissing": "Die Datei hat andere Spalten als ein CSV-Export von N26. Es fehlen: {missing}.",
       "bankFileAccount": "Die Datei gehört zu einem anderen Konto als die früheren Dateien dieses Geldkontos. Wähle das passende Geldkonto.",
-      "bankFileCurrency": "Die Datei hat eine andere Währung als Euro. solobill importiert nur Konten in Euro.",
+      "bankFileCurrency": "Die Datei hat eine andere Währung als Euro. @:{'app.name'} importiert nur Konten in Euro.",
       "alreadyImported": "Diese Datei ist schon importiert. Es wurde nichts hinzugefügt.",
       "alreadyMatched": "Diese Buchung gehört schon zu einem Umsatz. Löse zuerst diese Zuordnung.",
       "bankConnectionOff": "Die Bankanbindung ist aus. Wer die Installation betreibt, muss einen Verschlüsselungsschlüssel setzen.",
@@ -200,8 +200,8 @@
       "bankSyncLimit": "Diese Bank wurde vorerst oft genug gelesen. Versuche es später wieder.",
       "pushOff": "Diese Installation sendet keine Mitteilungen. Wer sie betreibt, muss das einrichten.",
       "importRefused": "Die Datei hat Fehler, deshalb wurde nichts importiert. Prüfe sie erneut und korrigiere die genannten Zeilen.",
-      "importUnreadable": "solobill kann diese Datei nicht lesen. Wähle eine ZIP-Datei mit den Tabellen der Vorlage in einem Ordner, mit höchstens 2.000 Dateien und 400 MiB entpackt.",
-      "filedFiguresDiffer": "Die eingereichten Werte weichen von denen in solobill ab. Schreibe den Grund in die Notiz und schließe das Jahr dann ab."
+      "importUnreadable": "@:{'app.name'} kann diese Datei nicht lesen. Wähle eine ZIP-Datei mit den Tabellen der Vorlage in einem Ordner, mit höchstens 2.000 Dateien und 400 MiB entpackt.",
+      "filedFiguresDiffer": "Die eingereichten Werte weichen von denen in @:{'app.name'} ab. Schreibe den Grund in die Notiz und schließe das Jahr dann ab."
     }
   },
   "form": {
@@ -290,7 +290,7 @@
     "acquiredOn": "Anschaffungsdatum",
     "usefulLife": "Nutzungsdauer in Monaten",
     "cost": "Bemessungsgrundlage (EUR)",
-    "openingYear": "Erstes Jahr in solobill",
+    "openingYear": "Erstes Jahr in @:{'app.name'}",
     "openingValue": "Restwert am 1. Januar (EUR)",
     "disposedOn": "Datum des Abgangs",
     "value": "Wert bei der Entnahme (EUR)",
@@ -376,9 +376,9 @@
       "label": "Auf diesem Gerät benachrichtigen",
       "off": "Aus. Schalte sie ein, um auf diesem Gerät zu erfahren, wenn eine Bank-Zustimmung endet oder ein Bankabruf wiederholt fehlschlägt.",
       "on": "An. Dieses Gerät bekommt eine Mitteilung, wenn eine Bank-Zustimmung bald endet oder geendet hat oder ein Bankabruf wiederholt fehlschlägt. Beim Abmelden geht sie aus.",
-      "unsupported": "Dieser Browser kann keine Mitteilungen von solobill anzeigen. Nutze einen anderen Browser oder ein anderes Gerät.",
-      "install": "Füge solobill auf dem iPhone oder iPad zum Home-Bildschirm hinzu und öffne es von dort. Danach kannst du das hier einschalten.",
-      "denied": "Dein Browser blockiert die Mitteilungen von solobill. Erlaube sie in den Einstellungen des Browsers und schalte sie dann hier ein.",
+      "unsupported": "Dieser Browser kann keine Mitteilungen von @:{'app.name'} anzeigen. Nutze einen anderen Browser oder ein anderes Gerät.",
+      "install": "Füge @:{'app.name'} auf dem iPhone oder iPad zum Home-Bildschirm hinzu und öffne es von dort. Danach kannst du das hier einschalten.",
+      "denied": "Dein Browser blockiert die Mitteilungen von @:{'app.name'}. Erlaube sie in den Einstellungen des Browsers und schalte sie dann hier ein.",
       "failed": "Die Mitteilungen dieses Geräts ließen sich nicht lesen oder ändern. Prüfe deine Verbindung und lade die Seite neu."
     }
   },
@@ -407,7 +407,7 @@
   "numbers": {
     "text": "Jedes Jahr hat einen eigenen Zähler. Wenn du in diesem Jahr schon anderswo Rechnungen geschrieben hast, trag die zuletzt verwendete Nummer ein.",
     "enter": "Letzte Nummer eintragen",
-    "enterText": "solobill zählt nach dieser Nummer weiter. Du kannst sie nur erhöhen, und nur solange solobill in dem Jahr noch keine Rechnung ausgestellt hat.",
+    "enterText": "@:{'app.name'} zählt nach dieser Nummer weiter. Du kannst sie nur erhöhen, und nur solange @:{'app.name'} in dem Jahr noch keine Rechnung ausgestellt hat.",
     "save": "Nummer speichern",
     "saved": "Zähler gespeichert",
     "year": "Jahr",
@@ -437,7 +437,7 @@
       "confirm": "Rolle ändern"
     },
     "invitations": "Einladungen",
-    "noMail": "solobill verschickt keine Einladungsmail. Sag der Person selbst, dass sie sich mit dieser Adresse anmelden soll.",
+    "noMail": "@:{'app.name'} verschickt keine Einladungsmail. Sag der Person selbst, dass sie sich mit dieser Adresse anmelden soll.",
     "invite": "Person einladen",
     "invited": "Einladung gespeichert",
     "emailHint": "Die Adresse, mit der sich die Person anmeldet. Der Anbieter muss sie bestätigt haben.",
@@ -533,7 +533,7 @@
     "open": "Offen: {amount}",
     "toRefund": "Zu erstatten: {amount}",
     "buyerReferenceHint": "Gib das Zeichen an, das dein Kunde auf der E-Rechnung verlangt, bei Behörden die Leitweg-ID. Ohne das Feld gibt es keine XRechnung.",
-    "imported": "Dieses Dokument wurde aus einem früheren Jahr importiert und kann nicht geändert werden. Sein PDF ist das Original, deshalb hat solobill keine Positionen dazu."
+    "imported": "Dieses Dokument wurde aus einem früheren Jahr importiert und kann nicht geändert werden. Sein PDF ist das Original, deshalb hat @:{'app.name'} keine Positionen dazu."
   },
   "totals": {
     "title": "Summen",
@@ -696,7 +696,7 @@
     "changeTitle": "Geldkonto ändern",
     "save": "Geldkonto speichern",
     "saved": "Geldkonto gespeichert",
-    "formText": "solobill führt keinen Kontostand. Das Konto benennt nur, wo das Geld ist.",
+    "formText": "@:{'app.name'} führt keinen Kontostand. Das Konto benennt nur, wo das Geld ist.",
     "nameHint": "Zum Beispiel „Geschäftskonto“.",
     "archived": "Archiviert",
     "archive": {
@@ -720,7 +720,7 @@
   "fileStore": {
     "title": "Dateien lassen sich nicht speichern oder lesen",
     "notConfigured": "Diese Installation hat keinen Dateispeicher. Der Betreiber muss einen einrichten, bevor du Dateien hochladen kannst.",
-    "unreachable": "solobill erreicht den Dateispeicher nicht. Versuche es später erneut oder sag dem Betreiber Bescheid.",
+    "unreachable": "@:{'app.name'} erreicht den Dateispeicher nicht. Versuche es später erneut oder sag dem Betreiber Bescheid.",
     "noVersioning": "Im Bucket des Dateispeichers ist die Versionierung aus, deshalb ließe sich eine Datei überschreiben. Der Betreiber muss sie einschalten.",
     "noObjectLock": "Der Bucket des Dateispeichers hat keine Objektsperre, deshalb ließe sich eine Datei löschen. Der Betreiber muss einen Bucket mit Objektsperre verwenden."
   },
@@ -734,7 +734,7 @@
     "categoryHint": "Wähle, wofür du bezahlt hast. Welcher Teil eines Geschenks oder einer Bewirtung abziehbar ist, weiß eine Steuerberatung.",
     "descriptionHint": "Wofür du bezahlt hast, zum Beispiel „Druckerpapier“.",
     "amountHint": "Der Betrag, den du für diese Position bezahlt hast, mit Umsatzsteuer.",
-    "taxHint": "solobill rechnet den Betrag aus. Steht auf dem Beleg ein anderer, höchstens 5 Cent daneben, trag diesen ein.",
+    "taxHint": "@:{'app.name'} rechnet den Betrag aus. Steht auf dem Beleg ein anderer, höchstens 5 Cent daneben, trag diesen ein.",
     "taxOff": "Das sind mehr als 5 Cent Abweichung von der berechneten Umsatzsteuer. Prüfe Betrag und Steuersatz.",
     "twice": "Eine andere Position hat diese Kategorie und diesen Steuersatz. Fasse die Beträge in einer Position zusammen.",
     "total": "Summe: {amount}",
@@ -744,7 +744,7 @@
       "text": "Lade den Beleg zu etwas hoch, das du bezahlt hast.",
       "readOnly": "Hier erscheinen Ausgaben, sobald ein Inhaber oder Mitglied sie bucht."
     },
-    "assetHint": "Das wird jetzt nicht abgezogen. Trag es ins Anlagenverzeichnis ein, dann zieht solobill es über die Jahre ab.",
+    "assetHint": "Das wird jetzt nicht abgezogen. Trag es ins Anlagenverzeichnis ein, dann zieht @:{'app.name'} es über die Jahre ab.",
     "assetNext": "Die Ausgabe ist gebucht. Ein Anlagegut zählt erst, wenn es im Verzeichnis steht.",
     "register": "{amount} ins Verzeichnis eintragen",
     "later": "Später, zurück zu den Ausgaben"
@@ -753,7 +753,7 @@
     "upload": "Beleg hochladen",
     "uploadText": "Wähle die Rechnung oder Quittung und buche danach, was du bezahlt hast.",
     "fileHint": "PDF, JPEG, PNG oder XML, höchstens 10 MB.",
-    "kept": "solobill bewahrt diese Datei bis zum {date} auf. In der App kann sie niemand entfernen oder ändern.",
+    "kept": "@:{'app.name'} bewahrt diese Datei bis zum {date} auf. In der App kann sie niemand entfernen oder ändern.",
     "unlocked": "Diese Installation speichert Dateien in einem Ordner. Dort sperrt nichts die Datei, der Betreiber kann sie ändern oder löschen.",
     "confirm": "Ich weiß, dass ich diese Datei nicht entfernen kann.",
     "confirmRequired": "Bestätige das, bevor du hochlädst.",
@@ -771,7 +771,7 @@
     "none": "Deine Dokumente haben kein Logo.",
     "choose": "Logo wählen",
     "replace": "Logo ersetzen",
-    "hint": "PNG oder JPEG, höchstens 512 KB und 4096 Pixel je Seite. solobill bewahrt jedes hochgeladene Logo auf und kann es nicht löschen.",
+    "hint": "PNG oder JPEG, höchstens 512 KB und 4096 Pixel je Seite. @:{'app.name'} bewahrt jedes hochgeladene Logo auf und kann es nicht löschen.",
     "confirmTitle": "{name} als Logo hochladen?",
     "upload": "Logo hochladen",
     "tooLarge": "Die Datei ist größer als 512 KB. Wähle eine kleinere.",
@@ -832,7 +832,7 @@
   },
   "depreciationMethodHint": {
     "linear": "Für jeden Monat der Nutzungsdauer derselbe Betrag.",
-    "degressive": "Ein Satz vom Restwert, der höchste, den das Gesetz erlaubt. solobill wechselt selbst zu linear, sobald das mehr ergibt.",
+    "degressive": "Ein Satz vom Restwert, der höchste, den das Gesetz erlaubt. @:{'app.name'} wechselt selbst zu linear, sobald das mehr ergibt.",
     "low_value": "Bis 800 EUR netto. Alles zählt im Jahr der Anschaffung.",
     "pool": "Über 250 bis 1.000 EUR netto. Je ein Fünftel zählt in fünf Jahren, auch nach einem Abgang.",
     "one_year": "Alles zählt im Jahr der Anschaffung."
@@ -852,16 +852,16 @@
   },
   "assets": {
     "title": "Anlagen",
-    "text": "Was du länger als ein Jahr nutzt. solobill rechnet aus, was jedes Jahr abzieht.",
+    "text": "Was du länger als ein Jahr nutzt. @:{'app.name'} rechnet aus, was jedes Jahr abzieht.",
     "entries": "Verzeichnis",
     "purchases": "Anschaffungen ohne Eintrag",
     "register": "Ins Verzeichnis eintragen",
-    "addOlder": "Vor solobill angeschafft",
+    "addOlder": "Vor @:{'app.name'} angeschafft",
     "saved": "Ins Verzeichnis eingetragen",
     "purchaseGone": "Zu dieser Anschaffung fehlt kein Eintrag mehr. Geh zurück zum Verzeichnis.",
     "empty": {
       "title": "Noch keine Anlagen",
-      "text": "Buche eine Ausgabe als „Anschaffung eines Anlageguts“ oder trag ein, was du vor solobill angeschafft hast.",
+      "text": "Buche eine Ausgabe als „Anschaffung eines Anlageguts“ oder trag ein, was du vor @:{'app.name'} angeschafft hast.",
       "readOnly": "Hier erscheinen Anlagen, sobald ein Inhaber oder Mitglied sie einträgt."
     },
     "figures": "Zahlen für {year}",
@@ -881,7 +881,7 @@
     "lifeHint": "Zum Beispiel 36 für drei Jahre.",
     "lifeOff": "Gib 1 bis 600 Monate ein.",
     "tables": "Amtliche AfA-Tabellen",
-    "openingYearHint": "Das Jahr, ab dem solobill rechnet.",
+    "openingYearHint": "Das Jahr, ab dem @:{'app.name'} rechnet.",
     "openingValueHint": "Wie in deinem letzten Abschluss. Gib 0 ein, wenn nichts übrig ist.",
     "valueOff": "Gib einen Betrag mit höchstens 2 Nachkommastellen ein, zum Beispiel 90,00.",
     "schedule": "Abschreibung je Jahr",
@@ -956,7 +956,7 @@
       "intra_community": "Das ist eine innergemeinschaftliche Lieferung, die du selbst versteuerst. Deshalb ist nichts vorausgefüllt.",
       "foreign_vat": "Die Rechnung weist ausländische Steuer aus, die keine Vorsteuer ist. Deshalb ist nichts vorausgefüllt.",
       "currency": "Die Rechnung lautet nicht auf Euro. Trage den bezahlten Betrag in Euro selbst ein.",
-      "vat_rate": "Die Rechnung nennt einen Steuersatz, den solobill nicht bucht. Trage die Ausgabe selbst ein.",
+      "vat_rate": "Die Rechnung nennt einen Steuersatz, den @:{'app.name'} nicht bucht. Trage die Ausgabe selbst ein.",
       "credit_note": "Das ist eine Gutschrift, keine Ausgabe. Deshalb ist nichts vorausgefüllt.",
       "self_billed": "Das ist eine Gutschrift im Sinne des Umsatzsteuerrechts, die dein Kunde über deine Leistung ausstellt. Deshalb ist nichts vorausgefüllt."
     }
@@ -987,10 +987,10 @@
     "notices": {
       "title": "Bevor du diese Zahlen verwendest",
       "checked": "Die Zeilen sind gegen diese Quelle geprüft: {source}",
-      "unchecked": "solobill hat die Zeilen dieses Jahres noch nicht gegen ein Formular geprüft. Die Beträge haben keine Zeilennummern, und du kannst das Jahr nicht abschließen.",
-      "notCovered": "solobill trägt nichts in die Zeilen {lines} ein und nichts unterhalb von Zeile {after}, der Summe der Ausgaben. Dazu gehören die Korrekturen, die zu deinem steuerlichen Gewinn führen.",
+      "unchecked": "@:{'app.name'} hat die Zeilen dieses Jahres noch nicht gegen ein Formular geprüft. Die Beträge haben keine Zeilennummern, und du kannst das Jahr nicht abschließen.",
+      "notCovered": "@:{'app.name'} trägt nichts in die Zeilen {lines} ein und nichts unterhalb von Zeile {after}, der Summe der Ausgaben. Dazu gehören die Korrekturen, die zu deinem steuerlichen Gewinn führen.",
       "assets": "Die Werte der Anlage AVEÜR, des Anlageverzeichnisses, stehen in einem eigenen Abschnitt unter der Einnahmenüberschussrechnung.",
-      "elster": "solobill übermittelt nichts an das Finanzamt. Du überträgst die Zahlen selbst in ELSTER."
+      "elster": "@:{'app.name'} übermittelt nichts an das Finanzamt. Du überträgst die Zahlen selbst in ELSTER."
     },
     "manual": {
       "title": "Beträge, die du selbst einträgst",
@@ -1007,7 +1007,7 @@
     },
     "turn": {
       "title": "Jahreswechsel",
-      "text": "Diese Zahlungen liegen zwischen dem 22. Dezember und dem 10. Januar. Eine regelmäßig wiederkehrende Zahlung, etwa eine Miete, zählt in dem Jahr, zu dem sie gehört. solobill entscheidet nicht, was regelmäßig ist. Frag deine Steuerberatung, ob auch die Fälligkeit in diesen Tagen liegen muss.",
+      "text": "Diese Zahlungen liegen zwischen dem 22. Dezember und dem 10. Januar. Eine regelmäßig wiederkehrende Zahlung, etwa eine Miete, zählt in dem Jahr, zu dem sie gehört. @:{'app.name'} entscheidet nicht, was regelmäßig ist. Frag deine Steuerberatung, ob auch die Fälligkeit in diesen Tagen liegen muss.",
       "empty": {
         "title": "Nichts zu prüfen",
         "text": "Um diesen Jahreswechsel liegt keine Buchung."
@@ -1022,18 +1022,18 @@
       "title": "Jahr abschließen",
       "text": "Ein abgeschlossenes Jahr ändert sich nicht mehr: Darin lässt sich keine Buchung, kein Anlagegut und kein Betrag anlegen oder stornieren. Schließ es ab, wenn du die Zahlen eingereicht hast.",
       "open": "{year} abschließen",
-      "dialogText": "solobill bewahrt diese Zahlen auf und sperrt {year}. Ein Inhaber kann das Jahr mit einer Begründung wieder öffnen.",
+      "dialogText": "@:{'app.name'} bewahrt diese Zahlen auf und sperrt {year}. Ein Inhaber kann das Jahr mit einer Begründung wieder öffnen.",
       "note": "Notiz",
       "noteHint": "Für deine Unterlagen, zum Beispiel der Tag der Abgabe. Leer heißt ohne Notiz.",
       "done": "Jahr abgeschlossen",
       "ownerOnly": "Ein Inhaber des Unternehmens kann dieses Jahr abschließen.",
       "closed": "{year} ist abgeschlossen.",
       "reopen": "{year} wieder öffnen",
-      "reopenText": "Das Jahr lässt sich wieder ändern, bis du es abschließt. solobill bewahrt die Zahlen des früheren Abschlusses auf.",
+      "reopenText": "Das Jahr lässt sich wieder ändern, bis du es abschließt. @:{'app.name'} bewahrt die Zahlen des früheren Abschlusses auf.",
       "reason": "Begründung",
       "reasonHint": "Sag, warum sich das Jahr ändern muss, zum Beispiel „Ein Beleg hat gefehlt“.",
       "reopened": "Jahr wieder geöffnet",
-      "dialogTextDiffers": "Die eingereichten Werte weichen von denen in solobill ab. solobill bewahrt beide auf und sperrt {year}. Schreibe in die Notiz, warum sie abweichen.",
+      "dialogTextDiffers": "Die eingereichten Werte weichen von denen in @:{'app.name'} ab. @:{'app.name'} bewahrt beide auf und sperrt {year}. Schreibe in die Notiz, warum sie abweichen.",
       "noteHintDiffers": "Schreibe, warum die Werte abweichen, zum Beispiel „Ein Beleg kam nach der Abgabe dazu“."
     },
     "history": {
@@ -1051,18 +1051,18 @@
     },
     "filed": {
       "title": "Eingereichte Werte",
-      "text": "Wenn du dieses Jahr mit einem anderen Programm eingereicht hast, trage die Beträge dieser Erklärung ein. solobill vergleicht sie mit den eigenen.",
+      "text": "Wenn du dieses Jahr mit einem anderen Programm eingereicht hast, trage die Beträge dieser Erklärung ein. @:{'app.name'} vergleicht sie mit den eigenen.",
       "none": "Keine eingereichten Werte erfasst.",
       "enter": "Eingereichte Werte erfassen",
       "change": "Eingereichte Werte ändern",
-      "equal": "Die eingereichten Werte und die von solobill sind gleich.",
-      "different": "Die eingereichten Werte weichen von denen in solobill ab.",
-      "solobill": "solobill",
+      "equal": "Die eingereichten Werte und die von @:{'app.name'} sind gleich.",
+      "different": "Die eingereichten Werte weichen von denen in @:{'app.name'} ab.",
+      "solobill": "@:{'app.name'}",
       "filed": "Eingereicht",
       "difference": "Abweichung",
       "same": "Gleich",
       "notEntered": "Nicht erfasst",
-      "unknownCode": "solobill füllt keine Zeile mit dieser Kennzahl",
+      "unknownCode": "@:{'app.name'} füllt keine Zeile mit dieser Kennzahl",
       "emptyHint": "Lass ein Feld leer, wenn deine Erklärung dort keinen Betrag hat. Speichere mit lauter leeren Feldern, um die Werte zu entfernen.",
       "codeLabel": "Kennzahl",
       "amount": "Eingereichter Betrag",
@@ -1094,10 +1094,10 @@
       "title": "Bevor du das Anlageverzeichnis verwendest",
       "checked": "Die Zeilen sind gegen diese Quelle geprüft: {source}",
       "copy": "Die Zeilen stammen aus einer Kopie und sind nicht gegen das amtliche Formular geprüft. Quelle: {source}",
-      "copyReason": "Für 2024 wurde nur eine Kopie des BMF-Schreibens gefunden: solobill lässt sie für die Anlage EÜR als Prüfung gelten, weil der Jahresabschluss eine braucht, für die Anlage AVEÜR aber nicht, weil der Abschluss nicht von ihr abhängt.",
-      "noForm": "solobill hat für dieses Jahr kein Formular der Anlage AVEÜR. Die Beträge haben keine Zeilennummern.",
-      "computed": "Diese Zahlen sind aus dem Anlagenverzeichnis berechnet, weil das Jahr abgeschlossen wurde, bevor solobill sie gespeichert hat.",
-      "notFilled": "solobill trägt nichts in die Zeilen {lines} ein. Sie sind für Grundstücke und Gebäude einschließlich Arbeitszimmer, Sonderabschreibungen nach § 7g EStG, Finanzanlagen und Umlaufvermögen.",
+      "copyReason": "Für 2024 wurde nur eine Kopie des BMF-Schreibens gefunden: @:{'app.name'} lässt sie für die Anlage EÜR als Prüfung gelten, weil der Jahresabschluss eine braucht, für die Anlage AVEÜR aber nicht, weil der Abschluss nicht von ihr abhängt.",
+      "noForm": "@:{'app.name'} hat für dieses Jahr kein Formular der Anlage AVEÜR. Die Beträge haben keine Zeilennummern.",
+      "computed": "Diese Zahlen sind aus dem Anlagenverzeichnis berechnet, weil das Jahr abgeschlossen wurde, bevor @:{'app.name'} sie gespeichert hat.",
+      "notFilled": "@:{'app.name'} trägt nichts in die Zeilen {lines} ein. Sie sind für Grundstücke und Gebäude einschließlich Arbeitszimmer, Sonderabschreibungen nach § 7g EStG, Finanzanlagen und Umlaufvermögen.",
       "vehicleQuestion": "Zeile {line} fragt, ob ein Elektro- oder extern aufladbares Hybridfahrzeug zum Betrieb gehört. Beantworte sie selbst.",
       "lowValue": "Geringwertige Wirtschaftsgüter gehören nicht in dieses Formular."
     },
@@ -1109,7 +1109,7 @@
   },
   "blocker": {
     "too_early": "Ein Jahr kannst du ab dem 11. Januar des Folgejahres abschließen.",
-    "no_checked_mapping": "solobill hat das Formular dieses Jahres noch nicht geprüft. Aktualisiere solobill, sobald eine Version es enthält.",
+    "no_checked_mapping": "@:{'app.name'} hat das Formular dieses Jahres noch nicht geprüft. Aktualisiere @:{'app.name'}, sobald eine Version es enthält.",
     "asset_entry_missing": "Ein Kauf eines Anlageguts in diesem Jahr hat keinen Eintrag im Anlagenverzeichnis. Trag ihn unter Anlagen nach."
   },
   "warning": {
@@ -1146,13 +1146,13 @@
   },
   "export": {
     "title": "Alle Daten exportieren",
-    "text": "Lade eine ZIP-Datei mit allen Daten und Dateien dieses Unternehmens herunter, für eine Betriebsprüfung oder als eigene Kopie. Sie ist keine Datensicherung: solobill kann sie nicht wieder einlesen.",
+    "text": "Lade eine ZIP-Datei mit allen Daten und Dateien dieses Unternehmens herunter, für eine Betriebsprüfung oder als eigene Kopie. Sie ist keine Datensicherung: @:{'app.name'} kann sie nicht wieder einlesen.",
     "formulas": "Ein Tabellenprogramm kann eine Zelle, die mit = beginnt, als Formel ausführen. Öffne die CSV-Dateien über den Import und lies jede Spalte als Text ein.",
     "download": "Export herunterladen"
   },
   "bank": {
     "title": "Bank",
-    "text": "Importiere die Datei deiner Bank und ordne jeden Umsatz zu. solobill bucht erst, wenn du bestätigst.",
+    "text": "Importiere die Datei deiner Bank und ordne jeden Umsatz zu. @:{'app.name'} bucht erst, wenn du bestätigst.",
     "empty": {
       "title": "Noch keine Bankdatei",
       "text": "Importiere einen CSV-Export von N26 oder eine CAMT.053-Datei deiner Bank.",
@@ -1194,7 +1194,7 @@
     },
     "import": {
       "title": "Datei importieren",
-      "text": "Wähle einen CSV-Export von N26 oder eine CAMT.053-Datei. Eine CSV-Datei nennt keine IBAN, deshalb erkennt solobill nicht, ob sie zu einem anderen Konto gehört.",
+      "text": "Wähle einen CSV-Export von N26 oder eine CAMT.053-Datei. Eine CSV-Datei nennt keine IBAN, deshalb erkennt @:{'app.name'} nicht, ob sie zu einem anderen Konto gehört.",
       "fileHint": "CSV oder XML, höchstens 5 MB.",
       "tooLarge": "Diese Datei ist größer als 5 MB. Exportiere einen kürzeren Zeitraum.",
       "added": "Kein neuer Umsatz | 1 Umsatz importiert | {count} Umsätze importiert"
@@ -1256,14 +1256,14 @@
   },
   "bankConnection": {
     "title": "Bankanbindung",
-    "text": "solobill liest die Umsätze deiner Bank über Enable Banking. Es liest nur, zahlen kann es nicht.",
+    "text": "@:{'app.name'} liest die Umsätze deiner Bank über Enable Banking. Es liest nur, zahlen kann es nicht.",
     "off": {
       "title": "Die Bankanbindung ist aus",
       "text": "Wer diese Installation betreibt, muss einen Verschlüsselungsschlüssel setzen, bevor sich eine Bank verbinden lässt. Auf der Seite Bank kannst du eine Datei importieren."
     },
     "application": {
       "title": "Deine Anwendung bei Enable Banking",
-      "text": "Du brauchst einen eigenen Zugang bei Enable Banking. solobill speichert den privaten Schlüssel verschlüsselt und zeigt ihn nie wieder.",
+      "text": "Du brauchst einen eigenen Zugang bei Enable Banking. @:{'app.name'} speichert den privaten Schlüssel verschlüsselt und zeigt ihn nie wieder.",
       "none": "Noch ist keine Anwendung eingerichtet. Wer Inhaber des Unternehmens ist, kann sie hinzufügen.",
       "steps": "Registriere eine Anwendung, gib ihr die Weiterleitungsadresse unten und trage dann ihre ID und ihren privaten Schlüssel hier ein.",
       "site": "Enable Banking öffnen",
@@ -1281,7 +1281,7 @@
       "remove": "Anwendung entfernen",
       "removed": "Anwendung entfernt",
       "removeTitle": "Anwendung entfernen?",
-      "removeText": "solobill löscht den gespeicherten privaten Schlüssel. Eine Verbindung, die ihn nutzt, musst du zuerst entfernen."
+      "removeText": "@:{'app.name'} löscht den gespeicherten privaten Schlüssel. Eine Verbindung, die ihn nutzt, musst du zuerst entfernen."
     },
     "connections": {
       "title": "Verbindungen",
@@ -1294,13 +1294,13 @@
       "lastSync": "Letzter Abruf",
       "sync": "Jetzt abrufen",
       "syncStarted": "Abruf von {bank} gestartet",
-      "limit": "solobill kann diese Bank ab {time} wieder lesen.",
+      "limit": "@:{'app.name'} kann diese Bank ab {time} wieder lesen.",
       "give": "Zustimmung geben",
       "renew": "Zustimmung erneuern",
       "remove": "Entfernen",
       "removed": "{bank} entfernt",
       "removeTitle": "{bank} entfernen?",
-      "removeText": "solobill beendet die Zustimmung und liest nichts mehr. Die gespeicherten Umsätze bleiben."
+      "removeText": "@:{'app.name'} beendet die Zustimmung und liest nichts mehr. Die gespeicherten Umsätze bleiben."
     },
     "state": {
       "pending": "Wartet auf Zustimmung",
@@ -1318,7 +1318,7 @@
       "consentExpired": "Die Zustimmung ist abgelaufen. Ein Inhaber muss sie erneuern.",
       "consentRevoked": "Die Zustimmung wurde bei der Bank widerrufen. Ein Inhaber muss sie erneuern.",
       "consentRenewed": "Die Zustimmung wurde während des Abrufs erneuert. Rufe noch einmal ab.",
-      "rateLimited": "Die Bank nimmt gerade keine Anfragen mehr an. solobill versucht es später wieder.",
+      "rateLimited": "Die Bank nimmt gerade keine Anfragen mehr an. @:{'app.name'} versucht es später wieder.",
       "unavailable": "Die Bank hat nicht geantwortet. Versuche es später wieder.",
       "unreadable": "Die Antwort der Bank passt nicht zu diesem Geldkonto. Prüfe die Zuordnung oder importiere eine Datei.",
       "application": "Die gespeicherte Anwendung lässt sich nicht nutzen. Ein Inhaber muss sie entfernen und neu hinzufügen.",
@@ -1326,7 +1326,7 @@
     },
     "accounts": {
       "assign": "Konten zuordnen",
-      "notEuro": "Nicht in Euro, deshalb kann solobill es nicht lesen",
+      "notEuro": "Nicht in Euro, deshalb kann @:{'app.name'} es nicht lesen",
       "notRead": "Wird nicht gelesen",
       "readUntil": "{account}, gelesen bis {day}"
     },
@@ -1334,7 +1334,7 @@
       "title": "Konten zuordnen",
       "text": "Wähle für jedes Konto bei {bank} das Geldkonto. Dorthin gehen seine Umsätze.",
       "now": "Tu das jetzt. Manche Banken geben ältere Umsätze nur wenige Minuten nach deiner Zustimmung heraus.",
-      "history": "solobill liest den ganzen Verlauf, den die Bank hergibt.",
+      "history": "@:{'app.name'} liest den ganzen Verlauf, den die Bank hergibt.",
       "kept": "Gespeicherte Umsätze lassen sich nicht löschen, und alle in diesem Unternehmen sehen sie.",
       "changed": "Änderst du später ein Geldkonto, bleiben die gespeicherten Umsätze, wo sie sind.",
       "none": "Nicht lesen",
@@ -1362,7 +1362,7 @@
     "result": {
       "connected": {
         "title": "Bank verbunden",
-        "text": "Ordne jetzt die Konten zu, damit solobill ihren Verlauf lesen kann."
+        "text": "Ordne jetzt die Konten zu, damit @:{'app.name'} ihren Verlauf lesen kann."
       },
       "refused": {
         "title": "Keine Zustimmung",
@@ -1394,7 +1394,7 @@
     "tooLarge": "Die Datei ist größer als 90 MiB. Teile sie in mehrere auf.",
     "check": "Datei prüfen",
     "import": "Importieren",
-    "working": "solobill liest die Datei. Das kann einige Minuten dauern.",
+    "working": "@:{'app.name'} liest die Datei. Das kann einige Minuten dauern.",
     "lookAtList": "Wenn die Verbindung abgebrochen ist, sieh in die Liste der Importe, bevor du es erneut versuchst.",
     "ownerOnly": "Nur ein Inhaber des Unternehmens kann importieren. Die Liste zeigt, was importiert wurde.",
     "report": "Ergebnis der Prüfung",
@@ -1439,13 +1439,13 @@
       "columnUnknown": "Das Format hat keine solche Spalte. Entferne sie oder korrigiere ihren Namen.",
       "tableUnknown": "Das Format hat keine Tabelle mit diesem Namen. Entferne die Datei oder korrigiere ihren Namen.",
       "valueMissing": "Trage einen Wert ein.",
-      "valueInvalid": "solobill kann diesen Wert nicht lesen. {detail}",
+      "valueInvalid": "@:{'app.name'} kann diesen Wert nicht lesen. {detail}",
       "referenceDuplicate": "Eine frühere Zeile hat dieselbe Referenz oder Nummer. Gib jeder eine eigene.",
       "referenceUnknown": "Nichts hat die Referenz {detail}. Korrigiere sie oder ergänze die gemeinte Zeile.",
       "dependsOnError": "Diese Zeile braucht {detail}, und dort ist ein Fehler. Korrigiere zuerst jenen.",
       "contentChanged": "Ein früherer Import hat diese Referenz mit anderen Werten oder einer anderen Datei übernommen. Stelle sie wieder her oder nimm eine neue Referenz.",
-      "numberTaken": "solobill hat schon ein Dokument mit der Nummer {detail} ausgestellt.",
-      "sequenceMissing": "solobill kann den Zähler nicht aus der Nummer lesen. Trage sequence und sequence_year ein.",
+      "numberTaken": "@:{'app.name'} hat schon ein Dokument mit der Nummer {detail} ausgestellt.",
+      "sequenceMissing": "@:{'app.name'} kann den Zähler nicht aus der Nummer lesen. Trage sequence und sequence_year ein.",
       "totalsDiffer": "Netto und Steuer der Sätze ergeben zusammen nicht den Bruttobetrag.",
       "vatPeriodMissing": "Am {detail} gilt kein Umsatzsteuerzeitraum. Lege ihn unter Einstellungen, Umsatzsteuer an.",
       "accountUnknown": "Es gibt kein Geldkonto mit dem Namen {detail}. Lege es unter Einstellungen, Geldkonten an oder korrigiere den Namen.",
@@ -1454,16 +1454,16 @@
       "fileMissing": "Die ZIP-Datei hat keine Datei mit diesem Namen.",
       "fileType": "Diese Dateiart wird nicht angenommen. Nimm {detail}.",
       "fileTooLarge": "Die Datei ist zu groß: {detail}.",
-      "ruleRefused": "solobill lehnt diese Zeile ab: {detail}",
-      "vatDeviates": "Die Steuer weicht um mehr als einen Cent von Netto mal Satz ab, das ergibt {detail} Cent. solobill übernimmt den gedruckten Betrag.",
+      "ruleRefused": "@:{'app.name'} lehnt diese Zeile ab: {detail}",
+      "vatDeviates": "Die Steuer weicht um mehr als einen Cent von Netto mal Satz ab, das ergibt {detail} Cent. @:{'app.name'} übernimmt den gedruckten Betrag.",
       "fileUnused": "Keine Zeile nennt diese Datei: {detail}"
     }
   },
   "push": {
     "message": {
-      "consent_ending": "Eine Bank-Zustimmung endet bald. Erneuere sie in solobill.",
-      "consent_ended": "solobill kann eine Bank nicht mehr lesen. Erneuere die Zustimmung.",
-      "sync_failing": "Ein Bankabruf schlägt wiederholt fehl. Sieh in solobill nach."
+      "consent_ending": "Eine Bank-Zustimmung endet bald. Erneuere sie in @:{'app.name'}.",
+      "consent_ended": "@:{'app.name'} kann eine Bank nicht mehr lesen. Erneuere die Zustimmung.",
+      "sync_failing": "Ein Bankabruf schlägt wiederholt fehl. Sieh in @:{'app.name'} nach."
     }
   }
 }

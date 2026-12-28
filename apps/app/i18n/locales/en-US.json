@@ -55,7 +55,7 @@
     "refused": "Check both addresses and relay permissions."
   },
   "app": {
-    "name": "solobill"
+    "name": "Solobill"
   },
   "a11y": {
     "skip": "Skip to content"
@@ -92,7 +92,7 @@
   },
   "legal": {
     "build": "Development build",
-    "release": "Release notes for solobill {tag}",
+    "release": "Release notes for @:{'app.name'} {tag}",
     "label": "Legal",
     "imprint": "Imprint",
     "privacy": "Privacy",
@@ -156,7 +156,7 @@
       "lastOwner": "A business needs at least one owner. Make another member an owner first.",
       "alreadyMember": "This person is already a member.",
       "alreadyInvited": "This address already has an open invitation. Revoke it to invite again.",
-      "numberSeriesLocked": "solobill has already issued an invoice in this year, so its counter is fixed.",
+      "numberSeriesLocked": "@:{'app.name'} has already issued an invoice in this year, so its counter is fixed.",
       "numberSeriesLower": "The counter can only go up. Enter a higher number.",
       "numberFormatLocked": "A document with this kind of number is already issued, so only the prefix of its number format can change.",
       "numberTaken": "The next number is already used. Change the number format or the counter in the settings.",
@@ -168,22 +168,22 @@
       "alreadyReversed": "This entry is already reversed. Reload the page to see the reversal.",
       "refundTooHigh": "This would leave less than nothing paid. Enter a smaller refund, or reverse the refund first.",
       "openAmountChanged": "The open amount has changed in the meantime. Close this dialog, check the amount and write it off again.",
-      "fileStoreUnavailable": "solobill cannot store or read files right now. Ask the operator of this installation to check the file store.",
+      "fileStoreUnavailable": "@:{'app.name'} cannot store or read files right now. Ask the operator of this installation to check the file store.",
       "fileTypeNotAllowed": "This kind of file is not accepted. Choose a file in one of the named formats.",
       "poolMixed": "A year of purchase has either a pool or low-value assets above 250 EUR without VAT. Choose the same as for the other entries of that year.",
       "assetExists": "The register of assets has an entry of this expense. Reverse the entry first.",
       "assetDisposed": "This asset has a disposal. Reverse the disposal first.",
-      "assetLimitReached": "The register has 5,000 entries, which is the most solobill takes for one business.",
+      "assetLimitReached": "The register has 5,000 entries, which is the most @:{'app.name'} takes for one business.",
       "yearClosed": "The year {year} is closed. Ask an owner to open it again under Tax years, or use a date in an open year.",
       "yearNotClosable": "This year cannot be closed yet. Reload the page and read what is missing.",
       "figuresChanged": "The figures have changed in the meantime. Check them again, then close the year.",
-      "bankFileUnreadable": "solobill cannot read this file. Choose a CSV export of N26 or a CAMT.053 file. Unpack a ZIP file first.",
+      "bankFileUnreadable": "@:{'app.name'} cannot read this file. Choose a CSV export of N26 or a CAMT.053 file. Unpack a ZIP file first.",
       "bankFileRow": "Row {row} of the file cannot be read. Export the transactions again and import the new file.",
       "bankFileColumns": "The file has other columns than a CSV export of N26. Unknown or repeated: {unknown}. Missing: {missing}.",
       "bankFileColumnsUnknown": "The file has other columns than a CSV export of N26. Unknown or repeated: {unknown}.",
       "bankFileColumnsMissing": "The file has other columns than a CSV export of N26. Missing: {missing}.",
       "bankFileAccount": "The file belongs to another account than the earlier files of this money account. Choose the matching money account.",
-      "bankFileCurrency": "The file has another currency than euros. solobill imports accounts in euros only.",
+      "bankFileCurrency": "The file has another currency than euros. @:{'app.name'} imports accounts in euros only.",
       "alreadyImported": "This file is imported already. Nothing was added.",
       "alreadyMatched": "This booking belongs to a transaction already. Remove that match first.",
       "bankConnectionOff": "The bank connection is off. The operator has to set an encryption key.",
@@ -200,8 +200,8 @@
       "bankSyncLimit": "This bank was read often enough for now. Try again later.",
       "pushOff": "This installation sends no notifications. Whoever runs it has to set them up.",
       "importRefused": "The file has errors, so nothing was imported. Check it again and correct the named rows.",
-      "importUnreadable": "solobill cannot read this file. Choose a ZIP file with the tables of the template, in one folder, with at most 2,000 files and 400 MiB unpacked.",
-      "filedFiguresDiffer": "The filed figures differ from those of solobill. Say in the note why, then close the year."
+      "importUnreadable": "@:{'app.name'} cannot read this file. Choose a ZIP file with the tables of the template, in one folder, with at most 2,000 files and 400 MiB unpacked.",
+      "filedFiguresDiffer": "The filed figures differ from those of @:{'app.name'}. Say in the note why, then close the year."
     }
   },
   "form": {
@@ -290,7 +290,7 @@
     "acquiredOn": "Date of purchase",
     "usefulLife": "Useful life in months",
     "cost": "Price the depreciation starts from (EUR)",
-    "openingYear": "First year in solobill",
+    "openingYear": "First year in @:{'app.name'}",
     "openingValue": "Value left on January 1 (EUR)",
     "disposedOn": "Date of the disposal",
     "value": "Value at the withdrawal (EUR)",
@@ -376,9 +376,9 @@
       "label": "Notify me on this device",
       "off": "Off. Switch it on to hear on this device when a bank consent ends or a bank sync keeps failing.",
       "on": "On. This device gets a message when a bank consent ends soon or has ended, or when a bank sync keeps failing. Signing out switches it off.",
-      "unsupported": "This browser cannot show notifications of solobill. Use another browser or device.",
-      "install": "On an iPhone or iPad, add solobill to the Home Screen and open it from there. Then switch this on.",
-      "denied": "Your browser blocks notifications of solobill. Allow them in the browser settings, then switch this on.",
+      "unsupported": "This browser cannot show notifications of @:{'app.name'}. Use another browser or device.",
+      "install": "On an iPhone or iPad, add @:{'app.name'} to the Home Screen and open it from there. Then switch this on.",
+      "denied": "Your browser blocks notifications of @:{'app.name'}. Allow them in the browser settings, then switch this on.",
       "failed": "The notifications of this device could not be read or changed. Check your connection and reload the page."
     }
   },
@@ -407,7 +407,7 @@
   "numbers": {
     "text": "Each year has its own counter. If you already wrote invoices elsewhere this year, enter the last number you used.",
     "enter": "Enter last number",
-    "enterText": "solobill continues after this number. You can only raise it, and only before solobill issues an invoice in that year.",
+    "enterText": "@:{'app.name'} continues after this number. You can only raise it, and only before @:{'app.name'} issues an invoice in that year.",
     "save": "Save number",
     "saved": "Counter saved",
     "year": "Year",
@@ -437,7 +437,7 @@
       "confirm": "Change role"
     },
     "invitations": "Invitations",
-    "noMail": "solobill sends no invitation email. Tell the person yourself to sign in with this address.",
+    "noMail": "@:{'app.name'} sends no invitation email. Tell the person yourself to sign in with this address.",
     "invite": "Invite person",
     "invited": "Invitation saved",
     "emailHint": "The address the person signs in with. The provider must have verified it.",
@@ -533,7 +533,7 @@
     "open": "Open: {amount}",
     "toRefund": "To refund: {amount}",
     "buyerReferenceHint": "Enter the reference your customer asks for on an e-invoice, for an authority its Leitweg-ID. Without it there is no XRechnung.",
-    "imported": "This document was imported from an earlier year and cannot be changed. Its PDF is the original, so solobill has no lines of it."
+    "imported": "This document was imported from an earlier year and cannot be changed. Its PDF is the original, so @:{'app.name'} has no lines of it."
   },
   "totals": {
     "title": "Totals",
@@ -696,7 +696,7 @@
     "changeTitle": "Change money account",
     "save": "Save money account",
     "saved": "Money account saved",
-    "formText": "solobill keeps no balance. The account only names where the money is.",
+    "formText": "@:{'app.name'} keeps no balance. The account only names where the money is.",
     "nameHint": "For example \"Business account\".",
     "archived": "Archived",
     "archive": {
@@ -720,7 +720,7 @@
   "fileStore": {
     "title": "Files cannot be stored or read",
     "notConfigured": "This installation has no file store. The operator has to set one up before you can upload files.",
-    "unreachable": "solobill cannot reach the file store. Try again later or tell the operator.",
+    "unreachable": "@:{'app.name'} cannot reach the file store. Try again later or tell the operator.",
     "noVersioning": "The bucket of the file store has no versioning, so a file could be overwritten. The operator has to switch it on.",
     "noObjectLock": "The bucket of the file store has no object lock, so a file could be removed. The operator has to use a bucket with object lock."
   },
@@ -734,7 +734,7 @@
     "categoryHint": "Choose what you paid for. A tax advisor can tell you which part of a gift or a meal is deductible.",
     "descriptionHint": "What you paid for, for example “Printer paper”.",
     "amountHint": "The amount you paid for this line, including VAT.",
-    "taxHint": "solobill computes it. If the receipt shows another amount, up to 5 cents apart, enter that one.",
+    "taxHint": "@:{'app.name'} computes it. If the receipt shows another amount, up to 5 cents apart, enter that one.",
     "taxOff": "This is more than 5 cents from the computed VAT. Check the amount and the rate.",
     "twice": "Another line has this category and rate. Add the amounts in one line.",
     "total": "Total: {amount}",
@@ -753,7 +753,7 @@
     "upload": "Upload receipt",
     "uploadText": "Choose the invoice or receipt, then book what you paid.",
     "fileHint": "PDF, JPEG, PNG or XML, at most 10 MB.",
-    "kept": "solobill keeps this file until {date}. Nobody can remove or change it in the app.",
+    "kept": "@:{'app.name'} keeps this file until {date}. Nobody can remove or change it in the app.",
     "unlocked": "This installation keeps files in a folder. Nothing locks the file there, so the operator can change or remove it.",
     "confirm": "I know that I cannot remove this file.",
     "confirmRequired": "Confirm this before you upload.",
@@ -771,7 +771,7 @@
     "none": "Your documents have no logo.",
     "choose": "Choose logo",
     "replace": "Replace logo",
-    "hint": "PNG or JPEG, at most 512 KB and 4096 pixels on each side. solobill keeps every logo you upload and cannot delete it.",
+    "hint": "PNG or JPEG, at most 512 KB and 4096 pixels on each side. @:{'app.name'} keeps every logo you upload and cannot delete it.",
     "confirmTitle": "Upload {name} as your logo?",
     "upload": "Upload logo",
     "tooLarge": "This file is larger than 512 KB. Choose a smaller one.",
@@ -852,16 +852,16 @@
   },
   "assets": {
     "title": "Assets",
-    "text": "What you use for longer than a year. solobill computes what each year deducts.",
+    "text": "What you use for longer than a year. @:{'app.name'} computes what each year deducts.",
     "entries": "Register",
     "purchases": "Purchases without an entry",
     "register": "Add to the register",
-    "addOlder": "Bought before you used solobill",
+    "addOlder": "Bought before you used @:{'app.name'}",
     "saved": "Added to the register",
     "purchaseGone": "This purchase has nothing left to add. Go back to the register.",
     "empty": {
       "title": "No assets yet",
-      "text": "Book an expense as “Purchase of an asset”, or enter an asset you bought before you used solobill.",
+      "text": "Book an expense as “Purchase of an asset”, or enter an asset you bought before you used @:{'app.name'}.",
       "readOnly": "Assets appear here once an owner or member adds them."
     },
     "figures": "Figures of {year}",
@@ -881,7 +881,7 @@
     "lifeHint": "For example 36 for three years.",
     "lifeOff": "Enter 1 to 600 months.",
     "tables": "Official tables of useful lives (German)",
-    "openingYearHint": "The year from which solobill computes.",
+    "openingYearHint": "The year from which @:{'app.name'} computes.",
     "openingValueHint": "As in your last statement. Enter 0 if nothing is left.",
     "valueOff": "Enter an amount with at most 2 decimals, for example 90.00.",
     "schedule": "Depreciation by year",
@@ -956,7 +956,7 @@
       "intra_community": "This is an intra-Community supply that you tax yourself. So nothing is filled in.",
       "foreign_vat": "The invoice shows foreign tax, which is not input VAT. So nothing is filled in.",
       "currency": "The invoice is not in euros. Enter the amount you paid in euros yourself.",
-      "vat_rate": "The invoice names a VAT rate that solobill does not book. Enter the expense yourself.",
+      "vat_rate": "The invoice names a VAT rate that @:{'app.name'} does not book. Enter the expense yourself.",
       "credit_note": "This is a credit note, not an expense. So nothing is filled in.",
       "self_billed": "This is a self-billed invoice, which your customer writes about your service. So nothing is filled in."
     }
@@ -987,10 +987,10 @@
     "notices": {
       "title": "Before you use these figures",
       "checked": "The lines were checked against this source: {source}",
-      "unchecked": "solobill has not checked the lines of this year against a form. The amounts have no line numbers, and you cannot close the year.",
-      "notCovered": "solobill fills no amount into lines {lines} or below line {after}, the sum of expenses. These include the corrections that lead to your taxable profit.",
+      "unchecked": "@:{'app.name'} has not checked the lines of this year against a form. The amounts have no line numbers, and you cannot close the year.",
+      "notCovered": "@:{'app.name'} fills no amount into lines {lines} or below line {after}, the sum of expenses. These include the corrections that lead to your taxable profit.",
       "assets": "The figures of Anlage AVEÜR, the schedule of assets, are in their own section below the statement.",
-      "elster": "solobill sends nothing to the tax office. You type the figures into ELSTER yourself."
+      "elster": "@:{'app.name'} sends nothing to the tax office. You type the figures into ELSTER yourself."
     },
     "manual": {
       "title": "Amounts you enter yourself",
@@ -1007,7 +1007,7 @@
     },
     "turn": {
       "title": "Turn of the year",
-      "text": "These payments are from 22 December to 10 January. A regular payment, such as a rent, counts in the year it belongs to. solobill does not decide what is regular. Ask your tax advisor whether the due date has to fall into these days too.",
+      "text": "These payments are from 22 December to 10 January. A regular payment, such as a rent, counts in the year it belongs to. @:{'app.name'} does not decide what is regular. Ask your tax advisor whether the due date has to fall into these days too.",
       "empty": {
         "title": "Nothing to check",
         "text": "No booking lies around the turn of this year."
@@ -1022,18 +1022,18 @@
       "title": "Close the year",
       "text": "A closed year cannot change: no booking, asset or amount in it can be added or reversed. Close it after you filed the figures.",
       "open": "Close {year}",
-      "dialogText": "solobill keeps these figures and locks {year}. An owner can open the year again with a reason.",
+      "dialogText": "@:{'app.name'} keeps these figures and locks {year}. An owner can open the year again with a reason.",
       "note": "Note",
       "noteHint": "For your records, for example the day you filed. Empty means no note.",
       "done": "Year closed",
       "ownerOnly": "An owner of the business can close this year.",
       "closed": "{year} is closed.",
       "reopen": "Open {year} again",
-      "reopenText": "The year can change again until you close it. solobill keeps the figures of the earlier close.",
+      "reopenText": "The year can change again until you close it. @:{'app.name'} keeps the figures of the earlier close.",
       "reason": "Reason",
       "reasonHint": "Say why the year has to change, for example \"A receipt was missing\".",
       "reopened": "Year opened again",
-      "dialogTextDiffers": "The filed figures differ from those of solobill. solobill keeps both and locks {year}. Say in the note why they differ.",
+      "dialogTextDiffers": "The filed figures differ from those of @:{'app.name'}. @:{'app.name'} keeps both and locks {year}. Say in the note why they differ.",
       "noteHintDiffers": "Say why the figures differ, for example \"A receipt was added after filing\"."
     },
     "history": {
@@ -1051,18 +1051,18 @@
     },
     "filed": {
       "title": "Filed figures",
-      "text": "If you filed this year with another program, enter the amounts of that statement. solobill compares them with its own.",
+      "text": "If you filed this year with another program, enter the amounts of that statement. @:{'app.name'} compares them with its own.",
       "none": "No filed figures entered.",
       "enter": "Enter filed figures",
       "change": "Change filed figures",
-      "equal": "The filed figures and those of solobill are the same.",
-      "different": "The filed figures differ from those of solobill.",
-      "solobill": "solobill",
+      "equal": "The filed figures and those of @:{'app.name'} are the same.",
+      "different": "The filed figures differ from those of @:{'app.name'}.",
+      "solobill": "@:{'app.name'}",
       "filed": "Filed",
       "difference": "Difference",
       "same": "Same",
       "notEntered": "Not entered",
-      "unknownCode": "solobill fills no line with this Kennzahl",
+      "unknownCode": "@:{'app.name'} fills no line with this Kennzahl",
       "emptyHint": "Leave a field empty if your statement has no amount there. Save with all fields empty to remove the figures.",
       "codeLabel": "Kennzahl",
       "amount": "Filed amount",
@@ -1094,10 +1094,10 @@
       "title": "Before you use the asset schedule",
       "checked": "The lines were checked against this source: {source}",
       "copy": "The lines come from a copy and are not checked against the official form. Source: {source}",
-      "copyReason": "Only a copy of the BMF letter was found for 2024: solobill counts it as a check for Anlage EÜR, because closing a year needs one, but not for Anlage AVEÜR, which closing does not depend on.",
-      "noForm": "solobill has no form of Anlage AVEÜR for this year. The amounts have no line numbers.",
-      "computed": "These figures are computed from the register of assets, because the year was closed before solobill stored them.",
-      "notFilled": "solobill fills nothing into lines {lines}. They are for land and buildings including a home office, special depreciation under § 7g EStG, financial assets and current assets.",
+      "copyReason": "Only a copy of the BMF letter was found for 2024: @:{'app.name'} counts it as a check for Anlage EÜR, because closing a year needs one, but not for Anlage AVEÜR, which closing does not depend on.",
+      "noForm": "@:{'app.name'} has no form of Anlage AVEÜR for this year. The amounts have no line numbers.",
+      "computed": "These figures are computed from the register of assets, because the year was closed before @:{'app.name'} stored them.",
+      "notFilled": "@:{'app.name'} fills nothing into lines {lines}. They are for land and buildings including a home office, special depreciation under § 7g EStG, financial assets and current assets.",
       "vehicleQuestion": "Line {line} asks whether the business has an electric or plug-in hybrid vehicle. Answer it yourself.",
       "lowValue": "Low-value assets are not part of this form."
     },
@@ -1109,7 +1109,7 @@
   },
   "blocker": {
     "too_early": "A year can be closed from 11 January of the next year.",
-    "no_checked_mapping": "solobill has not checked the form of this year yet. Update solobill when a release has it.",
+    "no_checked_mapping": "@:{'app.name'} has not checked the form of this year yet. Update @:{'app.name'} when a release has it.",
     "asset_entry_missing": "A purchase of an asset in this year has no entry in the register of assets. Add it under Assets."
   },
   "warning": {
@@ -1146,13 +1146,13 @@
   },
   "export": {
     "title": "Export all data",
-    "text": "Download a ZIP file with all data and files of this business, for a tax audit or to keep your own copy. It is not a backup: solobill cannot read it back.",
+    "text": "Download a ZIP file with all data and files of this business, for a tax audit or to keep your own copy. It is not a backup: @:{'app.name'} cannot read it back.",
     "formulas": "A spreadsheet program can run a cell that starts with = as a formula. Open the CSV files with the import function and read every column as text.",
     "download": "Download export"
   },
   "bank": {
     "title": "Bank",
-    "text": "Import the file of your bank and say what each transaction paid for. solobill books nothing until you confirm it.",
+    "text": "Import the file of your bank and say what each transaction paid for. @:{'app.name'} books nothing until you confirm it.",
     "empty": {
       "title": "No bank file yet",
       "text": "Import a CSV export of N26 or a CAMT.053 file of your bank.",
@@ -1194,7 +1194,7 @@
     },
     "import": {
       "title": "Import file",
-      "text": "Choose a CSV export of N26 or a CAMT.053 file. A CSV file names no IBAN, so solobill cannot tell if it belongs to another account.",
+      "text": "Choose a CSV export of N26 or a CAMT.053 file. A CSV file names no IBAN, so @:{'app.name'} cannot tell if it belongs to another account.",
       "fileHint": "CSV or XML, at most 5 MB.",
       "tooLarge": "This file is larger than 5 MB. Export a shorter period.",
       "added": "No new transaction | 1 transaction imported | {count} transactions imported"
@@ -1256,14 +1256,14 @@
   },
   "bankConnection": {
     "title": "Bank connection",
-    "text": "solobill reads the transactions of your bank through Enable Banking. It only reads, it cannot pay.",
+    "text": "@:{'app.name'} reads the transactions of your bank through Enable Banking. It only reads, it cannot pay.",
     "off": {
       "title": "The bank connection is off",
       "text": "The operator of this installation has to set an encryption key before a bank can be connected. You can import a file on the page Bank."
     },
     "application": {
       "title": "Your application at Enable Banking",
-      "text": "You need your own access at Enable Banking. solobill stores the private key encrypted and never shows it again.",
+      "text": "You need your own access at Enable Banking. @:{'app.name'} stores the private key encrypted and never shows it again.",
       "none": "No application is set up yet. An owner of the business can add it.",
       "steps": "Register an application, give it the redirect address below, then enter its ID and private key here.",
       "site": "Open Enable Banking",
@@ -1281,7 +1281,7 @@
       "remove": "Remove application",
       "removed": "Application removed",
       "removeTitle": "Remove the application?",
-      "removeText": "solobill deletes the stored private key. A connection that uses it has to be removed first."
+      "removeText": "@:{'app.name'} deletes the stored private key. A connection that uses it has to be removed first."
     },
     "connections": {
       "title": "Connections",
@@ -1294,13 +1294,13 @@
       "lastSync": "Last sync",
       "sync": "Sync now",
       "syncStarted": "Sync of {bank} started",
-      "limit": "solobill can read this bank again from {time}.",
+      "limit": "@:{'app.name'} can read this bank again from {time}.",
       "give": "Give consent",
       "renew": "Renew consent",
       "remove": "Remove",
       "removed": "{bank} removed",
       "removeTitle": "Remove {bank}?",
-      "removeText": "solobill ends the consent and reads nothing more. The transactions already stored stay."
+      "removeText": "@:{'app.name'} ends the consent and reads nothing more. The transactions already stored stay."
     },
     "state": {
       "pending": "Waiting for consent",
@@ -1318,7 +1318,7 @@
       "consentExpired": "The consent has expired. An owner has to renew it.",
       "consentRevoked": "The consent was revoked at the bank. An owner has to renew it.",
       "consentRenewed": "The consent was renewed during the sync. Sync again.",
-      "rateLimited": "The bank takes no more requests for now. solobill tries again later.",
+      "rateLimited": "The bank takes no more requests for now. @:{'app.name'} tries again later.",
       "unavailable": "The bank did not answer. Try again later.",
       "unreadable": "The answer of the bank does not fit this money account. Check the assignment, or import a file.",
       "application": "The stored application cannot be used. An owner has to remove it and add it again.",
@@ -1326,7 +1326,7 @@
     },
     "accounts": {
       "assign": "Assign accounts",
-      "notEuro": "Not in euros, so solobill cannot read it",
+      "notEuro": "Not in euros, so @:{'app.name'} cannot read it",
       "notRead": "Not read",
       "readUntil": "{account}, read until {day}"
     },
@@ -1334,7 +1334,7 @@
       "title": "Assign accounts",
       "text": "Choose the money account for each account at {bank}. Its transactions go there.",
       "now": "Do this now. Some banks give older transactions only for a few minutes after your consent.",
-      "history": "solobill reads all the history the bank gives.",
+      "history": "@:{'app.name'} reads all the history the bank gives.",
       "kept": "Stored transactions cannot be deleted, and everybody in this business sees them.",
       "changed": "If you change a money account later, the stored transactions stay where they are.",
       "none": "Do not read",
@@ -1362,7 +1362,7 @@
     "result": {
       "connected": {
         "title": "Bank connected",
-        "text": "Assign the accounts now, so that solobill can read their history."
+        "text": "Assign the accounts now, so that @:{'app.name'} can read their history."
       },
       "refused": {
         "title": "No consent",
@@ -1394,7 +1394,7 @@
     "tooLarge": "The file is larger than 90 MiB. Split it into several.",
     "check": "Check file",
     "import": "Import",
-    "working": "solobill is reading the file. This can take some minutes.",
+    "working": "@:{'app.name'} is reading the file. This can take some minutes.",
     "lookAtList": "If the connection was lost, look at the list of imports before you try again.",
     "ownerOnly": "Only an owner of the business can import. The list shows what was imported.",
     "report": "Check result",
@@ -1439,13 +1439,13 @@
       "columnUnknown": "The format has no such column. Remove it or correct its name.",
       "tableUnknown": "The format has no table with this name. Remove the file or correct its name.",
       "valueMissing": "Enter a value.",
-      "valueInvalid": "solobill cannot read this value. {detail}",
+      "valueInvalid": "@:{'app.name'} cannot read this value. {detail}",
       "referenceDuplicate": "An earlier row has the same reference or number. Give each one its own.",
       "referenceUnknown": "Nothing has the reference {detail}. Correct it, or add the row it means.",
       "dependsOnError": "This row needs {detail}, which has an error. Correct that one first.",
       "contentChanged": "An earlier import brought in this reference with other values or another file. Restore them, or use a new reference.",
-      "numberTaken": "solobill has already issued a document with the number {detail}.",
-      "sequenceMissing": "solobill cannot read the counter from the number. Enter sequence and sequence_year.",
+      "numberTaken": "@:{'app.name'} has already issued a document with the number {detail}.",
+      "sequenceMissing": "@:{'app.name'} cannot read the counter from the number. Enter sequence and sequence_year.",
       "totalsDiffer": "Net and tax of the rates do not add up to the gross amount.",
       "vatPeriodMissing": "No VAT period applies on {detail}. Add one under Settings, VAT periods.",
       "accountUnknown": "There is no money account with the name {detail}. Create it under Settings, Money accounts, or correct the name.",
@@ -1454,16 +1454,16 @@
       "fileMissing": "The ZIP file has no file with this name.",
       "fileType": "This kind of file is not accepted. Use {detail}.",
       "fileTooLarge": "The file is too large: {detail}.",
-      "ruleRefused": "solobill refuses this row: {detail}",
-      "vatDeviates": "The tax differs by more than one cent from net times rate, which gives {detail} cents. solobill keeps the printed amount.",
+      "ruleRefused": "@:{'app.name'} refuses this row: {detail}",
+      "vatDeviates": "The tax differs by more than one cent from net times rate, which gives {detail} cents. @:{'app.name'} keeps the printed amount.",
       "fileUnused": "No row names this file: {detail}"
     }
   },
   "push": {
     "message": {
-      "consent_ending": "A bank consent ends soon. Renew it in solobill.",
-      "consent_ended": "solobill can no longer read a bank. Renew the consent.",
-      "sync_failing": "A bank sync keeps failing. See what is wrong in solobill."
+      "consent_ending": "A bank consent ends soon. Renew it in @:{'app.name'}.",
+      "consent_ended": "@:{'app.name'} can no longer read a bank. Renew the consent.",
+      "sync_failing": "A bank sync keeps failing. See what is wrong in @:{'app.name'}."
     }
   }
 }

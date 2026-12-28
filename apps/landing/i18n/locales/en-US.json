@@ -1,17 +1,17 @@
 {
   "app": {
-    "name": "solobill"
+    "name": "Solobill"
   },
   "meta": {
-    "title": "solobill, invoices for sole traders in Germany",
-    "description": "Write euro invoices on your own server with solobill. Track payments and record paid expenses with receipts."
+    "title": "@:{'app.name'}, invoices for sole traders in Germany",
+    "description": "Write euro invoices on your own server with @:{'app.name'}. Track payments and record paid expenses with receipts."
   },
   "a11y": {
     "skip": "Skip to content"
   },
   "nav": {
     "label": "Main",
-    "home": "solobill, start page",
+    "home": "@:{'app.name'}, start page",
     "docs": "Documentation",
     "repository": "Source code on GitHub"
   },
@@ -30,14 +30,9 @@
     "lead": "Write invoices in euros on your own server and see what customers still owe you.",
     "start": "Read the documentation",
     "source": "View the source",
-    "screenshot": "Drafts and issued invoices with customers and amounts in solobill."
+    "screenshot": "Drafts and issued invoices with customers and amounts in @:{'app.name'}."
   },
   "run": {
-    "label": "Ways to run solobill",
-    "docker": "Docker",
-    "podman": "Podman",
-    "helm": "Helm",
-    "composeNote": "Use Git and Docker or Podman with Compose. Run locally only. The sign-in stub needs no password. Podman needs a Compose provider with profiles and dependency conditions.",
     "helmNote": "Write values.yaml, create the Secrets and pick a release.",
     "helmLink": "The install page shows how."
   },
@@ -82,7 +77,7 @@
     },
     "taxYears": {
       "title": "EÜR and AVEÜR",
-      "text": "Figures for selected lines from 2024 through 2026. solobill sends nothing to the tax office."
+      "text": "Figures for selected lines from 2024 through 2026. @:{'app.name'} sends nothing to the tax office."
     },
     "eInvoices": {
       "title": "E-invoices",
@@ -94,7 +89,7 @@
     },
     "received": {
       "title": "Incoming e-invoices",
-      "text": "solobill can suggest an expense from an uploaded e-invoice."
+      "text": "@:{'app.name'} can suggest an expense from an uploaded e-invoice."
     },
     "bank": {
       "title": "Bank transactions",
@@ -102,7 +97,7 @@
     },
     "import": {
       "title": "Books from 2024 onward",
-      "text": "Owners import solobill CSV tables and original files."
+      "text": "Owners import @:{'app.name'} CSV tables and original files."
     }
   },
   "how": {
@@ -120,23 +115,23 @@
       "title": "Issue and send",
       "text": "Download your issued invoice or quote as a PDF or send it through your own mail server."
     },
-    "screenshot": "Draft invoice in solobill with customer, service dates and tax case."
+    "screenshot": "Draft invoice in @:{'app.name'} with customer, service dates and tax case."
   },
   "hosting": {
     "eyebrow": "Self hosting",
     "title": "Deploy with Helm on Kubernetes",
     "intro": "PostgreSQL stores your invoices. Receipts and logos go into your S3 store with Object Lock.",
     "security": "Use an OpenID Connect provider that verifies email addresses. Access requires an invitation or a place on your allowlist.",
-    "license": "solobill is source available under the Elastic License 2.0"
+    "license": "@:{'app.name'} is source available under the Elastic License 2.0"
   },
   "cta": {
-    "title": "Try solobill locally",
+    "title": "Try @:{'app.name'} locally",
     "text": "Follow the Compose guide to sign in on your machine.",
-    "scope": "See what solobill covers and leaves out."
+    "scope": "See what @:{'app.name'} covers and leaves out."
   },
   "footer": {
     "build": "Development build",
-    "release": "Release notes for solobill {tag}",
+    "release": "Release notes for @:{'app.name'} {tag}",
     "text": "The source and the license are in the repository.",
     "label": "Links",
     "docs": "Documentation",
@@ -151,7 +146,7 @@
   },
   "privacy": {
     "title": "Privacy policy",
-    "description": "Which data this website, the solobill app and its documentation process.",
+    "description": "Which data this website, the @:{'app.name'} app and its documentation process.",
     "files": "receipts and logos"
   },
   "legal": {

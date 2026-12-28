@@ -1,15 +1,15 @@
 ---
-title: solobill
+title: Solobill
 description: Invoicing for sole traders in Germany that you run yourself.
 icon: lucide:house
 ---
 
-solobill writes invoices for a sole trader in Germany. You run it on your own server. You keep your customers, write a draft and issue it. The issued invoice has a number without gaps and a PDF that stays the same.
+Solobill writes invoices for a sole trader in Germany. You run it on your own server. You keep your customers, write a draft and issue it. The issued invoice has a number without gaps and a PDF that stays the same.
 
-[Limits of solobill and what a tax advisor must check](/concepts/what-a-tax-advisor-must-check)
+[Limits of Solobill and what a tax advisor must check](/concepts/what-a-tax-advisor-must-check)
 
-- [Run solobill](/getting-started/run-solobill) on your machine with Compose.
-- [Install solobill with Helm](/getting-started/install-with-helm) on a Kubernetes cluster.
+- [Run Solobill](/getting-started/run-solobill) on your machine with Compose.
+- [Install Solobill with Helm](/getting-started/install-with-helm) on a Kubernetes cluster.
 - [Set up a business](/guides/set-up-a-business).
 - [Write and issue an invoice](/guides/write-and-issue-an-invoice).
 - [Write a quote and turn it into an invoice](/guides/write-a-quote).

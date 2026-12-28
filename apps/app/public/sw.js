@@ -35,7 +35,7 @@ function buildNotification(payload, texts, base = '/') {
   const text = texts && texts[locale] ? texts[locale][kind] : undefined
   const page = business && Object.hasOwn(pages, kind) ? `/businesses/${business}/${pages[kind]}` : ''
   return {
-    title: 'solobill',
+    title: 'Solobill',
     options: {
       ...(text ? { body: text } : {}),
       // One notification per kind and business: a newer one replaces an older one.

@@ -24,6 +24,7 @@ for (const locale of ['en-US', 'de-DE']) {
   for (const legal of [true, false]) {
     test(`generated ${locale} footer with legal addresses ${legal}`, () => {
       const html = readFileSync(new URL(path, import.meta.url), 'utf8')
+      assert.match(html, /<title>[^<]*Solobill/)
       const footer = html.match(/<footer\b[^>]*>.*?<\/footer>/s)?.[0]
       assert.ok(footer)
       const rendered = substitute(footer, '.html', 'https://example.com', legal ? addresses : {})
@@ -38,7 +39,7 @@ for (const locale of ['en-US', 'de-DE']) {
         const release = links.at(-1)
         assert.ok(release)
         assert.equal(release[2], tag)
-        const label = german ? 'Versionshinweise zu solobill' : 'Release notes for solobill'
+        const label = german ? 'Versionshinweise zu Solobill' : 'Release notes for Solobill'
         assert.ok(release[0].includes(`aria-label="${label} ${tag}"`))
         assert.ok(!rendered.includes(build))
       } else {

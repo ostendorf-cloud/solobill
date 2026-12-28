@@ -1,4 +1,4 @@
-Datenexport aus solobill für eine Außenprüfung (Datenträgerüberlassung, Z3)
+Datenexport aus Solobill für eine Außenprüfung (Datenträgerüberlassung, Z3)
 
 Inhalt
 
@@ -16,14 +16,14 @@ aveuer.csv               eine Zeile je Jahr und Zeile der Anlage AVEÜR. closed 
 files/                   Belege und Logos, wie sie hochgeladen wurden
 documents/               je ausgestelltem Dokument die PDF-Datei, die XML-Datei (wenn es eine
                          gibt) und die eingefrorenen Daten (JSON), benannt nach der Spalte id
-                         in documents.csv. solobill erzeugt die PDF-Datei eines Dokuments
+                         in documents.csv. Solobill erzeugt die PDF-Datei eines Dokuments
                          beim ersten Öffnen. Für ein nie geöffnetes Dokument gibt es keine,
                          seine Daten stehen in der JSON-Datei. Ein importiertes Dokument
                          (Spalte imported) hat immer die PDF-Datei des Originals
 closings/                die bei jedem Jahresabschluss gespeicherten Zahlen (JSON), benannt
                          nach Jahr und Nummer des Abschlusses. Die Zahlen der Anlage AVEÜR
                          stehen in der Datei mit der Endung -aveuer.json. Abschlüsse aus der
-                         Zeit, bevor solobill sie gespeichert hat, haben keine
+                         Zeit, bevor Solobill sie gespeichert hat, haben keine
 filed/                   die eingetragenen Zahlen der abgegebenen Anlage EÜR (JSON),
                          benannt nach Jahr und Stand
 bank-imports/            die importierten Dateien der Bank, wie sie hochgeladen wurden, und
@@ -32,7 +32,7 @@ bank-imports/            die importierten Dateien der Bank, wie sie hochgeladen 
 SHA256SUMS               die SHA-256-Prüfsumme jeder Datei, prüfbar mit: sha256sum -c SHA256SUMS
 
 Nicht enthalten sind die Tabellen der Bankanbindung (bank_applications, bank_connections,
-bank_connection_accounts, bank_sync_runs). Sie sagen, wie solobill die Bank erreicht, und halten
+bank_connection_accounts, bank_sync_runs). Sie sagen, wie Solobill die Bank erreicht, und halten
 keine Buchführung.
 
 Format der CSV-Dateien
@@ -45,4 +45,4 @@ auf _percent sind Prozentsätze. Ein leeres Feld bedeutet: kein Wert.
 Texte sind unverändert, auch wenn sie mit =, +, - oder @ beginnen. Ein Tabellenprogramm kann
 solche Texte als Formel ausführen. Die Dateien sind für die Prüfsoftware gedacht.
 
-Dieser Export ist keine Datensicherung: solobill kann ihn nicht wieder einlesen.
+Dieser Export ist keine Datensicherung: Solobill kann ihn nicht wieder einlesen.
