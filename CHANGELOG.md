@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.4.0](https://github.com/ostendorf-cloud/solobill/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+### Features
+
+- **mail:** send invoices and quotes by email ([#30](https://github.com/ostendorf-cloud/solobill/pull/30))
+- **landing:** use the shared block on the copies at Hetzner ([#25](https://github.com/ostendorf-cloud/solobill/pull/25))
+
+### Bug Fixes
+
+- **landing:** place documentation beside the product name ([#29](https://github.com/ostendorf-cloud/solobill/pull/29))
+
 ## [v0.3.0](https://github.com/ostendorf-cloud/solobill/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 ### Features
