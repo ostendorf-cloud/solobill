@@ -101,6 +101,16 @@ func (t Transport) connect(ctx context.Context, r Relay) (net.Conn, string) {
 	return nil, "connection"
 }
 
+// Limit all incoming bytes for one handoff, including the TLS handshake.
+type limitedConn struct {
+	net.Conn
+	reader io.Reader
+}
+
+func (c limitedConn) Read(p []byte) (int, error) {
+	return c.reader.Read(p)
+}
+
 // Send returns a state and a safe failure category. Never expose the server's reply.
 func (t Transport) Send(ctx context.Context, r Relay, m Message) (string, string) {
 	if !Mailbox(r.Sender) || !Mailbox(m.To) || r.BCC != "" && !Mailbox(r.BCC) || r.Reply != "" && !Mailbox(r.Reply) || strings.ContainsAny(m.Subject+r.Name, "\r\n") {
@@ -120,9 +130,10 @@ func (t Transport) Send(ctx context.Context, r Relay, m Message) (string, string
 		return "failed", "connection"
 	}
 	config := &tls.Config{ServerName: r.Host, RootCAs: t.Roots, MinVersion: tls.VersionTLS12}
-	stream := conn
+	limit := &io.LimitedReader{R: conn, N: 1 << 20}
+	var stream net.Conn = limitedConn{Conn: conn, reader: limit}
 	if r.Implicit {
-		encrypted := tls.Client(conn, config)
+		encrypted := tls.Client(stream, config)
 		if encrypted.HandshakeContext(ctx) != nil {
 			return "failed", "tls"
 		}
@@ -144,13 +155,18 @@ func (t Transport) Send(ctx context.Context, r Relay, m Message) (string, string
 		return "failed", "refused"
 	}
 	w, err := c.Data()
-	if err != nil {
+	if err != nil || limit.N == 0 {
 		return "failed", "refused"
 	}
 	if _, err = w.Write(encode(r, m)); err != nil {
 		return "failed", "connection"
 	}
-	if err = w.Close(); err != nil {
+	err = w.Close()
+	// A partial line at EOF can still parse as a valid SMTP reply.
+	if limit.N == 0 {
+		return "unknown", "connection"
+	}
+	if err != nil {
 		var reply *textproto.Error
 		if errors.As(err, &reply) && reply.Code >= 400 && reply.Code < 600 {
 			return "failed", "refused"

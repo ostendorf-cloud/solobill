@@ -73,10 +73,18 @@ func TestHandoff(t *testing.T) {
 	pool := x509.NewCertPool()
 	pool.AddCert(fixture.Certificate())
 	for _, tc := range []struct{ stop, want string }{
-		{"first", "failed"}, {"second", "failed"}, {"reject", "failed"}, {"lost", "unknown"}, {"ok", "accepted"}, {"upgrade", "accepted"}, {"no upgrade", "failed"},
+		{"large greeting", "failed"},
+		{"large final", "unknown"},
+		{"first", "failed"},
+		{"second", "failed"},
+		{"reject", "failed"},
+		{"lost", "unknown"},
+		{"ok", "accepted"},
+		{"upgrade", "accepted"},
+		{"no upgrade", "failed"},
 	} {
 		t.Run(tc.stop, func(t *testing.T) {
-			implicit := tc.stop != "upgrade" && tc.stop != "no upgrade"
+			implicit := tc.stop != "large greeting" && tc.stop != "upgrade" && tc.stop != "no upgrade"
 			client, server := net.Pipe()
 			tr := Transport{Roots: pool, Lookup: func(context.Context, string, string) ([]netip.Addr, error) {
 				return []netip.Addr{netip.MustParseAddr("8.8.8.8")}, nil
@@ -87,6 +95,12 @@ func TestHandoff(t *testing.T) {
 				defer func() { _ = server.Close() }()
 				c := tls.Server(server, fixture.TLS.Clone())
 				reader := textproto.NewReader(bufio.NewReader(c))
+				if tc.stop == "large greeting" {
+					if _, err := fmt.Fprintf(server, "220 %s\r\n", strings.Repeat("x", 1<<20)); err == nil {
+						t.Error("read the entire greeting")
+					}
+					return
+				}
 				if implicit {
 					_, _ = fmt.Fprint(c, "220 ready\r\n")
 				} else {
@@ -133,6 +147,12 @@ func TestHandoff(t *testing.T) {
 				data, err := reader.ReadDotBytes()
 				if err != nil || strings.Contains(string(data), "copy@example.org") || checkAttachment(data, pdf) != nil {
 					t.Error("wrong MIME message")
+				}
+				if tc.stop == "large final" {
+					if _, err := fmt.Fprintf(c, "250 %s\r\n", strings.Repeat("x", 1<<20)); err == nil {
+						t.Error("read the entire final reply")
+					}
+					return
 				}
 				if tc.stop == "lost" {
 					return
