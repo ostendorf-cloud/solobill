@@ -11,7 +11,7 @@
     "body": "Message",
     "confirm": "Send another copy",
     "unknown": "Outcome unknown. Check the relay before sending again.",
-    "replay": "Check the same attempt",
+    "replay": "Retry the same request and send if needed",
     "retry": "Try again",
     "edit": "Refresh and edit",
     "send": "Send email",

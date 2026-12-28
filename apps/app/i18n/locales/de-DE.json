@@ -11,7 +11,7 @@
     "body": "Nachricht",
     "confirm": "Eine weitere Kopie senden",
     "unknown": "Ergebnis unbekannt. Prüfe vor dem erneuten Versand den Mailserver.",
-    "replay": "Denselben Versuch prüfen",
+    "replay": "Anfrage wiederholen und bei Bedarf senden",
     "retry": "Erneut versuchen",
     "edit": "Aktualisieren und bearbeiten",
     "send": "E-Mail senden",

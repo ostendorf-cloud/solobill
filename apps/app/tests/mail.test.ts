@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { createPinia, setActivePinia } from 'pinia'
 import { expect, it, vi } from 'vitest'
 import { useDocumentMail } from '../app/composables/useDocumentMail'
 import { mailAttemptId } from '../app/utils/mail'
@@ -21,6 +22,7 @@ it.each(['invoice', 'quote'] as const)('keeps %s mail scoped to the document on 
   vi.stubGlobal('useNuxtApp', () => ({ $api: { GET, POST } }))
   vi.stubGlobal('body', (response: { data: unknown }) => response.data)
   try {
+    setActivePinia(createPinia())
     const mail = useDocumentMail('business', kind, 'document')
     const path = { business_id: 'business', [kind + '_id']: 'document' }
     const base = '/v1/businesses/{business_id}/' + kind + 's/{' + kind + '_id}/mail-'

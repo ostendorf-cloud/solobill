@@ -2,8 +2,7 @@
 <script setup lang="ts">
 import type { Schemas } from '@solobill/api-client'
 const { t } = useI18n()
-const { $api } = useNuxtApp()
-const params = { path: { business_id: useBusinessId().value } }
+const api = useMailSettings(useBusinessId().value)
 const { busy, failure, run } = useAction()
 const settings = ref<Schemas['MailSettings']>()
 const password = ref('')
@@ -19,19 +18,32 @@ const tokens = computed(
   () => '{customer} {number} {amount} ' + (kind.value === 'invoice' ? '{due_date}' : '{valid_until}'),
 )
 const fields = ['host', 'username', 'sender_name', 'sender', 'reply_to', 'bcc'] as const
-const path = () => ({ ...params.path, kind: kind.value, locale: locale.value })
+const original = ref<string>()
+const drafts = reactive(new Map<string, Schemas['MailTemplate']>())
+const originals = reactive(new Map<string, string>())
+const key = computed(() => kind.value + locale.value)
+const dirty = computed(
+  () =>
+    !!password.value ||
+    JSON.stringify(settings.value) !== original.value ||
+    [...drafts].some(([k, v]) => JSON.stringify(v) !== originals.get(k)),
+)
+const { open: leaving, leave } = useUnsavedGuard(dirty)
 async function loadTemplate() {
-  template.value = undefined
   sample.value = undefined
-  template.value = body(
-    await $api.GET('/v1/businesses/{business_id}/mail-templates/{kind}/{locale}', {
-      params: { path: path() },
-    }),
-  )
+  template.value = drafts.get(key.value)
+  if (template.value) return
+  const data = await api.template(kind.value, locale.value).get()
+  originals.set(key.value, JSON.stringify(data))
+  drafts.set(key.value, data)
+  template.value = data
 }
 function load() {
   return run(async () => {
-    settings.value = body(await $api.GET('/v1/businesses/{business_id}/mail-settings', { params }))
+    if (!settings.value) {
+      settings.value = await api.get()
+      original.value = JSON.stringify(settings.value)
+    }
     await loadTemplate()
   })
 }
@@ -40,43 +52,36 @@ function save() {
     if (!settings.value) return
     const { host, username, sender_name, sender, reply_to, bcc, port, encryption } = settings.value
     result.value = undefined
-    settings.value = body(
-      await $api.PUT('/v1/businesses/{business_id}/mail-settings', {
-        params,
-        body: {
-          host,
-          username,
-          sender_name,
-          sender,
-          reply_to,
-          bcc,
-          port,
-          encryption,
-          ...(password.value ? { password: password.value } : {}),
-        },
-      }),
-    )
+    settings.value = await api.save({
+      host,
+      username,
+      sender_name,
+      sender,
+      reply_to,
+      bcc,
+      port,
+      encryption,
+      ...(password.value ? { password: password.value } : {}),
+    })
+    original.value = JSON.stringify(settings.value)
     password.value = ''
     saved.value = true
   })
 }
 function test() {
   return run(async () => {
-    result.value = body(await $api.POST('/v1/businesses/{business_id}/mail-settings/test', { params }))
+    result.value = await api.test()
   })
 }
 function edit(preview: boolean) {
   return run(async () => {
     if (!template.value) return
-    const input = { params: { path: path() }, body: template.value }
-    if (preview)
-      sample.value = body(
-        await $api.POST('/v1/businesses/{business_id}/mail-templates/{kind}/{locale}/preview', input),
-      )
+    const current = api.template(kind.value, locale.value)
+    if (preview) sample.value = await current.preview(template.value)
     else {
-      template.value = body(
-        await $api.PUT('/v1/businesses/{business_id}/mail-templates/{kind}/{locale}', input),
-      )
+      template.value = await current.save(template.value)
+      drafts.set(key.value, template.value)
+      originals.set(key.value, JSON.stringify(template.value))
       saved.value = true
     }
   })
@@ -174,5 +179,12 @@ onMounted(load)
         </fieldset>
       </form>
     </template>
+    <ConfirmDialog
+      v-model:open="leaving"
+      :title="t('unsaved.title')"
+      :description="t('unsaved.text')"
+      :confirm-label="t('unsaved.leave')"
+      @confirm="leave"
+    />
   </section>
 </template>

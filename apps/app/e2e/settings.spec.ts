@@ -33,6 +33,9 @@ test.describe('settings and roles', () => {
     await page.route('**/mail-templates/invoice/de-DE', (route) =>
       route.fulfill({ json: { subject: 'Rechnung', body: 'Guten Tag' } }),
     )
+    await page.route('**/mail-templates/invoice/en-US', (route) =>
+      route.fulfill({ json: { subject: 'Invoice', body: 'Hello' } }),
+    )
     await page.route('**/mail-settings/test', (route) =>
       route.fulfill({ json: { state: 'failed', failure: 'authentication' } }),
     )
@@ -40,6 +43,17 @@ test.describe('settings and roles', () => {
     await expect(page.getByLabel('SMTP password')).toHaveValue('')
     await page.getByRole('button', { name: 'Test saved sender' }).press('Enter')
     await expect(page.getByText(/Check the relay login/)).toBeVisible()
+    const subject = page.getByLabel('Subject', { exact: true })
+    await subject.fill('Edited')
+    const language = page.getByRole('combobox', { name: 'Language', exact: true })
+    await language.selectOption('en-US')
+    await expect(subject).toHaveValue('Invoice')
+    await language.selectOption('de-DE')
+    await expect(subject).toHaveValue('Edited')
+    await page.getByRole('link', { name: 'Business data', exact: true }).click()
+    await expect(page.getByRole('alertdialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(subject).toHaveValue('Edited')
     await expectAccessible(page)
   })
 

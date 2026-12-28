@@ -11,22 +11,30 @@ const history = ref<Schemas['MailHistory']>()
 const last = computed(() => history.value?.items[0])
 const confirm = ref(false)
 const pending = ref<Schemas['MailSubmission']>()
+const original = ref<string>()
+const dirty = computed(() => !!pending.value || JSON.stringify(message.value) !== original.value)
+const { open: leaving, leave } = useUnsavedGuard(dirty)
 const needsCopy = computed(() => last.value?.state === 'accepted' || last.value?.state === 'unknown')
 async function refresh() {
   const data = await api.history()
   history.value = data
-  confirm.value = false
-  if (data.items.some((row) => row.id === pending.value?.id)) pending.value = undefined
+  if (data.items.some((row) => row.id === pending.value?.id)) {
+    pending.value = undefined
+    original.value = JSON.stringify(message.value)
+  }
+  if (!pending.value) confirm.value = false
 }
 function open() {
   return run(async () => {
     await refresh()
+    if (dirty.value) return
     const draft = await api.preview()
     if (last.value?.state === 'failed') {
       const { recipient, subject, body } = last.value
       Object.assign(draft, { recipient, subject, body })
     }
     message.value = draft
+    original.value = JSON.stringify(draft)
   })
 }
 function more() {
@@ -117,5 +125,12 @@ function send() {
       </article>
       <UiButton v-if="history.next_cursor" :disabled="busy" @click="more">{{ t('mail.more') }}</UiButton>
     </template>
+    <ConfirmDialog
+      v-model:open="leaving"
+      :title="t('unsaved.title')"
+      :description="t('unsaved.text')"
+      :confirm-label="t('unsaved.leave')"
+      @confirm="leave"
+    />
   </section>
 </template>
