@@ -48,9 +48,9 @@ func groupDigits(digits, sep string) string {
 	return b.String()
 }
 
-// formatCents prints an amount in cents with the currency code after it:
+// FormatCents prints an amount in cents with the currency code after it:
 // "1.234,56 EUR" in German, "1,234.56 EUR" in English.
-func formatCents(cents int64, currency, lang string) string {
+func FormatCents(cents int64, currency, lang string) string {
 	s := styleFor(lang)
 	sign := ""
 	// The magnitude is taken as uint64, so the most negative int64 does

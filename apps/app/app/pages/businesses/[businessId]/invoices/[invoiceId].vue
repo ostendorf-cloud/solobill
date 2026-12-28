@@ -127,6 +127,13 @@ async function reload() {
         <p v-if="invoice.state === 'issued'" class="text-sm text-muted-foreground">
           {{ invoice.imported ? t('invoices.imported') : t('invoices.frozen') }}
         </p>
+        <DocumentMail
+          v-if="writes && invoice.state === 'issued'"
+          :key="invoiceId"
+          :business-id="businessId"
+          :document-id="invoiceId"
+          kind="invoice"
+        />
         <InvoiceView :invoice="invoice" />
         <InvoicePayments
           v-if="invoice.settlement"

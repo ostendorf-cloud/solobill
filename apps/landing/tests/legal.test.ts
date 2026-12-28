@@ -64,3 +64,12 @@ describe('the own text of the privacy page', () => {
     }
   })
 })
+
+it('explains who archives outgoing correspondence and when live history expires', () => {
+  for (const sections of [german, english]) {
+    const text = sections.find((section) => section.id === 'mail')?.paragraphs.join(' ')
+    expect(text).toContain('90')
+    expect(text).toMatch(/Archiv|archive/)
+    expect(text).toMatch(/Blindkopie|blind copy/)
+  }
+})

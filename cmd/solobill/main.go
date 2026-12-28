@@ -16,6 +16,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/ostendorf-cloud/solobill/internal/documentmail"
+	"github.com/ostendorf-cloud/solobill/internal/submission"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel"
 
@@ -226,12 +229,31 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 		done.Go(func() { notifications.Run(reading) })
 	}
 
+	mail := &documentmail.Service{Pool: pool, Cipher: service.Secrets, Send: submission.Transport{}.Send}
+	cleaning, cancelCleanup := context.WithCancel(ctx)
+	var cleanup sync.WaitGroup
+	cleanup.Go(func() {
+		ticker := time.NewTicker(time.Hour)
+		defer ticker.Stop()
+		for {
+			if err := mail.Cleanup(cleaning); err != nil && cleaning.Err() == nil {
+				logger.WarnContext(cleaning, "could not expire mail history")
+			}
+			select {
+			case <-cleaning.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	})
+	defer cleanup.Wait()
+	defer cancelCleanup()
 	lifecycle := httpserver.NewLifecycle()
 	handler := httpserver.New(httpserver.Options{
 		Logger: logger, MeterProvider: tel.MeterProvider, Lifecycle: lifecycle,
 		Pool: pool, Auth: signIn, Renderer: renderer, Files: monitor, Counter: counters,
 		AppURL: service.AppURL, AllowedHosts: service.AllowedHosts, TrustedProxyHeader: service.TrustedProxyHeader,
-		Connections: connections, Push: notifications,
+		Connections: connections, Push: notifications, Mail: mail,
 	})
 
 	api, err := httpserver.Listen(ctx, httpserver.NewServer(cfg.ListenAddr, handler))

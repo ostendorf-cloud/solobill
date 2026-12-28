@@ -34,9 +34,17 @@ export const privacySections: Record<'de-DE' | 'en-US', readonly PrivacySection[
       id: 'business',
       title: 'Daten eines Unternehmens',
       paragraphs: [
-        'Wir speichern, was Sie in der Web-App eingeben oder hochladen: die Angaben zum Unternehmen, Kunden, Angebote und Rechnungen, Zahlungen, Buchungen, Anlagegüter, Belege, Logos und die Dateien Ihrer Bank, die Sie importieren, samt den Umsätzen darin. Wenn Sie jemanden einladen, speichern wir die E-Mail-Adresse dieser Person. Die App verschickt keine E-Mails.',
+        'Wir speichern, was Sie in der Web-App eingeben oder hochladen: die Angaben zum Unternehmen, Kunden, Angebote und Rechnungen, Zahlungen, Buchungen, Anlagegüter, Belege, Logos und die Dateien Ihrer Bank, die Sie importieren, samt den Umsätzen darin. Wenn Sie jemanden einladen, speichern wir die E-Mail-Adresse dieser Person.',
         'Wer zu einem Unternehmen gehört, sieht dessen Daten im Rahmen seiner Rolle. Ein Protokoll hält fest, welches Konto wann was geändert hat.',
         'Eine ausgestellte Rechnung lässt sich in der App weder ändern noch löschen. Für Belege und Logos hat die App keine Funktion zum Löschen der Datei. Der Dateispeicher sperrt jede Datei bis zum Ende des achten Kalenderjahres nach dem Jahr, in dem sie hochgeladen wurde. Wir verarbeiten diese Daten, um die Web-App bereitzustellen. Grundlage ist Art. 6 Abs. 1 lit. b DSGVO.',
+      ],
+    },
+    {
+      id: 'mail',
+      title: 'E-Mail-Versand',
+      paragraphs: [
+        'Für den Versand von Rechnungen und Angeboten speichern wir den vom Unternehmen gewählten Mailserver, die Absenderdaten und das verschlüsselte Passwort. Inhaber richten den Versand ein. Inhaber und Mitglieder können die Nachricht und das PDF über diesen Server an den Empfänger und optional als Blindkopie an das Archiv des Unternehmens senden.',
+        'Inhaber und Mitglieder sehen im Versandverlauf 90 Tage lang Konto, Zeitpunkt, Dokument, Empfänger, Blindkopie, Betreff, Text und Ergebnis. Das Unternehmen prüft Rechtsgrundlage, Vertragsbedingungen des Anbieters und Datenübermittlungen. Es archiviert erforderliche Nachrichten selbst und prüft ihren Eingang. Die Annahme der Blindkopie belegt keine Zustellung.',
       ],
     },
     {
@@ -94,9 +102,17 @@ export const privacySections: Record<'de-DE' | 'en-US', readonly PrivacySection[
       id: 'business',
       title: 'Data of a business',
       paragraphs: [
-        'We store what you enter or upload in the web app: the details of the business, customers, quotes and invoices, payments, bookings, assets, receipts, logos and the files of your bank that you import, with the transactions in them. If you invite someone, we store the email address of that person. The app sends no emails.',
+        'We store what you enter or upload in the web app: the details of the business, customers, quotes and invoices, payments, bookings, assets, receipts, logos and the files of your bank that you import, with the transactions in them. If you invite someone, we store the email address of that person.',
         'Who belongs to a business sees its data as far as their role allows. A log records which account changed what and when.',
         'An issued invoice can neither be changed nor deleted in the app. For receipts and logos the app has no function that deletes the file. The file store locks each file until the end of the eighth calendar year after the year in which it was uploaded. We process this data to provide the web app. The basis is Art. 6(1)(b) GDPR.',
+      ],
+    },
+    {
+      id: 'mail',
+      title: 'Outgoing mail',
+      paragraphs: [
+        'To send invoices and quotes, we store the relay chosen by the business, sender details and the encrypted password. Owners configure outgoing mail. Owners and members can send the message and PDF through that relay to the recipient and optionally as a blind copy to the business archive.',
+        'Owners and members can see the account, time, document, recipient, blind copy, subject, text and outcome in the live history for 90 days. The business checks its processing basis, provider terms and transfers. It archives required correspondence separately and verifies receipt. Acceptance of a blind copy does not prove delivery.',
       ],
     },
     {
@@ -159,14 +175,14 @@ export const copiesText: Record<'de-DE' | 'en-US', CopiesText> = {
   'de-DE': {
     title: 'Kopien der Daten von solobill',
     database:
-      'Die Sicherungen der Datenbank enthalten unter anderem Konten, Kunden, Rechnungen, Buchungen, importierte Bankdateien und Umsätze.',
+      'Die Sicherungen der Datenbank enthalten unter anderem Konten, Kunden, Rechnungen, Buchungen, importierte Bankdateien, Umsätze und Versandverlauf.',
     files:
       'Die Sperre der Kopien von Belegen und Logos kann länger dauern als die Sperre im Dateispeicher, die im Abschnitt „Daten eines Unternehmens“ steht.',
   },
   'en-US': {
     title: 'Copies of the data of solobill',
     database:
-      'The backups of the database contain, among other things, accounts, customers, invoices, bookings, imported bank files and transactions.',
+      'The backups of the database contain, among other things, accounts, customers, invoices, bookings, imported bank files, transactions and mail history.',
     files:
       'The lock on the copies of receipts and logos can last longer than the lock in the file store, which the section "Data of a business" describes.',
   },

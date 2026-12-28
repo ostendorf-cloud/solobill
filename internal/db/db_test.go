@@ -73,7 +73,7 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 var tenantTables = []string{
 	"asset_disposals", "asset_reversals", "assets", "audit_events", "bank_applications", "bank_connection_accounts",
 	"bank_connections", "bank_imports", "bank_matches", "bank_sync_runs", "bank_transaction_marks", "bank_transactions", "booking_lines", "bookings", "businesses", "customers", "data_import_rows", "data_imports", "document_lines", "document_numbers",
-	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "invitations", "manual_amounts", "memberships", "money_accounts", "tax_year_assignments",
+	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "invitations", "mail_attempts", "mail_settings", "mail_templates", "manual_amounts", "memberships", "money_accounts", "tax_year_assignments",
 	"vat_regime_periods", "write_offs", "year_closings", "year_reopenings",
 }
 
@@ -302,6 +302,15 @@ func TestRowLevelSecurity(t *testing.T) {
 	t.Parallel()
 	database := seededConnections(t)
 	exec(t, connect(t, database.Owner), seedImports(bizA)+seedImports(bizB))
+	for _, biz := range []string{bizA, bizB} {
+		exec(t, connect(t, database.Owner), `
+INSERT INTO mail_settings (id,business_id,host,port,encryption,username,sender_name,sender,reply_to,bcc,sealed_password,key_id)
+SELECT id,id,'example.org',587,'starttls','u','Test','u@example.org','','','sealed','key' FROM businesses WHERE id='`+biz+`';
+INSERT INTO mail_templates (id,business_id,kind,locale,subject,body)
+VALUES ('`+biz+`','`+biz+`','invoice','de-DE','Test','Text');
+INSERT INTO mail_attempts (id,business_id,document_id,actor_id,recipient,bcc,subject,body,confirm_copy,state,deadline)
+SELECT id,business_id,id,issued_by,'u@example.org','','Test','Text',false,'sending',now() FROM documents WHERE business_id='`+biz+`' AND state='issued';`)
+	}
 	conn := connect(t, database.App)
 
 	for _, table := range tenantTables {

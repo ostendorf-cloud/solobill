@@ -10,6 +10,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/ostendorf-cloud/solobill/internal/documentmail"
+	"github.com/ostendorf-cloud/solobill/internal/submission"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/metric"
@@ -77,6 +80,7 @@ type Options struct {
 	Connections *connection.Service
 	// Push sends web push. The default is one that is off.
 	Push *push.Service
+	Mail *documentmail.Service
 }
 
 type server struct {
@@ -124,6 +128,9 @@ func New(opts Options) http.Handler {
 	}
 	if opts.Connections == nil {
 		opts.Connections = &connection.Service{Pool: opts.Pool, Now: opts.Now}
+	}
+	if opts.Mail == nil {
+		opts.Mail = &documentmail.Service{Pool: opts.Pool, Now: opts.Now, Send: submission.Transport{}.Send}
 	}
 	if opts.Push == nil {
 		opts.Push = push.New(push.Options{Pool: opts.Pool})

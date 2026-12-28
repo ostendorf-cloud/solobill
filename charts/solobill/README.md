@@ -29,7 +29,7 @@ Kubernetes: `>=1.30.0-0`
 | api.databaseUrlSecretName | string | `""` | Name of the existing Secret that holds the PostgreSQL connection string of the role `solobill_app`. Required. |
 | api.databaseWait | string | `""` | How long the server and the migration wait for the database at the start (`SOLOBILL_DB_WAIT`). Empty uses the default of the server, 1 minute. Stay below 3 minutes, after which the startup probe restarts an API pod, and below `migrate.activeDeadlineSeconds`. |
 | api.encryptionKeySecretKey | string | `"key"` | Key in that Secret. |
-| api.encryptionKeySecretName | string | `""` | Name of the existing Secret that holds the encryption key: 32 bytes in base64. Empty keeps the bank connection off. A lost or changed key means that every business connects its bank again. |
+| api.encryptionKeySecretName | string | `""` | Name of the existing Secret that holds the encryption key: 32 bytes in base64. Without it, bank connections and outgoing mail are off. Back up the key separately. If it changes or is lost, each business must reconnect its bank and enter the SMTP password again. |
 | api.extraEnv | list | `[]` | More environment variables of the server, in the form of a container `env` list. `OTEL_*` variables send the metrics over OTLP. |
 | api.extraVolumeMounts | list | `[]` | More volume mounts of the container, in the form of a container `volumeMounts` list. |
 | api.extraVolumes | list | `[]` | More volumes of the pod, in the form of a pod `volumes` list. |

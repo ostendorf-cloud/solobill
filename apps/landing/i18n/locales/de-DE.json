@@ -117,8 +117,8 @@
       "text": "Wähle einen Kunden und gib den Leistungszeitraum und die Positionen ein."
     },
     "issue": {
-      "title": "Ausstellen und herunterladen",
-      "text": "Stell die Rechnung aus, lade das PDF herunter und schick es selbst an deinen Kunden."
+      "title": "Ausstellen und versenden",
+      "text": "Lade die ausgestellte Rechnung oder das Angebot als PDF herunter oder versende es über deinen eigenen Mailserver."
     },
     "screenshot": "Rechnungsentwurf in solobill mit Kunde, Leistungszeitraum und Steuerfall."
   },

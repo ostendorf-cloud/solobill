@@ -405,22 +405,22 @@ func (e BankSuggestionReasons) Valid() bool {
 
 // Defines values for BankSyncState.
 const (
-	Failed    BankSyncState = "failed"
-	Queued    BankSyncState = "queued"
-	Running   BankSyncState = "running"
-	Succeeded BankSyncState = "succeeded"
+	BankSyncStateFailed    BankSyncState = "failed"
+	BankSyncStateQueued    BankSyncState = "queued"
+	BankSyncStateRunning   BankSyncState = "running"
+	BankSyncStateSucceeded BankSyncState = "succeeded"
 )
 
 // Valid indicates whether the value is a known member of the BankSyncState enum.
 func (e BankSyncState) Valid() bool {
 	switch e {
-	case Failed:
+	case BankSyncStateFailed:
 		return true
-	case Queued:
+	case BankSyncStateQueued:
 		return true
-	case Running:
+	case BankSyncStateRunning:
 		return true
-	case Succeeded:
+	case BankSyncStateSucceeded:
 		return true
 	default:
 		return false
@@ -1555,6 +1555,156 @@ func (e LineInputUnit) Valid() bool {
 	case LineInputUnitMonth:
 		return true
 	case LineInputUnitPiece:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailAttemptFailure.
+const (
+	MailAttemptFailureAttachment     MailAttemptFailure = "attachment"
+	MailAttemptFailureAuthentication MailAttemptFailure = "authentication"
+	MailAttemptFailureConnection     MailAttemptFailure = "connection"
+	MailAttemptFailureDns            MailAttemptFailure = "dns"
+	MailAttemptFailureEmpty          MailAttemptFailure = ""
+	MailAttemptFailureRefused        MailAttemptFailure = "refused"
+	MailAttemptFailureTls            MailAttemptFailure = "tls"
+)
+
+// Valid indicates whether the value is a known member of the MailAttemptFailure enum.
+func (e MailAttemptFailure) Valid() bool {
+	switch e {
+	case MailAttemptFailureAttachment:
+		return true
+	case MailAttemptFailureAuthentication:
+		return true
+	case MailAttemptFailureConnection:
+		return true
+	case MailAttemptFailureDns:
+		return true
+	case MailAttemptFailureEmpty:
+		return true
+	case MailAttemptFailureRefused:
+		return true
+	case MailAttemptFailureTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailAttemptState.
+const (
+	MailAttemptStateAccepted MailAttemptState = "accepted"
+	MailAttemptStateFailed   MailAttemptState = "failed"
+	MailAttemptStateSending  MailAttemptState = "sending"
+	MailAttemptStateUnknown  MailAttemptState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the MailAttemptState enum.
+func (e MailAttemptState) Valid() bool {
+	switch e {
+	case MailAttemptStateAccepted:
+		return true
+	case MailAttemptStateFailed:
+		return true
+	case MailAttemptStateSending:
+		return true
+	case MailAttemptStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailResultFailure.
+const (
+	MailResultFailureAttachment     MailResultFailure = "attachment"
+	MailResultFailureAuthentication MailResultFailure = "authentication"
+	MailResultFailureConnection     MailResultFailure = "connection"
+	MailResultFailureDns            MailResultFailure = "dns"
+	MailResultFailureEmpty          MailResultFailure = ""
+	MailResultFailureRefused        MailResultFailure = "refused"
+	MailResultFailureTls            MailResultFailure = "tls"
+)
+
+// Valid indicates whether the value is a known member of the MailResultFailure enum.
+func (e MailResultFailure) Valid() bool {
+	switch e {
+	case MailResultFailureAttachment:
+		return true
+	case MailResultFailureAuthentication:
+		return true
+	case MailResultFailureConnection:
+		return true
+	case MailResultFailureDns:
+		return true
+	case MailResultFailureEmpty:
+		return true
+	case MailResultFailureRefused:
+		return true
+	case MailResultFailureTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailResultState.
+const (
+	MailResultStateAccepted MailResultState = "accepted"
+	MailResultStateFailed   MailResultState = "failed"
+	MailResultStateSending  MailResultState = "sending"
+	MailResultStateUnknown  MailResultState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the MailResultState enum.
+func (e MailResultState) Valid() bool {
+	switch e {
+	case MailResultStateAccepted:
+		return true
+	case MailResultStateFailed:
+		return true
+	case MailResultStateSending:
+		return true
+	case MailResultStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailSettingsEncryption.
+const (
+	MailSettingsEncryptionStarttls MailSettingsEncryption = "starttls"
+	MailSettingsEncryptionTls      MailSettingsEncryption = "tls"
+)
+
+// Valid indicates whether the value is a known member of the MailSettingsEncryption enum.
+func (e MailSettingsEncryption) Valid() bool {
+	switch e {
+	case MailSettingsEncryptionStarttls:
+		return true
+	case MailSettingsEncryptionTls:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailSetupEncryption.
+const (
+	MailSetupEncryptionStarttls MailSetupEncryption = "starttls"
+	MailSetupEncryptionTls      MailSetupEncryption = "tls"
+)
+
+// Valid indicates whether the value is a known member of the MailSetupEncryption enum.
+func (e MailSetupEncryption) Valid() bool {
+	switch e {
+	case MailSetupEncryptionStarttls:
+		return true
+	case MailSetupEncryptionTls:
 		return true
 	default:
 		return false
@@ -4472,6 +4622,104 @@ type LineInput struct {
 // Example: hour
 type LineInputUnit string
 
+// MailAttempt defines model for MailAttempt.
+type MailAttempt struct {
+	ActorId     openapi_types.UUID `json:"actor_id"`
+	Bcc         string             `json:"bcc"`
+	Body        string             `json:"body"`
+	CompletedAt *time.Time         `json:"completed_at"`
+	CreatedAt   time.Time          `json:"created_at"`
+	ExpiresAt   time.Time          `json:"expires_at"`
+	Failure     MailAttemptFailure `json:"failure"`
+	Id          openapi_types.UUID `json:"id"`
+	Recipient   string             `json:"recipient"`
+	State       MailAttemptState   `json:"state"`
+	Subject     string             `json:"subject"`
+}
+
+// MailAttemptFailure defines model for MailAttempt.Failure.
+type MailAttemptFailure string
+
+// MailAttemptState defines model for MailAttempt.State.
+type MailAttemptState string
+
+// MailHistory defines model for MailHistory.
+type MailHistory struct {
+	Items      []MailAttempt `json:"items"`
+	NextCursor string        `json:"next_cursor"`
+}
+
+// MailPreview defines model for MailPreview.
+type MailPreview struct {
+	Attachment string `json:"attachment"`
+	Bcc        string `json:"bcc"`
+	Body       string `json:"body"`
+	Configured bool   `json:"configured"`
+	Recipient  string `json:"recipient"`
+	Subject    string `json:"subject"`
+}
+
+// MailResult defines model for MailResult.
+type MailResult struct {
+	Failure MailResultFailure `json:"failure"`
+	State   MailResultState   `json:"state"`
+}
+
+// MailResultFailure defines model for MailResult.Failure.
+type MailResultFailure string
+
+// MailResultState defines model for MailResult.State.
+type MailResultState string
+
+// MailSettings defines model for MailSettings.
+type MailSettings struct {
+	Bcc        string                 `json:"bcc"`
+	Configured bool                   `json:"configured"`
+	Enabled    bool                   `json:"enabled"`
+	Encryption MailSettingsEncryption `json:"encryption"`
+	Host       string                 `json:"host"`
+	Port       int32                  `json:"port"`
+	ReplyTo    string                 `json:"reply_to"`
+	Sender     string                 `json:"sender"`
+	SenderName string                 `json:"sender_name"`
+	Username   string                 `json:"username"`
+}
+
+// MailSettingsEncryption defines model for MailSettings.Encryption.
+type MailSettingsEncryption string
+
+// MailSetup defines model for MailSetup.
+type MailSetup struct {
+	Bcc        string              `json:"bcc"`
+	Encryption MailSetupEncryption `json:"encryption"`
+	Host       string              `json:"host"`
+	Password   *string             `json:"password,omitempty"`
+	Port       int32               `json:"port"`
+	ReplyTo    string              `json:"reply_to"`
+	Sender     string              `json:"sender"`
+	SenderName string              `json:"sender_name"`
+	Username   string              `json:"username"`
+}
+
+// MailSetupEncryption defines model for MailSetup.Encryption.
+type MailSetupEncryption string
+
+// MailSubmission defines model for MailSubmission.
+type MailSubmission struct {
+	Body             string              `json:"body"`
+	ConfirmCopy      bool                `json:"confirm_copy"`
+	ExpectedLatestId *openapi_types.UUID `json:"expected_latest_id"`
+	Id               openapi_types.UUID  `json:"id"`
+	Recipient        string              `json:"recipient"`
+	Subject          string              `json:"subject"`
+}
+
+// MailTemplate defines model for MailTemplate.
+type MailTemplate struct {
+	Body    string `json:"body"`
+	Subject string `json:"subject"`
+}
+
 // ManualAmount One revision of an amount entered by hand.
 type ManualAmount struct {
 	// AmountCents Example: 11900
@@ -5828,6 +6076,15 @@ type ListInvoicesParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// ListInvoiceMailParams defines parameters for ListInvoiceMail.
+type ListInvoiceMailParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListPaymentsParams defines parameters for ListPayments.
 type ListPaymentsParams struct {
 	// Limit How many items a page holds.
@@ -5896,6 +6153,15 @@ type ListOtherIncomeParams struct {
 
 // ListQuotesParams defines parameters for ListQuotes.
 type ListQuotesParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
+// ListQuoteMailParams defines parameters for ListQuoteMail.
+type ListQuoteMailParams struct {
 	// Limit How many items a page holds.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -6029,6 +6295,9 @@ type UpdateInvoiceJSONRequestBody = InvoiceUpdate
 // IssueInvoiceJSONRequestBody defines body for IssueInvoice for application/json ContentType.
 type IssueInvoiceJSONRequestBody = IssueInput
 
+// SendInvoiceMailJSONRequestBody defines body for SendInvoiceMail for application/json ContentType.
+type SendInvoiceMailJSONRequestBody = MailSubmission
+
 // RecordPaymentJSONRequestBody defines body for RecordPayment for application/json ContentType.
 type RecordPaymentJSONRequestBody = PaymentInput
 
@@ -6037,6 +6306,15 @@ type WriteOffInvoiceJSONRequestBody = WriteOffInput
 
 // SetLogoMultipartRequestBody defines body for SetLogo for multipart/form-data ContentType.
 type SetLogoMultipartRequestBody SetLogoMultipartBody
+
+// PutMailSettingsJSONRequestBody defines body for PutMailSettings for application/json ContentType.
+type PutMailSettingsJSONRequestBody = MailSetup
+
+// PutMailTemplateJSONRequestBody defines body for PutMailTemplate for application/json ContentType.
+type PutMailTemplateJSONRequestBody = MailTemplate
+
+// PreviewMailTemplateJSONRequestBody defines body for PreviewMailTemplate for application/json ContentType.
+type PreviewMailTemplateJSONRequestBody = MailTemplate
 
 // UpdateMemberJSONRequestBody defines body for UpdateMember for application/json ContentType.
 type UpdateMemberJSONRequestBody = MemberUpdate
@@ -6064,6 +6342,9 @@ type UpdateQuoteJSONRequestBody = QuoteUpdate
 
 // IssueQuoteJSONRequestBody defines body for IssueQuote for application/json ContentType.
 type IssueQuoteJSONRequestBody = IssueInput
+
+// SendQuoteMailJSONRequestBody defines body for SendQuoteMail for application/json ContentType.
+type SendQuoteMailJSONRequestBody = MailSubmission
 
 // UploadReceiptMultipartRequestBody defines body for UploadReceipt for multipart/form-data ContentType.
 type UploadReceiptMultipartRequestBody UploadReceiptMultipartBody
@@ -6247,6 +6528,15 @@ type ServerInterface interface {
 	// IssueInvoice Issue an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/issue)
 	IssueInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
+	// ListInvoiceMail Read sending history
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts)
+	ListInvoiceMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId, params ListInvoiceMailParams)
+	// SendInvoiceMail Submit a message
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts)
+	SendInvoiceMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
+	// PreviewInvoiceMail Compose a message
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/mail-preview)
+	PreviewInvoiceMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
 	// ListPayments List the payments of an invoice
 	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/payments)
 	ListPayments(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId, params ListPaymentsParams)
@@ -6274,6 +6564,24 @@ type ServerInterface interface {
 	// SetLogo Set the logo
 	// (PUT /v1/businesses/{business_id}/logo)
 	SetLogo(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// GetMailSettings Read relay settings
+	// (GET /v1/businesses/{business_id}/mail-settings)
+	GetMailSettings(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// PutMailSettings Save relay settings
+	// (PUT /v1/businesses/{business_id}/mail-settings)
+	PutMailSettings(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// TestMailSettings Send a test to the saved sender
+	// (POST /v1/businesses/{business_id}/mail-settings/test)
+	TestMailSettings(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// GetMailTemplate Read a mail template
+	// (GET /v1/businesses/{business_id}/mail-templates/{kind}/{locale})
+	GetMailTemplate(w http.ResponseWriter, r *http.Request, businessId BusinessId, kind string, locale string)
+	// PutMailTemplate Save a mail template
+	// (PUT /v1/businesses/{business_id}/mail-templates/{kind}/{locale})
+	PutMailTemplate(w http.ResponseWriter, r *http.Request, businessId BusinessId, kind string, locale string)
+	// PreviewMailTemplate Preview unsaved text
+	// (POST /v1/businesses/{business_id}/mail-templates/{kind}/{locale}/preview)
+	PreviewMailTemplate(w http.ResponseWriter, r *http.Request, businessId BusinessId, kind string, locale string)
 	// ListMembers List the members
 	// (GET /v1/businesses/{business_id}/members)
 	ListMembers(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListMembersParams)
@@ -6334,6 +6642,15 @@ type ServerInterface interface {
 	// IssueQuote Issue a quote
 	// (POST /v1/businesses/{business_id}/quotes/{quote_id}/issue)
 	IssueQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
+	// ListQuoteMail Read sending history
+	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts)
+	ListQuoteMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId, params ListQuoteMailParams)
+	// SendQuoteMail Submit a message
+	// (POST /v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts)
+	SendQuoteMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
+	// PreviewQuoteMail Compose a message
+	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/mail-preview)
+	PreviewQuoteMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
 	// GetQuotePdf Download the PDF
 	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/pdf)
 	GetQuotePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
@@ -8404,6 +8721,140 @@ func (siw *ServerInterfaceWrapper) IssueInvoice(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ListInvoiceMail operation middleware
+func (siw *ServerInterfaceWrapper) ListInvoiceMail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListInvoiceMailParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListInvoiceMail(w, r, businessId, invoiceId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendInvoiceMail operation middleware
+func (siw *ServerInterfaceWrapper) SendInvoiceMail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendInvoiceMail(w, r, businessId, invoiceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewInvoiceMail operation middleware
+func (siw *ServerInterfaceWrapper) PreviewInvoiceMail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "invoice_id" -------------
+	var invoiceId InvoiceId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "invoice_id", r.PathValue("invoice_id"), &invoiceId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "invoice_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewInvoiceMail(w, r, businessId, invoiceId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPayments operation middleware
 func (siw *ServerInterfaceWrapper) ListPayments(w http.ResponseWriter, r *http.Request) {
 
@@ -8741,6 +9192,216 @@ func (siw *ServerInterfaceWrapper) SetLogo(w http.ResponseWriter, r *http.Reques
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetLogo(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMailSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetMailSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailSettings(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutMailSettings operation middleware
+func (siw *ServerInterfaceWrapper) PutMailSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutMailSettings(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TestMailSettings operation middleware
+func (siw *ServerInterfaceWrapper) TestMailSettings(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TestMailSettings(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetMailTemplate operation middleware
+func (siw *ServerInterfaceWrapper) GetMailTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", r.PathValue("kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMailTemplate(w, r, businessId, kind, locale)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutMailTemplate operation middleware
+func (siw *ServerInterfaceWrapper) PutMailTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", r.PathValue("kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutMailTemplate(w, r, businessId, kind, locale)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewMailTemplate operation middleware
+func (siw *ServerInterfaceWrapper) PreviewMailTemplate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "kind" -------------
+	var kind string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "kind", r.PathValue("kind"), &kind, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "kind", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "locale" -------------
+	var locale string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "locale", r.PathValue("locale"), &locale, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "locale", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewMailTemplate(w, r, businessId, kind, locale)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9514,6 +10175,140 @@ func (siw *ServerInterfaceWrapper) IssueQuote(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.IssueQuote(w, r, businessId, quoteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListQuoteMail operation middleware
+func (siw *ServerInterfaceWrapper) ListQuoteMail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListQuoteMailParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListQuoteMail(w, r, businessId, quoteId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SendQuoteMail operation middleware
+func (siw *ServerInterfaceWrapper) SendQuoteMail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SendQuoteMail(w, r, businessId, quoteId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewQuoteMail operation middleware
+func (siw *ServerInterfaceWrapper) PreviewQuoteMail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "quote_id" -------------
+	var quoteId QuoteId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "quote_id", r.PathValue("quote_id"), &quoteId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "quote_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewQuoteMail(w, r, businessId, quoteId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -10747,6 +11542,18 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/push/config", wrapper.GetPushConfig)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/push/subscriptions", wrapper.CreatePushSubscription)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/push/subscriptions/{subscription_id}", wrapper.DeletePushSubscription)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/mail-settings", wrapper.GetMailSettings)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/mail-settings", wrapper.PutMailSettings)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/mail-settings/test", wrapper.TestMailSettings)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/mail-templates/{kind}/{locale}", wrapper.GetMailTemplate)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/mail-templates/{kind}/{locale}", wrapper.PutMailTemplate)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/mail-templates/{kind}/{locale}/preview", wrapper.PreviewMailTemplate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/mail-preview", wrapper.PreviewInvoiceMail)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts", wrapper.ListInvoiceMail)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts", wrapper.SendInvoiceMail)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/mail-preview", wrapper.PreviewQuoteMail)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts", wrapper.ListQuoteMail)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts", wrapper.SendQuoteMail)
 
 	return m
 }
@@ -15283,6 +16090,335 @@ func (response IssueInvoice503ApplicationProblemPlusJSONResponse) VisitIssueInvo
 	return err
 }
 
+type ListInvoiceMailRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+	Params     ListInvoiceMailParams
+}
+
+type ListInvoiceMailResponseObject interface {
+	VisitListInvoiceMailResponse(w http.ResponseWriter) error
+}
+
+type ListInvoiceMail200JSONResponse MailHistory
+
+func (response ListInvoiceMail200JSONResponse) VisitListInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvoiceMail400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListInvoiceMail400ApplicationProblemPlusJSONResponse) VisitListInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvoiceMail401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInvoiceMail401ApplicationProblemPlusJSONResponse) VisitListInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvoiceMail403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInvoiceMail403ApplicationProblemPlusJSONResponse) VisitListInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvoiceMail404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInvoiceMail404ApplicationProblemPlusJSONResponse) VisitListInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvoiceMail409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInvoiceMail409ApplicationProblemPlusJSONResponse) VisitListInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListInvoiceMail503ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInvoiceMail503ApplicationProblemPlusJSONResponse) VisitListInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendInvoiceMailRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+	Body       *SendInvoiceMailJSONRequestBody
+}
+
+type SendInvoiceMailResponseObject interface {
+	VisitSendInvoiceMailResponse(w http.ResponseWriter) error
+}
+
+type SendInvoiceMail200JSONResponse MailAttempt
+
+func (response SendInvoiceMail200JSONResponse) VisitSendInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendInvoiceMail400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SendInvoiceMail400ApplicationProblemPlusJSONResponse) VisitSendInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendInvoiceMail401ApplicationProblemPlusJSONResponse Problem
+
+func (response SendInvoiceMail401ApplicationProblemPlusJSONResponse) VisitSendInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendInvoiceMail403ApplicationProblemPlusJSONResponse Problem
+
+func (response SendInvoiceMail403ApplicationProblemPlusJSONResponse) VisitSendInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendInvoiceMail404ApplicationProblemPlusJSONResponse Problem
+
+func (response SendInvoiceMail404ApplicationProblemPlusJSONResponse) VisitSendInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendInvoiceMail409ApplicationProblemPlusJSONResponse Problem
+
+func (response SendInvoiceMail409ApplicationProblemPlusJSONResponse) VisitSendInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendInvoiceMail503ApplicationProblemPlusJSONResponse Problem
+
+func (response SendInvoiceMail503ApplicationProblemPlusJSONResponse) VisitSendInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoiceMailRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	InvoiceId  InvoiceId  `json:"invoice_id"`
+}
+
+type PreviewInvoiceMailResponseObject interface {
+	VisitPreviewInvoiceMailResponse(w http.ResponseWriter) error
+}
+
+type PreviewInvoiceMail200JSONResponse MailPreview
+
+func (response PreviewInvoiceMail200JSONResponse) VisitPreviewInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoiceMail400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewInvoiceMail400ApplicationProblemPlusJSONResponse) VisitPreviewInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoiceMail401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoiceMail401ApplicationProblemPlusJSONResponse) VisitPreviewInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoiceMail403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoiceMail403ApplicationProblemPlusJSONResponse) VisitPreviewInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoiceMail404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoiceMail404ApplicationProblemPlusJSONResponse) VisitPreviewInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoiceMail409ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoiceMail409ApplicationProblemPlusJSONResponse) VisitPreviewInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoiceMail503ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoiceMail503ApplicationProblemPlusJSONResponse) VisitPreviewInvoiceMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPaymentsRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	InvoiceId  InvoiceId  `json:"invoice_id"`
@@ -16114,6 +17250,663 @@ func (response SetLogo415ApplicationProblemPlusJSONResponse) VisitSetLogoRespons
 type SetLogo503ApplicationProblemPlusJSONResponse Problem
 
 func (response SetLogo503ApplicationProblemPlusJSONResponse) VisitSetLogoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettingsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+}
+
+type GetMailSettingsResponseObject interface {
+	VisitGetMailSettingsResponse(w http.ResponseWriter) error
+}
+
+type GetMailSettings200JSONResponse MailSettings
+
+func (response GetMailSettings200JSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetMailSettings400ApplicationProblemPlusJSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailSettings401ApplicationProblemPlusJSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailSettings403ApplicationProblemPlusJSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailSettings404ApplicationProblemPlusJSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailSettings409ApplicationProblemPlusJSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailSettings503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailSettings503ApplicationProblemPlusJSONResponse) VisitGetMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettingsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *PutMailSettingsJSONRequestBody
+}
+
+type PutMailSettingsResponseObject interface {
+	VisitPutMailSettingsResponse(w http.ResponseWriter) error
+}
+
+type PutMailSettings200JSONResponse MailSettings
+
+func (response PutMailSettings200JSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PutMailSettings400ApplicationProblemPlusJSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings401ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailSettings401ApplicationProblemPlusJSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailSettings403ApplicationProblemPlusJSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings404ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailSettings404ApplicationProblemPlusJSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings409ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailSettings409ApplicationProblemPlusJSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailSettings503ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailSettings503ApplicationProblemPlusJSONResponse) VisitPutMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailSettingsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+}
+
+type TestMailSettingsResponseObject interface {
+	VisitTestMailSettingsResponse(w http.ResponseWriter) error
+}
+
+type TestMailSettings200JSONResponse MailResult
+
+func (response TestMailSettings200JSONResponse) VisitTestMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailSettings400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response TestMailSettings400ApplicationProblemPlusJSONResponse) VisitTestMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailSettings401ApplicationProblemPlusJSONResponse Problem
+
+func (response TestMailSettings401ApplicationProblemPlusJSONResponse) VisitTestMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailSettings403ApplicationProblemPlusJSONResponse Problem
+
+func (response TestMailSettings403ApplicationProblemPlusJSONResponse) VisitTestMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailSettings404ApplicationProblemPlusJSONResponse Problem
+
+func (response TestMailSettings404ApplicationProblemPlusJSONResponse) VisitTestMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailSettings409ApplicationProblemPlusJSONResponse Problem
+
+func (response TestMailSettings409ApplicationProblemPlusJSONResponse) VisitTestMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type TestMailSettings503ApplicationProblemPlusJSONResponse Problem
+
+func (response TestMailSettings503ApplicationProblemPlusJSONResponse) VisitTestMailSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplateRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Kind       string     `json:"kind"`
+	Locale     string     `json:"locale"`
+}
+
+type GetMailTemplateResponseObject interface {
+	VisitGetMailTemplateResponse(w http.ResponseWriter) error
+}
+
+type GetMailTemplate200JSONResponse MailTemplate
+
+func (response GetMailTemplate200JSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetMailTemplate400ApplicationProblemPlusJSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailTemplate401ApplicationProblemPlusJSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailTemplate403ApplicationProblemPlusJSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailTemplate404ApplicationProblemPlusJSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailTemplate409ApplicationProblemPlusJSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMailTemplate503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetMailTemplate503ApplicationProblemPlusJSONResponse) VisitGetMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailTemplateRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Kind       string     `json:"kind"`
+	Locale     string     `json:"locale"`
+	Body       *PutMailTemplateJSONRequestBody
+}
+
+type PutMailTemplateResponseObject interface {
+	VisitPutMailTemplateResponse(w http.ResponseWriter) error
+}
+
+type PutMailTemplate200JSONResponse MailTemplate
+
+func (response PutMailTemplate200JSONResponse) VisitPutMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailTemplate400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PutMailTemplate400ApplicationProblemPlusJSONResponse) VisitPutMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailTemplate401ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailTemplate401ApplicationProblemPlusJSONResponse) VisitPutMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailTemplate403ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailTemplate403ApplicationProblemPlusJSONResponse) VisitPutMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailTemplate404ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailTemplate404ApplicationProblemPlusJSONResponse) VisitPutMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailTemplate409ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailTemplate409ApplicationProblemPlusJSONResponse) VisitPutMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMailTemplate503ApplicationProblemPlusJSONResponse Problem
+
+func (response PutMailTemplate503ApplicationProblemPlusJSONResponse) VisitPutMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewMailTemplateRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Kind       string     `json:"kind"`
+	Locale     string     `json:"locale"`
+	Body       *PreviewMailTemplateJSONRequestBody
+}
+
+type PreviewMailTemplateResponseObject interface {
+	VisitPreviewMailTemplateResponse(w http.ResponseWriter) error
+}
+
+type PreviewMailTemplate200JSONResponse MailTemplate
+
+func (response PreviewMailTemplate200JSONResponse) VisitPreviewMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewMailTemplate400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewMailTemplate400ApplicationProblemPlusJSONResponse) VisitPreviewMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewMailTemplate401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewMailTemplate401ApplicationProblemPlusJSONResponse) VisitPreviewMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewMailTemplate403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewMailTemplate403ApplicationProblemPlusJSONResponse) VisitPreviewMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewMailTemplate404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewMailTemplate404ApplicationProblemPlusJSONResponse) VisitPreviewMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewMailTemplate409ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewMailTemplate409ApplicationProblemPlusJSONResponse) VisitPreviewMailTemplateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewMailTemplate503ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewMailTemplate503ApplicationProblemPlusJSONResponse) VisitPreviewMailTemplateResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -17868,6 +19661,335 @@ func (response IssueQuote409ApplicationProblemPlusJSONResponse) VisitIssueQuoteR
 type IssueQuote503ApplicationProblemPlusJSONResponse Problem
 
 func (response IssueQuote503ApplicationProblemPlusJSONResponse) VisitIssueQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuoteMailRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+	Params     ListQuoteMailParams
+}
+
+type ListQuoteMailResponseObject interface {
+	VisitListQuoteMailResponse(w http.ResponseWriter) error
+}
+
+type ListQuoteMail200JSONResponse MailHistory
+
+func (response ListQuoteMail200JSONResponse) VisitListQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuoteMail400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListQuoteMail400ApplicationProblemPlusJSONResponse) VisitListQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuoteMail401ApplicationProblemPlusJSONResponse Problem
+
+func (response ListQuoteMail401ApplicationProblemPlusJSONResponse) VisitListQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuoteMail403ApplicationProblemPlusJSONResponse Problem
+
+func (response ListQuoteMail403ApplicationProblemPlusJSONResponse) VisitListQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuoteMail404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListQuoteMail404ApplicationProblemPlusJSONResponse) VisitListQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuoteMail409ApplicationProblemPlusJSONResponse Problem
+
+func (response ListQuoteMail409ApplicationProblemPlusJSONResponse) VisitListQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQuoteMail503ApplicationProblemPlusJSONResponse Problem
+
+func (response ListQuoteMail503ApplicationProblemPlusJSONResponse) VisitListQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendQuoteMailRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+	Body       *SendQuoteMailJSONRequestBody
+}
+
+type SendQuoteMailResponseObject interface {
+	VisitSendQuoteMailResponse(w http.ResponseWriter) error
+}
+
+type SendQuoteMail200JSONResponse MailAttempt
+
+func (response SendQuoteMail200JSONResponse) VisitSendQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendQuoteMail400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SendQuoteMail400ApplicationProblemPlusJSONResponse) VisitSendQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendQuoteMail401ApplicationProblemPlusJSONResponse Problem
+
+func (response SendQuoteMail401ApplicationProblemPlusJSONResponse) VisitSendQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendQuoteMail403ApplicationProblemPlusJSONResponse Problem
+
+func (response SendQuoteMail403ApplicationProblemPlusJSONResponse) VisitSendQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendQuoteMail404ApplicationProblemPlusJSONResponse Problem
+
+func (response SendQuoteMail404ApplicationProblemPlusJSONResponse) VisitSendQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendQuoteMail409ApplicationProblemPlusJSONResponse Problem
+
+func (response SendQuoteMail409ApplicationProblemPlusJSONResponse) VisitSendQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SendQuoteMail503ApplicationProblemPlusJSONResponse Problem
+
+func (response SendQuoteMail503ApplicationProblemPlusJSONResponse) VisitSendQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuoteMailRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	QuoteId    QuoteId    `json:"quote_id"`
+}
+
+type PreviewQuoteMailResponseObject interface {
+	VisitPreviewQuoteMailResponse(w http.ResponseWriter) error
+}
+
+type PreviewQuoteMail200JSONResponse MailPreview
+
+func (response PreviewQuoteMail200JSONResponse) VisitPreviewQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuoteMail400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewQuoteMail400ApplicationProblemPlusJSONResponse) VisitPreviewQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuoteMail401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuoteMail401ApplicationProblemPlusJSONResponse) VisitPreviewQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuoteMail403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuoteMail403ApplicationProblemPlusJSONResponse) VisitPreviewQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuoteMail404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuoteMail404ApplicationProblemPlusJSONResponse) VisitPreviewQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuoteMail409ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuoteMail409ApplicationProblemPlusJSONResponse) VisitPreviewQuoteMailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuoteMail503ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuoteMail503ApplicationProblemPlusJSONResponse) VisitPreviewQuoteMailResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -20070,6 +22192,15 @@ type StrictServerInterface interface {
 	// IssueInvoice Issue an invoice
 	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/issue)
 	IssueInvoice(ctx context.Context, request IssueInvoiceRequestObject) (IssueInvoiceResponseObject, error)
+	// ListInvoiceMail Read sending history
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts)
+	ListInvoiceMail(ctx context.Context, request ListInvoiceMailRequestObject) (ListInvoiceMailResponseObject, error)
+	// SendInvoiceMail Submit a message
+	// (POST /v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts)
+	SendInvoiceMail(ctx context.Context, request SendInvoiceMailRequestObject) (SendInvoiceMailResponseObject, error)
+	// PreviewInvoiceMail Compose a message
+	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/mail-preview)
+	PreviewInvoiceMail(ctx context.Context, request PreviewInvoiceMailRequestObject) (PreviewInvoiceMailResponseObject, error)
 	// ListPayments List the payments of an invoice
 	// (GET /v1/businesses/{business_id}/invoices/{invoice_id}/payments)
 	ListPayments(ctx context.Context, request ListPaymentsRequestObject) (ListPaymentsResponseObject, error)
@@ -20097,6 +22228,24 @@ type StrictServerInterface interface {
 	// SetLogo Set the logo
 	// (PUT /v1/businesses/{business_id}/logo)
 	SetLogo(ctx context.Context, request SetLogoRequestObject) (SetLogoResponseObject, error)
+	// GetMailSettings Read relay settings
+	// (GET /v1/businesses/{business_id}/mail-settings)
+	GetMailSettings(ctx context.Context, request GetMailSettingsRequestObject) (GetMailSettingsResponseObject, error)
+	// PutMailSettings Save relay settings
+	// (PUT /v1/businesses/{business_id}/mail-settings)
+	PutMailSettings(ctx context.Context, request PutMailSettingsRequestObject) (PutMailSettingsResponseObject, error)
+	// TestMailSettings Send a test to the saved sender
+	// (POST /v1/businesses/{business_id}/mail-settings/test)
+	TestMailSettings(ctx context.Context, request TestMailSettingsRequestObject) (TestMailSettingsResponseObject, error)
+	// GetMailTemplate Read a mail template
+	// (GET /v1/businesses/{business_id}/mail-templates/{kind}/{locale})
+	GetMailTemplate(ctx context.Context, request GetMailTemplateRequestObject) (GetMailTemplateResponseObject, error)
+	// PutMailTemplate Save a mail template
+	// (PUT /v1/businesses/{business_id}/mail-templates/{kind}/{locale})
+	PutMailTemplate(ctx context.Context, request PutMailTemplateRequestObject) (PutMailTemplateResponseObject, error)
+	// PreviewMailTemplate Preview unsaved text
+	// (POST /v1/businesses/{business_id}/mail-templates/{kind}/{locale}/preview)
+	PreviewMailTemplate(ctx context.Context, request PreviewMailTemplateRequestObject) (PreviewMailTemplateResponseObject, error)
 	// ListMembers List the members
 	// (GET /v1/businesses/{business_id}/members)
 	ListMembers(ctx context.Context, request ListMembersRequestObject) (ListMembersResponseObject, error)
@@ -20157,6 +22306,15 @@ type StrictServerInterface interface {
 	// IssueQuote Issue a quote
 	// (POST /v1/businesses/{business_id}/quotes/{quote_id}/issue)
 	IssueQuote(ctx context.Context, request IssueQuoteRequestObject) (IssueQuoteResponseObject, error)
+	// ListQuoteMail Read sending history
+	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts)
+	ListQuoteMail(ctx context.Context, request ListQuoteMailRequestObject) (ListQuoteMailResponseObject, error)
+	// SendQuoteMail Submit a message
+	// (POST /v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts)
+	SendQuoteMail(ctx context.Context, request SendQuoteMailRequestObject) (SendQuoteMailResponseObject, error)
+	// PreviewQuoteMail Compose a message
+	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/mail-preview)
+	PreviewQuoteMail(ctx context.Context, request PreviewQuoteMailRequestObject) (PreviewQuoteMailResponseObject, error)
 	// GetQuotePdf Download the PDF
 	// (GET /v1/businesses/{business_id}/quotes/{quote_id}/pdf)
 	GetQuotePdf(ctx context.Context, request GetQuotePdfRequestObject) (GetQuotePdfResponseObject, error)
@@ -21835,6 +23993,95 @@ func (sh *strictHandler) IssueInvoice(w http.ResponseWriter, r *http.Request, bu
 	}
 }
 
+// ListInvoiceMail operation middleware
+func (sh *strictHandler) ListInvoiceMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId, params ListInvoiceMailParams) {
+	var request ListInvoiceMailRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListInvoiceMail(ctx, request.(ListInvoiceMailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListInvoiceMail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListInvoiceMailResponseObject); ok {
+		if err := validResponse.VisitListInvoiceMailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendInvoiceMail operation middleware
+func (sh *strictHandler) SendInvoiceMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
+	var request SendInvoiceMailRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+
+	var body SendInvoiceMailJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendInvoiceMail(ctx, request.(SendInvoiceMailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendInvoiceMail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendInvoiceMailResponseObject); ok {
+		if err := validResponse.VisitSendInvoiceMailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewInvoiceMail operation middleware
+func (sh *strictHandler) PreviewInvoiceMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
+	var request PreviewInvoiceMailRequestObject
+
+	request.BusinessId = businessId
+	request.InvoiceId = invoiceId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewInvoiceMail(ctx, request.(PreviewInvoiceMailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewInvoiceMail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewInvoiceMailResponseObject); ok {
+		if err := validResponse.VisitPreviewInvoiceMailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListPayments operation middleware
 func (sh *strictHandler) ListPayments(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId, params ListPaymentsParams) {
 	var request ListPaymentsRequestObject
@@ -22091,6 +24338,189 @@ func (sh *strictHandler) SetLogo(w http.ResponseWriter, r *http.Request, busines
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetLogoResponseObject); ok {
 		if err := validResponse.VisitSetLogoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMailSettings operation middleware
+func (sh *strictHandler) GetMailSettings(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request GetMailSettingsRequestObject
+
+	request.BusinessId = businessId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMailSettings(ctx, request.(GetMailSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailSettingsResponseObject); ok {
+		if err := validResponse.VisitGetMailSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutMailSettings operation middleware
+func (sh *strictHandler) PutMailSettings(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request PutMailSettingsRequestObject
+
+	request.BusinessId = businessId
+
+	var body PutMailSettingsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutMailSettings(ctx, request.(PutMailSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutMailSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutMailSettingsResponseObject); ok {
+		if err := validResponse.VisitPutMailSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// TestMailSettings operation middleware
+func (sh *strictHandler) TestMailSettings(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request TestMailSettingsRequestObject
+
+	request.BusinessId = businessId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.TestMailSettings(ctx, request.(TestMailSettingsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "TestMailSettings")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(TestMailSettingsResponseObject); ok {
+		if err := validResponse.VisitTestMailSettingsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetMailTemplate operation middleware
+func (sh *strictHandler) GetMailTemplate(w http.ResponseWriter, r *http.Request, businessId BusinessId, kind string, locale string) {
+	var request GetMailTemplateRequestObject
+
+	request.BusinessId = businessId
+	request.Kind = kind
+	request.Locale = locale
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetMailTemplate(ctx, request.(GetMailTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetMailTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetMailTemplateResponseObject); ok {
+		if err := validResponse.VisitGetMailTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutMailTemplate operation middleware
+func (sh *strictHandler) PutMailTemplate(w http.ResponseWriter, r *http.Request, businessId BusinessId, kind string, locale string) {
+	var request PutMailTemplateRequestObject
+
+	request.BusinessId = businessId
+	request.Kind = kind
+	request.Locale = locale
+
+	var body PutMailTemplateJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutMailTemplate(ctx, request.(PutMailTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutMailTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutMailTemplateResponseObject); ok {
+		if err := validResponse.VisitPutMailTemplateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewMailTemplate operation middleware
+func (sh *strictHandler) PreviewMailTemplate(w http.ResponseWriter, r *http.Request, businessId BusinessId, kind string, locale string) {
+	var request PreviewMailTemplateRequestObject
+
+	request.BusinessId = businessId
+	request.Kind = kind
+	request.Locale = locale
+
+	var body PreviewMailTemplateJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewMailTemplate(ctx, request.(PreviewMailTemplateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewMailTemplate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewMailTemplateResponseObject); ok {
+		if err := validResponse.VisitPreviewMailTemplateResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -22691,6 +25121,95 @@ func (sh *strictHandler) IssueQuote(w http.ResponseWriter, r *http.Request, busi
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(IssueQuoteResponseObject); ok {
 		if err := validResponse.VisitIssueQuoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListQuoteMail operation middleware
+func (sh *strictHandler) ListQuoteMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId, params ListQuoteMailParams) {
+	var request ListQuoteMailRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListQuoteMail(ctx, request.(ListQuoteMailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListQuoteMail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListQuoteMailResponseObject); ok {
+		if err := validResponse.VisitListQuoteMailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SendQuoteMail operation middleware
+func (sh *strictHandler) SendQuoteMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId) {
+	var request SendQuoteMailRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+
+	var body SendQuoteMailJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SendQuoteMail(ctx, request.(SendQuoteMailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SendQuoteMail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SendQuoteMailResponseObject); ok {
+		if err := validResponse.VisitSendQuoteMailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewQuoteMail operation middleware
+func (sh *strictHandler) PreviewQuoteMail(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId) {
+	var request PreviewQuoteMailRequestObject
+
+	request.BusinessId = businessId
+	request.QuoteId = quoteId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewQuoteMail(ctx, request.(PreviewQuoteMailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewQuoteMail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewQuoteMailResponseObject); ok {
+		if err := validResponse.VisitPreviewQuoteMailResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

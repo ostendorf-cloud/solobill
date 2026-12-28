@@ -89,6 +89,13 @@ async function reload() {
             "
           />
         </div>
+        <DocumentMail
+          v-if="writes && quote.state === 'issued'"
+          :key="quoteId"
+          :business-id="businessId"
+          :document-id="quoteId"
+          kind="quote"
+        />
         <QuoteView :quote="quote" />
       </template>
     </template>

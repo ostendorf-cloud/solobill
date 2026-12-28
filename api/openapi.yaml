@@ -2131,6 +2131,275 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/mail-settings:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: getMailSettings
+      tags: [businesses]
+      summary: Read relay settings
+      description: Owners only. Times are UTC. History expires after 90 days.
+      responses:
+        "200":
+          description: Read relay settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailSettings" }
+              example: {enabled: true, configured: false, host: "", port: 587, encryption: starttls, username: "", sender_name: "", sender: "", reply_to: "", bcc: ""}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putMailSettings
+      tags: [businesses]
+      summary: Save relay settings
+      description: Owners only. Omit password to keep it on an unchanged relay. Use empty strings for optional reply and blind copy addresses. TLS means implicit TLS.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MailSetup" } } }
+      responses:
+        "200":
+          description: Save relay settings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailSettings" }
+              example: {enabled: true, configured: false, host: "", port: 587, encryption: starttls, username: "", sender_name: "", sender: "", reply_to: "", bcc: ""}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/mail-settings/test:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    post:
+      operationId: testMailSettings
+      tags: [businesses]
+      summary: Send a test to the saved sender
+      description: Owners only. Times are UTC. History expires after 90 days.
+      responses:
+        "200":
+          description: Send a test to the saved sender.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailResult" }
+              example: {state: accepted, failure: ""}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/mail-templates/{kind}/{locale}:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [invoice, quote] } }
+      - { name: locale, in: path, required: true, schema: { type: string, enum: [de-DE, en-US] } }
+    get:
+      operationId: getMailTemplate
+      tags: [businesses]
+      summary: Read a mail template
+      description: Owners only. Times are UTC. History expires after 90 days.
+      responses:
+        "200":
+          description: Read a mail template.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailTemplate" }
+              example: {subject: "Invoice {number}", body: "Hello {customer}"}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putMailTemplate
+      tags: [businesses]
+      summary: Save a mail template
+      description: Owners only. Use {customer}, {number}, {amount}, {due_date} for invoices or {valid_until} for quotes.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MailTemplate" } } }
+      responses:
+        "200":
+          description: Save a mail template.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailTemplate" }
+              example: {subject: "Invoice {number}", body: "Hello {customer}"}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/mail-templates/{kind}/{locale}/preview:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [invoice, quote] } }
+      - { name: locale, in: path, required: true, schema: { type: string, enum: [de-DE, en-US] } }
+    post:
+      operationId: previewMailTemplate
+      tags: [businesses]
+      summary: Preview unsaved text
+      description: Owners only. Use {customer}, {number}, {amount}, {due_date} for invoices or {valid_until} for quotes.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MailTemplate" } } }
+      responses:
+        "200":
+          description: Preview unsaved text.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailTemplate" }
+              example: {subject: "Invoice {number}", body: "Hello {customer}"}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/invoices/{invoice_id}/mail-preview:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/invoice_id" }
+    get:
+      operationId: previewInvoiceMail
+      tags: [businesses]
+      summary: Compose a message
+      description: Owners and members with an issued document only. Times are UTC. History expires after 90 days.
+      responses:
+        "200":
+          description: Compose a message.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailPreview" }
+              example: {subject: Invoice, body: Hello, recipient: "", attachment: invoice.pdf, bcc: "", configured: true}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/invoice_id" }
+    get:
+      operationId: listInvoiceMail
+      tags: [businesses]
+      summary: Read sending history
+      description: Owners and members with an issued document only. Times are UTC. History expires after 90 days.
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: Read sending history.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailHistory" }
+              example: {items: [], next_cursor: ""}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: sendInvoiceMail
+      tags: [businesses]
+      summary: Submit a message
+      description: Owners and members with an issued document only. Use a fresh UUIDv7 per send and repeat it only with identical input. Pass the latest attempt ID or null for the first send. Confirm another copy after acceptance or uncertainty. Check the relay first for unknown results. Acceptance does not prove delivery.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MailSubmission" } } }
+      responses:
+        "200":
+          description: Submit a message.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailAttempt" }
+              example: {subject: Invoice, body: Hello, recipient: a@example.org, bcc: "", state: accepted, failure: "", id: 01990000-0000-7000-8000-000000000001, actor_id: 01990000-0000-7000-8000-000000000002, created_at: "2026-01-01T00:00:00Z", completed_at: "2026-01-01T00:00:01Z", expires_at: "2026-04-01T00:00:00Z"}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/quotes/{quote_id}/mail-preview:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/quote_id" }
+    get:
+      operationId: previewQuoteMail
+      tags: [businesses]
+      summary: Compose a message
+      description: Owners and members with an issued document only. Times are UTC. History expires after 90 days.
+      responses:
+        "200":
+          description: Compose a message.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailPreview" }
+              example: {subject: Invoice, body: Hello, recipient: "", attachment: invoice.pdf, bcc: "", configured: true}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/quote_id" }
+    get:
+      operationId: listQuoteMail
+      tags: [businesses]
+      summary: Read sending history
+      description: Owners and members with an issued document only. Times are UTC. History expires after 90 days.
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: Read sending history.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailHistory" }
+              example: {items: [], next_cursor: ""}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: sendQuoteMail
+      tags: [businesses]
+      summary: Submit a message
+      description: Owners and members with an issued document only. Use a fresh UUIDv7 per send and repeat it only with identical input. Pass the latest attempt ID or null for the first send. Confirm another copy after acceptance or uncertainty. Check the relay first for unknown results. Acceptance does not prove delivery.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MailSubmission" } } }
+      responses:
+        "200":
+          description: Submit a message.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailAttempt" }
+              example: {subject: Invoice, body: Hello, recipient: a@example.org, bcc: "", state: accepted, failure: "", id: 01990000-0000-7000-8000-000000000001, actor_id: 01990000-0000-7000-8000-000000000002, created_at: "2026-01-01T00:00:00Z", completed_at: "2026-01-01T00:00:01Z", expires_at: "2026-04-01T00:00:00Z"}
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
     session:
@@ -2263,6 +2532,86 @@ components:
       description: An error.
       content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } }
   schemas:
+    MailSettings:
+      type: object
+      required: [host, port, encryption, username, sender_name, sender, reply_to, bcc, enabled, configured]
+      properties:
+        host: { type: string, maxLength: 253 }
+        port: { type: integer, format: int32, minimum: 1, maximum: 65535 }
+        encryption: { type: string, enum: [starttls, tls] }
+        username: { type: string, maxLength: 254 }
+        sender_name: { type: string, maxLength: 200 }
+        sender: { type: string, maxLength: 254 }
+        reply_to: { type: string, maxLength: 254 }
+        bcc: { type: string, maxLength: 254 }
+        enabled: { type: boolean }
+        configured: { type: boolean }
+    MailSetup:
+      type: object
+      required: [host, port, encryption, username, sender_name, sender, reply_to, bcc]
+      properties:
+        host: { type: string, maxLength: 253 }
+        port: { type: integer, format: int32, minimum: 1, maximum: 65535 }
+        encryption: { type: string, enum: [starttls, tls] }
+        username: { type: string, maxLength: 254 }
+        sender_name: { type: string, maxLength: 200 }
+        sender: { type: string, maxLength: 254 }
+        reply_to: { type: string, maxLength: 254 }
+        bcc: { type: string, maxLength: 254 }
+        password: { type: string, writeOnly: true, maxLength: 512 }
+    MailTemplate:
+      type: object
+      required: [subject, body]
+      properties:
+        subject: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 10000 }
+    MailPreview:
+      type: object
+      required: [subject, body, recipient, bcc, attachment, configured]
+      properties:
+        subject: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 10000 }
+        recipient: { type: string, maxLength: 254 }
+        bcc: { type: string, maxLength: 254 }
+        attachment: { type: string, maxLength: 255 }
+        configured: { type: boolean }
+    MailSubmission:
+      type: object
+      required: [subject, body, recipient, id, expected_latest_id, confirm_copy]
+      properties:
+        subject: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 10000 }
+        recipient: { type: string, maxLength: 254 }
+        id: { type: string, format: uuid }
+        expected_latest_id: { type: [string, "null"], format: uuid }
+        confirm_copy: { type: boolean }
+    MailResult:
+      type: object
+      required: [state, failure]
+      properties:
+        state: { type: string, enum: [sending, accepted, failed, unknown] }
+        failure: { type: string, enum: ["", dns, connection, tls, authentication, refused, attachment] }
+    MailAttempt:
+      type: object
+      required: [subject, body, recipient, state, failure, id, actor_id, bcc, created_at, expires_at, completed_at]
+      properties:
+        subject: { type: string, maxLength: 200 }
+        body: { type: string, maxLength: 10000 }
+        recipient: { type: string, maxLength: 254 }
+        state: { type: string, enum: [sending, accepted, failed, unknown] }
+        failure: { type: string, enum: ["", dns, connection, tls, authentication, refused, attachment] }
+        id: { type: string, format: uuid }
+        actor_id: { type: string, format: uuid }
+        bcc: { type: string, maxLength: 254 }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        completed_at: { type: [string, "null"], format: date-time }
+    MailHistory:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/MailAttempt" } }
+        next_cursor: { type: string }
     PushConfig:
       type: object
       properties:

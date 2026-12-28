@@ -25,8 +25,8 @@ func TestFormatCents(t *testing.T) {
 		{math.MinInt64, "en-US", "-92,233,720,368,547,758.08 EUR"},
 	}
 	for _, c := range cases {
-		if got := formatCents(c.cents, "EUR", c.lang); got != c.want {
-			t.Errorf("formatCents(%d, %s) = %q, want %q", c.cents, c.lang, got, c.want)
+		if got := FormatCents(c.cents, "EUR", c.lang); got != c.want {
+			t.Errorf("FormatCents(%d, %s) = %q, want %q", c.cents, c.lang, got, c.want)
 		}
 	}
 }

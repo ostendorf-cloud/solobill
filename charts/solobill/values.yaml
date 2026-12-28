@@ -78,7 +78,7 @@ api:
   objectStoreAccessKeySecretKey: "accessKey"
   # -- Key of the secret key in that Secret.
   objectStoreSecretKeySecretKey: "secretKey"
-  # -- Name of the existing Secret that holds the encryption key: 32 bytes in base64. Empty keeps the bank connection off. A lost or changed key means that every business connects its bank again.
+  # -- Name of the existing Secret that holds the encryption key: 32 bytes in base64. Without it, bank connections and outgoing mail are off. Back up the key separately. If it changes or is lost, each business must reconnect its bank and enter the SMTP password again.
   encryptionKeySecretName: ""
   # -- Key in that Secret.
   encryptionKeySecretKey: "key"
