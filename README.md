@@ -3,7 +3,7 @@
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/wordmark-dark.svg">
-    <img src=".github/assets/wordmark.svg" alt="solobill" height="48">
+    <img src=".github/assets/wordmark.svg" alt="Solobill" height="48">
   </picture>
 </h1>
 
@@ -21,11 +21,11 @@
 
 ## ✨ What it is
 
-solobill writes invoices for a sole trader in Germany, on your own server. You keep your customers, write a draft and issue it. The issued invoice gets a number without gaps and a PDF that stays the same, also when your address or the customer changes later. You write quotes and turn them into invoices, give discounts, and correct or cancel an invoice with a new document. You record payments and other income and see what is open. You send e-invoices as ZUGFeRD and XRechnung and read the ones you receive. You upload receipts, which are locked in your own store, and book your expenses. It handles small businesses under section 19 UStG and standard VAT, in German and English.
+Solobill writes invoices for a sole trader in Germany, on your own server. You keep your customers, write a draft and issue it. The issued invoice gets a number without gaps and a PDF that stays the same, also when your address or the customer changes later. You write quotes and turn them into invoices, give discounts, and correct or cancel an invoice with a new document. You record payments and other income and see what is open. You send e-invoices as ZUGFeRD and XRechnung and read the ones you receive. You upload receipts, which are locked in your own store, and book your expenses. It handles small businesses under section 19 UStG and standard VAT, in German and English.
 
-A hosted invoicing service needs no server of your own and offers more, such as tax reports and a bank connection without a setup of your own. solobill fits when you want your invoices to stay with you. It reads the file that you export from your bank, or connects to it through Enable Banking with your own access, and suggests which invoice each amount pays.
+A hosted invoicing service needs no server of your own and offers more, such as tax reports and a bank connection without a setup of your own. Solobill fits when you want your invoices to stay with you. It reads the file that you export from your bank, or connects to it through Enable Banking with your own access, and suggests which invoice each amount pays.
 
-Read about the [limits of solobill and what a tax advisor must check](docs/03.concepts/2.what-a-tax-advisor-must-check.md).
+Read about the [limits of Solobill and what a tax advisor must check](docs/03.concepts/2.what-a-tax-advisor-must-check.md).
 
 ## 🚀 Quick start
 
@@ -45,7 +45,7 @@ Run `docker compose --profile app down` to stop the services and keep your data.
 
 Adding `--volumes` deletes the local data.
 
-On Kubernetes, [install solobill with Helm](docs/01.getting-started/2.install-with-helm.md) from the published chart and images.
+On Kubernetes, [install Solobill with Helm](docs/01.getting-started/2.install-with-helm.md) from the published chart and images.
 
 ## 📚 Documentation
 
@@ -57,4 +57,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for development tools and checks.
 
 ## 📄 License
 
-solobill is source available under the [Elastic License 2.0](LICENSE).
+Solobill is source available under the [Elastic License 2.0](LICENSE).

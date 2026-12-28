@@ -334,7 +334,7 @@ export interface paths {
         get?: never;
         /**
          * Enter the last number used elsewhere
-         * @description Only an owner, only before solobill issued an invoice in that year, and only upward.
+         * @description Only an owner, only before Solobill issued an invoice in that year, and only upward.
          */
         put: operations["setNumberSeries"];
         post?: never;
@@ -2202,8 +2202,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The filed figures of a year beside those of solobill
-         * @description Every Kennzahl of the form and every one that was entered, with the amount of solobill, the filed amount and the difference.
+         * The filed figures of a year beside those of Solobill
+         * @description Every Kennzahl of the form and every one that was entered, with the amount of Solobill, the filed amount and the difference.
          */
         get: operations["getFiledFigures"];
         put?: never;
@@ -3731,7 +3731,7 @@ export interface components {
             last_number: number;
             /**
              * Format: int64
-             * @description Invoices solobill issued in this year.
+             * @description Invoices Solobill issued in this year.
              * @example 0
              */
             issued_count: number;
@@ -5941,7 +5941,7 @@ export interface components {
              */
             next_cursor: string;
         };
-        /** @description One Kennzahl of the filed statement beside solobill. */
+        /** @description One Kennzahl of the filed statement beside Solobill. */
         FiledComparisonRow: {
             /**
              * @description The Kennzahl.
@@ -5950,12 +5950,12 @@ export interface components {
             code: string;
             /**
              * Format: int32
-             * @description The line of the form, 0 for a Kennzahl that solobill does not fill.
+             * @description The line of the form, 0 for a Kennzahl that Solobill does not fill.
              * @example 15
              */
             line: number;
             /**
-             * @description The label of the form, empty for a total and for a Kennzahl that solobill does not fill.
+             * @description The label of the form, empty for a total and for a Kennzahl that Solobill does not fill.
              * @example Umsatzsteuerpflichtige Betriebseinnahmen
              */
             label: string;
@@ -5967,7 +5967,7 @@ export interface components {
             total?: "income" | "expense";
             /**
              * Format: int64
-             * @description The amount of solobill.
+             * @description The amount of Solobill.
              * @example 100000
              */
             amount_cents: number;
@@ -5979,12 +5979,12 @@ export interface components {
             filed_cents?: number;
             /**
              * Format: int64
-             * @description The filed amount less that of solobill.
+             * @description The filed amount less that of Solobill.
              * @example 0
              */
             difference_cents: number;
         };
-        /** @description The filed figures of a year beside those of solobill. */
+        /** @description The filed figures of a year beside those of Solobill. */
         FiledFigures: {
             /**
              * @example equal
@@ -6019,7 +6019,7 @@ export interface components {
             /** @example [] */
             warnings: ("turn_of_year_unreviewed" | "earlier_year_open" | "receipts_without_expense" | "filed_figures_missing")[];
             /**
-             * @description How the filed figures of an open year stand to those of solobill. A difference needs a note to close.
+             * @description How the filed figures of an open year stand to those of Solobill. A difference needs a note to close.
              * @example none
              * @enum {string}
              */

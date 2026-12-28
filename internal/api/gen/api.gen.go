@@ -3701,7 +3701,7 @@ type ClosingCheck struct {
 	// Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
 	FiguresSha256 string `json:"figures_sha256"`
 
-	// FiledFigures How the filed figures of an open year stand to those of solobill. A difference needs a note to close.
+	// FiledFigures How the filed figures of an open year stand to those of Solobill. A difference needs a note to close.
 	//
 	// Example: none
 	FiledFigures ClosingCheckFiledFigures `json:"filed_figures"`
@@ -3713,7 +3713,7 @@ type ClosingCheck struct {
 // ClosingCheckBlockers defines model for ClosingCheck.Blockers.
 type ClosingCheckBlockers string
 
-// ClosingCheckFiledFigures How the filed figures of an open year stand to those of solobill. A difference needs a note to close.
+// ClosingCheckFiledFigures How the filed figures of an open year stand to those of Solobill. A difference needs a note to close.
 //
 // Example: none
 type ClosingCheckFiledFigures string
@@ -4123,9 +4123,9 @@ type FileStoreLock string
 // FileStoreState Example: ready
 type FileStoreState string
 
-// FiledComparisonRow One Kennzahl of the filed statement beside solobill.
+// FiledComparisonRow One Kennzahl of the filed statement beside Solobill.
 type FiledComparisonRow struct {
-	// AmountCents The amount of solobill.
+	// AmountCents The amount of Solobill.
 	//
 	// Example: 100000
 	AmountCents int64 `json:"amount_cents"`
@@ -4135,7 +4135,7 @@ type FiledComparisonRow struct {
 	// Example: 112
 	Code string `json:"code"`
 
-	// DifferenceCents The filed amount less that of solobill.
+	// DifferenceCents The filed amount less that of Solobill.
 	//
 	// Example: 0
 	DifferenceCents int64 `json:"difference_cents"`
@@ -4145,12 +4145,12 @@ type FiledComparisonRow struct {
 	// Example: 100000
 	FiledCents *int64 `json:"filed_cents,omitempty"`
 
-	// Label The label of the form, empty for a total and for a Kennzahl that solobill does not fill.
+	// Label The label of the form, empty for a total and for a Kennzahl that Solobill does not fill.
 	//
 	// Example: Umsatzsteuerpflichtige Betriebseinnahmen
 	Label string `json:"label"`
 
-	// Line The line of the form, 0 for a Kennzahl that solobill does not fill.
+	// Line The line of the form, 0 for a Kennzahl that Solobill does not fill.
 	//
 	// Example: 15
 	Line int32 `json:"line"`
@@ -4166,7 +4166,7 @@ type FiledComparisonRow struct {
 // Example: income
 type FiledComparisonRowTotal string
 
-// FiledFigures The filed figures of a year beside those of solobill.
+// FiledFigures The filed figures of a year beside those of Solobill.
 type FiledFigures struct {
 	// RecordedAt Example: 2026-12-01T09:15:00Z
 	RecordedAt *time.Time           `json:"recorded_at,omitempty"`
@@ -4870,7 +4870,7 @@ type MoneyAccountList struct {
 
 // NumberSeries The invoice counter of one year.
 type NumberSeries struct {
-	// IssuedCount Invoices solobill issued in this year.
+	// IssuedCount Invoices Solobill issued in this year.
 	//
 	// Example: 0
 	IssuedCount int64 `json:"issued_count"`
@@ -6684,7 +6684,7 @@ type ServerInterface interface {
 	// ListTaxYearEntries The bookings behind an amount
 	// (GET /v1/businesses/{business_id}/tax-years/{year}/entries)
 	ListTaxYearEntries(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32, params ListTaxYearEntriesParams)
-	// GetFiledFigures The filed figures of a year beside those of solobill
+	// GetFiledFigures The filed figures of a year beside those of Solobill
 	// (GET /v1/businesses/{business_id}/tax-years/{year}/filed-figures)
 	GetFiledFigures(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
 	// RecordFiledFigures Enter the filed figures of a year
@@ -22348,7 +22348,7 @@ type StrictServerInterface interface {
 	// ListTaxYearEntries The bookings behind an amount
 	// (GET /v1/businesses/{business_id}/tax-years/{year}/entries)
 	ListTaxYearEntries(ctx context.Context, request ListTaxYearEntriesRequestObject) (ListTaxYearEntriesResponseObject, error)
-	// GetFiledFigures The filed figures of a year beside those of solobill
+	// GetFiledFigures The filed figures of a year beside those of Solobill
 	// (GET /v1/businesses/{business_id}/tax-years/{year}/filed-figures)
 	GetFiledFigures(ctx context.Context, request GetFiledFiguresRequestObject) (GetFiledFiguresResponseObject, error)
 	// RecordFiledFigures Enter the filed figures of a year

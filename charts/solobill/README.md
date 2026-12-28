@@ -1,6 +1,6 @@
 # solobill
 
-Invoices for sole traders in Germany, the API and the web app, with an optional landing page and documentation site.
+Solobill helps sole traders in Germany write invoices. This chart installs the API and web app and can also serve the landing page and documentation.
 
 **Homepage:** <https://github.com/ostendorf-cloud/solobill>
 
