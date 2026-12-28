@@ -44,9 +44,9 @@ type Message struct {
 
 // Transport validates relay destinations before opening a TLS session.
 type Transport struct {
-	lookup func(context.Context, string, string) ([]netip.Addr, error)
-	dial   func(context.Context, string, string) (net.Conn, error)
-	roots  *x509.CertPool
+	Lookup func(context.Context, string, string) ([]netip.Addr, error)
+	Dial   func(context.Context, string, string) (net.Conn, error)
+	Roots  *x509.CertPool
 }
 
 // Mailbox accepts one bare ASCII address.
@@ -75,7 +75,7 @@ func public(ip netip.Addr) bool {
 }
 
 func (t Transport) connect(ctx context.Context, r Relay) (net.Conn, string) {
-	lookup := t.lookup
+	lookup := t.Lookup
 	if lookup == nil {
 		lookup = net.DefaultResolver.LookupNetIP
 	}
@@ -88,7 +88,7 @@ func (t Transport) connect(ctx context.Context, r Relay) (net.Conn, string) {
 			return nil, "dns"
 		}
 	}
-	dial := t.dial
+	dial := t.Dial
 	if dial == nil {
 		dial = (&net.Dialer{Timeout: 5 * time.Second}).DialContext
 	}
@@ -119,7 +119,7 @@ func (t Transport) Send(ctx context.Context, r Relay, m Message) (string, string
 	if conn.SetDeadline(end) != nil {
 		return "failed", "connection"
 	}
-	config := &tls.Config{ServerName: r.Host, RootCAs: t.roots, MinVersion: tls.VersionTLS12}
+	config := &tls.Config{ServerName: r.Host, RootCAs: t.Roots, MinVersion: tls.VersionTLS12}
 	stream := conn
 	if r.Implicit {
 		encrypted := tls.Client(conn, config)
@@ -168,10 +168,18 @@ func encoded(w io.Writer, data []byte) {
 	}
 }
 
+// Fold only between complete encoded words. Unfolding preserves their decoded text.
+func foldWords(value string) string {
+	if !strings.HasPrefix(value, "=?") {
+		return value
+	}
+	return strings.ReplaceAll(value, "?= =?", "?=\r\n =?")
+}
+
 func encode(r Relay, m Message) []byte {
 	var b bytes.Buffer
 	from := mail.Address{Name: r.Name, Address: r.Sender}
-	fmt.Fprintf(&b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\nMIME-Version: 1.0\r\n", from.String(), m.To, mime.QEncoding.Encode("utf-8", m.Subject), time.Now().UTC().Format(time.RFC1123Z), uuid.NewString(), strings.Split(r.Sender, "@")[1])
+	fmt.Fprintf(&b, "From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nMessage-ID: <%s@%s>\r\nMIME-Version: 1.0\r\n", foldWords(from.String()), m.To, foldWords(mime.QEncoding.Encode("utf-8", m.Subject)), time.Now().UTC().Format(time.RFC1123Z), uuid.NewString(), strings.Split(r.Sender, "@")[1])
 	if r.Reply != "" {
 		fmt.Fprintf(&b, "Reply-To: %s\r\n", r.Reply)
 	}

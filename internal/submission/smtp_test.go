@@ -78,9 +78,9 @@ func TestHandoff(t *testing.T) {
 		t.Run(tc.stop, func(t *testing.T) {
 			implicit := tc.stop != "upgrade" && tc.stop != "no upgrade"
 			client, server := net.Pipe()
-			tr := Transport{roots: pool, lookup: func(context.Context, string, string) ([]netip.Addr, error) {
+			tr := Transport{Roots: pool, Lookup: func(context.Context, string, string) ([]netip.Addr, error) {
 				return []netip.Addr{netip.MustParseAddr("8.8.8.8")}, nil
-			}, dial: func(context.Context, string, string) (net.Conn, error) { return client, nil }}
+			}, Dial: func(context.Context, string, string) (net.Conn, error) { return client, nil }}
 			done := make(chan struct{})
 			go func() {
 				defer close(done)
@@ -149,5 +149,27 @@ func TestHandoff(t *testing.T) {
 				t.Error(state, reason)
 			}
 		})
+	}
+}
+
+func TestLongHeaders(t *testing.T) {
+	name := strings.Repeat("ü", 200)
+	data := encode(Relay{Name: name, Sender: "sender@example.org"}, Message{Subject: name, To: "to@example.org"})
+	for line := range bytes.SplitSeq(data, []byte("\r\n")) {
+		if len(line) > 998 {
+			t.Fatalf("line has %d bytes", len(line))
+		}
+	}
+	msg, err := mail.ReadMessage(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, err := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	if err != nil || subject != name {
+		t.Fatal("wrong decoded subject")
+	}
+	from, err := mail.ParseAddress(msg.Header.Get("From"))
+	if err != nil || from.Name != name {
+		t.Fatal("wrong decoded sender")
 	}
 }
