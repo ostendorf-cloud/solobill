@@ -3,8 +3,25 @@
 package httpserver_test
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"mime"
+	"mime/multipart"
+	"net"
+	"net/http/httptest"
+	"net/mail"
+	"net/netip"
+	"net/textproto"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -13,6 +30,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/db"
+	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/documentmail"
 	"github.com/ostendorf-cloud/solobill/internal/httpserver"
 	"github.com/ostendorf-cloud/solobill/internal/seal"
@@ -28,6 +48,7 @@ func TestDocumentMail(t *testing.T) {
 	var pdf []byte
 	started, release := make(chan struct{}), make(chan struct{})
 	var svc *documentmail.Service
+	replica := &fixture{t: t}
 	f := newFixture(t, func(o *httpserver.Options) {
 		o.Mail = &documentmail.Service{Pool: o.Pool, Now: o.Now, Cipher: cipher, Send: func(_ context.Context, r submission.Relay, m submission.Message) (string, string) {
 			if r.Password.Reveal() != "test-value" || !bytes.Equal(m.PDF, pdf) || m.Subject != "Edited" {
@@ -47,6 +68,7 @@ func TestDocumentMail(t *testing.T) {
 			return "accepted", ""
 		}}
 		svc = o.Mail
+		replica.handler = httpserver.New(*o)
 	})
 	s := f.person(ada).shop()
 	settings := s.base + "/mail-settings"
@@ -56,6 +78,16 @@ func TestDocumentMail(t *testing.T) {
 		t.Fatal("not configured")
 	}
 	delete(in, "password")
+	for _, key := range []string{"bcc", "reply_to", "sender_name"} {
+		bad := maps.Clone(in)
+		delete(bad, key)
+		call[gen.Problem](s.person, "PUT", settings, bad, 400)
+		bad[key] = nil
+		call[gen.Problem](s.person, "PUT", settings, bad, 400)
+	}
+	if call[gen.MailSettings](s.person, "GET", settings, nil, 200) != saved {
+		t.Fatal("settings changed")
+	}
 	call[gen.MailSettings](s.person, "PUT", settings, in, 200)
 	in["host"] = "other.example.org"
 	call[gen.Problem](s.person, "PUT", settings, in, 400)
@@ -92,6 +124,15 @@ func TestDocumentMail(t *testing.T) {
 	}
 	path += "attempts"
 	send := object{"id": uuid.Must(uuid.NewV7()), "recipient": "to@example.org", "subject": "Edited", "body": "Hi", "expected_latest_id": nil, "confirm_copy": false}
+	for _, key := range []string{"expected_latest_id", "confirm_copy"} {
+		bad := maps.Clone(send)
+		delete(bad, key)
+		call[gen.Problem](s.person, "POST", path, bad, 400)
+	}
+	if len(call[gen.MailHistory](s.person, "GET", path, nil, 200).Items) != 0 {
+		t.Fatal("invalid send claimed")
+	}
+	f.clock.Advance(4 * time.Minute)
 	first := call[gen.MailAttempt](s.person, "POST", path, send, 200)
 	again := call[gen.MailAttempt](s.person, "POST", path, send, 200)
 	if first.Id != again.Id || count.Load() != 1 || first.State != "accepted" {
@@ -126,6 +167,7 @@ func TestDocumentMail(t *testing.T) {
 	send["expected_latest_id"], send["confirm_copy"] = nil, false
 	call[gen.Problem](member, "POST", attempts, send, 409)
 	send["id"] = uuid.Must(uuid.NewV7())
+	f.clock.Advance(-8 * time.Minute)
 	result := make(chan int, 1)
 	go func() { result <- member.do("POST", attempts, send).Code }()
 	select {
@@ -135,7 +177,7 @@ func TestDocumentMail(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("send stalled")
 	}
-	active := call[gen.MailAttempt](member, "POST", attempts, send, 200)
+	active := call[gen.MailAttempt](person{f: replica, cookie: member.cookie}, "POST", attempts, send, 200)
 	if active.State != "sending" {
 		t.Error(active.State)
 	}
@@ -168,7 +210,30 @@ func TestDocumentMail(t *testing.T) {
 			t.Errorf("mail data in %s", name)
 		}
 	}
-	f.clock.Advance(91 * 24 * time.Hour)
+	for _, text := range []string{"test-value", "to@example.org", "Edited", "copy@example.org"} {
+		if strings.Contains(f.logs.String(), text) {
+			t.Error("mail data in logs")
+		}
+	}
+	// The quote key was four minutes ahead. Delete it one minute after row expiry.
+	f.clock.Advance(90*24*time.Hour - time.Minute)
+	b := uuid.MustParse(s.id)
+	err = db.InBusinessTx(t.Context(), svc.Pool, b, func(q *sqlcgen.Queries) error {
+		return q.DeleteExpiredMail(t.Context(), sqlcgen.DeleteExpiredMailParams{BusinessID: b, Cutoff: f.clock.Now().Add(-90 * 24 * time.Hour)})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused(member, "POST", attempts, send, 400, gen.InvalidRequest)
+	// The invoice key was four minutes behind and has expired while its row is still live.
+	f.clock.Advance(4 * time.Minute)
+	slow := maps.Clone(send)
+	slow["id"] = first.Id
+	call[gen.MailAttempt](s.person, "POST", path, slow, 200)
+	if count.Load() != 4 {
+		t.Fatal("unexpected repeat")
+	}
+	f.clock.Advance(24 * time.Hour)
 	refused(member, "POST", attempts, send, 400, gen.InvalidRequest)
 	if len(call[gen.MailHistory](s.person, "GET", path, nil, 200).Items) != 0 || !bytes.Equal(invoicePDF, s.pdf(issued)) {
 		t.Fatal("wrong expiry")
@@ -209,23 +274,33 @@ func TestMailTemplates(t *testing.T) {
 }
 
 func TestMailOriginalPDF(t *testing.T) {
-	for _, kind := range []string{"import", "ZUGFeRD"} {
+	for _, kind := range []string{"import", "ZUGFeRD", "legacy", "quote"} {
 		t.Run(kind, func(t *testing.T) {
 			cipher, err := seal.New(bytes.Repeat([]byte{7}, seal.KeySize))
 			if err != nil {
 				t.Fatal(err)
 			}
-			var attachment []byte
+			transport, messages := mailRelay(t)
+			var svc *documentmail.Service
 			f := newFixture(t, func(o *httpserver.Options) {
-				o.Mail = &documentmail.Service{Pool: o.Pool, Now: o.Now, Cipher: cipher, Send: func(_ context.Context, _ submission.Relay, m submission.Message) (string, string) {
-					attachment = m.PDF
-					return "accepted", ""
-				}}
+				svc = &documentmail.Service{Pool: o.Pool, Now: o.Now, Cipher: cipher, Send: transport.Send}
+				o.Mail = svc
 			})
-			s := f.person(ada).eShop()
+			person := f.person(ada)
+			var s shop
+			resource := "/invoices/"
 			var id uuid.UUID
 			var original []byte
-			if kind == "import" {
+			switch kind {
+			case "legacy":
+				s = person.shop()
+				id = legacyInvoice(t, s, svc)
+			case "quote":
+				s = person.shop()
+				id = s.issueQuote(s.quote()).Id
+				resource = "/quotes/"
+			case "import":
+				s = person.eShop().shop
 				original = []byte("%PDF-1.7\noriginal")
 				data := importZIP(t, map[string][]string{
 					"customers": {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"},
@@ -233,7 +308,8 @@ func TestMailOriginalPDF(t *testing.T) {
 				}, map[string][]byte{"a.pdf": original})
 				call[gen.DataImport](s.person, "POST", s.base+"/data-imports", upload{name: "books.zip", content: data}, 201)
 				id = call[gen.InvoiceList](s.person, "GET", s.base+"/invoices", nil, 200).Items[0].Id
-			} else {
+			case "ZUGFeRD":
+				s = person.eShop().shop
 				issued := s.issue(s.eDraft(nil))
 				id = issued.Id
 				original = s.pdf(issued)
@@ -241,17 +317,156 @@ func TestMailOriginalPDF(t *testing.T) {
 					t.Fatal("missing embedded XML")
 				}
 			}
-			call[gen.MailSettings](s.person, "PUT", s.base+"/mail-settings", object{"host": "smtp.example.org", "port": 465, "encryption": "tls", "username": "u", "password": "test-value", "sender": "sender@example.org", "sender_name": "Shop", "bcc": "", "reply_to": ""}, 200)
-			path := s.base + "/invoices/" + id.String()
+			call[gen.MailSettings](s.person, "PUT", s.base+"/mail-settings", object{"host": "example.com", "port": 465, "encryption": "tls", "username": "u", "password": "test-value", "sender": "sender@example.org", "sender_name": "Shop", "bcc": "", "reply_to": ""}, 200)
+			test := call[gen.MailResult](s.person, "POST", s.base+"/mail-settings/test", nil, 200)
+			if test.State != "accepted" {
+				t.Fatal(test.State)
+			}
+			readMail(t, <-messages, true)
+			path := s.base + resource + id.String()
 			preview := call[gen.MailPreview](s.person, "GET", path+"/mail-preview", nil, 200)
 			if kind == "import" && preview.Recipient != "" {
 				t.Fatal("unexpected recipient")
 			}
 			result := call[gen.MailAttempt](s.person, "POST", path+"/mail-attempts", object{"id": uuid.Must(uuid.NewV7()), "recipient": "to@example.org", "subject": preview.Subject, "body": preview.Body, "expected_latest_id": nil, "confirm_copy": false}, 200)
 			download := s.do("GET", path+"/pdf", nil)
-			if result.State != "accepted" || download.Code != 200 || !bytes.Equal(original, attachment) || !bytes.Equal(attachment, download.Body.Bytes()) {
+			if result.State != "accepted" {
+				t.Fatal(result.State, result.Failure)
+			}
+			attachment := readMail(t, <-messages, false)
+			if download.Code != 200 || original != nil && !bytes.Equal(original, attachment) || !bytes.Equal(attachment, download.Body.Bytes()) {
 				t.Fatal("attachment differs from original or download")
+			}
+			// The fixture rejects the next message with a private diagnostic.
+			response := s.do("POST", s.base+"/mail-settings/test", nil)
+			if response.Code != 200 || !strings.Contains(response.Body.String(), "refused") {
+				t.Fatal("expected relay refusal")
+			}
+			readMail(t, <-messages, true)
+			for _, text := range []string{"private relay detail", "test-value", "sender@example.org", "to@example.org", preview.Subject} {
+				if strings.Contains(f.logs.String(), text) || strings.Contains(response.Body.String(), text) {
+					t.Error("private data in diagnostics")
+				}
+			}
+			if len(call[gen.MailHistory](s.person, "GET", path+"/mail-attempts", nil, 200).Items) != 1 {
+				t.Error("unexpected history after relay test")
 			}
 		})
 	}
+}
+
+// Issue a separate draft using the historical payload shape.
+func legacyInvoice(t *testing.T, s shop, svc *documentmail.Service) uuid.UUID {
+	t.Helper()
+	source := s.issue(s.draft(0))
+	draft := s.draft(0)
+	b := uuid.MustParse(s.id)
+	ctx := t.Context()
+	err := db.InBusinessTx(ctx, svc.Pool, b, func(q *sqlcgen.Queries) error {
+		doc, err := q.GetDocument(ctx, sqlcgen.GetDocumentParams{BusinessID: b, ID: source.Id, Types: []string{"invoice"}})
+		if err != nil {
+			return err
+		}
+		members, err := q.ListMembers(ctx, sqlcgen.ListMembersParams{BusinessID: b, MaxRows: 1})
+		if err != nil {
+			return err
+		}
+		payload, err := docpayload.Unmarshal(doc.FrozenPayload)
+		if err != nil {
+			return err
+		}
+		v := payload.FrozenPayloadV1
+		v.Version = docpayload.Version1
+		v.Number = "RE-LEGACY"
+		v.NumberValue++
+		raw, err := json.Marshal(v)
+		if err != nil {
+			return err
+		}
+		hash := sha256.Sum256(raw)
+		now := svc.Now()
+		return q.IssueDocument(ctx, sqlcgen.IssueDocumentParams{BusinessID: b, ID: draft.Id, Number: &v.NumberValue, NumberYear: doc.NumberYear, DisplayNumber: &v.Number, FrozenPayload: raw, FrozenPayloadSha256: hash[:], IssueDate: doc.IssueDate, IssuedAt: &now, IssuedBy: &members[0].UserID})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return draft.Id
+}
+
+func mailRelay(t *testing.T) (submission.Transport, <-chan []byte) {
+	t.Helper()
+	fixture := httptest.NewTLSServer(nil)
+	t.Cleanup(fixture.Close)
+	roots := x509.NewCertPool()
+	roots.AddCert(fixture.Certificate())
+	messages := make(chan []byte, 3)
+	var submissions atomic.Int32
+	tr := submission.Transport{Roots: roots, Lookup: func(context.Context, string, string) ([]netip.Addr, error) {
+		return []netip.Addr{netip.MustParseAddr("8.8.8.8")}, nil
+	}, Dial: func(context.Context, string, string) (net.Conn, error) {
+		client, server := net.Pipe()
+		go func() {
+			defer func() { _ = server.Close() }()
+			c := tls.Server(server, fixture.TLS.Clone())
+			r := textproto.NewReader(bufio.NewReader(c))
+			_, _ = fmt.Fprint(c, "220 ready\r\n")
+			for _, reply := range []string{"250-local\r\n250 AUTH PLAIN", "235 ok", "250 ok", "250 ok", "354 go"} {
+				if _, err := r.ReadLine(); err != nil {
+					return
+				}
+				_, _ = fmt.Fprint(c, reply+"\r\n")
+			}
+			data, err := r.ReadDotBytes()
+			if err != nil {
+				return
+			}
+			messages <- data
+			if submissions.Add(1) == 3 {
+				_, _ = fmt.Fprint(c, "550 private relay detail\r\n")
+				return
+			}
+			_, _ = fmt.Fprint(c, "250 accepted\r\n")
+		}()
+		return client, nil
+	}}
+	return tr, messages
+}
+
+func readMail(t *testing.T, data []byte, test bool) []byte {
+	t.Helper()
+	msg, err := mail.ReadMessage(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := multipart.NewReader(msg.Body, params["boundary"])
+	text, err := parts.NextPart()
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(base64.NewDecoder(base64.StdEncoding, text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if test {
+		if msg.Header.Get("To") != "sender@example.org" || string(body) != "solobill SMTP test" {
+			t.Fatal("unexpected test message")
+		}
+		if _, err = parts.NextPart(); !errors.Is(err, io.EOF) {
+			t.Fatal("test mail has attachment")
+		}
+		return nil
+	}
+	part, err := parts.NextPart()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pdf, err := io.ReadAll(base64.NewDecoder(base64.StdEncoding, part))
+	if err != nil || part.Header.Get("Content-Type") != "application/pdf" {
+		t.Fatal("invalid attachment")
+	}
+	return pdf
 }

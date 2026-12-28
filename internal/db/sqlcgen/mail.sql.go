@@ -193,7 +193,7 @@ func (q *Queries) MailCleanupBusinesses(ctx context.Context, afterID uuid.UUID) 
 }
 
 const mailDocument = `-- name: MailDocument :one
-SELECT d.frozen_payload, c.email FROM documents d
+SELECT d.frozen_payload, d.frozen_payload_sha256, c.email FROM documents d
 JOIN customers c ON c.business_id = d.business_id AND c.id = d.customer_id
 WHERE d.business_id = $1 AND d.id = $2 AND d.state = 'issued' AND d.type = ANY($3::text[])
 `
@@ -205,14 +205,15 @@ type MailDocumentParams struct {
 }
 
 type MailDocumentRow struct {
-	FrozenPayload []byte
-	Email         string
+	FrozenPayload       []byte
+	FrozenPayloadSha256 []byte
+	Email               string
 }
 
 func (q *Queries) MailDocument(ctx context.Context, arg MailDocumentParams) (MailDocumentRow, error) {
 	row := q.db.QueryRow(ctx, mailDocument, arg.BusinessID, arg.ID, arg.Types)
 	var i MailDocumentRow
-	err := row.Scan(&i.FrozenPayload, &i.Email)
+	err := row.Scan(&i.FrozenPayload, &i.FrozenPayloadSha256, &i.Email)
 	return i, err
 }
 

@@ -51,7 +51,7 @@ func (s Service) Preview(ctx context.Context, d Document) (gen.MailPreview, erro
 		if err != nil {
 			return err
 		}
-		p, err := docpayload.Unmarshal(doc.FrozenPayload)
+		p, err := invoice.Frozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
 		if err != nil {
 			return err
 		}
@@ -151,11 +151,6 @@ func (s Service) Submit(ctx context.Context, d Document, in gen.MailSubmission) 
 			return err
 		}
 		now := s.now()
-		sec, nsec := in.Id.Time().UnixTime()
-		issued := time.Unix(sec, nsec)
-		if in.Id.Version() != 7 || in.Id.Variant() != uuid.RFC4122 || !issued.After(now.Add(-retention)) || issued.After(now.Add(5*time.Minute)) || !valid(in.Subject, in.Body) || !submission.Mailbox(in.Recipient) {
-			return problem.Invalid("message", "Check the attempt ID, recipient and message")
-		}
 		var err error
 		row, err = q.GetMailAttempt(ctx, sqlcgen.GetMailAttemptParams{BusinessID: d.Business, ID: in.Id})
 		if err == nil {
@@ -166,6 +161,13 @@ func (s Service) Submit(ctx context.Context, d Document, in gen.MailSubmission) 
 		}
 		if !db.IsNoRows(err) {
 			return err
+		}
+		// Reserve the full permitted clock lead so a deleted claim can never be recreated.
+		const skew = 5 * time.Minute
+		sec, nsec := in.Id.Time().UnixTime()
+		issued := time.Unix(sec, nsec)
+		if in.Id.Version() != 7 || in.Id.Variant() != uuid.RFC4122 || !issued.After(now.Add(-retention+skew)) || issued.After(now.Add(skew)) || !valid(in.Subject, in.Body) || !submission.Mailbox(in.Recipient) {
+			return problem.Invalid("message", "Check the attempt ID, recipient and message")
 		}
 		rows, err := d.rows(ctx, q, now, 1, uuid.Nil)
 		if err != nil {
