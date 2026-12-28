@@ -16,12 +16,14 @@ COPY apps/landing/package.json apps/landing/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --filter @solobill/landing...
 
 COPY apps/landing ./apps/landing
+COPY apps/version.ts ./apps/version.ts
 # The site is built once. Every address and the base path are placeholders of static-server, which
 # writes the real values into the files when the container starts (STATIC_SERVER_PUBLIC_URL and
 # the variables of build/landing/static-server.yaml). The file build/landing/build.env holds them,
 # and the task build:landing reads the same file.
 COPY build/landing/build.env /tmp/build.env
 # The result is in apps/landing/.output/public.
+ARG VERSION=dev
 RUN set -a && . /tmp/build.env && set +a && pnpm --filter @solobill/landing exec nuxt generate
 
 FROM ${BASE}

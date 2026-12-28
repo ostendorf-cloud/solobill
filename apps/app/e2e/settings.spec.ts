@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { expectVersion } from './version.ts'
 import type { Page } from '@playwright/test'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 
@@ -282,3 +283,22 @@ test.describe('notifications', () => {
     await expect(page.getByRole('link', { name: 'Notifications' })).toHaveCount(0)
   })
 })
+
+for (const locale of ['en-US', 'de-DE']) {
+  for (const legal of [true, false]) {
+    test(`shows one build after the links in ${locale} with legal addresses ${legal}`, async ({ page }) => {
+      const german = locale === 'de-DE'
+      if (!legal) {
+        await page.route('**/config.json', (route) => route.fulfill({ json: { api_url: apiOrigin } }))
+      }
+      await page.goto(`/${locale}/sign-in`)
+      const footer = page.getByRole('navigation', { name: german ? 'Rechtliches' : 'Legal' })
+      const links = legal
+        ? german
+          ? ['Impressum (öffnet in neuem Tab)', 'Datenschutz (öffnet in neuem Tab)']
+          : ['Imprint (opens in a new tab)', 'Privacy (opens in a new tab)']
+        : []
+      await expectVersion(footer, german, links)
+    })
+  }
+}

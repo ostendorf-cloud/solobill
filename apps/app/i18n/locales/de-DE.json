@@ -91,6 +91,8 @@
     "system": "System"
   },
   "legal": {
+    "build": "Entwicklungsversion",
+    "release": "Versionshinweise zu solobill {tag}",
     "label": "Rechtliches",
     "imprint": "Impressum",
     "privacy": "Datenschutz",

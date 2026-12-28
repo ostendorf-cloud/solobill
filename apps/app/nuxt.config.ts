@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { releaseInfo } from '../version'
 export default defineNuxtConfig({
+  appConfig: { release: releaseInfo(process.env.VERSION) },
   compatibilityDate: '2026-12-01',
   ssr: false,
   devtools: { enabled: false },

@@ -91,6 +91,8 @@
     "system": "System"
   },
   "legal": {
+    "build": "Development build",
+    "release": "Release notes for solobill {tag}",
     "label": "Legal",
     "imprint": "Imprint",
     "privacy": "Privacy",

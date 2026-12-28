@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { expectVersion } from '../../app/e2e/version.ts'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
@@ -231,8 +232,6 @@ for (const { locale, missing, titles } of legalPages) {
 
 test('shows no legal link without the addresses, and no error', async ({ page }) => {
   await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}/de-DE/`)
-  const footer = page.getByRole('contentinfo')
-  await expect(footer.getByRole('link')).toHaveText(['Dokumentation', 'GitHub', 'Lizenz'])
   // The page is interactive, so a mismatch of the hydration would be on the console by now.
   await page.getByRole('tab', { name: 'Helm' }).click()
   await expect(page.getByRole('tabpanel')).toContainText('helm install solobill')
@@ -376,3 +375,18 @@ test('keeps the controls working without documentation after hydration', async (
     'https://git.example.com/solobill',
   )
 })
+
+for (const locale of ['en-US', 'de-DE']) {
+  for (const legal of [true, false]) {
+    test(`shows one build after the links in ${locale} with legal addresses ${legal}`, async ({ page }) => {
+      const german = locale === 'de-DE'
+      const origin = legal ? '' : `http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}`
+      await page.goto(`${origin}/${locale}/`, { waitUntil: 'networkidle' })
+      const footer = page.getByRole('contentinfo')
+      const links = german ? ['Dokumentation', 'GitHub', 'Lizenz'] : ['Documentation', 'GitHub', 'License']
+      if (legal)
+        links.push(...(german ? ['Impressum', 'Datenschutzerklärung'] : ['Imprint', 'Privacy policy']))
+      await expectVersion(footer, german, links)
+    })
+  }
+}
