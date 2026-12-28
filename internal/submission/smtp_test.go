@@ -4,12 +4,19 @@ package submission
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
+	"errors"
 	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
 	"net"
 	"net/http/httptest"
+	"net/mail"
 	"net/netip"
 	"net/textproto"
 	"strings"
@@ -29,7 +36,38 @@ func TestDestinations(t *testing.T) {
 	}
 }
 
+func checkAttachment(data, want []byte) error {
+	msg, err := mail.ReadMessage(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	_, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	if err != nil {
+		return err
+	}
+	parts := multipart.NewReader(msg.Body, params["boundary"])
+	if _, err = parts.NextPart(); err != nil {
+		return err
+	}
+	pdf, err := parts.NextPart()
+	if err != nil {
+		return err
+	}
+	got, err := io.ReadAll(base64.NewDecoder(base64.StdEncoding, pdf))
+	if err != nil {
+		return err
+	}
+	if pdf.FileName() != "a.pdf" || pdf.Header.Get("Content-Type") != "application/pdf" || !bytes.Equal(got, want) {
+		return fmt.Errorf("wrong attachment")
+	}
+	if _, err = parts.NextPart(); !errors.Is(err, io.EOF) {
+		return fmt.Errorf("unexpected extra part")
+	}
+	return nil
+}
+
 func TestHandoff(t *testing.T) {
+	pdf := bytes.Repeat([]byte("%PDF-1.7\r\n.\x00\xff"), 64)
 	fixture := httptest.NewTLSServer(nil)
 	defer fixture.Close()
 	pool := x509.NewCertPool()
@@ -70,7 +108,7 @@ func TestHandoff(t *testing.T) {
 					}
 				}
 				data, err := reader.ReadDotBytes()
-				if err != nil || strings.Contains(string(data), "copy@example.org") || !strings.Contains(string(data), "cGRm") {
+				if err != nil || strings.Contains(string(data), "copy@example.org") || checkAttachment(data, pdf) != nil {
 					t.Error("wrong MIME message")
 				}
 				if tc.stop == "lost" {
@@ -82,7 +120,7 @@ func TestHandoff(t *testing.T) {
 				}
 				_, _ = fmt.Fprint(c, "250 accepted\r\n")
 			}()
-			state, reason := tr.Send(t.Context(), Relay{Host: "example.com", Implicit: true, Sender: "sender@example.org", BCC: "copy@example.org"}, Message{To: "to@example.org", PDF: []byte("pdf"), Filename: "a.pdf"})
+			state, reason := tr.Send(t.Context(), Relay{Host: "example.com", Implicit: true, Sender: "sender@example.org", BCC: "copy@example.org"}, Message{To: "to@example.org", PDF: pdf, Filename: "a.pdf"})
 			<-done
 			if state != tc.want {
 				t.Error(state, reason)

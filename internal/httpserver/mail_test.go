@@ -5,6 +5,7 @@ package httpserver_test
 import (
 	"bytes"
 	"context"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -25,14 +26,27 @@ func TestDocumentMail(t *testing.T) {
 	}
 	var count atomic.Int32
 	var pdf []byte
+	started, release := make(chan struct{}), make(chan struct{})
+	var svc *documentmail.Service
 	f := newFixture(t, func(o *httpserver.Options) {
 		o.Mail = &documentmail.Service{Pool: o.Pool, Now: o.Now, Cipher: cipher, Send: func(_ context.Context, r submission.Relay, m submission.Message) (string, string) {
 			if r.Password.Reveal() != "test-value" || !bytes.Equal(m.PDF, pdf) || m.Subject != "Edited" {
 				t.Error("wrong credentials or message")
 			}
-			count.Add(1)
+			switch count.Add(1) {
+			case 3:
+				close(started)
+				select {
+				case <-release:
+				case <-t.Context().Done():
+				}
+				return "failed", "refused"
+			case 4:
+				return "unknown", "connection"
+			}
 			return "accepted", ""
 		}}
+		svc = o.Mail
 	})
 	s := f.person(ada).shop()
 	settings := s.base + "/mail-settings"
@@ -48,11 +62,30 @@ func TestDocumentMail(t *testing.T) {
 	if bytes.Contains(s.do("GET", settings, nil).Body.Bytes(), []byte("test-value")) {
 		t.Fatal("password returned")
 	}
+	original := svc.Cipher
+	svc.Cipher, err = seal.New(bytes.Repeat([]byte{8}, seal.KeySize))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in["host"] = "smtp.example.org"
+	if call[gen.MailSettings](s.person, "GET", settings, nil, 200).Configured {
+		t.Fatal("wrong key accepted")
+	}
+	call[gen.Problem](s.person, "PUT", settings, in, 400)
+	in["password"] = "test-value"
+	call[gen.MailSettings](s.person, "PUT", settings, in, 200)
+	svc.Cipher = nil
+	if call[gen.MailSettings](s.person, "GET", settings, nil, 200).Enabled {
+		t.Fatal("enabled without key")
+	}
+	svc.Cipher = original
+	call[gen.MailSettings](s.person, "PUT", settings, in, 200)
 	draft := s.draft(0)
 	path := s.base + "/invoices/" + draft.Id.String() + "/mail-"
 	call[gen.Problem](s.person, "GET", path+"preview", nil, 404)
 	issued := s.issue(draft)
 	pdf = s.pdf(issued)
+	invoicePDF := pdf
 	preview := call[gen.MailPreview](s.person, "GET", path+"preview", nil, 200)
 	if !preview.Configured || preview.Bcc != saved.Bcc {
 		t.Fatal("wrong preview")
@@ -74,8 +107,64 @@ func TestDocumentMail(t *testing.T) {
 	if len(history.Items) != 1 || history.NextCursor == "" || count.Load() != 2 {
 		t.Fatal("missing history")
 	}
+	page := call[gen.MailHistory](s.person, "GET", path+"?limit=1&cursor="+history.NextCursor, nil, 200)
+	if len(page.Items) != 1 || page.Items[0].Id != first.Id || page.NextCursor != "" {
+		t.Fatal("wrong second page")
+	}
+	reader := s.join("reader@example.com", "read_only")
+	call[gen.Problem](reader, "GET", path, nil, 403)
+	member := s.join("member@example.com", "member")
+	call[gen.Problem](member, "GET", settings, nil, 403)
+	q := s.issueQuote(s.quote())
+	quote := s.base + "/quotes/" + q.Id.String()
+	w := s.do("GET", quote+"/pdf", nil)
+	if w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	pdf = w.Body.Bytes()
+	attempts := quote + "/mail-attempts"
+	send["expected_latest_id"], send["confirm_copy"] = nil, false
+	call[gen.Problem](member, "POST", attempts, send, 409)
+	send["id"] = uuid.Must(uuid.NewV7())
+	result := make(chan int, 1)
+	go func() { result <- member.do("POST", attempts, send).Code }()
+	select {
+	case <-started:
+	case status := <-result:
+		t.Fatalf("send returned early with %d", status)
+	case <-time.After(5 * time.Second):
+		t.Fatal("send stalled")
+	}
+	active := call[gen.MailAttempt](member, "POST", attempts, send, 200)
+	if active.State != "sending" {
+		t.Error(active.State)
+	}
+	retry := object{"id": uuid.Must(uuid.NewV7()), "recipient": "to@example.org", "subject": "Edited", "body": "Hi", "expected_latest_id": active.Id, "confirm_copy": false}
+	call[gen.Problem](member, "POST", attempts, retry, 409)
+	close(release)
+	if status := <-result; status != 200 {
+		t.Fatal(status)
+	}
+	if failed := call[gen.MailAttempt](member, "POST", attempts, send, 200); failed.State != "failed" || failed.Failure != "refused" {
+		t.Fatal("expected refusal")
+	}
+	unknown := call[gen.MailAttempt](member, "POST", attempts, retry, 200)
+	if unknown.State != "unknown" || count.Load() != 4 {
+		t.Fatal("expected uncertain handoff")
+	}
+	retry["id"], retry["expected_latest_id"] = uuid.Must(uuid.NewV7()), unknown.Id
+	call[gen.Problem](member, "POST", attempts, retry, 409)
+	archive := reader.do("GET", s.base+"/export", nil)
+	if archive.Code != 200 {
+		t.Fatal(archive.Code)
+	}
+	for name, content := range unzip(t, archive.Body.Bytes()) {
+		if strings.Contains(name, "mail_") || strings.Contains(content, "smtp.example.org") || strings.Contains(content, "to@example.org") || strings.Contains(content, "test-value") {
+			t.Errorf("mail data in %s", name)
+		}
+	}
 	f.clock.Advance(91 * 24 * time.Hour)
-	if len(call[gen.MailHistory](s.person, "GET", path, nil, 200).Items) != 0 || !bytes.Equal(pdf, s.pdf(issued)) {
+	if len(call[gen.MailHistory](s.person, "GET", path, nil, 200).Items) != 0 || !bytes.Equal(invoicePDF, s.pdf(issued)) {
 		t.Fatal("wrong expiry")
 	}
 }
