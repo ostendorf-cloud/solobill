@@ -7,8 +7,10 @@ import { siteLocales } from '../site'
 
 // The sitemap module lists a sitemap for every language of the theme and knows only some of the
 // alternate links. After the prerender the sitemaps get the languages of the site and the
-// alternate links of every page (build/sitemap-alternates.ts), and the previews of the layer, a
-// development aid, are left out of the files.
+// alternate links of every page (build/sitemap-alternates.ts). When the build finishes, the
+// layer's development previews are removed, Duxt's section redirects get the configured base path
+// and trailing slash, and static redirect aliases are written for prefixed English URLs
+// (build/english-aliases.ts).
 export default defineNuxtModule({
   meta: { name: 'fix-static-output' },
   setup(_options, nuxt) {

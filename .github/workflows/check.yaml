@@ -442,8 +442,6 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: task check:docs-e2e
-        env:
-          VERSION: '7.8.9'
 
   docs-i18n:
     needs: affected

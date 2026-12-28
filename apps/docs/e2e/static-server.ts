@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { createHash } from 'node:crypto'
 import { readFile, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { extname, join } from 'node:path'
@@ -15,6 +16,24 @@ const types: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.xml': 'application/xml',
   '.txt': 'text/plain',
+}
+
+// Mirrors build/docs/static-server.yaml: inline scripts and styles by hash, WebAssembly for
+// client-side SQLite search, and style attributes written by the theme.
+function policy(html: string): string {
+  const hashes = (tag: string) =>
+    [...html.matchAll(new RegExp(`<${tag}(?![^>]*\\ssrc=)([^>]*)>([\\s\\S]*?)</${tag}>`, 'g'))]
+      .filter((match) => !match[1]!.includes('application/'))
+      .map((match) => `'sha256-${createHash('sha256').update(match[2]!).digest('base64')}'`)
+      .join(' ')
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'wasm-unsafe-eval' ${hashes('script')}`.trim(),
+    `style-src 'self' ${hashes('style')}`.trim(),
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self' data:",
+    "frame-ancestors 'none'",
+  ].join('; ')
 }
 
 createServer(async (request, response) => {
@@ -43,13 +62,15 @@ createServer(async (request, response) => {
       text = text.replaceAll(token + token, token).replaceAll(token, base.replace('/', slash))
     }
     const withBase = /\/(llms(-full)?\.txt|rss\.xml)$/.test(pathname)
-    response.writeHead(200, { 'Content-Type': type })
-    response.end(
-      substitute(text, suffix, withBase ? origin + base : origin, {
-        imprint_url: 'https://example.com/imprint',
-        privacy_url: 'https://example.com/privacy',
-      }),
-    )
+    const body = substitute(text, suffix, withBase ? origin + base : origin, {
+      imprint_url: 'https://example.com/imprint',
+      privacy_url: 'https://example.com/privacy',
+    })
+    response.writeHead(200, {
+      'Content-Type': type,
+      ...(suffix === '.html' ? { 'Content-Security-Policy': policy(body) } : {}),
+    })
+    response.end(body)
   } catch {
     response.writeHead(404).end()
   }
