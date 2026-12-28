@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/audit"
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
@@ -84,6 +85,13 @@ func (s Service) Settings(ctx context.Context, b, u uuid.UUID, in *gen.MailSetup
 		if in != nil {
 			v, err = s.save(ctx, q, b, v, *in)
 			if err != nil {
+				return err
+			}
+			if err := audit.Record(ctx, q, audit.Event{
+				Business: b, Actor: u, Action: "mail_settings.updated",
+				Entity: "mail_settings", EntityID: v.ID,
+				Changes: map[string]any{"password_replaced": in.Password != nil},
+			}); err != nil {
 				return err
 			}
 		}

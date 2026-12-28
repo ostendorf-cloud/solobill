@@ -77,6 +77,13 @@ func TestDocumentMail(t *testing.T) {
 	if !saved.Configured {
 		t.Fatal("not configured")
 	}
+	var changes map[string]any
+	if err := json.Unmarshal(f.changes(s.id, "mail_settings.updated"), &changes); err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 1 || changes["password_replaced"] != true {
+		t.Fatal("expected only the password replacement flag in the audit event")
+	}
 	delete(in, "password")
 	for _, key := range []string{"bcc", "reply_to", "sender_name"} {
 		bad := maps.Clone(in)
