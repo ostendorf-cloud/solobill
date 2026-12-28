@@ -194,6 +194,9 @@ describe('product copy', () => {
     ['en-US', 'de-DE'].map((name) => ({ name, messages: { 'hero.title': text } }))
   it.each([
     'solobill.',
+    'Die solobill-Anleitung',
+    'solobill-App',
+    'Mein-solobill',
     'Open “solobill”!',
     'https://solobill.de and solobill',
     'solobill_locale: solobill',
@@ -215,6 +218,11 @@ describe('product copy', () => {
     'Built from source',
     'task up',
     'git clone example',
+    'Clone the repository',
+    'Build the source code yourself',
+    'Klone das Repository und baue die Images',
+    'Baue den Quellcode selbst',
+    'Kompiliere den Quellcode',
     'docker build .',
     'podman compose build',
     'docker compose up --build',
@@ -234,6 +242,7 @@ describe('product copy', () => {
     'helm install solobill oci://ghcr.io/ostendorf-cloud/charts/solobill --namespace solobill',
     'https://docs.solobill.de/getting-started/run-solobill/',
     'promises and tasks',
+    'Der Quellcode von Solobill ist verfügbar',
   ])('allows %s', (text) => {
     expect(checkCopy(locales(text), true)).toEqual([])
   })

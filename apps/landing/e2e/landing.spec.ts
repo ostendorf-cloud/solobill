@@ -249,6 +249,8 @@ for (const { locale, missing, titles } of legalPages) {
 
 test('shows no legal link without the addresses, and no error', async ({ page }) => {
   await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}/de-DE/`)
+  await page.getByRole('button', { name: 'Sprache: Deutsch' }).click()
+  await expect(page.getByRole('menuitemradio', { name: 'English' })).toBeVisible()
   await expect(page.getByRole('contentinfo').locator('a[href*="imprint"], a[href*="privacy"]')).toHaveCount(0)
   await expect(page.locator('pre code')).toContainText('helm install solobill')
 })

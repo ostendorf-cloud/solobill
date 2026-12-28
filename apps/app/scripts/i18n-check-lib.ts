@@ -261,12 +261,16 @@ export function findFixedText(file: string, source: string): Finding[] {
 
 // Remove only the references themselves. A sentence may also name the product.
 const address = /(?:https?|oci):\/\/[^\s<>"'(),;]+|[\w.+-]+@[\w.-]+|\b(?:[\w-]+\.)+[a-z]{2,}\b/gi
-const identifier = /@solobill\/[\w-]+|\bsolobill-[\w-]+|\b[\w-]+-solobill\b/g
+const identifier = /@solobill\/[\w-]+|\bsolobill-push-subscription\b/g
 const command = /`solobill(?:\s+[^`]*)?`|(?:helm install|--namespace)\s+solobill\b/g
 
 export function hasDeveloperInstructions(text: string): boolean {
   return (
     /\b(?:mise|task|git\s+clone|(?:docker|podman|compose|go|pnpm|npm run)\s+build)\b|--build\b/i.test(text) ||
+    /\b(?:clone|klone?)\s+(?:(?:the|das)\s+)?(?:repo(?:sitory)?|project|Projekt|Solobill)\b/i.test(text) ||
+    /\b(?:build|compile|baue?|kompiliere?)\s+(?:(?:the|den|die|das)\s+)?(?:source|Quellcode|Quelltext|images?|Solobill)\b/i.test(
+      text,
+    ) ||
     /\bfrom (?:the )?source(?: code)?\b|\bsource[- ]build\b/i.test(text) ||
     /\baus (?:dem )?(?:Quellcode|Quelltext|den Quellen)\b|\b(?:Quellcode|Quelltext)\b[^.!?]*\b(?:bauen|kompilieren)\b/i.test(
       text,
