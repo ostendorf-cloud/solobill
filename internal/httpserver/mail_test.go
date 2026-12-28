@@ -141,6 +141,11 @@ func TestDocumentMail(t *testing.T) {
 	}
 	retry := object{"id": uuid.Must(uuid.NewV7()), "recipient": "to@example.org", "subject": "Edited", "body": "Hi", "expected_latest_id": active.Id, "confirm_copy": false}
 	call[gen.Problem](member, "POST", attempts, retry, 409)
+	f.clock.Advance(2 * time.Minute)
+	if stale := call[gen.MailAttempt](member, "POST", attempts, send, 200); stale.State != "unknown" {
+		t.Error("stale claim did not expire")
+	}
+	call[gen.Problem](member, "POST", attempts, retry, 409)
 	close(release)
 	if status := <-result; status != 200 {
 		t.Fatal(status)
@@ -164,6 +169,7 @@ func TestDocumentMail(t *testing.T) {
 		}
 	}
 	f.clock.Advance(91 * 24 * time.Hour)
+	refused(member, "POST", attempts, send, 400, gen.InvalidRequest)
 	if len(call[gen.MailHistory](s.person, "GET", path, nil, 200).Items) != 0 || !bytes.Equal(invoicePDF, s.pdf(issued)) {
 		t.Fatal("wrong expiry")
 	}

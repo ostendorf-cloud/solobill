@@ -73,9 +73,10 @@ func TestHandoff(t *testing.T) {
 	pool := x509.NewCertPool()
 	pool.AddCert(fixture.Certificate())
 	for _, tc := range []struct{ stop, want string }{
-		{"first", "failed"}, {"second", "failed"}, {"reject", "failed"}, {"lost", "unknown"}, {"ok", "accepted"},
+		{"first", "failed"}, {"second", "failed"}, {"reject", "failed"}, {"lost", "unknown"}, {"ok", "accepted"}, {"upgrade", "accepted"}, {"no upgrade", "failed"},
 	} {
 		t.Run(tc.stop, func(t *testing.T) {
+			implicit := tc.stop != "upgrade" && tc.stop != "no upgrade"
 			client, server := net.Pipe()
 			tr := Transport{roots: pool, lookup: func(context.Context, string, string) ([]netip.Addr, error) {
 				return []netip.Addr{netip.MustParseAddr("8.8.8.8")}, nil
@@ -86,7 +87,29 @@ func TestHandoff(t *testing.T) {
 				defer func() { _ = server.Close() }()
 				c := tls.Server(server, fixture.TLS.Clone())
 				reader := textproto.NewReader(bufio.NewReader(c))
-				_, _ = fmt.Fprint(c, "220 ready\r\n")
+				if implicit {
+					_, _ = fmt.Fprint(c, "220 ready\r\n")
+				} else {
+					plain := textproto.NewReader(bufio.NewReader(server))
+					_, _ = fmt.Fprint(server, "220 ready\r\n")
+					if hello, err := plain.ReadLine(); err != nil || !strings.HasPrefix(hello, "EHLO ") {
+						t.Error("expected EHLO")
+						return
+					}
+					if tc.stop == "no upgrade" {
+						_, _ = fmt.Fprint(server, "250-local\r\n250 AUTH PLAIN\r\n")
+						if _, err := plain.ReadLine(); err == nil {
+							t.Error("client continued without TLS")
+						}
+						return
+					}
+					_, _ = fmt.Fprint(server, "250-local\r\n250 STARTTLS\r\n")
+					if cmd, err := plain.ReadLine(); err != nil || cmd != "STARTTLS" {
+						t.Error("expected STARTTLS")
+						return
+					}
+					_, _ = fmt.Fprint(server, "220 ready\r\n")
+				}
 				for i, verb := range []string{"EHLO", "AUTH PLAIN", "MAIL FROM", "RCPT TO:<to@example.org>", "RCPT TO:<copy@example.org>", "DATA"} {
 					line, err := reader.ReadLine()
 					if err != nil || !strings.HasPrefix(line, verb) {
@@ -120,9 +143,9 @@ func TestHandoff(t *testing.T) {
 				}
 				_, _ = fmt.Fprint(c, "250 accepted\r\n")
 			}()
-			state, reason := tr.Send(t.Context(), Relay{Host: "example.com", Implicit: true, Sender: "sender@example.org", BCC: "copy@example.org"}, Message{To: "to@example.org", PDF: pdf, Filename: "a.pdf"})
+			state, reason := tr.Send(t.Context(), Relay{Host: "example.com", Implicit: implicit, Sender: "sender@example.org", BCC: "copy@example.org"}, Message{To: "to@example.org", PDF: pdf, Filename: "a.pdf"})
 			<-done
-			if state != tc.want {
+			if state != tc.want || tc.stop == "no upgrade" && reason != "tls" {
 				t.Error(state, reason)
 			}
 		})
