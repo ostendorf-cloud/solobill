@@ -148,6 +148,7 @@ func (s Service) Test(ctx context.Context, b, u uuid.UUID) (gen.MailResult, erro
 		return gen.MailResult{}, err
 	}
 	r.BCC = ""
-	state, failure := s.Send(ctx, r, submission.Message{To: r.Sender, Subject: "solobill SMTP test", Body: "solobill SMTP test"})
+	const text = "Solobill SMTP test"
+	state, failure := s.Send(ctx, r, submission.Message{To: r.Sender, Subject: text, Body: text})
 	return gen.MailResult{State: gen.MailResultState(state), Failure: gen.MailResultFailure(failure)}, nil
 }
