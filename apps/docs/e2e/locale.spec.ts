@@ -37,6 +37,12 @@ async function switchLanguage(page: Page, german: boolean) {
 
 for (const entry of [run, 'en-US/' + run, 'en-US/' + run.slice(0, -1)]) {
   test(`switch twice from ${entry}`, async ({ page, baseURL }) => {
+    // Give the navigation fetch room to finish before the next page mounts, as over a real
+    // network, so a handler that reads the previous locale poisons the new cache key reliably.
+    await page.route('**/_payload.json*', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      await route.continue()
+    })
     await page.goto(entry)
     await expect(page).toHaveURL(baseURL! + run)
     await page.waitForFunction(() => {
@@ -50,7 +56,7 @@ for (const entry of [run, 'en-US/' + run, 'en-US/' + run.slice(0, -1)]) {
     page.on('request', (request) => {
       if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url())
     })
-    for (const german of [true, false]) {
+    for (const german of [true, false, true, false]) {
       await switchLanguage(page, german)
       await checkPage(page, baseURL!, german)
       expect(documents).toEqual([])
