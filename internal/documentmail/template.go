@@ -4,7 +4,6 @@ package documentmail
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"unicode/utf8"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+	"github.com/ostendorf-cloud/solobill/internal/pdf"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
 
@@ -38,17 +38,8 @@ func valid(subject, body string) bool {
 }
 
 func render(t gen.MailTemplate, k string, p docpayload.FrozenPayloadV2) (gen.MailTemplate, error) {
-	cents := p.Totals.GrandTotalCents
-	amount := fmt.Sprintf("%03d", cents)
-	if cents < 0 {
-		amount = fmt.Sprintf("%04d", cents)
-	}
-	sep := "."
-	if p.Language == "de-DE" {
-		sep = ","
-	}
-	i := len(amount) - 2
-	pairs := []string{"{customer}", p.Customer.Name, "{number}", p.Number, "{amount}", amount[:i] + sep + amount[i:] + " EUR"}
+	amount := pdf.FormatCents(p.Totals.GrandTotalCents, "EUR", p.Language)
+	pairs := []string{"{customer}", p.Customer.Name, "{number}", p.Number, "{amount}", amount}
 	if k == "invoice" {
 		pairs = append(pairs, "{due_date}", docpayload.PrintedDate(p.DueDate, p.Language))
 	} else {

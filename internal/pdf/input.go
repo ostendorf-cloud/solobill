@@ -305,7 +305,7 @@ func finish(p docpayload.FrozenPayloadV2, l labels, draft bool, version string, 
 // returns early, so every field is checked.
 func build(p docpayload.FrozenPayloadV2, l labels, draft bool, version string, pr *printer) Input {
 	lang := p.Language
-	money := func(c int64) string { return formatCents(c, p.Currency, lang) }
+	money := func(c int64) string { return FormatCents(c, p.Currency, lang) }
 	// A date is checked as entered and fitted as printed.
 	date := func(path, s string, c cell) string {
 		v := formatDate(pr.line(path, s), lang)
@@ -534,7 +534,7 @@ func discountText(d docpayload.Discount, currency, lang string) string {
 	case d.PercentPermyriad != nil && *d.PercentPermyriad != 0:
 		return formatPercent(int64(*d.PercentPermyriad), lang)
 	case d.AmountCents != nil && *d.AmountCents != 0:
-		return formatCents(*d.AmountCents, currency, lang)
+		return FormatCents(*d.AmountCents, currency, lang)
 	default:
 		return ""
 	}
@@ -542,7 +542,7 @@ func discountText(d docpayload.Discount, currency, lang string) string {
 
 func totalRows(p docpayload.FrozenPayloadV1, l labels, showVAT bool) []TotalRow {
 	lang := p.Language
-	money := func(c int64) string { return formatCents(c, p.Currency, lang) }
+	money := func(c int64) string { return FormatCents(c, p.Currency, lang) }
 	t := p.Totals
 
 	var rows []TotalRow
