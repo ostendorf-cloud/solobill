@@ -1,17 +1,17 @@
 {
   "app": {
-    "name": "solobill"
+    "name": "Solobill"
   },
   "meta": {
-    "title": "solobill, Rechnungen für Einzelunternehmer in Deutschland",
-    "description": "Mit solobill schreibst du Rechnungen in Euro auf deinem eigenen Server. Du siehst offene Beträge und erfasst bezahlte Ausgaben mit Beleg."
+    "title": "@:{'app.name'}, Rechnungen für Einzelunternehmer in Deutschland",
+    "description": "Mit @:{'app.name'} schreibst du Rechnungen in Euro auf deinem eigenen Server. Du siehst offene Beträge und erfasst bezahlte Ausgaben mit Beleg."
   },
   "a11y": {
     "skip": "Zum Inhalt springen"
   },
   "nav": {
     "label": "Hauptnavigation",
-    "home": "solobill, Startseite",
+    "home": "@:{'app.name'}, Startseite",
     "docs": "Dokumentation",
     "repository": "Quellcode auf GitHub"
   },
@@ -30,14 +30,9 @@
     "lead": "Schreib Rechnungen in Euro und sieh nach, welche Beträge noch offen sind.",
     "start": "Dokumentation lesen",
     "source": "Quellcode ansehen",
-    "screenshot": "Rechnungsliste in solobill mit Entwürfen, ausgestellten Rechnungen, Kunden und Beträgen."
+    "screenshot": "Rechnungsliste in @:{'app.name'} mit Entwürfen, ausgestellten Rechnungen, Kunden und Beträgen."
   },
   "run": {
-    "label": "Installationsart",
-    "docker": "Docker",
-    "podman": "Podman",
-    "helm": "Helm",
-    "composeNote": "Du brauchst Git und Docker oder Podman mit Compose. Nutze das Beispiel nur lokal, weil die Testanmeldung kein Passwort verlangt. Bei Podman muss der Compose-Provider Profile und Bedingungen für Abhängigkeiten unterstützen.",
     "helmNote": "Vorher schreibst du eine values.yaml, legst die Secrets an und wählst ein Release.",
     "helmLink": "Zur Anleitung für Helm"
   },
@@ -82,7 +77,7 @@
     },
     "taxYears": {
       "title": "EÜR und AVEÜR",
-      "text": "Beträge für einzelne Zeilen von 2024 bis 2026. solobill übermittelt nichts an das Finanzamt."
+      "text": "Beträge für einzelne Zeilen von 2024 bis 2026. @:{'app.name'} übermittelt nichts an das Finanzamt."
     },
     "eInvoices": {
       "title": "E-Rechnungen",
@@ -94,15 +89,15 @@
     },
     "received": {
       "title": "Eingangsrechnungen",
-      "text": "Aus einer hochgeladenen E-Rechnung kann solobill eine Ausgabe vorschlagen."
+      "text": "Aus einer hochgeladenen E-Rechnung kann @:{'app.name'} eine Ausgabe vorschlagen."
     },
     "bank": {
       "title": "Bankumsätze",
-      "text": "N26-CSV oder CAMT.053 importieren. Als Inhaber verbindest du deine Bank über deinen eigenen Zugang zu Enable Banking. Erst wenn du einen Vorschlag bestätigst, bucht solobill."
+      "text": "N26-CSV oder CAMT.053 importieren. Als Inhaber verbindest du deine Bank über deinen eigenen Zugang zu Enable Banking. Erst wenn du einen Vorschlag bestätigst, bucht @:{'app.name'}."
     },
     "import": {
       "title": "Buchführung ab 2024",
-      "text": "Als Inhaber importierst du die CSV-Tabellen von solobill zusammen mit den Originaldateien."
+      "text": "Als Inhaber importierst du die CSV-Tabellen von @:{'app.name'} zusammen mit den Originaldateien."
     }
   },
   "how": {
@@ -120,23 +115,23 @@
       "title": "Ausstellen und versenden",
       "text": "Lade die ausgestellte Rechnung oder das Angebot als PDF herunter oder versende es über deinen eigenen Mailserver."
     },
-    "screenshot": "Rechnungsentwurf in solobill mit Kunde, Leistungszeitraum und Steuerfall."
+    "screenshot": "Rechnungsentwurf in @:{'app.name'} mit Kunde, Leistungszeitraum und Steuerfall."
   },
   "hosting": {
     "eyebrow": "Selbsthosting",
     "title": "Mit Helm auf Kubernetes installieren",
     "intro": "Deine Rechnungen liegen in PostgreSQL, Belege und Logos in deinem S3-Speicher mit Objektsperre.",
     "security": "Für die Anmeldung brauchst du einen OpenID-Connect-Anbieter, der E-Mail-Adressen bestätigt. Zugang hat nur, wer auf deiner Liste steht oder eingeladen ist.",
-    "license": "Der Quellcode von solobill ist verfügbar und steht unter der Elastic License 2.0"
+    "license": "Der Quellcode von @:{'app.name'} ist verfügbar und steht unter der Elastic License 2.0"
   },
   "cta": {
-    "title": "solobill lokal ausprobieren",
-    "text": "Die Anleitung zeigt dir, wie du solobill mit Compose startest und dich anmeldest.",
-    "scope": "Lies nach, was solobill abdeckt und wo die Grenzen liegen."
+    "title": "@:{'app.name'} lokal ausprobieren",
+    "text": "Die Anleitung zeigt dir, wie du @:{'app.name'} mit Compose startest und dich anmeldest.",
+    "scope": "Lies nach, was @:{'app.name'} abdeckt und wo die Grenzen liegen."
   },
   "footer": {
     "build": "Entwicklungsversion",
-    "release": "Versionshinweise zu solobill {tag}",
+    "release": "Versionshinweise zu @:{'app.name'} {tag}",
     "text": "Den Quellcode und die Lizenz findest du im Repository.",
     "label": "Links",
     "docs": "Dokumentation",
@@ -151,7 +146,7 @@
   },
   "privacy": {
     "title": "Datenschutzerklärung",
-    "description": "Welche Daten diese Website, die App solobill und ihre Dokumentation verarbeiten.",
+    "description": "Welche Daten diese Website, die App @:{'app.name'} und ihre Dokumentation verarbeiten.",
     "files": "Belege und Logos"
   },
   "legal": {

@@ -11,20 +11,20 @@ export interface PrivacySection {
   paragraphs: readonly string[]
 }
 
-export const privacySections: Record<'de-DE' | 'en-US', readonly PrivacySection[]> = {
+export const privacySections = (name: string): Record<'de-DE' | 'en-US', readonly PrivacySection[]> => ({
   'de-DE': [
     {
       id: 'scope',
       title: 'Geltungsbereich',
       paragraphs: [
-        'Diese Datenschutzerklärung gilt für die Startseite, die Web-App und die Dokumentation von solobill. In der Web-App schreiben Personen mit einem Konto Rechnungen und führen die Bücher eines Unternehmens.',
+        `Diese Datenschutzerklärung gilt für die Startseite, die Web-App und die Dokumentation von ${name}. In der Web-App schreiben Personen mit einem Konto Rechnungen und führen die Bücher eines Unternehmens.`,
       ],
     },
     {
       id: 'account',
       title: 'Konto und Anmeldung',
       paragraphs: [
-        'In der Web-App melden Sie sich über einen Anmeldedienst mit OpenID Connect an. Ihr Browser leitet Sie dorthin weiter, und der Dienst erfährt, dass Sie sich bei solobill anmelden. Wir erhalten von ihm Ihre E-Mail-Adresse, die Angabe, ob sie bestätigt ist, Ihren Namen, die Adresse des Dienstes und eine Kennung Ihres Kontos bei diesem Dienst.',
+        `In der Web-App melden Sie sich über einen Anmeldedienst mit OpenID Connect an. Ihr Browser leitet Sie dorthin weiter, und der Dienst erfährt, dass Sie sich bei ${name} anmelden. Wir erhalten von ihm Ihre E-Mail-Adresse, die Angabe, ob sie bestätigt ist, Ihren Namen, die Adresse des Dienstes und eine Kennung Ihres Kontos bei diesem Dienst.`,
         'Zu einem Konto speichern wir E-Mail-Adresse, Namen, die Adresse des Dienstes und die Kennung sowie die Zeitpunkte, zu denen es angelegt und zuletzt geändert wurde. Für jede Anmeldung speichern wir eine Sitzung mit ihrem Ende und vom Schlüssel der Sitzung nur einen Hash, also einen Prüfwert, der den Schlüssel nicht enthält. Die Sitzung endet, wenn Sie sich abmelden, und spätestens nach einer festen Zeit, in der Voreinstellung nach 7 Tagen. Abgelaufene Sitzungen löscht der Server bei einer späteren Anmeldung.',
         'Wir verarbeiten diese Daten, um Ihnen das Konto bereitzustellen und es vor fremdem Zugriff zu schützen. Grundlage ist Art. 6 Abs. 1 lit. b DSGVO.',
         'Die Web-App hat keine Funktion, mit der ein Konto gelöscht wird. Wenn Sie Ihr Konto löschen lassen möchten, schreiben Sie uns.',
@@ -85,14 +85,14 @@ export const privacySections: Record<'de-DE' | 'en-US', readonly PrivacySection[
       id: 'scope',
       title: 'Scope',
       paragraphs: [
-        'This privacy policy applies to the start page, the web app and the documentation of solobill. In the web app, people with an account write invoices and keep the books of a business.',
+        `This privacy policy applies to the start page, the web app and the documentation of ${name}. In the web app, people with an account write invoices and keep the books of a business.`,
       ],
     },
     {
       id: 'account',
       title: 'Account and sign-in',
       paragraphs: [
-        'You sign in to the web app through a sign-in service with OpenID Connect. Your browser takes you there, and the service learns that you sign in to solobill. From it we receive your email address, whether it is confirmed, your name, the address of the service and an identifier of your account at this service.',
+        `You sign in to the web app through a sign-in service with OpenID Connect. Your browser takes you there, and the service learns that you sign in to ${name}. From it we receive your email address, whether it is confirmed, your name, the address of the service and an identifier of your account at this service.`,
         'For an account we store the email address, the name, the address of the service and the identifier, and the times at which it was created and last changed. For each sign-in we store a session with its end and only a hash of the key of the session, a check value that does not contain the key. The session ends when you sign out, and at the latest after a fixed time, 7 days by default. The server deletes expired sessions at a later sign-in.',
         'We process this data to provide the account to you and to protect it against access by others. The basis is Art. 6(1)(b) GDPR.',
         'The web app has no function that deletes an account. If you want us to delete your account, write to us.',
@@ -148,20 +148,20 @@ export const privacySections: Record<'de-DE' | 'en-US', readonly PrivacySection[
       ],
     },
   ],
-}
+})
 
-export const browserStorage: Record<'de-DE' | 'en-US', readonly string[]> = {
+export const browserStorage = (name: string): Record<'de-DE' | 'en-US', readonly string[]> => ({
   'de-DE': [
-    'Die Web-App und die Dokumentation von solobill speichern die gewählte Sprache nicht unter „ui-locale“, sondern in den Cookies, die im Abschnitt „Cookies“ stehen.',
+    `Die Web-App und die Dokumentation von ${name} speichern die gewählte Sprache nicht unter „ui-locale“, sondern in den Cookies, die im Abschnitt „Cookies“ stehen.`,
     'Wenn Sie in der Web-App Push-Mitteilungen einschalten, registriert Ihr Browser ein Hintergrundskript (Service Worker), das die Mitteilungen anzeigt, und legt beim Push-Dienst ein Abonnement an. Im lokalen Speicher steht dann unter „solobill-push-subscription“ die Kennung des Eintrags, Ihr Konto und die Sprache. Wenn Sie den Schalter ausschalten oder sich abmelden, endet das Abonnement. Den Eintrag im lokalen Speicher entfernt Ihr Browser, sobald der Server seinen Eintrag gelöscht hat.',
     'Die Dokumentation legt eigene Einträge im lokalen Speicher an. Schon beim ersten Aufruf speichert Ihr Browser unter „nuxt-color-mode“ die Farbdarstellung, unter „duxt:recent-pages“ die Adressen und Titel der Seiten, die Sie zuletzt gelesen haben, und unter „duxt:announcements“ die Hinweise, die Sie geschlossen haben. Wenn Sie die Suche öffnen, speichert Ihr Browser den Suchindex unter Schlüsseln, die mit „content_“ beginnen. Die Suche läuft in Ihrem Browser, und Ihre Suchbegriffe werden nicht an unseren Server gesendet. Die Einträge bleiben gespeichert, bis Sie sie in den Einstellungen Ihres Browsers löschen.',
   ],
   'en-US': [
-    'The web app and the documentation of solobill do not store the chosen language under "ui-locale" but in the cookies named in the section "Cookies".',
+    `The web app and the documentation of ${name} do not store the chosen language under "ui-locale" but in the cookies named in the section "Cookies".`,
     'If you turn on push messages in the web app, your browser registers a background script (service worker) that shows the messages, and creates a subscription at the push service. The local storage then holds under "solobill-push-subscription" the identifier of the entry, your account and the language. When you turn the switch off or sign out, the subscription ends. Your browser removes the entry in the local storage as soon as the server has deleted its own entry.',
     'The documentation creates entries of its own in the local storage. From the first visit on, your browser stores the color scheme under "nuxt-color-mode", the addresses and titles of the pages you read last under "duxt:recent-pages", and the notices you have closed under "duxt:announcements". If you open the search, your browser stores the search index under keys that start with "content_". The search runs in your browser, and your search terms are not sent to our server. The entries stay stored until you delete them in the settings of your browser.',
   ],
-}
+})
 
 // What only solobill has to say on the copies at Hetzner. The rest is the block LegalCopies of the
 // UI library.
@@ -171,19 +171,19 @@ export interface CopiesText {
   files: string
 }
 
-export const copiesText: Record<'de-DE' | 'en-US', CopiesText> = {
+export const copiesText = (name: string): Record<'de-DE' | 'en-US', CopiesText> => ({
   'de-DE': {
-    title: 'Kopien der Daten von solobill',
+    title: `Kopien der Daten von ${name}`,
     database:
       'Die Sicherungen der Datenbank enthalten unter anderem Konten, Kunden, Rechnungen, Buchungen, importierte Bankdateien, Umsätze und Versandverlauf.',
     files:
       'Die Sperre der Kopien von Belegen und Logos kann länger dauern als die Sperre im Dateispeicher, die im Abschnitt „Daten eines Unternehmens“ steht.',
   },
   'en-US': {
-    title: 'Copies of the data of solobill',
+    title: `Copies of the data of ${name}`,
     database:
       'The backups of the database contain, among other things, accounts, customers, invoices, bookings, imported bank files, transactions and mail history.',
     files:
       'The lock on the copies of receipts and logos can last longer than the lock in the file store, which the section "Data of a business" describes.',
   },
-}
+})

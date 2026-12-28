@@ -16,6 +16,8 @@ export type FindingKind =
   | 'undefined-key'
   | 'family'
   | 'fixed-text'
+  | 'product'
+  | 'developer'
 
 export interface Finding {
   kind: FindingKind
@@ -254,5 +256,37 @@ export function findFixedText(file: string, source: string): Finding[] {
     for (const child of node.children ?? []) visit(child)
   }
   visit(root)
+  return findings
+}
+
+// Remove only the references themselves. A sentence may also name the product.
+const address = /(?:https?|oci):\/\/[^\s<>"'(),;]+|[\w.+-]+@[\w.-]+|\b(?:[\w-]+\.)+[a-z]{2,}\b/gi
+const identifier = /@solobill\/[\w-]+|\bsolobill-[\w-]+|\b[\w-]+-solobill\b/g
+const command = /`solobill(?:\s+[^`]*)?`|(?:helm install|--namespace)\s+solobill\b/g
+
+export function hasDeveloperInstructions(text: string): boolean {
+  return (
+    /\b(?:mise|task|git\s+clone|(?:docker|podman|compose|go|pnpm|npm run)\s+build)\b|--build\b/i.test(text) ||
+    /\bfrom (?:the )?source(?: code)?\b|\bsource[- ]build\b/i.test(text) ||
+    /\baus (?:dem )?(?:Quellcode|Quelltext|den Quellen)\b|\b(?:Quellcode|Quelltext)\b[^.!?]*\b(?:bauen|kompilieren)\b/i.test(
+      text,
+    )
+  )
+}
+
+export function checkCopy(locales: Locale[], landing = false): Finding[] {
+  const findings: Finding[] = []
+  for (const { name, messages } of locales) {
+    for (const [key, text] of Object.entries(messages)) {
+      const copy = text.replace(address, ' ')
+      const prose = copy.replace(command, ' ').replace(identifier, ' ')
+      if (/\bsolobill\b/.test(prose) || (key === 'app.name' && text !== 'Solobill')) {
+        findings.push({ kind: 'product', where: name, detail: key })
+      }
+      if (landing && hasDeveloperInstructions(copy)) {
+        findings.push({ kind: 'developer', where: name, detail: key })
+      }
+    }
+  }
   return findings
 }

@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-// Writes `public/push-texts.json`, the texts of a push notification in every language, from
-// `push.message.*` of the message files. The service worker cannot use the bundle of the app, so it
-// reads this file. `--check` writes nothing and fails when the file is stale.
+// Keep the install and notification names in sync with app.name. The worker reads
+// translated push.message texts from push-texts.json. --check only compares files.
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { format, resolveConfig } from 'prettier'
+import source from '../i18n/locales/en-US.json' with { type: 'json' }
 import { flatten, type Messages } from './i18n-check-lib.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const target = join(root, 'public', 'push-texts.json')
+const name = source.app.name
 const prefix = 'push.message.'
 
 const texts: Record<string, Record<string, string>> = {}
@@ -19,19 +20,34 @@ for (const file of (await readdir(dir)).filter((name) => name.endsWith('.json'))
   texts[file.replace(/\.json$/, '')] = Object.fromEntries(
     Object.entries(flat)
       .filter(([key]) => key.startsWith(prefix))
-      .map(([key, text]) => [key.slice(prefix.length), text]),
+      .map(([key, text]) => {
+        const resolved = text.replaceAll("@:{'app.name'}", name)
+        if (resolved.includes('@:')) throw new Error(`Unresolved link in ${file}: ${key}`)
+        return [key.slice(prefix.length), resolved]
+      }),
   )
 }
-const output = `${JSON.stringify(texts, null, 2)}\n`
-
-if (process.argv.includes('--check')) {
-  const current = await readFile(target, 'utf8').catch(() => '')
-  if (current !== output) {
-    console.error('public/push-texts.json is stale. Run `task generate:web-push`.')
-    process.exit(1)
+async function update(file: string, output: string) {
+  const target = join(root, 'public', file)
+  if (process.argv.includes('--check')) {
+    if ((await readFile(target, 'utf8').catch(() => '')) !== output) {
+      console.error(`public/${file} is stale. Run \`task generate:web-push\`.`)
+      process.exitCode = 1
+    }
+  } else {
+    await writeFile(target, output)
   }
-  console.log('The push texts are current.')
-} else {
-  await writeFile(target, output)
-  console.log(`Wrote ${target}`)
 }
+
+await update('push-texts.json', `${JSON.stringify(texts, null, 2)}\n`)
+const manifest = JSON.parse(await readFile(join(root, 'public/manifest.json'), 'utf8'))
+manifest.name = manifest.short_name = name
+const filepath = join(root, 'public/manifest.json')
+await update(
+  'manifest.json',
+  await format(JSON.stringify(manifest), { ...(await resolveConfig(filepath)), filepath }),
+)
+const worker = await readFile(join(root, 'public/sw.js'), 'utf8')
+const title = /^ {4}title: '[^']*',/m
+if (!title.test(worker)) throw new Error('Missing notification title in sw.js')
+await update('sw.js', worker.replace(title, `    title: '${name}',`))

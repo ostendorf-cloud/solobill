@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { hasDeveloperInstructions } from '../../app/scripts/i18n-check-lib.ts'
 import { expectVersion } from '../../app/e2e/version.ts'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
@@ -45,6 +46,26 @@ async function expectAccessible(page: Page) {
   }
 }
 
+test('keeps developer instructions off every page', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, javaScriptEnabled: false })
+  for (const path of [
+    '/',
+    '/en-US/',
+    '/de-DE/',
+    '/en-US/privacy/',
+    '/de-DE/privacy/',
+    '/en-US/imprint/',
+    '/de-DE/imprint/',
+  ]) {
+    await page.goto(path)
+    await expect(page).toHaveTitle(/Solobill/)
+    const text = await page.locator('body').innerText()
+    expect(hasDeveloperInstructions(text), path).toBe(false)
+    expect(text).not.toMatch(/\b(docker|podman)\b/i)
+  }
+  await page.close()
+})
+
 const pages = [
   { locale: 'en-US', heading: 'Invoices for sole traders in Germany' },
   { locale: 'de-DE', heading: 'Rechnungen für Einzelunternehmer in Deutschland' },
@@ -61,21 +82,21 @@ for (const { locale, heading } of pages) {
       const german = locale === 'de-DE'
       await expect(
         page.getByText(
-          /What it leaves out|Was solobill nicht kann|tax advice|Steuerberatung|certifies|Zertifikat|reviewed solobill/i,
+          /What it leaves out|Was Solobill nicht kann|tax advice|Steuerberatung|certifies|Zertifikat|reviewed Solobill/i,
         ),
       ).toHaveCount(0)
       const figures = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: /AVEÜR/ }) })
       await expect(figures).toContainText(
         german
-          ? 'solobill übermittelt nichts an das Finanzamt.'
-          : 'solobill sends nothing to the tax office.',
+          ? 'Solobill übermittelt nichts an das Finanzamt.'
+          : 'Solobill sends nothing to the tax office.',
       )
       const scope = page.locator('a[href*="what-a-tax-advisor-must-check"]')
       await expect(scope).toHaveCount(1)
       await expect(
         page
-          .getByRole('region', { name: german ? 'solobill lokal ausprobieren' : 'Try solobill locally' })
-          .getByRole('link', { name: german ? /was solobill abdeckt/ : /what solobill covers/ }),
+          .getByRole('region', { name: german ? 'Solobill lokal ausprobieren' : 'Try Solobill locally' })
+          .getByRole('link', { name: german ? /was Solobill abdeckt/ : /what Solobill covers/ }),
       ).toHaveAttribute(
         'href',
         `https://docs.example.com${german ? '/de-DE' : ''}/concepts/what-a-tax-advisor-must-check/`,
@@ -101,8 +122,8 @@ for (const { locale, heading } of pages) {
         await page.emulateMedia({ colorScheme: mode })
         const german = locale === 'de-DE'
         for (const [view, alt] of [
-          ['app', german ? /^Rechnungsliste in solobill/ : /^Drafts and issued invoices/],
-          ['draft', german ? /^Rechnungsentwurf in solobill/ : /^Draft invoice in solobill/],
+          ['app', german ? /^Rechnungsliste in Solobill/ : /^Drafts and issued invoices/],
+          ['draft', german ? /^Rechnungsentwurf in Solobill/ : /^Draft invoice in Solobill/],
         ] as const) {
           const shot = page.getByRole('img', { name: alt })
           await expect(shot).toHaveAttribute('src', `/${view}-${locale}-${mode}.png`)
@@ -121,26 +142,22 @@ for (const { locale, heading } of pages) {
     test('fits a phone', async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 })
       await page.goto(`/${locale}/`)
-      const panel = page.getByRole('tabpanel')
-      for (const engine of ['Docker', 'Podman']) {
-        const tab = page.getByRole('tab', { name: engine })
-        if (engine === 'Podman') await tab.click()
-        await expect(tab).toHaveAttribute('aria-selected', 'true')
-        await expect
-          .poll(() => panel.locator('code').textContent())
-          .toBe(
-            `git clone https://git.example.com/solobill\ncd solobill\n${engine.toLowerCase()} compose --profile app up --build --detach`,
-          )
-        await expect(panel).toContainText(
-          locale === 'de-DE' ? 'Profile und Bedingungen' : 'profiles and dependency conditions',
-        )
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
-      }
+      await expect(page.locator('pre code')).toContainText(
+        'helm install solobill oci://ghcr.io/ostendorf-cloud/charts/solobill',
+      )
+      const docs = 'https://docs.example.com/' + (locale === 'de-DE' ? 'de-DE/' : '') + 'getting-started/'
+      await expect(page.locator('a[href$="/install-with-helm/"]')).toHaveAttribute(
+        'href',
+        docs + 'install-with-helm/',
+      )
+      await expect(page.locator('a[href$="/run-solobill/"]')).toHaveCount(2)
+      await expect(page.locator('a[href$="/run-solobill/"]').first()).toHaveAttribute(
+        'href',
+        docs + 'run-solobill/',
+      )
       // The hero hides what is wider than the screen, so the headline is measured on its own.
       const heading = page.getByRole('heading', { level: 1 })
       expect(await heading.evaluate((h1) => h1.scrollWidth - h1.clientWidth)).toBeLessThanOrEqual(0)
-      await page.getByRole('tab', { name: 'Helm' }).click()
-      await expect(page.getByRole('tabpanel')).toContainText('helm install solobill')
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
       await expectAccessible(page)
     })
@@ -232,12 +249,11 @@ for (const { locale, missing, titles } of legalPages) {
 
 test('shows no legal link without the addresses, and no error', async ({ page }) => {
   await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_NO_LEGAL_PORT}/de-DE/`)
-  // The page is interactive, so a mismatch of the hydration would be on the console by now.
-  await page.getByRole('tab', { name: 'Helm' }).click()
-  await expect(page.getByRole('tabpanel')).toContainText('helm install solobill')
+  await expect(page.getByRole('contentinfo').locator('a[href*="imprint"], a[href*="privacy"]')).toHaveCount(0)
+  await expect(page.locator('pre code')).toContainText('helm install solobill')
 })
 
-// The shared block on the copies is followed by what only solobill says on them.
+// The shared block on the copies is followed by what only Solobill says on them.
 const copiesPages = [
   {
     locale: 'en-US',
@@ -309,7 +325,7 @@ for (const { locale } of pages) {
       await page.setViewportSize({ width, height: 800 })
       const banner = page.getByRole('banner')
       const home = banner.getByRole('link', {
-        name: german ? 'solobill, Startseite' : 'solobill, start page',
+        name: german ? 'Solobill, Startseite' : 'Solobill, start page',
       })
       const label = german ? 'Dokumentation' : 'Documentation'
       const docs = banner.getByRole('link', { name: label, exact: true })
@@ -364,7 +380,7 @@ test('keeps the controls working without documentation after hydration', async (
   await expect(page.locator('html')).toHaveClass(/dark/)
   const docs = banner.getByRole('link', { name: /Documentation|Dokumentation/ })
   await expect(docs).toHaveCount(0)
-  await banner.getByRole('link', { name: 'solobill, start page' }).click()
+  await banner.getByRole('link', { name: 'Solobill, start page' }).click()
   await expect(page).toHaveURL(/\/en-US\/$/)
   await banner.getByRole('button', { name: 'Language: English' }).click()
   await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()

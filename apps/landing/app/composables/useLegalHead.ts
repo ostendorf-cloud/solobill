@@ -12,6 +12,7 @@ export function useLegalHead(
 
   useHead(() =>
     buildHead({
+      productName: t('app.name'),
       settings,
       locale: locale.value,
       path,

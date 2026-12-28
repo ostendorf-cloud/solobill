@@ -7,9 +7,18 @@ import { languageStartPage } from '../shared/start'
 
 // The tests use their own addresses, so they do not depend on the name of the repository.
 const settings = readSettings({ SITE_URL: 'https://example.com', DOCS_URL: 'https://docs.example.com' })
-const input = { settings, locale: 'de-DE', title: 'Titel', description: 'Beschreibung' }
+const input = {
+  productName: 'Solobill',
+  settings,
+  locale: 'de-DE',
+  title: 'Titel',
+  description: 'Beschreibung',
+}
 
 describe('buildHead', () => {
+  it('names the product in Open Graph', () => {
+    expect(buildHead(input).meta).toContainEqual({ property: 'og:site_name', content: 'Solobill' })
+  })
   it('names the canonical address of the locale', () => {
     const { link } = buildHead(input)
     expect(link).toContainEqual({ rel: 'canonical', href: 'https://example.com/de-DE/' })
@@ -67,7 +76,7 @@ describe('structured data', () => {
     })
     expect(software).toMatchObject({
       '@type': 'SoftwareApplication',
-      name: 'solobill',
+      name: 'Solobill',
       description: 'Beschreibung',
       url: 'https://example.com/de-DE/',
       image: image.url,
@@ -146,7 +155,7 @@ describe('the head of a legal page', () => {
 
 describe('the start pages', () => {
   it.each(['/', '/imprint/', '/privacy/'])('link both languages of %s', (path) => {
-    const page = languageStartPage(settings, 'solobill', path)
+    const page = languageStartPage(settings, 'Solobill', path)
     for (const locale of ['en-US', 'de-DE']) {
       expect(page).toContain(`href="/${locale}${path}"`)
       expect(page).toContain(`hreflang="${locale}" href="https://example.com/${locale}${path}"`)
@@ -154,7 +163,7 @@ describe('the start pages', () => {
   })
 
   it('carry the base path', () => {
-    const page = languageStartPage(readSettings({ BASE_PATH: '/site' }), 'solobill', '/imprint/')
+    const page = languageStartPage(readSettings({ BASE_PATH: '/site' }), 'Solobill', '/imprint/')
     expect(page).toContain('href="/site/de-DE/imprint/"')
     expect(page).toContain('href="/site/favicon.svg"')
   })

@@ -92,7 +92,7 @@ test.describe('settings and roles', () => {
     await expectAccessible(page)
 
     await page.getByRole('link', { name: 'Members' }).click()
-    await expect(page.getByRole('main')).toContainText('solobill sends no invitation email.')
+    await expect(page.getByRole('main')).toContainText('Solobill sends no invitation email.')
     await page.getByRole('button', { name: 'Invite person' }).click()
     await page.getByRole('dialog').getByRole('textbox', { name: 'Email' }).fill('max@example.com')
     await page.getByRole('dialog').getByRole('button', { name: 'Invite person' }).click()

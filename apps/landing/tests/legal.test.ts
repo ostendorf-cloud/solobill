@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { describe, expect, it } from 'vitest'
-import { browserStorage, copiesText, privacySections } from '../app/legal/text'
+import * as legal from '../app/legal/text'
 
 // The German text is the binding one, so the English one has to say the same: the same sections and
 // paragraphs with the same names of cookies and of what the browser stores.
@@ -15,10 +15,16 @@ const names = (paragraphs: readonly string[]) =>
       .map((match) => match[1])
       .sort(),
   )
+const privacySections = legal.privacySections('Solobill')
+const browserStorage = legal.browserStorage('Solobill')
+const copiesText = legal.copiesText('Solobill')
 const german = privacySections['de-DE']
 const english = privacySections['en-US']
 
 describe('the own text of the privacy page', () => {
+  it('names the product in both languages', () => {
+    for (const sections of [english, german]) expect(sections[0]?.paragraphs[0]).toContain('Solobill')
+  })
   it('has the same sections in both languages', () => {
     expect(english.map((section) => section.id)).toEqual(german.map((section) => section.id))
   })

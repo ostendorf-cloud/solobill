@@ -19,6 +19,7 @@ import {
 } from '../../../packages/api-client/src/index.ts'
 import {
   checkFamilies,
+  checkCopy,
   compareLocales,
   findFixedText,
   findUndefinedKeys,
@@ -67,6 +68,7 @@ const usage = findUsage(sources, sourceKeys)
 usage.prefixes.add('push.message.')
 
 const findings: Finding[] = [
+  ...checkCopy(locales, false),
   ...compareLocales(
     source,
     locales.filter((locale) => locale !== source),
@@ -95,6 +97,8 @@ codeFiles.forEach((file, index) => {
 })
 
 const titles: Record<FindingKind, string> = {
+  product: 'Use Solobill for the product name',
+  developer: 'Developer instructions on the landing page',
   missing: 'Missing key',
   unknown: 'Key not in the source locale',
   empty: 'Empty text',

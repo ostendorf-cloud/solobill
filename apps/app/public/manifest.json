@@ -1,6 +1,6 @@
 {
-  "name": "solobill",
-  "short_name": "solobill",
+  "name": "Solobill",
+  "short_name": "Solobill",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

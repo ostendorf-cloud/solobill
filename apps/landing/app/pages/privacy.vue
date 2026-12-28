@@ -15,6 +15,8 @@ import { browserStorage, privacySections } from '../legal/text'
 // running image choose the blocks on hosting, Cloudflare and mail.
 const { t, locale } = useI18n()
 const switchLocalePath = useSwitchLocalePath()
+const sections = privacySections(t('app.name'))
+const storage = browserStorage(t('app.name'))
 const language = computed(() => (locale.value === 'de-DE' ? 'de-DE' : 'en-US'))
 
 useLegalHead('/privacy', () => ({ title: t('privacy.title'), description: t('privacy.description') }))
@@ -38,7 +40,7 @@ useLegalHead('/privacy', () => ({ title: t('privacy.title'), description: t('pri
     <LegalRights :locale="locale" />
     <LegalEncryption :locale="locale" :cloudflare="cloudflarePlaceholder" />
     <div :lang="language" class="flex flex-col gap-8">
-      <template v-for="section in privacySections[language]" :key="section.id">
+      <template v-for="section in sections[language]" :key="section.id">
         <section :id="section.id" class="flex flex-col gap-3">
           <h2 class="text-xl font-semibold">{{ section.title }}</h2>
           <p v-for="paragraph in section.paragraphs" :key="paragraph">{{ paragraph }}</p>
@@ -59,7 +61,7 @@ useLegalHead('/privacy', () => ({ title: t('privacy.title'), description: t('pri
       </template>
     </div>
     <LegalLocalStorage :locale="locale">
-      <p v-for="paragraph in browserStorage[language]" :key="paragraph">{{ paragraph }}</p>
+      <p v-for="paragraph in storage[language]" :key="paragraph">{{ paragraph }}</p>
     </LegalLocalStorage>
     <LegalServerLogs
       :locale="locale"

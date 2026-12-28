@@ -71,15 +71,15 @@ test('a purchase is booked, registered and disposed of', async ({ page, request 
   await expect(page.getByRole('button', { name: 'Record disposal' })).toBeVisible()
 })
 
-test('an asset from before solobill is entered', async ({ page }) => {
+test('an asset from before Solobill is entered', async ({ page }) => {
   await page.goto(`/en-US/businesses/${business}/assets`)
-  await page.getByRole('link', { name: 'Bought before you used solobill' }).click()
+  await page.getByRole('link', { name: 'Bought before you used Solobill' }).click()
   await page.getByRole('textbox', { name: 'Name' }).fill('Camera')
   await page.getByLabel('Date of purchase').fill('2024-04-01')
   await page.getByRole('combobox', { name: 'Depreciation method' }).selectOption('degressive')
   await page.getByRole('textbox', { name: 'Price the depreciation starts from' }).fill('10000.00')
   await page.getByRole('textbox', { name: 'Useful life in months' }).fill('84')
-  await page.getByRole('textbox', { name: 'First year in solobill' }).fill('2026')
+  await page.getByRole('textbox', { name: 'First year in Solobill' }).fill('2026')
   await page.getByRole('textbox', { name: 'Value left on January 1' }).fill('6800.00')
   await expectAccessible(page)
   // Leaving with input asks first.

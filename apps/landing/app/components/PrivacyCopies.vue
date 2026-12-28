@@ -13,7 +13,9 @@ const props = defineProps<{
   fileDays: string
 }>()
 
-const text = computed(() => copiesText[props.language])
+const { t } = useI18n()
+const copies = copiesText(t('app.name'))
+const text = computed(() => copies[props.language])
 const database = computed(() => (props.databaseDays ? [props.databaseDays] : []))
 const files = computed(() => (props.fileDays ? [props.fileDays] : []))
 // Both values in one attribute keep the section while one of them is set.

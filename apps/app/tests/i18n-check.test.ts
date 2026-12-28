@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkFamilies,
+  checkCopy,
   compareLocales,
   findCalledKeys,
   findFixedText,
@@ -185,5 +186,55 @@ describe('findFixedText', () => {
 
   it('allows marks without letters', () => {
     expect(findFixedText('A.vue', wrap('<p>#{{ n }} · {{ m }}</p>'))).toEqual([])
+  })
+})
+
+describe('product copy', () => {
+  const locales = (text: string) =>
+    ['en-US', 'de-DE'].map((name) => ({ name, messages: { 'hero.title': text } }))
+  it.each([
+    'solobill.',
+    'Open “solobill”!',
+    'https://solobill.de and solobill',
+    'solobill_locale: solobill',
+    'https://solobill.de,solobill!',
+  ])('flags %s in each locale', (text) => {
+    expect(checkCopy(locales(text))).toEqual(
+      ['en-US', 'de-DE'].map((where) => ({ kind: 'product', where, detail: 'hero.title' })),
+    )
+  })
+  it('keeps the name identical', () => {
+    expect(checkCopy([{ name: 'de-DE', messages: { 'app.name': 'SoloBill' } }])).toHaveLength(1)
+  })
+  it.each([
+    'mise trust',
+    'mise',
+    'task',
+    'go build',
+    'pnpm build',
+    'Built from source',
+    'task up',
+    'git clone example',
+    'docker build .',
+    'podman compose build',
+    'docker compose up --build',
+    'Build Solobill from source',
+    'Aus dem Quellcode bauen',
+    'Quellcode kompilieren',
+  ])('keeps %s off the landing page', (text) => {
+    expect(checkCopy(locales(text), true)).toHaveLength(2)
+    expect(checkCopy(locales(text))).toEqual([])
+  })
+  it.each([
+    'Solobill.',
+    '`solobill serve`',
+    'docs.solobill.de',
+    'solobill@example.org',
+    'solobill_locale solobill-push-subscription @solobill/api-client',
+    'helm install solobill oci://ghcr.io/ostendorf-cloud/charts/solobill --namespace solobill',
+    'https://docs.solobill.de/getting-started/run-solobill/',
+    'promises and tasks',
+  ])('allows %s', (text) => {
+    expect(checkCopy(locales(text), true)).toEqual([])
   })
 })

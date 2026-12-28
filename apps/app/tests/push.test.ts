@@ -89,16 +89,16 @@ describe('the service worker', () => {
   const business = '0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e'
 
   it.each([
-    ['consent_ending', 'en-US', 'A bank consent ends soon. Renew it in solobill.'],
-    ['consent_ending', 'de-DE', 'Eine Bank-Zustimmung endet bald. Erneuere sie in solobill.'],
-    ['consent_ended', 'en-US', 'solobill can no longer read a bank. Renew the consent.'],
-    ['consent_ended', 'de-DE', 'solobill kann eine Bank nicht mehr lesen. Erneuere die Zustimmung.'],
-    ['sync_failing', 'en-US', 'A bank sync keeps failing. See what is wrong in solobill.'],
-    ['sync_failing', 'de-DE', 'Ein Bankabruf schlägt wiederholt fehl. Sieh in solobill nach.'],
+    ['consent_ending', 'en-US', 'A bank consent ends soon. Renew it in Solobill.'],
+    ['consent_ending', 'de-DE', 'Eine Bank-Zustimmung endet bald. Erneuere sie in Solobill.'],
+    ['consent_ended', 'en-US', 'Solobill can no longer read a bank. Renew the consent.'],
+    ['consent_ended', 'de-DE', 'Solobill kann eine Bank nicht mehr lesen. Erneuere die Zustimmung.'],
+    ['sync_failing', 'en-US', 'A bank sync keeps failing. See what is wrong in Solobill.'],
+    ['sync_failing', 'de-DE', 'Ein Bankabruf schlägt wiederholt fehl. Sieh in Solobill nach.'],
   ])('shows %s in %s and opens the bank connection', (kind, locale, body) => {
     for (const base of ['/', '/books/']) {
       const note = buildNotification({ kind, locale, business_id: business }, texts, base)
-      expect(note.title).toBe('solobill')
+      expect(note.title).toBe('Solobill')
       expect(note.options).toMatchObject({
         body,
         tag: `${kind}:${business}`,
@@ -123,8 +123,9 @@ describe('the service worker', () => {
 
   it('says only the name of the app without the texts', () => {
     const note = buildNotification({ kind: 'sync_failing', locale: 'de-DE' }, null)
-    expect(note.title).toBe('solobill')
+    expect(note.title).toBe('Solobill')
     expect(note.options.body).toBeUndefined()
+    expect(buildNotification({}, null).options.tag).toBe('solobill')
   })
 
   it('takes over no window that shows something else', () => {

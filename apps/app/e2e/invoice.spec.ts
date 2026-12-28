@@ -17,6 +17,16 @@ test.describe.configure({ timeout: 90_000 })
 test('from a new business to the PDF of an issued invoice', async ({ page }) => {
   await page.goto('/en-US/')
   await expect(page).toHaveURL(/\/en-US\/sign-in$/)
+  await expect(page.getByText('Solobill', { exact: true })).toBeVisible()
+  await expect(page).toHaveTitle(/Solobill$/)
+  const manifest = await page.locator('link[rel="manifest"]').evaluate((link: HTMLLinkElement) => link.href)
+  expect(new URL(manifest).pathname).toBe('/manifest.json')
+  expect(await (await page.request.get(manifest)).json()).toMatchObject({
+    name: 'Solobill',
+    short_name: 'Solobill',
+    scope: './',
+    start_url: './',
+  })
   await expectAccessible(page)
   await page.getByRole('link', { name: 'Sign in' }).click()
 
@@ -31,6 +41,9 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
 
   await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible()
   await expectAccessible(page)
+  if (page.viewportSize()!.width >= 768) {
+    await expect(page.getByRole('complementary').getByText('Solobill', { exact: true })).toBeVisible()
+  }
   await navigate(page, 'Customers')
   await expect(page.getByText('No customers yet')).toBeVisible()
   await page.getByRole('link', { name: 'Create customer' }).first().click()

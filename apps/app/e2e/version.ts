@@ -22,7 +22,7 @@ export async function expectVersion(footer: Locator, german: boolean, labels: st
   }
 
   const tag = version.startsWith('v') ? version : `v${version}`
-  const name = german ? `Versionshinweise zu solobill ${tag}` : `Release notes for solobill ${tag}`
+  const name = german ? `Versionshinweise zu Solobill ${tag}` : `Release notes for Solobill ${tag}`
   await expect(links).toHaveCount(labels.length + 1)
   const link = item.getByRole('link', { name, exact: true })
   await expect(link).toHaveAttribute(
