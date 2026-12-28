@@ -253,6 +253,10 @@ func TestTheArchive(t *testing.T) {
 		t.Error("the DTD or the text is missing")
 	}
 
+	if text := string(files["LIESMICH.txt"]); !strings.Contains(text, "Solobill") || strings.Contains(text, "solobill") {
+		t.Error("LIESMICH.txt must spell the product name Solobill")
+	}
+
 	// The sums match.
 	sums := strings.Split(strings.TrimSuffix(string(files["SHA256SUMS"]), "\n"), "\n")
 	if len(sums) != len(names)-1 {
