@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
 // Every test fails on a console error, a page error or a request to another origin.
 const test = base.extend({
   page: async ({ page, baseURL }, use) => {
     const problems: string[] = []
     page.on('console', (message) => {
-      if (message.type() === 'error') problems.push(message.text())
+      if (message.type() === 'error' || /hydration/i.test(message.text())) problems.push(message.text())
     })
     page.on('pageerror', (error) => problems.push(error.message))
     page.on('request', (request) => {
@@ -17,6 +17,7 @@ const test = base.extend({
       const own = [
         new URL(baseURL!).origin,
         ...[
+          process.env.E2E_LANDING_NO_DOCS_PORT,
           process.env.E2E_LANDING_NO_LEGAL_PORT,
           process.env.E2E_LANDING_NO_COPIES_PORT,
           process.env.E2E_LANDING_BACKUPS_ONLY_PORT,
@@ -294,3 +295,84 @@ for (const { locale, backups, lock, word, database, business } of copiesPages) {
     await expect(page.getByRole('main')).not.toContainText('Hetzner')
   })
 }
+
+function position(item: Locator) {
+  return item.evaluate((element) => {
+    const { left, right, top, height } = element.getBoundingClientRect()
+    return { left, right, centerY: top + height / 2 }
+  })
+}
+
+for (const { locale } of pages) {
+  const german = locale === 'de-DE'
+  for (const width of [1440, 360]) {
+    test(`keeps documentation beside home in ${locale} at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      const banner = page.getByRole('banner')
+      const home = banner.getByRole('link', {
+        name: german ? 'solobill, Startseite' : 'solobill, start page',
+      })
+      const label = german ? 'Dokumentation' : 'Documentation'
+      const docs = banner.getByRole('link', { name: label, exact: true })
+      const language = banner.getByRole('button', { name: german ? 'Sprache: Deutsch' : 'Language: English' })
+      const theme = banner.getByRole('button', { name: german ? 'Farbschema' : 'Color mode' })
+      const repository = banner.getByRole('link', {
+        name: german ? 'Quellcode auf GitHub' : 'Source code on GitHub',
+      })
+
+      for (const path of ['', 'imprint/', 'privacy/']) {
+        await page.goto(`/${locale}/${path}`)
+        await expect(home).toHaveAttribute('href', `/${locale}/`)
+        await expect(docs).toHaveAttribute(
+          'href',
+          german ? 'https://docs.example.com/de-DE/' : 'https://docs.example.com/',
+        )
+        await expect(repository).toHaveAttribute('href', 'https://git.example.com/solobill')
+        await page.evaluate(() => document.fonts.ready)
+        const [brand, link, lang, mode, repo] = await Promise.all([
+          position(home),
+          position(docs),
+          position(language),
+          position(theme),
+          position(repository),
+        ])
+        expect(link.left).toBeGreaterThanOrEqual(brand.right)
+        expect(link.left - brand.right).toBeLessThan(lang.left - link.right)
+        expect(Math.abs(link.centerY - brand.centerY)).toBeLessThan(2)
+        expect(lang.right).toBeLessThanOrEqual(mode.left)
+        expect(mode.right).toBeLessThanOrEqual(repo.left)
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+        await expect(docs.getByText(label)).toBeVisible({ visible: width === 1440 })
+        if (width === 360) {
+          await expect(docs.locator('svg')).toBeVisible()
+          await expect(docs).toHaveAttribute('title', label)
+        }
+        await home.focus()
+        for (const item of [docs, language, theme, repository]) {
+          await page.keyboard.press('Tab')
+          await expect(item).toBeFocused()
+        }
+      }
+    })
+  }
+}
+
+test('keeps the controls working without documentation after hydration', async ({ page }) => {
+  await page.goto(`http://127.0.0.1:${process.env.E2E_LANDING_NO_DOCS_PORT}/en-US/imprint/`)
+  const banner = page.getByRole('banner')
+  await banner.getByRole('button', { name: 'Color mode' }).click()
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  const docs = banner.getByRole('link', { name: /Documentation|Dokumentation/ })
+  await expect(docs).toHaveCount(0)
+  await banner.getByRole('link', { name: 'solobill, start page' }).click()
+  await expect(page).toHaveURL(/\/en-US\/$/)
+  await banner.getByRole('button', { name: 'Language: English' }).click()
+  await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
+  await expect(page).toHaveURL(/\/de-DE\/$/)
+  await expect(docs).toHaveCount(0)
+  await expect(banner.getByRole('link', { name: 'Quellcode auf GitHub' })).toHaveAttribute(
+    'href',
+    'https://git.example.com/solobill',
+  )
+})

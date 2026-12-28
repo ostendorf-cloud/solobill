@@ -22,7 +22,7 @@ const noLegal = process.env.E2E_LANDING_NO_LEGAL === '1'
 const copies = process.env.E2E_LANDING_COPIES ?? 'both'
 
 const values: Record<string, string> = {
-  docs_url: 'https://docs.example.com',
+  docs_url: process.env.E2E_LANDING_NO_DOCS === '1' ? '' : 'https://docs.example.com',
   repository_url: 'https://git.example.com/solobill',
   ...(noLegal
     ? {}
