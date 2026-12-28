@@ -54,10 +54,11 @@ func render(t gen.MailTemplate, k string, p docpayload.FrozenPayloadV2) (gen.Mai
 	} else {
 		pairs = append(pairs, "{valid_until}", docpayload.PrintedDate(p.ValidUntil, p.Language))
 	}
-	rest := t.Subject + "\n" + t.Body
+	tokens := make([]string, len(pairs))
 	for i := 0; i < len(pairs); i += 2 {
-		rest = strings.ReplaceAll(rest, pairs[i], "")
+		tokens[i] = pairs[i]
 	}
+	rest := strings.NewReplacer(tokens...).Replace(t.Subject + "\n" + t.Body)
 	if strings.ContainsAny(rest, "{}") || !valid(t.Subject, t.Body) {
 		return gen.MailTemplate{}, problem.Invalid("template", "Check the text and placeholders")
 	}

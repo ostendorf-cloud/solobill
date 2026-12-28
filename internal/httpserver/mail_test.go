@@ -79,3 +79,36 @@ func TestDocumentMail(t *testing.T) {
 		t.Fatal("wrong expiry")
 	}
 }
+
+func TestMailTemplates(t *testing.T) {
+	for _, tc := range []struct{ path, subject, amount, invalid string }{
+		{"invoice/de-DE", "Rechnung", "123,45", "{valid_until}"},
+		{"invoice/en-US", "Invoice", "123.45", "{valid_until}"},
+		{"quote/de-DE", "Angebot", "123,45", "{due_date}"},
+		{"quote/en-US", "Quote", "123.45", "{due_date}"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			s := newFixture(t).person(ada).shop()
+			path := s.base + "/mail-templates/" + tc.path
+			initial := call[gen.MailTemplate](s.person, "GET", path, nil, 200)
+			if initial.Subject != tc.subject+" {number}" {
+				t.Errorf("default subject = %q", initial.Subject)
+			}
+			edit := gen.MailTemplate{Subject: "{number}", Body: "{customer} {amount}"}
+			preview := call[gen.MailTemplate](s.person, "POST", path+"/preview", edit, 200)
+			if preview.Subject != "2026-001" || preview.Body != "Example GmbH "+tc.amount+" EUR" {
+				t.Errorf("preview = %+v", preview)
+			}
+			if call[gen.MailTemplate](s.person, "GET", path, nil, 200) != initial {
+				t.Error("preview changed the template")
+			}
+			call[gen.MailTemplate](s.person, "PUT", path, edit, 200)
+			for _, bad := range []string{tc.invalid, "{unknown}", "{num{customer}ber}"} {
+				refused(s.person, "PUT", path, gen.MailTemplate{Subject: bad, Body: "Hi"}, 400, gen.InvalidRequest)
+			}
+			if call[gen.MailTemplate](s.person, "GET", path, nil, 200) != edit {
+				t.Error("invalid edit changed the template")
+			}
+		})
+	}
+}
