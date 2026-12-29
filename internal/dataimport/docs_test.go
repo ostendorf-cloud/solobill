@@ -17,6 +17,7 @@ import (
 
 	"github.com/ostendorf-cloud/solobill/internal/category"
 	"github.com/ostendorf-cloud/solobill/internal/dataimport"
+	"github.com/ostendorf-cloud/solobill/internal/receipt"
 )
 
 // The guide names the columns of every table and every category key, in both languages.
@@ -85,6 +86,40 @@ func TestImportGuideLimits(t *testing.T) {
 			if !strings.Contains(string(page), " "+limit) {
 				t.Errorf("%s: missing limit %q", path, limit)
 			}
+		}
+	}
+}
+
+func TestDocumentFileLimits(t *testing.T) {
+	t.Parallel()
+	const (
+		years    = "02.guides/17.import-earlier-years.md"
+		expenses = "02.guides/08.record-expenses.md"
+		store    = "05.operations/5.file-store.md"
+	)
+	for _, tc := range []struct {
+		path, english, german string
+		bytes                 int64
+	}{
+		{years, "invoice PDF, at most", "PDF der Rechnung mit höchstens", receipt.MaxSize},
+		{years, "add up to at most", "zusammen höchstens", dataimport.MaxOriginalsSize},
+		{years, "XML file of at most", "XML-Datei mit höchstens", receipt.MaxSize},
+		{expenses, "XML, at most", "XML, höchstens", receipt.MaxSize},
+		{store, "A receipt has up to", "Ein Beleg hat bis zu", receipt.MaxSize},
+	} {
+		for prefix, label := range map[string]string{"": tc.english, "de/": tc.german} {
+			path := prefix + tc.path
+			t.Run(path+"/"+label, func(t *testing.T) {
+				t.Parallel()
+				page, err := fs.ReadFile(os.DirFS("../../docs"), path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := fmt.Sprintf("%s %g MiB", label, float64(tc.bytes)/(1<<20))
+				if !strings.Contains(string(page), want) {
+					t.Errorf("%s: missing limit %q", path, want)
+				}
+			})
 		}
 	}
 }
