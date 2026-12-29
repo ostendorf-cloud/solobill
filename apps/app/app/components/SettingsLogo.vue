@@ -59,9 +59,8 @@ async function remove() {
 </script>
 
 <template>
-  <CustomSettingsCard :title="t('logo.title')">
+  <CustomSettingsCard :title="t('logo.title')" :description="t('logo.text')">
     <section class="flex flex-col gap-3">
-      <p class="text-sm text-muted-foreground">{{ t('logo.text') }}</p>
       <FileStoreNotice :state="store.data.value?.state" />
       <UiAlert v-if="uploadError" variant="destructive" role="alert">
         <UiAlertDescription>{{ t(uploadError) }}</UiAlertDescription>

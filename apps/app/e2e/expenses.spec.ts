@@ -82,6 +82,9 @@ test('an owner sets and removes the logo', async ({ page }) => {
     if (request.method() === 'PUT' && request.url().endsWith('/logo')) sent.push(request.url())
   })
   await page.goto(`/en-US/businesses/${business}/settings?tab=business`)
+  await expect(
+    page.locator('[data-slot="card-description"]').filter({ hasText: 'The logo prints' }),
+  ).toBeVisible()
   await expect(page.getByText('Your documents have no logo.')).toBeVisible()
   const logo = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('png') }
   const input = page.getByLabel('Choose logo')

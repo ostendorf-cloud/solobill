@@ -59,8 +59,8 @@ async function submit() {
 <template>
   <CustomSettingsCard :title="t('settings.tabs.vat')" :description="t('vat.text')">
     <section class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <UiButton v-if="manages" class="max-md:h-11" @click="start(null)">
+      <div v-if="manages" class="flex flex-wrap items-end justify-between gap-3">
+        <UiButton class="max-md:h-11" @click="start(null)">
           <Plus aria-hidden="true" />
           {{ t('vat.add') }}
         </UiButton>

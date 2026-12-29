@@ -64,8 +64,8 @@ async function setArchived(account: MoneyAccount | null, archived: boolean) {
 <template>
   <CustomSettingsCard :title="t('settings.tabs.accounts')" :description="t('accounts.text')">
     <div class="flex flex-col gap-4">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <UiButton v-if="manages" class="max-md:h-11" @click="edit()">
+      <div v-if="manages" class="flex flex-wrap items-end justify-between gap-3">
+        <UiButton class="max-md:h-11" @click="edit()">
           <Plus aria-hidden="true" />
           {{ t('accounts.create') }}
         </UiButton>

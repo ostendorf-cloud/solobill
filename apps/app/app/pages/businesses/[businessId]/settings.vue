@@ -40,6 +40,7 @@ const { open, leave } = useUnsavedGuard(
 )
 
 function download() {
+  // Let the browser stream the export. It can be too large to hold in memory.
   const link = document.createElement('a')
   link.href = '/v1/businesses/' + businessId + '/export'
   link.download = ''
