@@ -11,8 +11,12 @@ const business = useBusinessQuery(businessId)
 const query = useCustomersQuery(businessId)
 const items = computed(() => query.data.value ?? [])
 const writes = computed(() => canWrite(business.data.value?.role))
-const listStatus = useViewState(query, () => items.value.length)
-const status = computed(() => (business.status.value === 'pending' ? 'loading' : listStatus.value))
+const combined = useCombinedState(query, business)
+const status = computed<ViewStatus>(() => {
+  if (combined.status.value === 'loading') return 'loading'
+  if (items.value.length) return 'content'
+  return combined.status.value === 'error' ? 'error' : 'empty'
+})
 const create = computed(() => localePath(`/businesses/${businessId}/customers/new`))
 </script>
 
@@ -20,10 +24,10 @@ const create = computed(() => localePath(`/businesses/${businessId}/customers/ne
   <ViewFrame
     :title="t('customers.title')"
     :status="status"
-    :error="query.error.value ?? business.error.value"
+    :error="combined.error.value"
     :empty-title="t('customers.empty.title')"
     :empty-text="writes ? t('customers.empty.text') : t('customers.empty.readOnly')"
-    @retry="query.refetch()"
+    @retry="combined.retry"
   >
     <template v-if="writes" #actions>
       <UiButton as-child class="max-md:h-11">

@@ -492,4 +492,63 @@ test.describe('write recovery', () => {
       }
     })
   }
+
+  for (const [resource, create] of [
+    ['customers', 'Create customer'],
+    ['invoices', 'New invoice'],
+    ['quotes', 'New quote'],
+  ] as const) {
+    for (const empty of [true, false]) {
+      test(`retry business on the ${empty ? 'empty' : 'populated'} ${resource} list`, async ({
+        page,
+        context,
+        request,
+      }) => {
+        const ids = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+        await signIn(context)
+        const path = `/businesses/${ids.business}`
+        const url = '/v1' + path
+        if (empty)
+          await page.route(url + '/' + resource + '*', (route) =>
+            route.fulfill({ json: { items: [], next_cursor: '' } }),
+          )
+        else if (resource === 'quotes')
+          await request.post(apiOrigin + url + '/quotes', {
+            headers: { cookie: 'mock_session=1' },
+            data: {
+              customer_id: ids.customer,
+              lines: [
+                {
+                  description: 'Work',
+                  quantity_thousandths: 1000,
+                  unit: 'hour',
+                  unit_price_cents: 9000,
+                  vat_rate_permyriad: 1900,
+                },
+              ],
+            },
+          })
+        let failing = true
+        await page.route(url, (route) => (failing ? route.fulfill(unavailable) : route.continue()))
+        await page.goto('/en-US' + path + '/' + resource)
+        const retry = page.getByRole('button', { name: 'Try again' })
+        const action = page.getByRole('link', { name: create }).first()
+        const row = page.getByRole('main').getByText('Beispiel GmbH', { exact: false }).first()
+        await expect(retry).toBeVisible()
+        await expect(action).toBeHidden()
+        if (!empty) await expect(row).toBeVisible()
+        failing = false
+        const recovered = page.waitForResponse(url, { timeout: 5000 })
+        await retry.click()
+        expect((await recovered).ok()).toBe(true)
+        await expect(retry).toBeHidden()
+        await expect(action).toBeVisible()
+        await expect(empty ? page.getByText(`No ${resource} yet`) : row).toBeVisible()
+        await request.post(`${apiOrigin}/__mock/role?role=read_only`)
+        await page.reload()
+        await expect(empty ? page.getByText(`No ${resource} yet`) : row).toBeVisible()
+        await expect(action).toBeHidden()
+      })
+    }
+  }
 })
