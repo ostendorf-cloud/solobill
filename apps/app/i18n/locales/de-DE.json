@@ -876,12 +876,12 @@
   "receipts": {
     "upload": "Beleg hochladen",
     "uploadText": "Wähle die Rechnung oder Quittung und buche danach, was du bezahlt hast.",
-    "fileHint": "PDF, JPEG, PNG oder XML, höchstens 10 MB.",
+    "fileHint": "PDF, JPEG, PNG oder XML, höchstens 10 MiB.",
     "kept": "@:{'app.name'} bewahrt diese Datei bis zum {date} auf. In der App kann sie niemand entfernen oder ändern.",
     "unlocked": "Diese Installation speichert Dateien in einem Ordner. Dort sperrt nichts die Datei, der Betreiber kann sie ändern oder löschen.",
     "confirm": "Ich weiß, dass ich diese Datei nicht entfernen kann.",
     "confirmRequired": "Bestätige das, bevor du hochlädst.",
-    "tooLarge": "Die Datei ist größer als 10 MB. Wähle eine kleinere.",
+    "tooLarge": "Die Datei ist größer als 10 MiB. Wähle eine kleinere.",
     "open": "Belege ohne Ausgabe",
     "unnamed": "Datei ohne Namen",
     "uploadedOn": "Hochgeladen am {date}",
@@ -1319,8 +1319,8 @@
     "import": {
       "title": "Datei importieren",
       "text": "Wähle einen CSV-Export von N26 oder eine CAMT.053-Datei. Eine CSV-Datei nennt keine IBAN, deshalb erkennt @:{'app.name'} nicht, ob sie zu einem anderen Konto gehört.",
-      "fileHint": "CSV oder XML, höchstens 5 MB.",
-      "tooLarge": "Diese Datei ist größer als 5 MB. Exportiere einen kürzeren Zeitraum.",
+      "fileHint": "CSV oder XML, höchstens 5 MiB.",
+      "tooLarge": "Diese Datei ist größer als 5 MiB. Exportiere einen kürzeren Zeitraum.",
       "added": "Kein neuer Umsatz | 1 Umsatz importiert | {count} Umsätze importiert"
     },
     "fields": {
