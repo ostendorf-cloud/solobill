@@ -1473,7 +1473,7 @@ func (q *Queries) ExportTaxYearAssignments(ctx context.Context, arg ExportTaxYea
 }
 
 const exportTaxYears = `-- name: ExportTaxYears :many
-SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year FROM bookings
+SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year, receipt_id FROM current_booking_receipts
 WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -1486,8 +1486,9 @@ type ExportTaxYearsParams struct {
 }
 
 type ExportTaxYearsRow struct {
-	ID      uuid.UUID
-	TaxYear int32
+	ID        uuid.UUID
+	TaxYear   int32
+	ReceiptID *uuid.UUID
 }
 
 // The year each booking counts in.
@@ -1500,7 +1501,7 @@ func (q *Queries) ExportTaxYears(ctx context.Context, arg ExportTaxYearsParams) 
 	items := []ExportTaxYearsRow{}
 	for rows.Next() {
 		var i ExportTaxYearsRow
-		if err := rows.Scan(&i.ID, &i.TaxYear); err != nil {
+		if err := rows.Scan(&i.ID, &i.TaxYear, &i.ReceiptID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

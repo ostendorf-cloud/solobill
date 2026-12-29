@@ -66,7 +66,6 @@ type books struct {
 	files      []sqlcgen.File
 	accounts   []sqlcgen.MoneyAccount
 	bookings   []sqlcgen.Booking
-	changes    []sqlcgen.BookingReceiptChange
 	lines      []sqlcgen.BookingLine
 	manual     []sqlcgen.ManualAmount
 	closings   []sqlcgen.ExportYearClosingsRow
@@ -135,7 +134,7 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			func(after uuid.UUID) ([]sqlcgen.Booking, error) {
 				return q.ExportBookings(ctx, sqlcgen.ExportBookingsParams{BusinessID: b, After: after, MaxRows: page})
 			}),
-		tableFrom("booking_receipt_changes", "Changes to receipt links", func(r sqlcgen.BookingReceiptChange) uuid.UUID { return r.ID }, &k.changes,
+		tableFrom("booking_receipt_changes", "Changes to receipt links", func(r sqlcgen.BookingReceiptChange) uuid.UUID { return r.ID }, nil,
 			func(after uuid.UUID) ([]sqlcgen.BookingReceiptChange, error) {
 				return q.ExportBookingReceiptChanges(ctx, sqlcgen.ExportBookingReceiptChangesParams{BusinessID: b, After: after, MaxRows: page})
 			}),
@@ -379,8 +378,10 @@ func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *
 		return nil, fmt.Errorf("read the years of the bookings: %w", err)
 	}
 	years := map[uuid.UUID]int32{}
+	links := map[uuid.UUID]*uuid.UUID{}
 	for _, r := range assigned {
 		years[r.ID] = r.TaxYear
+		links[r.ID] = r.ReceiptID
 	}
 	numbers := map[uuid.UUID]*string{}
 	for _, d := range k.documents {
@@ -400,15 +401,6 @@ func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *
 		bookings[r.ID] = r
 		if r.ReversesID != nil {
 			reversedBy[*r.ReversesID] = r.ID
-		}
-	}
-	revisions := map[uuid.UUID]int32{}
-	for _, c := range k.changes {
-		if c.Revision > revisions[c.BookingID] {
-			b := bookings[c.BookingID]
-			b.ReceiptID = c.ReceiptID
-			bookings[c.BookingID] = b
-			revisions[c.BookingID] = c.Revision
 		}
 	}
 	slices.SortStableFunc(k.lines, func(x, y sqlcgen.BookingLine) int {
@@ -432,8 +424,8 @@ func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *
 		if booking.DocumentID != nil {
 			row.DocumentNumber = numbers[*booking.DocumentID]
 		}
-		if booking.ReceiptID != nil {
-			row.ReceiptFile = receipts[*booking.ReceiptID]
+		if receipt := links[booking.ID]; receipt != nil {
+			row.ReceiptFile = receipts[*receipt]
 		}
 		if id, ok := reversedBy[l.BookingID]; ok {
 			row.ReversedByID = &id

@@ -72,7 +72,7 @@ func appOf(t *testing.T, url string) *pgx.Conn {
 
 func TestAClosedYearIsLocked(t *testing.T) {
 	t.Parallel()
-	database := seededBooks(t)
+	database := seededFiles(t)
 	conn := appOf(t, database.App)
 
 	exec(t, conn, yearBooking(1, "2025-03-01", ""))
@@ -87,6 +87,12 @@ func TestAClosedYearIsLocked(t *testing.T) {
 	exec(t, conn, assignment(1, 1, 2026, late))
 	exec(t, conn, closeYear(1, 2025))
 
+	change := func(booking string) string {
+		return `INSERT INTO booking_receipt_changes (id, business_id, booking_id, revision, receipt_id, created_by)
+VALUES (uuidv7(), '` + bizA + `', '` + booking + `', 1, '` + fileA + `', '` + userID + `')`
+	}
+	refusedYear(t, conn, change(early), "2025")
+	exec(t, conn, change(late))
 	refusedYear(t, conn, yearBooking(3, "2025-06-01", ""), "2025")
 	refusedYear(t, conn, yearBooking(3, "2025-06-01", early), "2025")
 	refusedYear(t, conn, assignment(2, 1, 2026, early), "2025")
@@ -117,6 +123,7 @@ func TestAClosedYearIsLocked(t *testing.T) {
 	reopen := `INSERT INTO year_reopenings (id, business_id, closing_id, reason, created_by)
 		VALUES ('67000000-0000-7000-8000-00000000000a', '` + bizA + `', '91000000-0000-7000-8000-00000000000a', 'r', '` + userID + `')`
 	exec(t, conn, reopen)
+	exec(t, conn, change(early))
 	exec(t, conn, yearBooking(4, "2025-06-01", ""))
 	exec(t, conn, assignment(2, 1, 2026, early))
 

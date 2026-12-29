@@ -107,3 +107,27 @@ func TestFilesMigrationKeepsTheRowsAndStopsTheWayDown(t *testing.T) {
 		t.Errorf("down with files = %v", err)
 	}
 }
+
+func TestBookingReceiptMigration(t *testing.T) {
+	t.Parallel()
+	database := seededFiles(t)
+	conn := connect(t, database.Owner)
+	down := func() error { return db.MigrateDown(t.Context(), database.Owner, 20261229160100) }
+	if err := down(); err != nil {
+		t.Fatal(err)
+	}
+	exec(t, conn, yearBooking(1, "2025-01-01", ""))
+	const snapshot = "SELECT to_jsonb(b)::text FROM bookings b ORDER BY id"
+	before := column(t, conn, snapshot)
+	if err := db.Migrate(t.Context(), database.Owner, slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(before, "\n") != strings.Join(column(t, conn, snapshot), "\n") {
+		t.Fatal("the migration changed bookings")
+	}
+	exec(t, conn, `INSERT INTO booking_receipt_changes (id,business_id,booking_id,revision,receipt_id,created_by)
+ SELECT uuidv7(),business_id,id,1,receipt_id,created_by FROM bookings WHERE kind='expense'`)
+	if err := down(); err == nil || !strings.Contains(err.Error(), "cannot go back") {
+		t.Errorf("rollback with history = %v", err)
+	}
+}

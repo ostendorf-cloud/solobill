@@ -202,7 +202,7 @@ SELECT asset_schedule FROM year_closings WHERE business_id = $1 AND id = $2;
 
 -- name: ExportTaxYears :many
 -- The year each booking counts in.
-SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year FROM bookings
+SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year, receipt_id FROM current_booking_receipts
 WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
