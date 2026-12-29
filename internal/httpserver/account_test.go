@@ -84,14 +84,15 @@ func TestTheOfferedMethods(t *testing.T) {
 		Providers  []struct {
 			ID   string `json:"id"`
 			Name string `json:"display_name"`
+			Kind string `json:"kind"`
 		} `json:"providers"`
 	}
 	w := f.do(request{method: http.MethodGet, path: "/v1/sign-in-methods"})
-	if err := json.Unmarshal(w.Body.Bytes(), &offered); err != nil || w.Header().Get("Cache-Control") != "no-store" {
+	if err := json.Unmarshal(w.Body.Bytes(), &offered); err != nil || w.Code != http.StatusOK || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("methods = %d %s, %v", w.Code, w.Body, err)
 	}
 	if !offered.Password || !offered.Passkey || offered.Signup || offered.SignupMode != "invitation_only" || offered.Reset || offered.Email ||
-		len(offered.Providers) != 1 || offered.Providers[0].ID != auth.ProviderID || offered.Providers[0].Name != "Stub" {
+		len(offered.Providers) != 1 || offered.Providers[0].ID != auth.ProviderID || offered.Providers[0].Name != "Stub" || offered.Providers[0].Kind != "keycloak" {
 		t.Errorf("methods = %+v", offered)
 	}
 	// Nobody makes an account with a password, and what is switched off does not exist.

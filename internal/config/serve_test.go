@@ -39,7 +39,7 @@ func TestLoadService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.AppURL != "https://app.example.com" || got.OIDCName != "OpenID Connect" || got.OIDCAuthMethod != "client_secret_basic" || got.OIDCPlainHTTP {
+	if got.AppURL != "https://app.example.com" || got.OIDCName != "id.example.com" || got.OIDCAuthMethod != "client_secret_basic" || got.OIDCPlainHTTP {
 		t.Errorf("service = %+v", got)
 	}
 	if got.AccountKey != "2" || len(got.AccountKeys) != 2 || len(got.AccountKeys["1"].Reveal()) != 32 {
@@ -156,5 +156,40 @@ func TestLoadServiceChecksTheAddressOfTheBank(t *testing.T) {
 	env["SOLOBILL_APP_URL"] = "http://localhost:3000"
 	if got, err := load(env); err != nil || got.EnableBankingURL != "http://bank-stub:8091" {
 		t.Errorf("plain HTTP on this machine: %v", err)
+	}
+}
+
+func TestProviderPresentation(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ host, name, icon, wantName, kind string }{
+		{"accounts.google.com", " Google ", "", "Google", "google"},
+		{"login.microsoftonline.com", "Microsoft", "", "Microsoft", "microsoft"},
+		{"appleid.apple.com", "   ", "", "appleid.apple.com", "apple"},
+		{"id.example.com:8443/realms/main", "", "", "id.example.com", "oidc"},
+		{"id.example.com", "Example", "keycloak", "Example", "keycloak"},
+		{"accounts.google.com.example.com", "", "", "accounts.google.com.example.com", "oidc"},
+		{"id.example.com", "", "Keycloak", "", ""},
+		{"id.example.com", "", "other", "", ""},
+		{"accounts.google.com", "", "keycloak", "", ""},
+	} {
+		t.Run(tc.host+"/"+tc.icon, func(t *testing.T) {
+			t.Parallel()
+			env := complete()
+			env["SOLOBILL_OIDC_ISSUER"] = "https://" + tc.host
+			if tc.name != "" {
+				env["SOLOBILL_OIDC_NAME"] = tc.name
+			}
+			env["SOLOBILL_OIDC_ICON"] = tc.icon
+			got, err := load(env)
+			if tc.kind == "" {
+				if err == nil || !strings.Contains(err.Error(), "SOLOBILL_OIDC_ICON") {
+					t.Errorf("want OIDC_ICON error, got %v", err)
+				}
+				return
+			}
+			if err != nil || got.OIDCName != tc.wantName || got.OIDCKind != tc.kind {
+				t.Errorf("provider = %q, %q, %v", got.OIDCName, got.OIDCKind, err)
+			}
+		})
 	}
 }

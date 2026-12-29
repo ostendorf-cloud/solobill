@@ -377,7 +377,7 @@ tasks:
       # The stub has no TLS, so the server reaches this address over plain HTTP.
       SOLOBILL_OIDC_ISSUER: https://localhost:8090
       SOLOBILL_OIDC_PLAIN_HTTP: "true"
-      SOLOBILL_OIDC_NAME: Local Provider
+      SOLOBILL_OIDC_NAME: Example ID
       SOLOBILL_OIDC_CLIENT_ID: solobill-local
       SOLOBILL_OIDC_CLIENT_SECRET: solobill-local-secret
       SOLOBILL_ALLOWED_EMAILS: user@example.com

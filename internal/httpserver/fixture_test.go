@@ -239,7 +239,7 @@ func newFixtureWithPool(t *testing.T, conns int32, change ...func(*httpserver.Op
 	f.provider.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
 	f.auth, err = auth.New(auth.Options{
-		Pool: pool, Logger: logger, Issuer: server.URL, ClientID: "solobill", ClientSecret: "stub-secret", ProviderName: "Stub",
+		Pool: pool, Logger: logger, Issuer: server.URL, ClientID: "solobill", ClientSecret: "stub-secret", ProviderName: "Stub", ProviderKind: "keycloak",
 		AllowedEmails: []string{ada, bob}, AppURL: appURL, SessionTTL: 800 * 24 * time.Hour, Now: f.clock.Now,
 		Keys: auth.Keys{Current: "1", ByName: map[string][]byte{"1": bytes.Repeat([]byte("k"), 32)}}, Transport: f.provider.Transport,
 	})

@@ -21,8 +21,6 @@ import (
 const (
 	DefaultSessionTTL = 7 * 24 * time.Hour
 	DefaultDBWait     = time.Minute
-	// DefaultOIDCName is what the sign-in button calls the provider.
-	DefaultOIDCName = "OpenID Connect"
 	// DefaultEnableBankingURL is the API of Enable Banking.
 	DefaultEnableBankingURL = "https://api.enablebanking.com"
 )
@@ -47,6 +45,8 @@ type Service struct {
 	OIDCClientSecret secret.String
 	// OIDCName is the name of the provider that people read.
 	OIDCName string
+	// OIDCKind is the icon selected for the sign-in button.
+	OIDCKind string
 	// OIDCAuthMethod is how the server names itself to the provider.
 	OIDCAuthMethod string
 	// OIDCPlainHTTP reaches the provider over plain HTTP. It is for a local stand-in only.
@@ -212,7 +212,7 @@ func LoadService(getenv Getenv) (Service, error) {
 		OIDCClientID:       r.required("OIDC_CLIENT_ID"),
 		OIDCClientSecret:   r.secret("OIDC_CLIENT_SECRET"),
 		OIDCIssuer:         r.required("OIDC_ISSUER"),
-		OIDCName:           r.value("OIDC_NAME"),
+		OIDCName:           strings.TrimSpace(r.value("OIDC_NAME")),
 		OIDCAuthMethod:     r.value("OIDC_AUTH_METHOD"),
 		SessionTTL:         r.duration("SESSION_TTL", DefaultSessionTTL, time.Minute, 90*24*time.Hour),
 		TrustedProxyHeader: r.value("TRUSTED_PROXY_HEADER"),
@@ -228,8 +228,31 @@ func LoadService(getenv Getenv) (Service, error) {
 	if v := strings.TrimSuffix(r.value("PUBLIC_URL"), "/"); v != "" && v != s.AppURL {
 		r.fail("PUBLIC_URL", "the API is served below /v1 of the web app now: remove it, or set it to the value of %sAPP_URL", Prefix)
 	}
-	if issuer, err := url.Parse(s.OIDCIssuer); s.OIDCIssuer != "" && (err != nil || issuer.Host == "" || issuer.Scheme != "https") {
+	if issuer, err := url.Parse(s.OIDCIssuer); s.OIDCIssuer != "" && (err != nil || issuer.Hostname() == "" || issuer.Scheme != "https") {
 		r.fail("OIDC_ISSUER", "needs https")
+	} else if s.OIDCIssuer != "" {
+		host := issuer.Hostname()
+		if s.OIDCName == "" {
+			s.OIDCName = host
+		}
+		icon := r.value("OIDC_ICON")
+		switch strings.ToLower(host) {
+		case "accounts.google.com":
+			s.OIDCKind = "google"
+		case "login.microsoftonline.com":
+			s.OIDCKind = "microsoft"
+		case "appleid.apple.com":
+			s.OIDCKind = "apple"
+		default:
+			s.OIDCKind = "oidc"
+		}
+		if icon != "" {
+			if icon != "keycloak" || s.OIDCKind != "oidc" {
+				r.fail("OIDC_ICON", "want empty, or keycloak for a custom issuer")
+			} else {
+				s.OIDCKind = icon
+			}
+		}
 	}
 	switch r.value("OIDC_PLAIN_HTTP") {
 	case "", "false":
@@ -239,9 +262,6 @@ func LoadService(getenv Getenv) (Service, error) {
 		}
 	default:
 		r.fail("OIDC_PLAIN_HTTP", "want true or false")
-	}
-	if s.OIDCName == "" {
-		s.OIDCName = DefaultOIDCName
 	}
 	switch s.OIDCAuthMethod {
 	case "":

@@ -32,6 +32,8 @@ tests:
     template: templates/deployment-api.yaml
     asserts:
       - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_PUBLIC_URL }, any: true }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_NAME }, any: true }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_ICON }, any: true }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_APP_URL, value: "https://app.example.com" } }
 
   - it: mounts only the database Secret of solobill_app, the client secret and the account keys
@@ -50,9 +52,10 @@ tests:
 
   - it: names the provider and how it takes the secret
     template: templates/deployment-api.yaml
-    set: { api.oidcName: Example ID, api.oidcAuthMethod: client_secret_post }
+    set: { api.oidcName: Example ID, api.oidcIcon: keycloak, api.oidcAuthMethod: client_secret_post }
     asserts:
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_NAME, value: Example ID } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_ICON, value: keycloak } }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_AUTH_METHOD, value: client_secret_post } }
 
   - it: imports the accounts only when asked

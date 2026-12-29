@@ -3907,6 +3907,11 @@ export interface components {
             id: string;
             /** @example Work */
             display_name: string;
+            /**
+             * @description The provider icon can be google, microsoft, apple, keycloak or oidc. Treat unknown or missing values like oidc.
+             * @example keycloak
+             */
+            kind?: string;
         };
         LinkedIdentity: {
             provider: components["schemas"]["SignInProvider"] | null;

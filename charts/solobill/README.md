@@ -60,8 +60,9 @@ Kubernetes: `>=1.30.0-0`
 | api.oidcClientId | string | `""` | Client ID at the provider (`SOLOBILL_OIDC_CLIENT_ID`). Required. Its redirect address is `app.publicUrl` plus `/v1/oidc/oidc/callback`. |
 | api.oidcClientSecretKey | string | `"clientSecret"` | Key in that Secret. |
 | api.oidcClientSecretName | string | `""` | Name of the existing Secret that holds the client secret of the provider. Required. |
+| api.oidcIcon | string | `""` | Set `keycloak` for a Keycloak realm (`SOLOBILL_OIDC_ICON`). Leave empty for Google, Microsoft and Apple. |
 | api.oidcIssuer | string | `""` | Issuer of the OpenID Connect provider (`SOLOBILL_OIDC_ISSUER`). Required. |
-| api.oidcName | string | `""` | Name of the provider on the sign-in button (`SOLOBILL_OIDC_NAME`), for example `Keycloak`. Empty uses the default of the server, `OpenID Connect`. |
+| api.oidcName | string | `""` | Name of the provider on the sign-in button (`SOLOBILL_OIDC_NAME`), for example `Keycloak`. Empty uses the issuer host without its port. |
 | api.path | string | `"/v1"` | Path of the Ingress and the HTTPRoute of the API. They use `app.host`, because browsers reach the API on the origin of the web app. |
 | api.podAnnotations | object | `{}` | Annotations of the pod. |
 | api.podLabels | object | `{}` | Labels of the pod, added to the labels of the chart. The migration Job gets them too. |

@@ -50,8 +50,10 @@ api:
   oidcIssuer: ""
   # -- Client ID at the provider (`SOLOBILL_OIDC_CLIENT_ID`). Required. Its redirect address is `app.publicUrl` plus `/v1/oidc/oidc/callback`.
   oidcClientId: ""
-  # -- Name of the provider on the sign-in button (`SOLOBILL_OIDC_NAME`), for example `Keycloak`. Empty uses the default of the server, `OpenID Connect`.
+  # -- Name of the provider on the sign-in button (`SOLOBILL_OIDC_NAME`), for example `Keycloak`. Empty uses the issuer host without its port.
   oidcName: ""
+  # -- Set `keycloak` for a Keycloak realm (`SOLOBILL_OIDC_ICON`). Leave empty for Google, Microsoft and Apple.
+  oidcIcon: ""
   # -- How the server sends the client secret to the provider (`SOLOBILL_OIDC_AUTH_METHOD`): `client_secret_basic` or `client_secret_post`.
   oidcAuthMethod: "client_secret_basic"
   # -- Name of the existing Secret that holds the keys for the second factors of the accounts (`SOLOBILL_ACCOUNT_KEYS`): entries `version:32 bytes in base64`, separated by commas, the current one first. Required. Back it up: without its key nobody can use an authenticator app any more.
