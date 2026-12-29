@@ -181,42 +181,50 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await expect(button(page, text.remove)).toBeVisible()
     })
 
-    test('previews a deletion link and spends it only on confirmation', async ({
-      page,
-      context,
-      request,
-    }) => {
-      await request.post(`${apiOrigin}/__mock/account?password&mail`)
-      await signIn(context)
-      await page.goto(`/${locale}/account`)
-      await button(page, text.remove).click()
-      const dialog = page.getByRole('dialog')
-      await dialog.locator('input[type=password]').fill('correct horse battery')
-      await dialog.getByRole('button', { name: locale === 'en-US' ? 'Send link' : 'Link senden' }).click()
-      await expect(
-        button(page, locale === 'en-US' ? 'Withdraw request' : 'Anfrage zurückziehen'),
-      ).toBeVisible()
-      let calls = 0
-      page.on('request', (req) => {
-        if (req.url().endsWith('/v1/account-deletions/confirm')) calls++
+    test.describe('a used deletion link', () => {
+      test.use({ allowStatuses: [401, 400] })
+      test('previews a deletion link and spends it only on confirmation', async ({
+        page,
+        context,
+        request,
+      }) => {
+        await request.post(`${apiOrigin}/__mock/account?password&mail`)
+        await signIn(context)
+        await page.goto(`/${locale}/account`)
+        await button(page, text.remove).click()
+        const dialog = page.getByRole('dialog')
+        await dialog.locator('input[type=password]').fill('correct horse battery')
+        await dialog.getByRole('button', { name: locale === 'en-US' ? 'Send link' : 'Link senden' }).click()
+        await expect(
+          button(page, locale === 'en-US' ? 'Withdraw request' : 'Anfrage zurückziehen'),
+        ).toBeVisible()
+        let calls = 0
+        page.on('request', (req) => {
+          if (req.url().endsWith('/v1/account-deletions/confirm')) calls++
+        })
+        const link = '/account/delete#' + 'A'.repeat(43)
+        await page.goto(link)
+        await expect(page).toHaveURL(/\/account\/delete$/)
+        const confirm = button(
+          page,
+          locale === 'en-US' ? 'Delete account for good' : 'Konto endgültig löschen',
+        )
+        await expect(confirm).toBeVisible()
+        expect(calls).toBe(0)
+        await confirm.click()
+        await expect(page.getByText(text.done, { exact: false })).toBeVisible()
+        expect(calls).toBe(1)
+        await page.goto('/account/delete')
+        const replay = page.waitForResponse('**/v1/account-deletions/preview')
+        await page.goto(link)
+        expect((await replay).status()).toBe(400)
+        await expect(
+          page.getByText(
+            locale === 'en-US' ? 'This link no longer works' : 'Dieser Link funktioniert nicht mehr',
+            { exact: false },
+          ),
+        ).toBeVisible()
       })
-      const link = '/account/delete#' + 'A'.repeat(43)
-      await page.goto(link)
-      await expect(page).toHaveURL(/\/account\/delete$/)
-      const confirm = button(page, locale === 'en-US' ? 'Delete account for good' : 'Konto endgültig löschen')
-      await expect(confirm).toBeVisible()
-      expect(calls).toBe(0)
-      await confirm.click()
-      await expect(page.getByText(text.done, { exact: false })).toBeVisible()
-      expect(calls).toBe(1)
-      await page.goto('/account/delete')
-      await page.goto(link)
-      await expect(
-        page.getByText(
-          locale === 'en-US' ? 'This link no longer works' : 'Dieser Link funktioniert nicht mehr',
-          { exact: false },
-        ),
-      ).toBeVisible()
     })
 
     test('withdraws a pending request after reload', async ({ page, context, request }) => {
@@ -232,6 +240,23 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await page.reload()
       await withdraw.click()
       await expect(button(page, text.remove)).toBeVisible()
+    })
+
+    test('asks again when the business list changes', async ({ page, context, request }) => {
+      await request.post(`${apiOrigin}/__mock/account?password&solo`)
+      await signIn(context)
+      await page.goto(`/${locale}/account`)
+      await button(page, text.remove).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('checkbox').check()
+      await request.post(`${apiOrigin}/__mock/account?changed`)
+      await dialog.locator('input[type=password]').fill('correct horse battery')
+      await dialog.getByRole('button', { name: text.remove, exact: true }).click()
+      await expect(dialog.getByText('New Studio')).toBeVisible()
+      await expect(dialog.getByRole('checkbox')).not.toBeChecked()
+      await expect(dialog.getByRole('status')).toContainText(
+        locale === 'en-US' ? 'Your businesses have changed' : 'Deine Unternehmen haben sich',
+      )
     })
 
     test('refuses the last owner and requires confirmation for a sole business', async ({
@@ -291,11 +316,15 @@ for (const locale of ['en-US', 'de-DE'] as const) {
         await expect(heading(page, text.businesses)).toBeVisible()
 
         // The deletion is proven at the provider, and the person confirms after the way back.
+        await request.post(`${apiOrigin}/__mock/account?solo`)
         await page.goto(`/${locale}/account`)
         await button(page, text.remove).click()
         await expect(page.getByRole('dialog').getByLabel(text.otp, { exact: true })).toHaveCount(0)
         await page.getByRole('dialog').getByRole('button', { name: text.remove, exact: true }).click()
         await expect(page).toHaveURL(/\/account\/return$/)
+        const checkbox = page.getByRole('dialog').getByRole('checkbox')
+        await expect(checkbox).not.toBeChecked()
+        await checkbox.check()
         await enterCode(page, text.otp)
         await page.getByRole('dialog').getByRole('button', { name: text.remove, exact: true }).click()
         await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in$`))
