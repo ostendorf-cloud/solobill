@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: Elastic-2.0
 """Tests of the chart install check, with every command replaced."""
 
+import io
 import json
 import sys
 import unittest
 from collections.abc import Sequence
+from contextlib import redirect_stderr
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,7 +58,7 @@ class Recorder:
     def write(self, path: str, text: str) -> None:
         self.written[path] = text
 
-    def go(self, engine: str = "docker") -> int:
+    def go(self, engine: str = "docker", compose: Path = ROOT / "compose.yaml") -> int:
         return chart_install.run_install(
             engine,
             "c1",
@@ -63,6 +67,7 @@ class Recorder:
             self,
             self.capture,
             self.write,
+            chart_install.postgres_image(compose),
             self.pauses.append,
             PASSWORDS,
         )
@@ -72,6 +77,49 @@ class Recorder:
 
 
 class EngineTest(unittest.TestCase):
+    def test_database_follows_compose_updates(self) -> None:
+        """The fixture keeps its local tag when the Compose pin changes."""
+        compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        pin = compose.split("\n  postgres:\n", 1)[1].split("    image: ", 1)[1].splitlines()[0]
+        path = Path(self.enterContext(TemporaryDirectory())) / "compose.yaml"
+        for image in (pin, "postgres:next@sha256:" + "ab" * 32):
+            path.write_text(compose.replace(pin, image, 1), encoding="utf-8")
+            source = "docker.io/library/" + image
+            for engine in ("docker", "podman"):
+                with self.subTest(engine=engine, source=source):
+                    run = Recorder()
+                    self.assertEqual(run.go(engine, path), 0)
+                    self.assertIn([engine, "pull", source], run.commands)
+                    self.assertIn(
+                        [engine, "tag", source, "localhost/solobill-ci-postgres:local"],
+                        run.commands,
+                    )
+
+    def test_bad_compose_starts_no_commands(self) -> None:
+        path = Path(self.enterContext(TemporaryDirectory())) / "compose.yaml"
+        compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        for text in (
+            None,
+            b"\xff",
+            "",
+            compose + "\nservices:",
+            "services:\n  postgres:\n    image: bad",
+        ):
+            if isinstance(text, bytes):
+                path.write_bytes(text)
+            elif text is not None:
+                path.write_text(text, encoding="utf-8")
+            with (
+                self.subTest(text=text),
+                patch.object(chart_install, "ROOT", path.parent),
+                patch.object(chart_install.subprocess, "run") as run,
+                redirect_stderr(io.StringIO()) as errors,
+            ):
+                self.assertEqual(chart_install.main(["chart_install.py", "docker compose"]), 1)
+                run.assert_not_called()
+                self.assertIn(str(path), errors.getvalue())
+                self.assertEqual(len(errors.getvalue().splitlines()), 1)
+
     def test_the_engine_is_the_first_word(self) -> None:
         self.assertEqual(chart_install.engine_of("podman compose"), "podman")
         self.assertEqual(chart_install.engine_of("docker compose"), "docker")

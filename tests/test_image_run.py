@@ -8,6 +8,7 @@ import sys
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, call, patch
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,16 +58,79 @@ class RunCommandTest(unittest.TestCase):
         self.assertIn("127.0.0.1::9090", command)
         self.assertEqual(command[-2:], ["img", "migrate"])
 
-    def test_the_database_is_the_one_of_compose(self) -> None:
+    def test_database_follows_compose_updates(self) -> None:
+        """Both engines start the database pinned in Compose."""
         compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
-        self.assertIn(image_run.DATABASE_IMAGE.removeprefix("docker.io/library/"), compose)
-        self.assertEqual(image_run.database_command("podman")[-1], image_run.DATABASE_IMAGE)
+        pin = compose.split("\n  postgres:\n", 1)[1].split("    image: ", 1)[1].splitlines()[0]
+        path = Path(self.enterContext(TemporaryDirectory())) / "compose.yaml"
+        for image in (pin, "postgres:next@sha256:" + "ab" * 32):
+            path.write_text(compose.replace(pin, image, 1), encoding="utf-8")
+            source = "docker.io/library/" + image
+            for engine in ("docker", "podman"):
+                with (
+                    self.subTest(engine=engine, source=source),
+                    patch.object(image_run, "ROOT", path.parent),
+                    patch.object(image_run, "run") as run,
+                    patch.object(image_run, "inspect_json", return_value={"Config": GOOD_CONFIG}),
+                    patch.object(image_run, "wait_healthy"),
+                    patch.object(image_run, "container_findings", return_value=[]),
+                    patch.object(image_run, "check_published", return_value=[]),
+                    patch.object(image_run, "stop_and_check_exit", return_value=[]),
+                ):
+                    run.return_value.returncode = 1  # No shell in the API image.
+                    run.return_value.stdout = "0"
+                    self.assertEqual(image_run.main([engine + " compose"]), 0)
+                    run.assert_any_call(
+                        [
+                            engine,
+                            "run",
+                            "--detach",
+                            "--name",
+                            "solobill-check-postgres",
+                            "--network",
+                            "solobill-check",
+                            "--env",
+                            "POSTGRES_USER=solobill",
+                            "--env",
+                            "POSTGRES_PASSWORD=solobill",
+                            "--env",
+                            "POSTGRES_DB=solobill",
+                            "--volume",
+                            f"{image_run.ROLES}:/docker-entrypoint-initdb.d/roles.sql:ro",
+                            source,
+                        ]
+                    )
+
+    def test_bad_compose_starts_no_commands(self) -> None:
+        path = Path(self.enterContext(TemporaryDirectory())) / "compose.yaml"
+        compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        for text in (
+            None,
+            b"\xff",
+            "",
+            compose + "\nservices:",
+            "services:\n  postgres:\n    image: bad",
+        ):
+            if isinstance(text, bytes):
+                path.write_bytes(text)
+            elif text is not None:
+                path.write_text(text, encoding="utf-8")
+            with (
+                self.subTest(text=text),
+                patch.object(image_run, "ROOT", path.parent),
+                patch.object(image_run.subprocess, "run") as run,
+                redirect_stderr(io.StringIO()) as errors,
+            ):
+                self.assertEqual(image_run.main(["docker compose"]), 1)
+                run.assert_not_called()
+                self.assertIn(str(path), errors.getvalue())
+                self.assertEqual(len(errors.getvalue().splitlines()), 1)
 
     def test_the_database_creates_the_role_of_the_server(self) -> None:
         self.assertTrue(image_run.ROLES.is_file())
         self.assertIn(
             f"{image_run.ROLES}:/docker-entrypoint-initdb.d/roles.sql:ro",
-            image_run.database_command("podman"),
+            image_run.database_command("podman", "db"),
         )
         self.assertIn("solobill_app:", image_run.SETTINGS["SOLOBILL_DATABASE_URL"])
 
