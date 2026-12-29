@@ -1864,6 +1864,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/bookings/{booking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read a booking
+         * @description All business roles with a session can read the booking with its current receipt.
+         */
+        get: operations["getBooking"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/bookings/{booking_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the receipt of a booking
+         * @description Owners and members with a session and a valid origin. Only active expenses and other income in open years accept changes. Null removes an income link. Files and booked figures stay unchanged.
+         */
+        put: operations["setBookingReceipt"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/bookings/{booking_id}/reverse": {
         parameters: {
             query?: never;
@@ -5609,6 +5671,11 @@ export interface components {
         };
         /** @description Income without an invoice. */
         OtherIncomeInput: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            receipt_id?: string;
             /** @example VAT refund of 2025 */
             description: string;
             /**
@@ -5704,7 +5771,7 @@ export interface components {
             kind: "payment" | "other_income" | "expense";
             /**
              * Format: uuid
-             * @description The receipt of an expense.
+             * @description The current receipt of an expense or other income.
              * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
              */
             receipt_id?: string;
@@ -11488,6 +11555,88 @@ export interface operations {
         responses: {
             /** @description Added. */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved booking. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Booking"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    setBookingReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+                /**
+                 * @description The booking.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                booking_id: components["parameters"]["booking_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                     */
+                    receipt_id: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description The saved booking. */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

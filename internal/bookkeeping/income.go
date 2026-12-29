@@ -22,6 +22,7 @@ import (
 
 // Income is what a person enters about income without an invoice. The amount is gross.
 type Income struct {
+	ReceiptID              *uuid.UUID
 	Description            string
 	Category               string
 	VATRatePermyriad       int32
@@ -111,6 +112,11 @@ func (s *Service) RecordIncomeIn(ctx context.Context, q *sqlcgen.Queries, busine
 }
 
 func recordIncome(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, in Income) (Booking, error) {
+	if in.ReceiptID != nil {
+		if err := usableReceipt(ctx, q, businessID, *in.ReceiptID); err != nil {
+			return Booking{}, err
+		}
+	}
 	var out Booking
 	regime, err := regimeOfService(ctx, q, businessID, in.PaymentDate, in.ServiceTo)
 	if err != nil {
@@ -129,7 +135,7 @@ func recordIncome(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid
 	tax := int64(money.TaxInGross(money.Cents(in.GrossCents), money.Permyriad(in.VATRatePermyriad)))
 	out, err = insert(ctx, q, businessID, user, "other_income.recorded", Booking{
 		Kind: KindOtherIncome, MoneyAccountID: in.MoneyAccountID, PaymentDate: in.PaymentDate,
-		ServiceFrom: in.ServiceFrom, ServiceTo: in.ServiceTo, GrossCents: in.GrossCents, Description: in.Description,
+		ServiceFrom: in.ServiceFrom, ServiceTo: in.ServiceTo, GrossCents: in.GrossCents, Description: in.Description, ReceiptID: in.ReceiptID,
 		Lines: []Line{{
 			Category: in.Category, VATRatePermyriad: in.VATRatePermyriad,
 			NetCents: in.GrossCents - tax, VATCents: tax, GrossCents: in.GrossCents,

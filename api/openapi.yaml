@@ -2489,6 +2489,51 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bookings/{booking_id}:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/booking_id" }
+    get:
+      operationId: getBooking
+      tags: [bookkeeping]
+      summary: Read a booking
+      description: "All business roles with a session can read the booking with its current receipt."
+      responses:
+        "200":
+          description: The saved booking.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Booking" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/bookings/{booking_id}/receipt:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+      - { $ref: "#/components/parameters/booking_id" }
+    put:
+      operationId: setBookingReceipt
+      tags: [bookkeeping]
+      summary: Change the receipt of a booking
+      description: "Owners and members with a session and a valid origin. Only active expenses and other income in open years accept changes. Null removes an income link. Files and booked figures stay unchanged."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [receipt_id]
+              properties:
+                receipt_id: { type: [string, "null"], format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+      responses:
+        "200":
+          description: The saved booking.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Booking" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/bookings/{booking_id}/reverse:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -5920,6 +5965,7 @@ components:
       type: object
       description: Income without an invoice.
       properties:
+        receipt_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         description: { type: string, minLength: 1, maxLength: 500, example: VAT refund of 2025 }
         category: { type: string, enum: [small_business_income, taxable_income, tax_free_income, vat_refund, asset_sale], example: vat_refund }
         vat_rate_permyriad: { type: integer, format: int32, example: 0, description: "1900 is 19 %. It depends on the category and the VAT regime." }
@@ -5947,7 +5993,7 @@ components:
       properties:
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         kind: { type: string, enum: [payment, other_income, expense], example: payment }
-        receipt_id: { type: string, format: uuid, description: The receipt of an expense., example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        receipt_id: { type: string, format: uuid, description: The current receipt of an expense or other income., example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         document_id: { type: string, format: uuid, description: The original invoice of a payment., example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         money_account_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         payment_date: { type: string, format: date, example: "2026-03-04" }

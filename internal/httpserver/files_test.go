@@ -497,3 +497,44 @@ func TestLogoPixelLimit(t *testing.T) {
 	}
 	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "logo.png", content: buf.Bytes()}, 400, gen.LogoTooManyPixels)
 }
+
+func TestReceiptChanges(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	first := b.receipt("first.pdf", aPDF).Id
+	second := b.receipt("second.pdf", aPDF).Id
+	income := call[gen.Booking](b.person, http.MethodPost, b.base+"/other-income", object{
+		"description": "Refund", "category": "vat_refund", "gross_cents": 100, "vat_rate_permyriad": 0, "payment_date": f.today(), "money_account_id": b.account, "receipt_id": first,
+	}, http.StatusCreated)
+	expense := call[gen.Booking](b.person, http.MethodPost, b.base+"/expenses", b.expense(first.String(), expenseLine("goods", 1900, 11900)), http.StatusCreated)
+	for _, entry := range []gen.Booking{income, expense} {
+		path := b.base + "/bookings/" + entry.Id.String()
+		for range 2 {
+			got := call[gen.Booking](b.person, http.MethodPut, path+"/receipt", object{"receipt_id": second}, http.StatusOK)
+			if got.ReceiptId == nil || *got.ReceiptId != second || got.GrossCents != entry.GrossCents {
+				t.Fatalf("replacement = %+v", got)
+			}
+		}
+		if w := b.do(http.MethodPut, path+"/receipt", object{}); w.Code != http.StatusBadRequest {
+			t.Fatalf("missing link = %d", w.Code)
+		}
+		want := http.StatusOK
+		if entry.Kind == "expense" {
+			want = http.StatusBadRequest
+		}
+		if w := b.do(http.MethodPut, path+"/receipt", object{"receipt_id": nil}); w.Code != want {
+			t.Fatalf("removal = %d %s", w.Code, w.Body)
+		}
+		saved := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK)
+		if entry.Kind == "expense" && (saved.ReceiptId == nil || *saved.ReceiptId != second) || entry.Kind == "other_income" && saved.ReceiptId != nil {
+			t.Fatalf("saved = %+v", saved)
+		}
+		reversed := call[gen.Booking](b.person, http.MethodPost, path+"/reverse", nil, http.StatusCreated)
+		if !cmp.Equal(saved.ReceiptId, reversed.ReceiptId) {
+			t.Error("wrong receipt on reversal")
+		}
+		if w := b.do(http.MethodPut, path+"/receipt", object{"receipt_id": first}); w.Code != http.StatusConflict {
+			t.Fatalf("reversed = %d", w.Code)
+		}
+	}
+}

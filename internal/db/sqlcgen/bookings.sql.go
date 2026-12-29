@@ -10,9 +10,34 @@ import (
 	"github.com/google/uuid"
 )
 
+const changeBookingReceipt = `-- name: ChangeBookingReceipt :exec
+INSERT INTO booking_receipt_changes (id, business_id, booking_id, revision, receipt_id, created_by)
+SELECT $1, $2, $3, COALESCE(max(revision), 0) + 1, $5, $4
+FROM booking_receipt_changes WHERE business_id = $2 AND booking_id = $3
+`
+
+type ChangeBookingReceiptParams struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	BookingID  uuid.UUID
+	CreatedBy  uuid.UUID
+	ReceiptID  *uuid.UUID
+}
+
+func (q *Queries) ChangeBookingReceipt(ctx context.Context, arg ChangeBookingReceiptParams) error {
+	_, err := q.db.Exec(ctx, changeBookingReceipt,
+		arg.ID,
+		arg.BusinessID,
+		arg.BookingID,
+		arg.CreatedBy,
+		arg.ReceiptID,
+	)
+	return err
+}
+
 const getBooking = `-- name: GetBooking :one
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b WHERE b.business_id = $1 AND b.id = $2
 `
@@ -351,7 +376,7 @@ func (q *Queries) InvoiceSums(ctx context.Context, arg InvoiceSumsParams) ([]Inv
 
 const listExpenses = `-- name: ListExpenses :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 WHERE b.business_id = $1 AND b.kind = 'expense' AND b.id < $2::uuid
@@ -568,7 +593,7 @@ func (q *Queries) ListMoneyAccounts(ctx context.Context, arg ListMoneyAccountsPa
 
 const listOtherIncome = `-- name: ListOtherIncome :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 WHERE b.business_id = $1 AND b.kind = 'other_income' AND b.id < $2::uuid
@@ -634,7 +659,7 @@ func (q *Queries) ListOtherIncome(ctx context.Context, arg ListOtherIncomeParams
 
 const listPayments = `-- name: ListPayments :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, b.receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 WHERE b.business_id = $1 AND b.document_id = $2::uuid AND b.id < $3::uuid

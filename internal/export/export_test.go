@@ -173,7 +173,7 @@ func TestEveryColumnOfEveryTableIsExported(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows, err := f.owner.Query(t.Context(), `SELECT c.table_name::text, c.column_name::text FROM information_schema.columns c
-		WHERE c.table_schema = 'public' AND (c.table_name IN ('businesses', 'users') OR EXISTS (
+		WHERE c.table_schema = 'public' AND EXISTS (SELECT FROM information_schema.tables t WHERE t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE') AND (c.table_name IN ('businesses', 'users') OR EXISTS (
 			SELECT FROM information_schema.columns k WHERE k.table_schema = 'public' AND k.table_name = c.table_name AND k.column_name = 'business_id'))`)
 	if err != nil {
 		t.Fatal(err)

@@ -66,6 +66,7 @@ type books struct {
 	files      []sqlcgen.File
 	accounts   []sqlcgen.MoneyAccount
 	bookings   []sqlcgen.Booking
+	changes    []sqlcgen.BookingReceiptChange
 	lines      []sqlcgen.BookingLine
 	manual     []sqlcgen.ManualAmount
 	closings   []sqlcgen.ExportYearClosingsRow
@@ -133,6 +134,10 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 		tableFrom("bookings", "Movements of money", func(r sqlcgen.Booking) uuid.UUID { return r.ID }, &k.bookings,
 			func(after uuid.UUID) ([]sqlcgen.Booking, error) {
 				return q.ExportBookings(ctx, sqlcgen.ExportBookingsParams{BusinessID: b, After: after, MaxRows: page})
+			}),
+		tableFrom("booking_receipt_changes", "Changes to receipt links", func(r sqlcgen.BookingReceiptChange) uuid.UUID { return r.ID }, &k.changes,
+			func(after uuid.UUID) ([]sqlcgen.BookingReceiptChange, error) {
+				return q.ExportBookingReceiptChanges(ctx, sqlcgen.ExportBookingReceiptChangesParams{BusinessID: b, After: after, MaxRows: page})
 			}),
 		tableFrom("booking_lines", "The categories and VAT rates of the bookings", func(r sqlcgen.BookingLine) uuid.UUID { return r.ID }, &k.lines,
 			func(after uuid.UUID) ([]sqlcgen.BookingLine, error) {
@@ -395,6 +400,15 @@ func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *
 		bookings[r.ID] = r
 		if r.ReversesID != nil {
 			reversedBy[*r.ReversesID] = r.ID
+		}
+	}
+	revisions := map[uuid.UUID]int32{}
+	for _, c := range k.changes {
+		if c.Revision > revisions[c.BookingID] {
+			b := bookings[c.BookingID]
+			b.ReceiptID = c.ReceiptID
+			bookings[c.BookingID] = b
+			revisions[c.BookingID] = c.Revision
 		}
 	}
 	slices.SortStableFunc(k.lines, func(x, y sqlcgen.BookingLine) int {

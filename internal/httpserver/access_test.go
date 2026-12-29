@@ -79,6 +79,8 @@ var operations = map[string]operation{
 	"ReverseWriteOff":           {"POST", "/v1/businesses/{b}/write-offs/{x}/reverse", "member", nil},
 	"ListOtherIncome":           {"GET", "/v1/businesses/{b}/other-income", "read_only", nil},
 	"RecordOtherIncome":         {"POST", "/v1/businesses/{b}/other-income", "member", object{"description": "d", "category": "vat_refund", "vat_rate_permyriad": 0, "gross_cents": 1, "payment_date": "2026-01-02", "money_account_id": uuid.Nil}},
+	"GetBooking":                {"GET", "/v1/businesses/{b}/bookings/{x}", "read_only", nil},
+	"SetBookingReceipt":         {"PUT", "/v1/businesses/{b}/bookings/{x}/receipt", "member", object{"receipt_id": nil}},
 	"ReverseBooking":            {"POST", "/v1/businesses/{b}/bookings/{x}/reverse", "member", nil},
 	"GetFileStore":              {"GET", "/v1/file-store", "", nil},
 	"ListReceipts":              {"GET", "/v1/businesses/{b}/receipts", "read_only", nil},

@@ -32,7 +32,7 @@ var Tables = []Table{
 	table(Invoices, "number;type;corrects;customer;issue_date;service_from;service_to;due_date;tax_case;"+
 		"net_19;vat_19;net_7;vat_7;net_0;gross;sequence;sequence_year;file"),
 	table(Payments, "reference;invoice;date;amount;account;note;tax_year"),
-	table(OtherIncome, "reference;date;account;description;category;vat_rate;gross;service_from;service_to;tax_year"),
+	table(OtherIncome, "reference;date;account;description;category;vat_rate;gross;service_from;service_to;tax_year;file"),
 	table(Expenses, "reference;date;account;description;category;vat_rate;gross;vat;service_from;service_to;file;tax_year"),
 	table(Assets, "reference;name;group;method;acquired_on;useful_life_months;price;vat;expense;opening_year;opening_value"),
 	table(Disposals, "asset;kind;date;value"),

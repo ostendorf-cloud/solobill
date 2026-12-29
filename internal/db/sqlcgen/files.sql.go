@@ -231,7 +231,7 @@ FROM files f
 CROSS JOIN LATERAL (
     SELECT EXISTS (
         SELECT 1 FROM bookings e
-        WHERE e.business_id = f.business_id AND e.receipt_id = f.id AND e.reverses_id IS NULL
+        WHERE e.business_id = f.business_id AND (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = e.business_id AND cr.id = e.id) = f.id AND e.reverses_id IS NULL
             AND NOT EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = e.business_id AND r.reverses_id = e.id)
     ) AS booked
 ) b
@@ -306,7 +306,7 @@ func (q *Queries) ListReceipts(ctx context.Context, arg ListReceiptsParams) ([]L
 const receiptBooked = `-- name: ReceiptBooked :one
 SELECT EXISTS (
     SELECT 1 FROM bookings e
-    WHERE e.business_id = $1 AND e.receipt_id = $2::uuid AND e.reverses_id IS NULL
+    WHERE e.business_id = $1 AND (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = e.business_id AND cr.id = e.id) = $2::uuid AND e.reverses_id IS NULL
         AND NOT EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = e.business_id AND r.reverses_id = e.id)
 )
 `

@@ -147,9 +147,10 @@ func problems(r dataimport.Report) []string {
 
 // source is what a ZIP is made of: the rows of each table without its header, and other files.
 type source struct {
-	tables map[string][]string
-	files  map[string]string
-	folder string
+	legacyIncome bool
+	tables       map[string][]string
+	files        map[string]string
+	folder       string
 }
 
 func (s source) zip(t *testing.T) []byte {
@@ -169,6 +170,9 @@ func (s source) zip(t *testing.T) []byte {
 		rows, ok := s.tables[table.Name]
 		if !ok {
 			continue
+		}
+		if s.legacyIncome && table.Name == dataimport.OtherIncome {
+			table.Columns = table.Columns[:len(table.Columns)-1]
 		}
 		write(table.Name+".csv", strings.Join(append([]string{strings.Join(table.Columns, ";")}, rows...), "\n")+"\n")
 	}
@@ -198,7 +202,7 @@ func batch() source {
 				"P1;RE-20240001;2024-03-20;1071.00;Bank;;",
 				"P2;OLD-9;2024-01-05;119.00;Bank;;",
 			},
-			dataimport.OtherIncome: {"I1;2024-05-01;Bank;Workshop;taxable_income;19;119.00;;;"},
+			dataimport.OtherIncome: {"I1;2024-05-01;Bank;Workshop;taxable_income;19;119.00;;;;r.pdf"},
 			dataimport.Expenses: {
 				"E1;2024-06-01;Bank;Paper;goods;19;119.00;;;;r.pdf;",
 				"E2;2024-02-01;Bank;Laptop;asset_purchase;19;1190.00;;;;laptop.pdf;",
@@ -321,3 +325,23 @@ func TestImportingThreeYears(t *testing.T) {
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+func TestIncomeReceiptCompatibility(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := batch()
+	s.legacyIncome = true
+	s.tables[dataimport.OtherIncome][0] = "I1;2024-05-01;Bank;Workshop;taxable_income;19;119.00;;;"
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s.legacyIncome = false
+	s.tables[dataimport.OtherIncome][0] += ";"
+	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[3].Known != 1 {
+		t.Fatalf("blank receipt: %+v", report)
+	}
+	s.tables[dataimport.OtherIncome][0] += "r.pdf"
+	if diff := cmp.Diff([]string{"other_income:2::content_changed"}, problems(b.check(s.zip(t)))); diff != "" {
+		t.Error(diff)
+	}
+}

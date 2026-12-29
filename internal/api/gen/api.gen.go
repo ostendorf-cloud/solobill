@@ -3479,7 +3479,7 @@ type Booking struct {
 	// PaymentDate Example: 2026-03-04
 	PaymentDate openapi_types.Date `json:"payment_date"`
 
-	// ReceiptId The receipt of an expense.
+	// ReceiptId The current receipt of an expense or other income.
 	//
 	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	ReceiptId *openapi_types.UUID `json:"receipt_id,omitempty"`
@@ -5142,6 +5142,9 @@ type OtherIncomeInput struct {
 	// Example: 2026-03-04
 	PaymentDate openapi_types.Date `json:"payment_date"`
 
+	// ReceiptId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	ReceiptId *openapi_types.UUID `json:"receipt_id,omitempty"`
+
 	// ServiceDateFrom With service_date_to or not at all.
 	//
 	// Example: 2026-03-01
@@ -6380,6 +6383,12 @@ type ListBanksParams struct {
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// SetBookingReceiptJSONBody defines body for SetBookingReceipt for application/json ContentType.
+type SetBookingReceiptJSONBody struct {
+	// ReceiptId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	ReceiptId *openapi_types.UUID `json:"receipt_id"`
+}
+
 // ListCustomersParams defines parameters for ListCustomers.
 type ListCustomersParams struct {
 	// Limit How many items a page holds.
@@ -6635,6 +6644,9 @@ type AssignTaxYearJSONRequestBody = TaxYearAssignmentInput
 // MatchBookingJSONRequestBody defines body for MatchBooking for application/json ContentType.
 type MatchBookingJSONRequestBody = BankMatchInput
 
+// SetBookingReceiptJSONRequestBody defines body for SetBookingReceipt for application/json ContentType.
+type SetBookingReceiptJSONRequestBody SetBookingReceiptJSONBody
+
 // CreateCustomerJSONRequestBody defines body for CreateCustomer for application/json ContentType.
 type CreateCustomerJSONRequestBody = CustomerInput
 
@@ -6817,12 +6829,18 @@ type ServerInterface interface {
 	// ListBanks List the banks of a country
 	// (GET /v1/businesses/{business_id}/banks)
 	ListBanks(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListBanksParams)
+	// GetBooking Read a booking
+	// (GET /v1/businesses/{business_id}/bookings/{booking_id})
+	GetBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
 	// AssignTaxYear Set the year a booking counts in
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year)
 	AssignTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
 	// MatchBooking Match a booking with a transaction
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/match)
 	MatchBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
+	// SetBookingReceipt Change the receipt of a booking
+	// (PUT /v1/businesses/{business_id}/bookings/{booking_id}/receipt)
+	SetBookingReceipt(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
 	// ReverseBooking Reverse a booking
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse)
 	ReverseBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId)
@@ -8097,6 +8115,41 @@ func (siw *ServerInterfaceWrapper) ListBanks(w http.ResponseWriter, r *http.Requ
 	handler.ServeHTTP(w, r)
 }
 
+// GetBooking operation middleware
+func (siw *ServerInterfaceWrapper) GetBooking(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId BookingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", r.PathValue("booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetBooking(w, r, businessId, bookingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // AssignTaxYear operation middleware
 func (siw *ServerInterfaceWrapper) AssignTaxYear(w http.ResponseWriter, r *http.Request) {
 
@@ -8158,6 +8211,41 @@ func (siw *ServerInterfaceWrapper) MatchBooking(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.MatchBooking(w, r, businessId, bookingId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetBookingReceipt operation middleware
+func (siw *ServerInterfaceWrapper) SetBookingReceipt(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "booking_id" -------------
+	var bookingId BookingId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "booking_id", r.PathValue("booking_id"), &bookingId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "booking_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetBookingReceipt(w, r, businessId, bookingId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11954,6 +12042,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/write-offs/{write_off_id}/reverse", wrapper.ReverseWriteOff)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/other-income", wrapper.ListOtherIncome)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/other-income", wrapper.RecordOtherIncome)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/bookings/{booking_id}", wrapper.GetBooking)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/bookings/{booking_id}/receipt", wrapper.SetBookingReceipt)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/bookings/{booking_id}/reverse", wrapper.ReverseBooking)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/file-store", wrapper.GetFileStore)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/money-accounts/{money_account_id}/bank-imports", wrapper.ImportBankFile)
@@ -14165,6 +14255,101 @@ func (response ListBanks503ApplicationProblemPlusJSONResponse) VisitListBanksRes
 	return err
 }
 
+type GetBookingRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	BookingId  BookingId  `json:"booking_id"`
+}
+
+type GetBookingResponseObject interface {
+	VisitGetBookingResponse(w http.ResponseWriter) error
+}
+
+type GetBooking200JSONResponse Booking
+
+func (response GetBooking200JSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBooking400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetBooking400ApplicationProblemPlusJSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBooking401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetBooking401ApplicationProblemPlusJSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBooking403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetBooking403ApplicationProblemPlusJSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBooking404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetBooking404ApplicationProblemPlusJSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBooking409ApplicationProblemPlusJSONResponse Problem
+
+func (response GetBooking409ApplicationProblemPlusJSONResponse) VisitGetBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type AssignTaxYearRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	BookingId  BookingId  `json:"booking_id"`
@@ -14346,6 +14531,102 @@ func (response MatchBooking404ApplicationProblemPlusJSONResponse) VisitMatchBook
 type MatchBooking409ApplicationProblemPlusJSONResponse Problem
 
 func (response MatchBooking409ApplicationProblemPlusJSONResponse) VisitMatchBookingResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBookingReceiptRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	BookingId  BookingId  `json:"booking_id"`
+	Body       *SetBookingReceiptJSONRequestBody
+}
+
+type SetBookingReceiptResponseObject interface {
+	VisitSetBookingReceiptResponse(w http.ResponseWriter) error
+}
+
+type SetBookingReceipt200JSONResponse Booking
+
+func (response SetBookingReceipt200JSONResponse) VisitSetBookingReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBookingReceipt400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response SetBookingReceipt400ApplicationProblemPlusJSONResponse) VisitSetBookingReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBookingReceipt401ApplicationProblemPlusJSONResponse Problem
+
+func (response SetBookingReceipt401ApplicationProblemPlusJSONResponse) VisitSetBookingReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBookingReceipt403ApplicationProblemPlusJSONResponse Problem
+
+func (response SetBookingReceipt403ApplicationProblemPlusJSONResponse) VisitSetBookingReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBookingReceipt404ApplicationProblemPlusJSONResponse Problem
+
+func (response SetBookingReceipt404ApplicationProblemPlusJSONResponse) VisitSetBookingReceiptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetBookingReceipt409ApplicationProblemPlusJSONResponse Problem
+
+func (response SetBookingReceipt409ApplicationProblemPlusJSONResponse) VisitSetBookingReceiptResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -22810,12 +23091,18 @@ type StrictServerInterface interface {
 	// ListBanks List the banks of a country
 	// (GET /v1/businesses/{business_id}/banks)
 	ListBanks(ctx context.Context, request ListBanksRequestObject) (ListBanksResponseObject, error)
+	// GetBooking Read a booking
+	// (GET /v1/businesses/{business_id}/bookings/{booking_id})
+	GetBooking(ctx context.Context, request GetBookingRequestObject) (GetBookingResponseObject, error)
 	// AssignTaxYear Set the year a booking counts in
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year)
 	AssignTaxYear(ctx context.Context, request AssignTaxYearRequestObject) (AssignTaxYearResponseObject, error)
 	// MatchBooking Match a booking with a transaction
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/match)
 	MatchBooking(ctx context.Context, request MatchBookingRequestObject) (MatchBookingResponseObject, error)
+	// SetBookingReceipt Change the receipt of a booking
+	// (PUT /v1/businesses/{business_id}/bookings/{booking_id}/receipt)
+	SetBookingReceipt(ctx context.Context, request SetBookingReceiptRequestObject) (SetBookingReceiptResponseObject, error)
 	// ReverseBooking Reverse a booking
 	// (POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse)
 	ReverseBooking(ctx context.Context, request ReverseBookingRequestObject) (ReverseBookingResponseObject, error)
@@ -23899,6 +24186,33 @@ func (sh *strictHandler) ListBanks(w http.ResponseWriter, r *http.Request, busin
 	}
 }
 
+// GetBooking operation middleware
+func (sh *strictHandler) GetBooking(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId) {
+	var request GetBookingRequestObject
+
+	request.BusinessId = businessId
+	request.BookingId = bookingId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetBooking(ctx, request.(GetBookingRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetBooking")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetBookingResponseObject); ok {
+		if err := validResponse.VisitGetBookingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // AssignTaxYear operation middleware
 func (sh *strictHandler) AssignTaxYear(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId) {
 	var request AssignTaxYearRequestObject
@@ -23960,6 +24274,40 @@ func (sh *strictHandler) MatchBooking(w http.ResponseWriter, r *http.Request, bu
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(MatchBookingResponseObject); ok {
 		if err := validResponse.VisitMatchBookingResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetBookingReceipt operation middleware
+func (sh *strictHandler) SetBookingReceipt(w http.ResponseWriter, r *http.Request, businessId BusinessId, bookingId BookingId) {
+	var request SetBookingReceiptRequestObject
+
+	request.BusinessId = businessId
+	request.BookingId = bookingId
+
+	var body SetBookingReceiptJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetBookingReceipt(ctx, request.(SetBookingReceiptRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetBookingReceipt")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetBookingReceiptResponseObject); ok {
+		if err := validResponse.VisitSetBookingReceiptResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

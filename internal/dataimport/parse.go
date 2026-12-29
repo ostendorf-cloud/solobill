@@ -113,7 +113,7 @@ type item[T any] struct {
 	ref  string
 	rows []*record
 	data T
-	// file is the original of an invoice or the receipt of an expense.
+	// file is the original of an invoice or the receipt of a booking.
 	file *entry
 }
 
@@ -400,6 +400,7 @@ func (b *batch) parseBookings(a *archive, report *Report) {
 			Category: c.required("category"), VATRate: c.rate("vat_rate"), Gross: c.requiredCents("gross"),
 			ServiceFrom: c.date("service_from"), ServiceTo: c.date("service_to"), TaxYear: c.year("tax_year"),
 		}}
+		i.file = c.receiptFile(a, c.text("file"))
 		b.sums[OtherIncome] += i.data.Gross
 		add(&b.incomes, seen, "reference", i, c)
 	}
@@ -421,14 +422,7 @@ func (b *batch) parseExpenses(a *archive, report *Report) {
 		line := expenseLineData{Category: c.required("category"), VATRate: c.rate("vat_rate"), Gross: c.requiredCents("gross"), VAT: c.amount("vat")}
 		b.sums[Expenses] += line.Gross
 		name := c.required("file")
-		var file *entry
-		if name != "" {
-			if file = a.find(name); file == nil {
-				c.fail("file", FileMissing, "")
-			} else {
-				file.used = true
-			}
-		}
+		file := c.receiptFile(a, name)
 		i := byRef[ref]
 		if i == nil || ref == "" {
 			i = &item[expenseData]{ref: ref, data: head, file: file}
@@ -493,4 +487,17 @@ func (b *batch) parseAssets(report *Report) {
 		}
 		add(&b.disposals, seen, "asset", i, c)
 	}
+}
+
+func (c cells) receiptFile(a *archive, name string) *entry {
+	if name == "" {
+		return nil
+	}
+	file := a.find(name)
+	if file == nil {
+		c.fail("file", FileMissing, "")
+	} else {
+		file.used = true
+	}
+	return file
 }

@@ -97,7 +97,16 @@ func (r *run) incomes() error {
 		if !found || !r.countsIn(rec, paid, d.TaxYear) {
 			return nil, nil
 		}
+		var receiptID *uuid.UUID
+		if i.file != nil {
+			file, ok, err := r.receipt(rec, i.file)
+			if !ok {
+				return nil, err
+			}
+			receiptID = &file
+		}
 		booked, err := r.s.Books.RecordIncomeIn(r.ctx, r.q, r.businessID, r.user, bookkeeping.Income{
+			ReceiptID:   receiptID,
 			Description: d.Description, Category: d.Category, VATRatePermyriad: d.VATRate, GrossCents: d.Gross,
 			PaymentDate: paid, MoneyAccountID: account, ServiceFrom: optionalDay(d.ServiceFrom), ServiceTo: optionalDay(d.ServiceTo),
 		})
