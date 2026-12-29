@@ -88,27 +88,27 @@ async function submit() {
         :maxlength="254"
       />
       <TextField v-model="values.vat_id" :label="t('fields.vatId')" :maxlength="200" />
-    </fieldset>
 
-    <ProblemAlert :error="terms.error.value" />
-    <SelectField
-      :model-value="values.payment_term_id || 'default'"
-      :label="t('terms.choice')"
-      :options="termOptions"
-      @update:model-value="values.payment_term_id = $event === 'default' ? '' : $event"
-    />
-    <TextField
-      v-model="values.buyer_reference"
-      :label="t('fields.buyerReference')"
-      :hint="t('customers.buyerReferenceHint')"
-      :maxlength="200"
-    />
-    <SelectField
-      v-model="values.language"
-      :label="t('fields.invoiceLanguage')"
-      :hint="t('customers.languageHint')"
-      :options="languageOptions"
-    />
+      <ProblemAlert :error="terms.error.value" />
+      <SelectField
+        :model-value="values.payment_term_id || 'default'"
+        :label="t('terms.choice')"
+        :options="termOptions"
+        @update:model-value="values.payment_term_id = $event === 'default' ? '' : $event"
+      />
+      <TextField
+        v-model="values.buyer_reference"
+        :label="t('fields.buyerReference')"
+        :hint="t('customers.buyerReferenceHint')"
+        :maxlength="200"
+      />
+      <SelectField
+        v-model="values.language"
+        :label="t('fields.invoiceLanguage')"
+        :hint="t('customers.languageHint')"
+        :options="languageOptions"
+      />
+    </fieldset>
     <ProblemAlert :error="failure" />
     <div>
       <UiButton type="submit" class="max-md:h-11" :disabled="busy">

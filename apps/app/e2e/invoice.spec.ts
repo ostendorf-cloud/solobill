@@ -434,7 +434,11 @@ test('a payment term refresh preserves a manual choice and edited text', async (
 
 test.describe('write recovery', () => {
   test.use({ allowStatuses: [401, 503, 409] })
-  const unavailable = { status: 503, json: { title: 'unavailable', status: 503, code: 'unavailable' } }
+  const unavailable = {
+    contentType: 'application/problem+json',
+    status: 503,
+    json: { title: 'unavailable', status: 503, code: 'unavailable' },
+  }
 
   for (const draft of [true, false]) {
     test(`protect the ${draft ? 'draft' : 'customer'} during a save`, async ({ page, context, request }) => {
@@ -444,6 +448,14 @@ test.describe('write recovery', () => {
       await page.goto('/en-US' + path)
       const field = page.getByRole('textbox', { name: draft ? 'Subject' : 'Name', exact: true })
       const save = page.getByRole('button', { name: draft ? 'Save draft' : 'Save customer' })
+      const reference = page.getByLabel('Buyer reference', { exact: true })
+      const customerFields = draft
+        ? []
+        : [
+            reference,
+            page.getByLabel('Payment term', { exact: true }),
+            page.getByLabel('Invoice language', { exact: true }),
+          ]
       const second = draft ? await context.newPage() : undefined
       if (second) {
         await second.goto(page.url())
@@ -466,18 +478,23 @@ test.describe('write recovery', () => {
       await pending
       try {
         await expect(field).toBeDisabled()
+        for (const control of customerFields) await expect(control).toBeDisabled()
         if (draft) await expect(page.getByRole('button', { name: 'Add line' })).toBeDisabled()
       } finally {
         gate.resolve(null)
       }
       await expect(field).toBeEditable()
+      for (const control of customerFields) await expect(control).toBeEditable()
       await expect(field).toHaveValue('First edit')
       await field.fill('Later edit')
+      if (!draft) await reference.fill('PO-42')
       await page.route(url, (route) => route.fulfill(unavailable), { times: 1 })
       await save.click()
       await expect(page.getByRole('alert')).toBeVisible()
       await expect(field).toBeEditable()
+      for (const control of customerFields) await expect(control).toBeEditable()
       await expect(field).toHaveValue('Later edit')
+      if (!draft) await expect(reference).toHaveValue('PO-42')
       const retry = page.waitForRequest(url)
       await save.click()
       if (draft) expect((await retry).postDataJSON().revision).toBe(2)
@@ -485,6 +502,7 @@ test.describe('write recovery', () => {
       await expect(field).toBeEditable()
       await page.reload()
       await expect(field).toHaveValue('Later edit')
+      if (!draft) await expect(reference).toHaveValue('PO-42')
       if (second) {
         await second.getByRole('button', { name: 'Save draft' }).click()
         await expect(second.getByRole('button', { name: 'Load the draft again' })).toBeVisible()
