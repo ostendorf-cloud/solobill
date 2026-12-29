@@ -4,8 +4,8 @@ name: solobill
 description: Solobill helps sole traders in Germany write invoices. This chart installs the API and web app and can also serve the landing page and documentation.
 type: application
 # The release sets version and appVersion to the release version.
-version: 0.4.0
-appVersion: "0.4.0"
+version: 0.5.0
+appVersion: "0.5.0"
 kubeVersion: ">=1.30.0-0"
 home: https://github.com/ostendorf-cloud/solobill
 sources:

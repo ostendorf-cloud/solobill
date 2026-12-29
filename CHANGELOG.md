@@ -1,5 +1,21 @@
 # Changelog
 
+## [v0.5.0](https://github.com/ostendorf-cloud/solobill/compare/v0.4.0...v0.5.0) (2026-12-29)
+
+### Breaking Changes
+
+- **accounts:** sign in and manage accounts with accounts-go ([#36](https://github.com/ostendorf-cloud/solobill/pull/36))
+
+### Features
+
+- **web:** show the solobill version beside legal links ([#32](https://github.com/ostendorf-cloud/solobill/pull/32))
+
+### Bug Fixes
+
+- **files:** wait until the store shows a new file ([#40](https://github.com/ostendorf-cloud/solobill/pull/40))
+- **docs:** keep navigation in sync when switching languages ([#35](https://github.com/ostendorf-cloud/solobill/pull/35))
+- spell Solobill consistently and simplify landing installation ([#34](https://github.com/ostendorf-cloud/solobill/pull/34))
+
 ## [v0.4.0](https://github.com/ostendorf-cloud/solobill/compare/v0.3.0...v0.4.0) (2026-12-28)
 
 ### Features
