@@ -884,16 +884,30 @@ func TestRenewalDuringDeletion(t *testing.T) {
 	back := b.consent(c)
 	original := b.connections.Provider
 	// Renew when the old session is being ended, before the cleanup takes the business lock.
+	ending := make(chan struct{})
+	renewed := make(chan struct{})
 	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		b.connections.Provider = original
-		if b.back(back, other.cookies) != connection.Connected {
-			t.Error("renewal failed")
-		}
+		close(ending)
+		<-renewed
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	t.Cleanup(relay.Close)
 	b.connections.Provider = enablebanking.New(relay.URL, nil)
-	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+	finished := make(chan error, 1)
+	go func() { finished <- b.f.auth.CleanUp(t.Context()) }()
+	select {
+	case err := <-finished:
+		t.Fatalf("cleanup returned before ending the session: %v", err)
+	case <-ending:
+	}
+	func() {
+		defer close(renewed)
+		b.connections.Provider = original
+		if b.back(back, other.cookies) != connection.Connected {
+			t.Fatal("renewal failed")
+		}
+	}()
+	if err := <-finished; err != nil {
 		t.Fatal(err)
 	}
 	if got := b.connection(c); got.State != "active" {

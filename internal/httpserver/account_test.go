@@ -983,8 +983,27 @@ func TestConfirmDeletionOfAnotherSession(t *testing.T) {
 func TestDeleteSoleBusiness(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
-	owner := f.person(ada).shop()
-	owner.issue(owner.draft(0))
+	owner := f.person(ada).taxed()
+	invoice := owner.issue(owner.draft(1900))
+	owner.pay(invoice, invoice.Totals.GrossCents)
+	owner.pdf(invoice)
+	owner.spent("2025-03-02", "goods", 1900, 1190)
+	owner.record(older("linear", "2024-07-01", 36, 360000, 2025, 300000))
+	owner.closeYear(2025)
+	owner.reopen(2025)
+	owner.closeYear(2025)
+	call[gen.Business](owner.person, http.MethodPut, owner.base+"/logo", upload{name: "l.png", content: picture(t, 3)}, http.StatusOK)
+	files := map[string][]byte{}
+	for _, id := range f.rows("SELECT id::text FROM files WHERE business_id=$1", owner.id) {
+		content, err := os.ReadFile(owner.stored(id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[id] = content
+	}
+	if len(files) < 2 {
+		t.Fatal("expected a stored receipt and logo")
+	}
 	other := f.person(bob).shop()
 	impact := call[gen.DeletionImpact](owner.person, http.MethodGet, "/v1/accounts/current/deletion-impact", nil, http.StatusOK)
 	if len(impact.Businesses) != 1 || impact.Businesses[0].Id.String() != owner.id || impact.Businesses[0].Effect != gen.Delete {
@@ -1019,6 +1038,12 @@ func TestDeleteSoleBusiness(t *testing.T) {
 	}
 	if got := f.rows("SELECT id::text FROM businesses"); len(got) != 1 || got[0] != other.id {
 		t.Fatal(got)
+	}
+	for id, before := range files {
+		after, err := os.ReadFile(owner.stored(id))
+		if err != nil || !bytes.Equal(before, after) {
+			t.Fatalf("stored object %s changed: %v", id, err)
+		}
 	}
 	other.userID()
 }
