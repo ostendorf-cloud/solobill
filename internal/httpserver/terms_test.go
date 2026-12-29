@@ -125,3 +125,60 @@ func TestTermPreferences(t *testing.T) {
 		t.Fatal(saved)
 	}
 }
+
+func TestQuotePreferenceAndMidnightIssue(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	terms := call[gen.PaymentTerms](s.person, http.MethodGet, s.base+"/payment-terms", nil, 200)
+	preferred := terms.Items[1].Id
+	call[gen.Customer](s.person, http.MethodPut, s.base+"/customers/"+s.customer, object{
+		"name": "Example", "payment_term_id": preferred, "street": "Ring 1", "city": "Berlin", "postal_code": "10115", "country_code": "DE",
+	}, 200)
+	in := s.quoteInput()
+	in["subject"] = "Training"
+	quote := s.issueQuote(call[gen.Quote](s.person, http.MethodPost, s.base+"/quotes", in, 201))
+	draft := call[gen.Invoice](s.person, http.MethodPost, s.base+"/quotes/"+quote.Id.String()+"/convert", nil, 201)
+	if draft.Subject == nil || *draft.Subject != "Training" || draft.PaymentTermId == nil || *draft.PaymentTermId != *preferred {
+		t.Fatal(draft)
+	}
+	input := s.input(0)
+	input["payment_term_id"] = preferred
+	input["revision"] = draft.Revision
+	input["subject"] = draft.Subject
+	draft = call[gen.Invoice](s.person, http.MethodPut, s.base+"/invoices/"+draft.Id.String(), input, 200)
+	f.checked = func() { f.clock.Advance(24 * time.Hour) }
+	issued := s.issue(draft)
+	want := draft.DueDate.AddDate(0, 0, 1)
+	if !issued.DueDate.Equal(want) || !strings.Contains(issued.PaymentTerms, want.Format("02.01.2006")) {
+		t.Fatal(issued)
+	}
+}
+
+func TestArchivedCashAccountAtFreeze(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	terms := call[gen.PaymentTerms](s.person, http.MethodGet, s.base+"/payment-terms", nil, 200)
+	cash := call[gen.MoneyAccount](s.person, http.MethodPost, s.base+"/money-accounts", object{"type": "cash", "name": "Till"}, 201)
+	input := s.input(0)
+	input["payment_term_id"] = terms.Items[4].Id
+	input["cash_account_id"] = cash.Id
+	input["subject"] = "Cash sale"
+	draft := call[gen.Invoice](s.person, http.MethodPost, s.base+"/invoices", input, 201)
+	account := s.base + "/money-accounts/" + cash.Id.String()
+	f.checked = func() { call[gen.MoneyAccount](s.person, http.MethodPost, account+"/archive", nil, 200) }
+	refused(s.person, http.MethodPost, s.base+"/invoices/"+draft.Id.String()+"/issue", object{"revision": draft.Revision}, 400, gen.InvalidRequest)
+	call[gen.MoneyAccount](s.person, http.MethodPost, account+"/unarchive", nil, 200)
+	issued := s.issue(draft)
+	correction := s.follow(issued, "correct")
+	if correction.PaymentTermId != nil || correction.PaymentTerms != "" || correction.PaymentDate != nil || correction.CashAccountId != nil || *correction.Subject != "Cash sale" {
+		t.Fatal(correction)
+	}
+	w := s.do(http.MethodGet, s.base+"/export", nil)
+	if w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	files := unzip(t, w.Body.Bytes())
+	if !strings.Contains(files["payment_terms.csv"], terms.Items[4].Id.String()) || len(records(t, files["journal.csv"])) != 1 || !strings.Contains(files["documents/"+issued.Id.String()+".json"], `"paid_cents":13500`) {
+		t.Fatal("cash missing from the export")
+	}
+}

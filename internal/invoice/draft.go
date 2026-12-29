@@ -258,7 +258,13 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 			err = q.UpdateDraft(ctx, sqlcgen.UpdateDraftParams{
 				BusinessID: business, ID: id, CustomerID: d.CustomerID, VatRegime: regime, Language: d.Language,
 				ServiceDateFrom: d.ServiceDateFrom, ServiceDateTo: d.ServiceDateTo, DueDate: d.DueDate,
-				Subject: d.Subject, PaymentTermID: d.PaymentTermID, PaymentDays: d.PaymentDays, PaymentDate: d.PaymentDate, CashAccountID: d.CashAccountID, PaymentTextOverride: d.PaymentTextOverride, PaymentDateOverride: d.PaymentDateOverride, PaymentTerms: d.PaymentTerms, Notes: d.Notes, CustomerReference: d.CustomerReference, ValidUntil: d.ValidUntil,
+				Subject: d.Subject, PaymentTermID: d.PaymentTermID,
+				PaymentDays: d.PaymentDays,
+				PaymentDate: d.PaymentDate, CashAccountID: d.CashAccountID,
+				PaymentTextOverride: d.PaymentTextOverride,
+				PaymentDateOverride: d.PaymentDateOverride,
+				PaymentTerms:        d.PaymentTerms,
+				Notes:               d.Notes, CustomerReference: d.CustomerReference, ValidUntil: d.ValidUntil,
 				DiscountPercentPermyriad: d.Discount.PercentPermyriad, DiscountAmountCents: d.Discount.AmountCents,
 				BuyerReference: d.BuyerReference, TaxCase: d.TaxCase, TaxExemptionReason: d.TaxExemptionReason,
 			})
@@ -328,7 +334,17 @@ func draftOf(doc sqlcgen.LockDocumentRow, entered []Line) Draft {
 	return Draft{
 		CustomerID: doc.CustomerID, Language: doc.Language, ServiceDateFrom: doc.ServiceDateFrom,
 		ServiceDateTo: doc.ServiceDateTo, DueDate: doc.DueDate, ValidUntil: doc.ValidUntil,
-		Subject: doc.Subject, Choice: Choice{PaymentTermID: doc.PaymentTermID, PaymentDays: doc.PaymentDays, PaymentDate: doc.PaymentDate, CashAccountID: doc.CashAccountID, PaymentTextOverride: doc.PaymentTextOverride, PaymentDateOverride: doc.PaymentDateOverride}, PaymentTerms: doc.PaymentTerms, Notes: doc.Notes, CustomerReference: doc.CustomerReference, Lines: entered,
+		Subject: doc.Subject,
+		Choice: Choice{
+			PaymentTermID: doc.PaymentTermID,
+			PaymentDays:   doc.PaymentDays,
+			PaymentDate:   doc.PaymentDate, CashAccountID: doc.CashAccountID,
+			PaymentTextOverride: doc.PaymentTextOverride,
+			PaymentDateOverride: doc.PaymentDateOverride,
+		},
+		PaymentTerms: doc.PaymentTerms,
+		Notes:        doc.Notes, CustomerReference: doc.CustomerReference,
+		Lines:    entered,
 		Discount: docpayload.Discount{PercentPermyriad: doc.DiscountPercentPermyriad, AmountCents: doc.DiscountAmountCents},
 		TaxCase:  doc.TaxCase, TaxExemptionReason: doc.TaxExemptionReason, BuyerReference: doc.BuyerReference,
 	}

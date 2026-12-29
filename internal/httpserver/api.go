@@ -526,7 +526,15 @@ func invoiceOf(v invoice.View) gen.Invoice {
 		Revision: v.Revision, VatRegime: gen.InvoiceVatRegime(v.VATRegime), Number: v.Number, IssueDate: dateOf(v.IssueDate),
 		CustomerId: d.CustomerID, CustomerName: v.CustomerName, Language: gen.InvoiceLanguage(d.Language),
 		ServiceDateFrom: dateOf(d.ServiceDateFrom), ServiceDateTo: dateOf(d.ServiceDateTo), DueDate: dateOf(d.DueDate),
-		PaymentTemplate: &d.PaymentTemplate, PaymentDays: d.PaymentDays, PaymentTermId: d.PaymentTermID, PaymentDate: dateOf(d.PaymentDate), CashAccountId: d.CashAccountID, PaymentDateOverride: &d.PaymentDateOverride, PaymentTextOverride: &d.PaymentTextOverride, PaymentTerms: d.PaymentTerms, Notes: d.Notes, Subject: &d.Subject, CustomerReference: d.CustomerReference, Lines: linesOf(v),
+		PaymentTemplate: &d.PaymentTemplate,
+		PaymentDays:     d.PaymentDays, PaymentTermId: d.PaymentTermID,
+		PaymentDate:         dateOf(d.PaymentDate),
+		CashAccountId:       d.CashAccountID,
+		PaymentDateOverride: &d.PaymentDateOverride,
+		PaymentTextOverride: &d.PaymentTextOverride,
+		PaymentTerms:        d.PaymentTerms,
+		Notes:               d.Notes, Subject: &d.Subject, CustomerReference: d.CustomerReference,
+		Lines:    linesOf(v),
 		Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals), Corrects: optionalReference(v.Corrects),
 		SupersededBy: optionalReference(v.SupersededBy), SourceQuote: optionalReference(v.SourceQuote),
 		Settlement: settlementOf(v.Settlement), EInvoice: formatsOf(v.EInvoice),
@@ -571,8 +579,17 @@ func entered(lines []gen.LineInput) []invoice.Line {
 func draftOf(b gen.InvoiceInput) invoice.Draft {
 	d := invoice.Draft{
 		CustomerID: b.CustomerId, ServiceDateFrom: day(b.ServiceDateFrom), ServiceDateTo: day(b.ServiceDateTo),
-		DueDate: day(b.DueDate), Choice: invoice.Choice{PaymentTermID: b.PaymentTermId, CashAccountID: b.CashAccountId, PaymentDate: day(b.PaymentDate), PaymentTextOverride: b.PaymentTextOverride != nil && *b.PaymentTextOverride, PaymentDateOverride: b.PaymentDateOverride != nil && *b.PaymentDateOverride, Reselect: b.ReselectTerm != nil && *b.ReselectTerm}, PaymentTerms: value(b.PaymentTerms), Notes: value(b.Notes),
-		Subject: value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
+		DueDate: day(b.DueDate),
+		Choice: invoice.Choice{
+			PaymentTermID: b.PaymentTermId, CashAccountID: b.CashAccountId,
+			PaymentDate:         day(b.PaymentDate),
+			PaymentTextOverride: b.PaymentTextOverride != nil && *b.PaymentTextOverride,
+			PaymentDateOverride: b.PaymentDateOverride != nil && *b.PaymentDateOverride,
+			Reselect:            b.ReselectTerm != nil && *b.ReselectTerm,
+		},
+		PaymentTerms: value(b.PaymentTerms),
+		Notes:        value(b.Notes),
+		Subject:      value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
 	}
 	if b.Language != nil {
 		d.Language = string(*b.Language)
@@ -645,7 +662,15 @@ func (a *api) UpdateInvoice(ctx context.Context, req gen.UpdateInvoiceRequestObj
 	}
 	d := draftOf(gen.InvoiceInput{
 		CustomerId: b.CustomerId, ServiceDateFrom: b.ServiceDateFrom, ServiceDateTo: b.ServiceDateTo, DueDate: b.DueDate,
-		Subject: b.Subject, PaymentTermId: b.PaymentTermId, PaymentDate: b.PaymentDate, CashAccountId: b.CashAccountId, PaymentDateOverride: b.PaymentDateOverride, PaymentTextOverride: b.PaymentTextOverride, ReselectTerm: b.ReselectTerm, PaymentTerms: b.PaymentTerms, Notes: b.Notes, CustomerReference: b.CustomerReference, Lines: b.Lines,
+		Subject: b.Subject, PaymentTermId: b.PaymentTermId,
+		PaymentDate:         b.PaymentDate,
+		CashAccountId:       b.CashAccountId,
+		PaymentDateOverride: b.PaymentDateOverride,
+		PaymentTextOverride: b.PaymentTextOverride,
+		ReselectTerm:        b.ReselectTerm,
+		PaymentTerms:        b.PaymentTerms,
+		Notes:               b.Notes, CustomerReference: b.CustomerReference,
+		Lines:    b.Lines,
 		Discount: b.Discount,
 		Language: (*gen.InvoiceInputLanguage)(b.Language),
 		TaxCase:  (*gen.InvoiceInputTaxCase)(b.TaxCase), TaxExemptionReason: b.TaxExemptionReason,
