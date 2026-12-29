@@ -868,7 +868,7 @@ func TestDeletionEndsFormerMembersConsent(t *testing.T) {
 	const count = 11
 	for i := range count {
 		if i > 0 {
-			b.books = b.person.taxed()
+			b.books = b.taxed()
 		}
 		b.addApplication()
 		b.connect()
