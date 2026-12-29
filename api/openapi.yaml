@@ -59,6 +59,7 @@ paths:
       parameters:
       - { $ref: "#/components/parameters/origin" }
       requestBody:
+        description: Send the new display name or null to clear it.
         required: true
         content:
           application/json:
@@ -69,6 +70,7 @@ paths:
               - display_name
               properties:
                 display_name:
+                  example: Ada
                   type:
                   - string
                   - "null"
@@ -102,6 +104,7 @@ paths:
       parameters:
       - { $ref: "#/components/parameters/origin" }
       requestBody:
+        description: Send the image bytes directly without a multipart wrapper.
         required: true
         content:
           image/jpeg:
@@ -1475,6 +1478,7 @@ paths:
       summary: Create a business
       description: The person becomes its owner. Only an address of SOLOBILL_ALLOWED_EMAILS may create one.
       requestBody:
+        description: Supply the legal name and any business details you already know.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/BusinessCreate" } } }
       responses:
@@ -1505,6 +1509,7 @@ paths:
       summary: Change a business
       description: Only an owner. The number format can change only in its prefix once an invoice is issued.
       requestBody:
+        description: Send the full business details, including the number formats you want to keep.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/BusinessInput" } } }
       responses:
@@ -1544,6 +1549,7 @@ paths:
       summary: Change a role
       description: Only an owner. A business keeps at least one owner.
       requestBody:
+        description: Choose the new role for this member.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MemberUpdate" } } }
       responses:
@@ -1591,6 +1597,7 @@ paths:
       summary: Invite a person
       description: Only an owner. No mail is sent. The person becomes a member only when they sign in at the provider with this verified email address.
       requestBody:
+        description: Supply the email address the provider will verify and the role to grant.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/InvitationInput" } } }
       responses:
@@ -1642,6 +1649,7 @@ paths:
       summary: Add a VAT period
       description: Only an owner. The entry cannot be changed. Name the period it replaces to correct one.
       requestBody:
+        description: Specify the start date and VAT regime. For a correction, identify the period to replace.
         required: true
         content:
           application/json: { schema: { $ref: "#/components/schemas/VatRegimePeriodInput" } }
@@ -1683,6 +1691,7 @@ paths:
       summary: Enter the last number used elsewhere
       description: Only an owner, only before Solobill issued an invoice in that year, and only upward.
       requestBody:
+        description: Send the last number used elsewhere. For example, send 9 to start at 10.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/NumberSeriesInput" } } }
       responses:
@@ -1718,6 +1727,7 @@ paths:
       summary: Add a customer
       description: Owners and members.
       requestBody:
+        description: Supply the customer details to use on new documents.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/CustomerInput" } } }
       responses:
@@ -1750,6 +1760,7 @@ paths:
       summary: Change a customer
       description: Owners and members. Issued invoices keep the old data.
       requestBody:
+        description: Send the updated customer details. Issued documents keep their original data.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/CustomerInput" } } }
       responses:
@@ -1818,6 +1829,7 @@ paths:
       summary: Create a draft
       description: Owners and members. The draft takes the VAT regime of today.
       requestBody:
+        description: Choose a customer and supply the draft lines. Amounts in cents use integers.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/InvoiceInput" } } }
       responses:
@@ -1851,6 +1863,7 @@ paths:
       summary: Save a draft
       description: Owners and members. It replaces the lines and takes the VAT regime of today.
       requestBody:
+        description: Send the complete list of invoice lines, including unchanged lines.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/InvoiceUpdate" } } }
       responses:
@@ -1884,6 +1897,7 @@ paths:
       summary: Issue an invoice
       description: Gives the draft its number and freezes it. It cannot be changed afterwards.
       requestBody:
+        description: Send the revision of the invoice draft you reviewed.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/IssueInput" } } }
       responses:
@@ -1940,7 +1954,7 @@ paths:
       operationId: getInvoicePdf
       tags: [invoices]
       summary: Download the PDF
-      description: An issued invoice has one PDF, made at the first download and returned unchanged ever after. A draft has a watermark and is not stored.
+      description: An imported invoice keeps its original PDF. Solobill stores the PDF of an issued invoice when it first needs it for download or email. Later requests return the same bytes. A draft has a watermark and is not stored.
       responses:
         "200":
           description: The PDF.
@@ -1991,6 +2005,7 @@ paths:
       summary: Create a draft
       description: Owners and members. The draft takes the VAT regime of today.
       requestBody:
+        description: Choose a customer and supply the draft lines and any validity date.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/QuoteInput" } } }
       responses:
@@ -2024,6 +2039,7 @@ paths:
       summary: Save a draft
       description: Owners and members. It replaces the lines and takes the VAT regime of today.
       requestBody:
+        description: Send the complete list of quote lines, including unchanged lines.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/QuoteUpdate" } } }
       responses:
@@ -2057,6 +2073,7 @@ paths:
       summary: Issue a quote
       description: Gives the draft its number and freezes it. It cannot be changed afterwards.
       requestBody:
+        description: Send the revision of the quote draft you reviewed.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/IssueInput" } } }
       responses:
@@ -2077,7 +2094,7 @@ paths:
       operationId: getQuotePdf
       tags: [quotes]
       summary: Download the PDF
-      description: An issued quote has one PDF, made at the first download and returned unchanged ever after. A draft has a watermark and is not stored.
+      description: Solobill stores the PDF of an issued quote when it first needs it for download or email. Later requests return the same bytes. A draft has a watermark and is not stored.
       responses:
         "200":
           description: The PDF.
@@ -2129,6 +2146,7 @@ paths:
       summary: Add a money account
       description: Only an owner.
       requestBody:
+        description: Give the account a name and choose bank, cash or other.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MoneyAccountInput" } } }
       responses:
@@ -2150,6 +2168,7 @@ paths:
       summary: Change a money account
       description: Only an owner.
       requestBody:
+        description: Send both the account name and type, even if only one changed.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MoneyAccountInput" } } }
       responses:
@@ -2223,6 +2242,7 @@ paths:
       summary: Record a payment or a refund
       description: "Owners and members. It counts for the original invoice. invoice_id is any issued document of the invoice."
       requestBody:
+        description: Supply the money account, payment date and positive amount in cents. Set refund to true for money returned to the customer.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/PaymentInput" } } }
       responses:
@@ -2260,6 +2280,7 @@ paths:
       summary: Write off the rest of an invoice
       description: "Owners and members. It closes the whole open amount. No money moves, and the invoice stays unchanged."
       requestBody:
+        description: Supply the entire outstanding amount in cents and the reason for the write-off.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/WriteOffInput" } } }
       responses:
@@ -2313,6 +2334,7 @@ paths:
       summary: Record other income
       description: Owners and members. The server computes the tax from the gross amount.
       requestBody:
+        description: Enter the gross amount in cents and the applicable VAT rate.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/OtherIncomeInput" } } }
       responses:
@@ -2363,6 +2385,7 @@ paths:
       summary: Import a file of the bank
       description: "Owners and members. A CAMT.053 file in version 02 or 08, or the CSV export of N26, at most 5 MiB and 10,000 transactions, in euro. A transaction that is stored already is not added again. The file is kept as it came. The account must be a bank account or another account that is not cash."
       requestBody:
+        description: Attach one N26 CSV or CAMT.053 XML file in the file field.
         required: true
         content:
           multipart/form-data:
@@ -2449,6 +2472,7 @@ paths:
       summary: Mark the rest of a transaction
       description: "Owners and members. A mark says that the part without a booking is a transfer or private, or with none takes that back. It creates no booking. A transaction whose bookings cover it takes no mark but none."
       requestBody:
+        description: Choose a mark for the unmatched amount or send none to clear it.
         required: true
         content:
           application/json:
@@ -2472,6 +2496,7 @@ paths:
       summary: Match a booking with a transaction
       description: "Owners and members. The transaction must be of the money account of the booking. A reversal, a reversed booking and a booking with a transaction are refused. It works in a closed year too, because no figure changes."
       requestBody:
+        description: Supply the transaction ID from the same money account as the booking.
         required: true
         content:
           application/json:
@@ -2534,6 +2559,7 @@ paths:
       summary: Upload a receipt
       description: "Owners and members. The file is stored as it is, locked in an object store, and can never be removed or changed. PDF, JPEG, PNG or XML, told by the content."
       requestBody:
+        description: Attach one original receipt in the file field.
         required: true
         content:
           multipart/form-data:
@@ -2628,6 +2654,7 @@ paths:
       summary: Book an expense
       description: "Owners and members. The amounts are entered positive and booked negative. A reversal of the booking corrects it."
       requestBody:
+        description: Enter positive amounts for the expense lines. Solobill books them as outflows.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/ExpenseInput" } } }
       responses:
@@ -2663,6 +2690,7 @@ paths:
       summary: Add an asset to the register
       description: "Owners and members. Either from the line of a purchase or with what is left of an older asset."
       requestBody:
+        description: Identify the purchase line or supply the opening values for an older asset.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/AssetInput" } } }
       responses:
@@ -2718,6 +2746,7 @@ paths:
       summary: Record a disposal
       description: "Owners and members. A sale, a loss or a private withdrawal. The money of a sale is booked as other income."
       requestBody:
+        description: Give the date and specify a sale, loss or private withdrawal.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/AssetDisposalInput" } } }
       responses:
@@ -2814,6 +2843,7 @@ paths:
       summary: Replace payment terms
       description: Owners submit all choices in display order with exactly one default. Omit IDs for new entries. Missing entries retire and their customer preferences clear. Invalid IDs, duplicates or invalid templates reject the whole change with invalid_request.
       requestBody:
+        description: Send all active terms in display order. Mark exactly one as the default.
         required: true
         content:
           application/json: { schema: { $ref: "#/components/schemas/PaymentTerms" } }
@@ -2848,6 +2878,7 @@ paths:
       summary: Set the logo
       description: "Owners. PNG or JPEG, at most 8192 pixels a side and 16000000 in total. Images larger than 2400 pixels on either side are scaled proportionally before storage. The image is stored like a receipt and never removed. Issued documents keep the logo they have."
       requestBody:
+        description: Attach one PNG or JPEG file of at most 5 MiB.
         required: true
         content:
           multipart/form-data:
@@ -2984,6 +3015,7 @@ paths:
       summary: Set the year a booking counts in
       description: "Owners and members. The year of the payment date, which marks the booking as reviewed, or the neighbor year when the booking is near the turn of the year. Both years must be open."
       requestBody:
+        description: Supply the year to which the payment belongs.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/TaxYearAssignmentInput" } } }
       responses:
@@ -3025,6 +3057,7 @@ paths:
       summary: Enter an amount by hand
       description: "Owners and members. A new revision for a line that no booking holds. An amount of 0 withdraws the entry. The year must be open."
       requestBody:
+        description: Supply the line and amount in cents. Use zero to withdraw an entry.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/ManualAmountInput" } } }
       responses:
@@ -3096,6 +3129,7 @@ paths:
       summary: Close a year
       description: "Owners. Stores the figures and locks the year. The request carries the hash of the figures the person saw."
       requestBody:
+        description: Copy figures_sha256 from the statement you reviewed.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/CloseTaxYearInput" } } }
       responses:
@@ -3122,6 +3156,7 @@ paths:
       summary: Open a closed year again
       description: "Owners, with a reason. The figures of the close stay."
       requestBody:
+        description: Explain why the business needs to change the closed year.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/ReopenTaxYearInput" } } }
       responses:
@@ -3169,15 +3204,16 @@ paths:
       operationId: checkDataImport
       tags: [dataImports]
       summary: Check a ZIP of earlier years
-      description: "Owners. Applies every row and returns all problems. It stores nothing. At most 90 MiB, 2,000 files and 400 MiB unpacked, and 400 MiB of PDFs over the new invoices, counted once for each invoice. One check or import runs at a time."
+      description: "Owners. Applies every row and returns all problems. It stores nothing. At most 90 MiB, 2,000 entries including directories and 400 MiB unpacked, and 400 MiB of PDFs over the new invoices, counted once for each invoice. One check or import runs at a time."
       requestBody:
+        description: Attach one ZIP file with the CSV tables and their original files.
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
               properties:
-                file: { type: string, format: binary, description: "The ZIP, at most 90 MiB." }
+                file: { type: string, format: binary, description: "The entire ZIP file must fit within 90 MiB." }
               required: [file]
       responses:
         "200":
@@ -3198,13 +3234,14 @@ paths:
       summary: Import a ZIP of earlier years
       description: "Owners. Checks the ZIP again and then writes everything or nothing. Imported invoices never change."
       requestBody:
+        description: Upload the ZIP file again, including all files referenced by its tables.
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
               properties:
-                file: { type: string, format: binary, description: "The ZIP, at most 90 MiB." }
+                file: { type: string, format: binary, description: "The entire ZIP file must fit within 90 MiB." }
               required: [file]
       responses:
         "201":
@@ -3259,6 +3296,7 @@ paths:
       summary: Enter the filed figures of a year
       description: "Owners and members. The figures of the income surplus statement that was filed, as a new revision. An empty list withdraws them. The year must be open."
       requestBody:
+        description: Send the lines of the filed statement together as one revision.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/FiledFiguresInput" } } }
       responses:
@@ -3290,6 +3328,7 @@ paths:
       summary: Add the application of the business
       description: "Owners. The application ID and the private key are checked with a request for a bank list, then the key is stored encrypted. A business has one application."
       requestBody:
+        description: Supply the application ID and its RSA private key.
         required: true
         content:
           application/json:
@@ -3374,6 +3413,7 @@ paths:
       summary: Add a connection to a bank
       description: "Owners. The connection is pending until the bank gives its consent. A business has at most 20."
       requestBody:
+        description: Specify the bank name, country code and whether the account is personal or business.
         required: true
         content:
           application/json:
@@ -3412,6 +3452,7 @@ paths:
       summary: Ask the bank for consent
       description: "Owners. Starts or renews the consent and returns the address of the bank, which the browser opens. The bank sends the browser back to the redirect address."
       requestBody:
+        description: Choose en-US or de-DE for the page that opens after consent.
         required: true
         content:
           application/json:
@@ -3437,6 +3478,7 @@ paths:
       summary: Assign the accounts of a consent
       description: "Owners. Sets the money account or none for each account that is named. A money account takes one account of a bank, it is a bank account or another account that is not cash, and only accounts in euro are read. Another money account is read from the start. A sync is queued when an account gets a money account."
       requestBody:
+        description: List the bank accounts to change and their money account assignments.
         required: true
         content:
           application/json:
@@ -3508,6 +3550,7 @@ paths:
       summary: Switch notifications on for a device
       description: Stores the subscription of a browser for the signed-in person. The same endpoint of the same person updates the stored one. A person keeps the 20 newest devices.
       requestBody:
+        description: Send the endpoint and keys from the browser subscription.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/PushSubscriptionCreate" } } }
       responses:
@@ -3558,6 +3601,7 @@ paths:
       summary: Save relay settings
       description: Owners only. Omit password to keep it on an unchanged relay. Use empty strings for optional reply and blind copy addresses. TLS means implicit TLS.
       requestBody:
+        description: Send the relay and sender settings. Omit the password to keep it on an unchanged relay.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MailSetup" } } }
       responses:
@@ -3623,6 +3667,7 @@ paths:
       summary: Save a mail template
       description: Owners only. Use {customer}, {number}, {amount}, {due_date} for invoices or {valid_until} for quotes.
       requestBody:
+        description: Supply the subject and body with the placeholders for this document type.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MailTemplate" } } }
       responses:
@@ -3649,6 +3694,7 @@ paths:
       summary: Preview unsaved text
       description: Owners only. Use {customer}, {number}, {amount}, {due_date} for invoices or {valid_until} for quotes.
       requestBody:
+        description: Send the subject and body to preview without saving them.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MailTemplate" } } }
       responses:
@@ -3717,6 +3763,7 @@ paths:
       summary: Submit a message
       description: Owners and members with an issued document only. Use a fresh UUIDv7 per send and repeat it only with identical input. Pass the latest attempt ID or null for the first send. Confirm another copy after acceptance or uncertainty. Check the relay first for unknown results. Acceptance does not prove delivery.
       requestBody:
+        description: Include the recipient, subject and message. Use the same attempt ID for a retry of the identical request.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MailSubmission" } } }
       responses:
@@ -3785,6 +3832,7 @@ paths:
       summary: Submit a message
       description: Owners and members with an issued document only. Use a fresh UUIDv7 per send and repeat it only with identical input. Pass the latest attempt ID or null for the first send. Confirm another copy after acceptance or uncertainty. Check the relay first for unknown results. Acceptance does not prove delivery.
       requestBody:
+        description: Include the recipient, subject and message. Reuse the attempt ID only to retry the identical request.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/MailSubmission" } } }
       responses:

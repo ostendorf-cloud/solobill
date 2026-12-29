@@ -1357,7 +1357,7 @@ export interface paths {
         };
         /**
          * Download the PDF
-         * @description An issued invoice has one PDF, made at the first download and returned unchanged ever after. A draft has a watermark and is not stored.
+         * @description An imported invoice keeps its original PDF. Solobill stores the PDF of an issued invoice when it first needs it for download or email. Later requests return the same bytes. A draft has a watermark and is not stored.
          */
         get: operations["getInvoicePdf"];
         put?: never;
@@ -1519,7 +1519,7 @@ export interface paths {
         };
         /**
          * Download the PDF
-         * @description An issued quote has one PDF, made at the first download and returned unchanged ever after. A draft has a watermark and is not stored.
+         * @description Solobill stores the PDF of an issued quote when it first needs it for download or email. Later requests return the same bytes. A draft has a watermark and is not stored.
          */
         get: operations["getQuotePdf"];
         put?: never;
@@ -2878,7 +2878,7 @@ export interface paths {
         put?: never;
         /**
          * Check a ZIP of earlier years
-         * @description Owners. Applies every row and returns all problems. It stores nothing. At most 90 MiB, 2,000 files and 400 MiB unpacked, and 400 MiB of PDFs over the new invoices, counted once for each invoice. One check or import runs at a time.
+         * @description Owners. Applies every row and returns all problems. It stores nothing. At most 90 MiB, 2,000 entries including directories and 400 MiB unpacked, and 400 MiB of PDFs over the new invoices, counted once for each invoice. One check or import runs at a time.
          */
         post: operations["checkDataImport"];
         delete?: never;
@@ -7638,6 +7638,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description Send the new display name or null to clear it. */
         requestBody: {
             content: {
                 /**
@@ -7646,6 +7647,7 @@ export interface operations {
                  *     }
                  */
                 "application/json": {
+                    /** @example Ada */
                     display_name: string | null;
                 };
             };
@@ -7690,6 +7692,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description Send the image bytes directly without a multipart wrapper. */
         requestBody: {
             content: {
                 "image/jpeg": string;
@@ -9321,6 +9324,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description Supply the legal name and any business details you already know. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BusinessCreate"];
@@ -9383,6 +9387,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the full business details, including the number formats you want to keep. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BusinessInput"];
@@ -9463,6 +9468,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Choose the new role for this member. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MemberUpdate"];
@@ -9572,6 +9578,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the email address the provider will verify and the role to grant. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InvitationInput"];
@@ -9680,6 +9687,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Specify the start date and VAT regime. For a correction, identify the period to replace. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VatRegimePeriodInput"];
@@ -9760,6 +9768,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the last number used elsewhere. For example, send 9 to start at 10. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NumberSeriesInput"];
@@ -9835,6 +9844,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the customer details to use on new documents. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CustomerInput"];
@@ -9908,6 +9918,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the updated customer details. Issued documents keep their original data. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CustomerInput"];
@@ -10052,6 +10063,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Choose a customer and supply the draft lines. Amounts in cents use integers. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InvoiceInput"];
@@ -10126,6 +10138,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the complete list of invoice lines, including unchanged lines. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InvoiceUpdate"];
@@ -10200,6 +10213,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the revision of the invoice draft you reviewed. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["IssueInput"];
@@ -10421,6 +10435,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Choose a customer and supply the draft lines and any validity date. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["QuoteInput"];
@@ -10495,6 +10510,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the complete list of quote lines, including unchanged lines. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["QuoteUpdate"];
@@ -10569,6 +10585,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the revision of the quote draft you reviewed. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["IssueInput"];
@@ -10718,6 +10735,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Give the account a name and choose bank, cash or other. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MoneyAccountInput"];
@@ -10758,6 +10776,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send both the account name and type, even if only one changed. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MoneyAccountInput"];
@@ -10916,6 +10935,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the money account, payment date and positive amount in cents. Set refund to true for money returned to the customer. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PaymentInput"];
@@ -11002,6 +11022,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the entire outstanding amount in cents and the reason for the write-off. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WriteOffInput"];
@@ -11113,6 +11134,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Enter the gross amount in cents and the applicable VAT rate. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OtherIncomeInput"];
@@ -11210,6 +11232,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Attach one N26 CSV or CAMT.053 XML file in the file field. */
         requestBody: {
             content: {
                 "multipart/form-data": {
@@ -11376,6 +11399,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Choose a mark for the unmatched amount or send none to clear it. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BankMarkInput"];
@@ -11416,6 +11440,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the transaction ID from the same money account as the booking. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BankMatchInput"];
@@ -11533,6 +11558,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Attach one original receipt in the file field. */
         requestBody: {
             content: {
                 "multipart/form-data": {
@@ -11722,6 +11748,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Enter positive amounts for the expense lines. Solobill books them as outflows. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ExpenseInput"];
@@ -11797,6 +11824,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Identify the purchase line or supply the opening values for an older asset. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssetInput"];
@@ -11907,6 +11935,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Give the date and specify a sale, loss or private withdrawal. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssetDisposalInput"];
@@ -12087,6 +12116,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send all active terms in display order. Mark exactly one as the default. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PaymentTerms"];
@@ -12153,6 +12183,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Attach one PNG or JPEG file of at most 5 MiB. */
         requestBody: {
             content: {
                 "multipart/form-data": {
@@ -12392,6 +12423,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the year to which the payment belongs. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TaxYearAssignmentInput"];
@@ -12477,6 +12509,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the line and amount in cents. Use zero to withdraw an entry. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ManualAmountInput"];
@@ -12596,6 +12629,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Copy figures_sha256 from the statement you reviewed. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CloseTaxYearInput"];
@@ -12636,6 +12670,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Explain why the business needs to change the closed year. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReopenTaxYearInput"];
@@ -12725,12 +12760,13 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Attach one ZIP file with the CSV tables and their original files. */
         requestBody: {
             content: {
                 "multipart/form-data": {
                     /**
                      * Format: binary
-                     * @description The ZIP, at most 90 MiB.
+                     * @description The entire ZIP file must fit within 90 MiB.
                      */
                     file: string;
                 };
@@ -12807,12 +12843,13 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Upload the ZIP file again, including all files referenced by its tables. */
         requestBody: {
             content: {
                 "multipart/form-data": {
                     /**
                      * Format: binary
-                     * @description The ZIP, at most 90 MiB.
+                     * @description The entire ZIP file must fit within 90 MiB.
                      */
                     file: string;
                 };
@@ -12889,6 +12926,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the lines of the filed statement together as one revision. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FiledFiguresInput"];
@@ -12952,6 +12990,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the application ID and its RSA private key. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BankApplicationInput"];
@@ -13107,6 +13146,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Specify the bank name, country code and whether the account is personal or business. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BankConnectionInput"];
@@ -13180,6 +13220,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Choose en-US or de-DE for the page that opens after consent. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BankAuthorizeInput"];
@@ -13222,6 +13263,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description List the bank accounts to change and their money account assignments. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BankAccountsInput"];
@@ -13338,6 +13380,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        /** @description Send the endpoint and keys from the browser subscription. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PushSubscriptionCreate"];
@@ -13445,6 +13488,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the relay and sender settings. Omit the password to keep it on an unchanged relay. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MailSetup"];
@@ -13575,6 +13619,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Supply the subject and body with the placeholders for this document type. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MailTemplate"];
@@ -13619,6 +13664,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Send the subject and body to preview without saving them. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MailTemplate"];
@@ -13767,6 +13813,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Include the recipient, subject and message. Use the same attempt ID for a retry of the identical request. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MailSubmission"];
@@ -13924,6 +13971,7 @@ export interface operations {
             };
             cookie?: never;
         };
+        /** @description Include the recipient, subject and message. Reuse the attempt ID only to retry the identical request. */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["MailSubmission"];

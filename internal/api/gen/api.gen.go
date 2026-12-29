@@ -6237,13 +6237,13 @@ type ListDataImportsParams struct {
 
 // ImportDataMultipartBody defines body for ImportData for multipart/form-data ContentType.
 type ImportDataMultipartBody struct {
-	// File The ZIP, at most 90 MiB.
+	// File The entire ZIP file must fit within 90 MiB.
 	File openapi_types.File `json:"file"`
 }
 
 // CheckDataImportMultipartBody defines body for CheckDataImport for multipart/form-data ContentType.
 type CheckDataImportMultipartBody struct {
-	// File The ZIP, at most 90 MiB.
+	// File The entire ZIP file must fit within 90 MiB.
 	File openapi_types.File `json:"file"`
 }
 
