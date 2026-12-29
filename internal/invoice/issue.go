@@ -29,8 +29,8 @@ import (
 )
 
 // snapshot builds the payload of a draft, without a number.
-func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, issueDate time.Time) (docpayload.FrozenPayloadV2, error) {
-	var p docpayload.FrozenPayloadV2
+func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, issueDate time.Time) (docpayload.FrozenPayloadV3, error) {
+	var p docpayload.FrozenPayloadV3
 	customer, err := q.GetCustomer(ctx, sqlcgen.GetCustomerParams{BusinessID: business.ID, ID: doc.CustomerID})
 	if err != nil {
 		return p, fmt.Errorf("read the customer: %w", err)
@@ -56,10 +56,21 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 		}
 		logo = hex.EncodeToString(file.Sha256)
 	}
+	d := draftOf(doc, nil)
+	if err := d.resolve(issueDate); err != nil {
+		return p, err
+	}
+	p.Subject, p.SellerOwner = d.Subject, business.Owner
+	if d.PaymentDate != nil {
+		p.Cash = &docpayload.CashSettlement{PaidCents: totals.GrandTotalCents, PaymentDate: date(d.PaymentDate)}
+		if d.CashAccountID != nil {
+			p.Cash.AccountID = d.CashAccountID.String()
+		}
+	}
 	p.FrozenPayloadV1 = docpayload.FrozenPayloadV1{
-		Version: docpayload.Version2, Type: doc.Type, Language: doc.Language, VATRegime: doc.VatRegime,
+		Version: docpayload.Version3, Type: doc.Type, Language: doc.Language, VATRegime: doc.VatRegime,
 		TemplateVersion: docpayload.TemplateCurrent, Currency: docpayload.CurrencyEUR,
-		IssueDate: date(&issueDate), DueDate: date(doc.DueDate), ValidUntil: date(doc.ValidUntil), CustomerReference: doc.CustomerReference,
+		IssueDate: date(&issueDate), DueDate: date(d.DueDate), ValidUntil: date(doc.ValidUntil), CustomerReference: doc.CustomerReference,
 		Seller: docpayload.SellerSnapshot{
 			LegalName: business.LegalName,
 			Address: docpayload.Address{
@@ -78,7 +89,7 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 			},
 		},
 		Lines: make([]docpayload.Line, len(entered)), DocumentDiscount: discount, Totals: totals,
-		PaymentTerms: doc.PaymentTerms, Notes: doc.Notes,
+		PaymentTerms: d.PaymentTerms, Notes: doc.Notes,
 	}
 	if doc.ServiceDateFrom != nil {
 		p.ServicePeriod = &docpayload.ServicePeriod{From: date(doc.ServiceDateFrom), To: date(doc.ServiceDateTo)}
@@ -121,7 +132,7 @@ func electronicData(business sqlcgen.Business, buyerEmail, buyerReference string
 
 // availability checks a payload for every format. The number is not yet taken when a payload is
 // built, and none of the checks depends on it, so a placeholder stands in.
-func availability(p docpayload.FrozenPayloadV2) []einvoice.Availability {
+func availability(p docpayload.FrozenPayloadV3) []einvoice.Availability {
 	if p.Number == "" {
 		p.Number = strconv.Itoa(placeholderSeq)
 	}
@@ -129,7 +140,7 @@ func availability(p docpayload.FrozenPayloadV2) []einvoice.Availability {
 }
 
 // issuable are the formats a payload can be issued in.
-func issuable(p docpayload.FrozenPayloadV2) []string {
+func issuable(p docpayload.FrozenPayloadV3) []string {
 	var out []string
 	for _, a := range availability(p) {
 		if a.Available {
@@ -155,7 +166,7 @@ func failed(details map[string]string) error {
 }
 
 // complete refuses a payload that lacks a field the law asks for, or that cannot be printed.
-func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV2) error {
+func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV3) error {
 	if details := docpayload.Validate(p); len(details) > 0 {
 		return failed(details)
 	}
@@ -187,7 +198,7 @@ func number(format string, year int, seq int64) (string, error) {
 // candidate is a draft as it was read for an issue.
 type candidate struct {
 	business sqlcgen.Business
-	payload  docpayload.FrozenPayloadV2
+	payload  docpayload.FrozenPayloadV3
 }
 
 // errOutdated rolls back an issue whose content is no longer the one that was checked.
@@ -221,7 +232,7 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 // draft is a document that is about to be issued: its payload without a number, and what decides
 // the number.
 type draft struct {
-	payload docpayload.FrozenPayloadV2
+	payload docpayload.FrozenPayloadV3
 	// original is set for a correction: the number and its year are those of the original.
 	original *sqlcgen.GetDocumentRow
 }
@@ -313,6 +324,11 @@ func (s *Service) candidate(ctx context.Context, businessID, id uuid.UUID, revis
 			return err
 		}
 		c.payload = prepared.payload
+		if c.payload.Cash != nil && c.payload.Cash.PaidCents > 0 {
+			if err := checkCash(ctx, q, businessID, doc.CashAccountID); err != nil {
+				return err
+			}
+		}
 		if prepared.original != nil {
 			return nil
 		}
@@ -328,17 +344,17 @@ func (s *Service) candidate(ctx context.Context, businessID, id uuid.UUID, revis
 func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, revision int64, checked candidate, allowed tenant.Check) (View, error) {
 	var view View
 	err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
+		// The lock orders the issues of a business. The date is read after it, so a higher number
+		// never has an earlier date, and no second correction of one document gets through.
+		if _, err := q.LockBusiness(ctx, businessID); err != nil {
+			return fmt.Errorf("lock the business: %w", err)
+		}
 		if err := allowed(ctx, q); err != nil {
 			return err
 		}
 		doc, err := s.lockDraft(ctx, q, businessID, id, revision)
 		if err != nil {
 			return err
-		}
-		// The lock orders the issues of a business. The date is read after it, so a higher number
-		// never has an earlier date, and no second correction of one document gets through.
-		if _, err := q.LockBusiness(ctx, businessID); err != nil {
-			return fmt.Errorf("lock the business: %w", err)
 		}
 		business, err := q.GetBusiness(ctx, businessID)
 		if err != nil {
@@ -388,13 +404,27 @@ func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, r
 			return err
 		}
 		hash := sha256.Sum256(payload)
+		resolved := draftOf(doc, nil)
+		if err := resolved.resolve(day); err != nil {
+			return err
+		}
+		if p.Cash != nil && p.Cash.PaidCents > 0 {
+			if err := checkCash(ctx, q, businessID, doc.CashAccountID); err != nil {
+				return err
+			}
+		}
 		err = q.IssueDocument(ctx, sqlcgen.IssueDocumentParams{
 			BusinessID: businessID, ID: id, Number: &seq, NumberYear: &year, DisplayNumber: &p.Number,
 			FrozenPayload: payload, FrozenPayloadSha256: hash[:], IssueDate: &day, IssuedAt: &now, IssuedBy: &actor,
-			CorrectionSeq: correctionSeq, PaymentTerms: doc.PaymentTerms, DueDate: doc.DueDate, PaymentDate: doc.PaymentDate,
+			CorrectionSeq: correctionSeq, PaymentTerms: p.PaymentTerms, DueDate: resolved.DueDate, PaymentDate: resolved.PaymentDate,
 		})
 		if err != nil {
 			return fmt.Errorf("issue the document: %w", err)
+		}
+		if p.Cash != nil && p.Cash.PaidCents > 0 {
+			if err := s.RecordCash(ctx, q, businessID, actor, id, *doc.CashAccountID, *resolved.PaymentDate, p.Cash.PaidCents); err != nil {
+				return err
+			}
 		}
 		name := entity(doc.Type)
 		err = audit.Record(ctx, q, audit.Event{
@@ -411,7 +441,7 @@ func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, r
 }
 
 // sameContent reports whether two payloads differ at most in their number and issue date.
-func sameContent(a, b docpayload.FrozenPayloadV2) bool {
+func sameContent(a, b docpayload.FrozenPayloadV3) bool {
 	a.Number, a.NumberValue, a.NumberYear, a.IssueDate = b.Number, b.NumberValue, b.NumberYear, b.IssueDate
 	return reflect.DeepEqual(a, b)
 }

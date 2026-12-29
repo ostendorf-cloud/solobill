@@ -37,7 +37,7 @@ func valid(subject, body string) bool {
 	return single(subject, 200) && strings.TrimSpace(subject) != "" && strings.TrimSpace(body) != "" && utf8.RuneCountInString(body) <= 10000 && !strings.ContainsRune(body, 0)
 }
 
-func render(t gen.MailTemplate, k string, p docpayload.FrozenPayloadV2) (gen.MailTemplate, error) {
+func render(t gen.MailTemplate, k string, p docpayload.FrozenPayloadV3) (gen.MailTemplate, error) {
 	amount := pdf.FormatCents(p.Totals.GrandTotalCents, "EUR", p.Language)
 	pairs := []string{"{customer}", p.Customer.Name, "{number}", p.Number, "{amount}", amount}
 	if k == "invoice" {
@@ -73,7 +73,7 @@ func (s Service) Template(ctx context.Context, b, u uuid.UUID, k, l string, in *
 			out, err = load(ctx, q, b, k, l)
 			return err
 		}
-		var p docpayload.FrozenPayloadV2
+		var p docpayload.FrozenPayloadV3
 		p.Customer.Name = "Example GmbH"
 		p.Language = l
 		p.Number = "2026-001"

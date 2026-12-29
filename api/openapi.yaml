@@ -2583,6 +2583,39 @@ paths:
         "400": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/payment-terms:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: getPaymentTerms
+      tags: [businesses]
+      summary: Read payment terms
+      description: Members can read the choices in display order.
+      responses:
+        "200":
+          description: The saved choices with stable IDs.
+          content: { application/json: { schema: { $ref: "#/components/schemas/PaymentTerms" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      operationId: putPaymentTerms
+      tags: [businesses]
+      summary: Replace payment terms
+      description: Owners submit all choices in display order with exactly one default. Omit IDs for new entries. Missing entries retire and their customer preferences clear. Invalid IDs, duplicates or invalid templates reject the whole change with invalid_request.
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/PaymentTerms" } }
+      responses:
+        "200":
+          description: The saved choices with stable IDs.
+          content: { application/json: { schema: { $ref: "#/components/schemas/PaymentTerms" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/logo:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -4840,6 +4873,7 @@ components:
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
         quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
+        owner: { type: string, maxLength: 80, example: "" }
         contact_name: { type: string, maxLength: 80, example: "", description: The contact person of an e-invoice. Empty for the legal name. }
       required: [legal_name]
     BusinessCreate:
@@ -4870,6 +4904,7 @@ components:
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
         quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
+        owner: { type: string, maxLength: 80, example: "" }
         contact_name: { type: string, maxLength: 80, example: "", description: The contact person of an e-invoice. Empty for the legal name. }
         vat_regime_period: { $ref: "#/components/schemas/VatRegimePeriodInput" }
       required: [legal_name]
@@ -4902,6 +4937,7 @@ components:
         default_language: { type: string, enum: [de-DE, en-US], example: de-DE }
         invoice_number_format: { type: string, maxLength: 40, example: "RE-{year}{seq:4}" }
         quote_number_format: { type: string, maxLength: 40, example: "AN-{year}{seq:4}", description: Its prefix differs from the one of the invoices. }
+        owner: { type: string, maxLength: 80, example: "" }
         contact_name: { type: string, maxLength: 80, example: "", description: The contact person of an e-invoice. Empty for the legal name. }
         role: { type: string, enum: [owner, member, read_only], example: member }
         logo_sha256: { type: string, example: "", description: The SHA-256 of the logo that new documents print. Empty without a logo. }
@@ -5049,6 +5085,22 @@ components:
       properties:
         last_number: { type: integer, format: int64, minimum: 1, maximum: 99999999, example: 9 }
       required: [last_number]
+    PaymentTerms:
+      type: object
+      properties:
+        items: { type: array, minItems: 1, maxItems: 100, items: { $ref: "#/components/schemas/PaymentTerm" } }
+      required: [items]
+    PaymentTerm:
+      type: object
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        name: { type: string, maxLength: 80, example: Net 14 }
+        kind: { type: string, enum: [days, paid], example: days }
+        days: { type: integer, format: int32, minimum: 0, description: Required only for days. Zero means immediately., example: 14 }
+        text_de: { type: string, maxLength: 1000, example: "Zahlbar bis {due_date}." }
+        text_en: { type: string, maxLength: 1000, example: "Pay within {days} days by {due_date}." }
+        is_default: { type: boolean, example: true }
+      required: [name, kind, text_de, text_en, is_default]
     CustomerInput:
       type: object
       description: "The fields of a customer. A field that is left out is empty; the language is then the one of the business and the country DE."
@@ -5066,6 +5118,7 @@ components:
           example: DE
         email: { type: string, maxLength: 254, example: "" }
         vat_id: { type: string, maxLength: 200, example: "" }
+        payment_term_id: { type: string, format: uuid, description: Omit to use the business default. }
         buyer_reference: { type: string, maxLength: 200, example: "", description: "The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer." }
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
       required: [name]
@@ -5087,6 +5140,7 @@ components:
           example: DE
         email: { type: string, maxLength: 254, example: "" }
         vat_id: { type: string, maxLength: 200, example: "" }
+        payment_term_id: { type: string, format: uuid, description: Omit to use the business default. }
         buyer_reference: { type: string, maxLength: 200, example: "", description: "The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer." }
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
         archived: { type: boolean, example: false }
@@ -5188,8 +5242,15 @@ components:
         service_date_from: { type: string, format: date, example: "2026-03-01" }
         service_date_to: { type: string, format: date, example: "2026-03-04" }
         due_date: { type: string, format: date, example: "2026-03-18" }
+        reselect_term: { type: boolean, description: Refresh the saved template even if the ID is unchanged. }
+        payment_term_id: { type: string, format: uuid, description: Omit for manual terms. Select a saved ID to copy its template. }
+        payment_date: { type: string, format: date, description: Cash only. Defaults to the issue date. }
+        cash_account_id: { type: string, format: uuid, description: Active cash account for a paid term. }
+        payment_text_override: { type: boolean, description: Use payment_terms literally instead of the selected template. }
+        payment_date_override: { type: boolean, description: Use the supplied due date or cash date instead of computing it. }
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
         notes: { type: string, maxLength: 1000, example: "" }
+        subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
@@ -5206,8 +5267,15 @@ components:
         service_date_from: { type: string, format: date, example: "2026-03-01" }
         service_date_to: { type: string, format: date, example: "2026-03-04" }
         due_date: { type: string, format: date, example: "2026-03-18" }
+        reselect_term: { type: boolean, description: Refresh the saved template even if the ID is unchanged. }
+        payment_term_id: { type: string, format: uuid, description: Omit for manual terms. Select a saved ID to copy its template. }
+        payment_date: { type: string, format: date, description: Cash only. Defaults to the issue date. }
+        cash_account_id: { type: string, format: uuid, description: Active cash account for a paid term. }
+        payment_text_override: { type: boolean, description: Use payment_terms literally instead of the selected template. }
+        payment_date_override: { type: boolean, description: Use the supplied due date or cash date instead of computing it. }
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
         notes: { type: string, maxLength: 1000, example: "" }
+        subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
@@ -5548,8 +5616,16 @@ components:
         service_date_from: { type: string, format: date, example: "2026-03-01" }
         service_date_to: { type: string, format: date, example: "2026-03-04" }
         due_date: { type: string, format: date, example: "2026-03-18" }
+        payment_days: { type: integer, format: int32, description: Saved calendar days. Absent for cash or manual terms. }
+        payment_template: { type: string, description: Saved template before expansion. }
+        payment_term_id: { type: string, format: uuid, description: Omit for manual terms. Select a saved ID to copy its template. }
+        payment_date: { type: string, format: date, description: Cash only. Defaults to the issue date. }
+        cash_account_id: { type: string, format: uuid, description: Active cash account for a paid term. }
+        payment_text_override: { type: boolean, description: Use payment_terms literally instead of the selected template. }
+        payment_date_override: { type: boolean, description: Use the supplied due date or cash date instead of computing it. }
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
         notes: { type: string, maxLength: 1000, example: "" }
+        subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
@@ -5618,6 +5694,7 @@ components:
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
         valid_until: { type: string, format: date, example: "2026-04-04", description: Needed to issue the quote. }
         notes: { type: string, maxLength: 1000, example: "" }
+        subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
@@ -5632,6 +5709,7 @@ components:
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
         valid_until: { type: string, format: date, example: "2026-04-04", description: Needed to issue the quote. }
         notes: { type: string, maxLength: 1000, example: "" }
+        subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
@@ -5654,6 +5732,7 @@ components:
         customer_name: { type: string, example: Beispiel GmbH }
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
         notes: { type: string, maxLength: 1000, example: "" }
+        subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }

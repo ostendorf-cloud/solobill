@@ -2329,6 +2329,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/payment-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read payment terms
+         * @description Members can read the choices in display order.
+         */
+        get: operations["getPaymentTerms"];
+        /**
+         * Replace payment terms
+         * @description Owners submit all choices in display order with exactly one default. Omit IDs for new entries. Missing entries retire and their customer preferences clear. Invalid IDs, duplicates or invalid templates reject the whole change with invalid_request.
+         */
+        put: operations["putPaymentTerms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/logo": {
         parameters: {
             query?: never;
@@ -4474,6 +4504,8 @@ export interface components {
              * @example AN-{year}{seq:4}
              */
             quote_number_format?: string;
+            /** @example  */
+            owner?: string;
             /**
              * @description The contact person of an e-invoice. Empty for the legal name.
              * @example
@@ -4529,6 +4561,8 @@ export interface components {
              * @example AN-{year}{seq:4}
              */
             quote_number_format?: string;
+            /** @example  */
+            owner?: string;
             /**
              * @description The contact person of an e-invoice. Empty for the legal name.
              * @example
@@ -4590,6 +4624,8 @@ export interface components {
              * @example AN-{year}{seq:4}
              */
             quote_number_format: string;
+            /** @example  */
+            owner?: string;
             /**
              * @description The contact person of an e-invoice. Empty for the legal name.
              * @example
@@ -4798,6 +4834,35 @@ export interface components {
              */
             last_number: number;
         };
+        PaymentTerms: {
+            items: components["schemas"]["PaymentTerm"][];
+        };
+        PaymentTerm: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id?: string;
+            /** @example Net 14 */
+            name: string;
+            /**
+             * @example days
+             * @enum {string}
+             */
+            kind: "days" | "paid";
+            /**
+             * Format: int32
+             * @description Required only for days. Zero means immediately.
+             * @example 14
+             */
+            days?: number;
+            /** @example Zahlbar bis {due_date}. */
+            text_de: string;
+            /** @example Pay within {days} days by {due_date}. */
+            text_en: string;
+            /** @example true */
+            is_default: boolean;
+        };
         /** @description The fields of a customer. A field that is left out is empty; the language is then the one of the business and the country DE. */
         CustomerInput: {
             /** @example Beispiel GmbH */
@@ -4819,6 +4884,11 @@ export interface components {
             email?: string;
             /** @example  */
             vat_id?: string;
+            /**
+             * Format: uuid
+             * @description Omit to use the business default.
+             */
+            payment_term_id?: string;
             /**
              * @description The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer.
              * @example
@@ -4856,6 +4926,11 @@ export interface components {
             email: string;
             /** @example  */
             vat_id: string;
+            /**
+             * Format: uuid
+             * @description Omit to use the business default.
+             */
+            payment_term_id?: string;
             /**
              * @description The reference of the buyer, for an authority its Leitweg-ID. The default of the documents of this customer.
              * @example
@@ -4974,10 +5049,33 @@ export interface components {
              * @example 2026-03-18
              */
             due_date?: string;
+            /** @description Refresh the saved template even if the ID is unchanged. */
+            reselect_term?: boolean;
+            /**
+             * Format: uuid
+             * @description Omit for manual terms. Select a saved ID to copy its template.
+             */
+            payment_term_id?: string;
+            /**
+             * Format: date
+             * @description Cash only. Defaults to the issue date.
+             */
+            payment_date?: string;
+            /**
+             * Format: uuid
+             * @description Active cash account for a paid term.
+             */
+            cash_account_id?: string;
+            /** @description Use payment_terms literally instead of the selected template. */
+            payment_text_override?: boolean;
+            /** @description Use the supplied due date or cash date instead of computing it. */
+            payment_date_override?: boolean;
             /** @example Zahlbar innerhalb von 14 Tagen. */
             payment_terms?: string;
             /** @example  */
             notes?: string;
+            /** @example Project Alpen */
+            subject?: string;
             /** @example  */
             customer_reference?: string;
             /**
@@ -5026,10 +5124,33 @@ export interface components {
              * @example 2026-03-18
              */
             due_date?: string;
+            /** @description Refresh the saved template even if the ID is unchanged. */
+            reselect_term?: boolean;
+            /**
+             * Format: uuid
+             * @description Omit for manual terms. Select a saved ID to copy its template.
+             */
+            payment_term_id?: string;
+            /**
+             * Format: date
+             * @description Cash only. Defaults to the issue date.
+             */
+            payment_date?: string;
+            /**
+             * Format: uuid
+             * @description Active cash account for a paid term.
+             */
+            cash_account_id?: string;
+            /** @description Use payment_terms literally instead of the selected template. */
+            payment_text_override?: boolean;
+            /** @description Use the supplied due date or cash date instead of computing it. */
+            payment_date_override?: boolean;
             /** @example Zahlbar innerhalb von 14 Tagen. */
             payment_terms?: string;
             /** @example  */
             notes?: string;
+            /** @example Project Alpen */
+            subject?: string;
             /** @example  */
             customer_reference?: string;
             /**
@@ -5900,10 +6021,38 @@ export interface components {
              * @example 2026-03-18
              */
             due_date?: string;
+            /**
+             * Format: int32
+             * @description Saved calendar days. Absent for cash or manual terms.
+             */
+            payment_days?: number;
+            /** @description Saved template before expansion. */
+            payment_template?: string;
+            /**
+             * Format: uuid
+             * @description Omit for manual terms. Select a saved ID to copy its template.
+             */
+            payment_term_id?: string;
+            /**
+             * Format: date
+             * @description Cash only. Defaults to the issue date.
+             */
+            payment_date?: string;
+            /**
+             * Format: uuid
+             * @description Active cash account for a paid term.
+             */
+            cash_account_id?: string;
+            /** @description Use payment_terms literally instead of the selected template. */
+            payment_text_override?: boolean;
+            /** @description Use the supplied due date or cash date instead of computing it. */
+            payment_date_override?: boolean;
             /** @example Zahlbar innerhalb von 14 Tagen. */
             payment_terms: string;
             /** @example  */
             notes: string;
+            /** @example Project Alpen */
+            subject?: string;
             /** @example  */
             customer_reference: string;
             /**
@@ -5991,6 +6140,8 @@ export interface components {
             valid_until?: string;
             /** @example  */
             notes?: string;
+            /** @example Project Alpen */
+            subject?: string;
             /** @example  */
             customer_reference?: string;
             /**
@@ -6027,6 +6178,8 @@ export interface components {
             valid_until?: string;
             /** @example  */
             notes?: string;
+            /** @example Project Alpen */
+            subject?: string;
             /** @example  */
             customer_reference?: string;
             /**
@@ -6099,6 +6252,8 @@ export interface components {
             language: "de-DE" | "en-US";
             /** @example  */
             notes: string;
+            /** @example Project Alpen */
+            subject?: string;
             /** @example  */
             customer_reference: string;
             /**
@@ -11498,6 +11653,70 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getPaymentTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved choices with stable IDs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentTerms"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    putPaymentTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentTerms"];
+            };
+        };
+        responses: {
+            /** @description The saved choices with stable IDs. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentTerms"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };

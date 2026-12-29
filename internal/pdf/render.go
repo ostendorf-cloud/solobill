@@ -166,7 +166,7 @@ func (r *Renderer) acquire(ctx context.Context) (func(), error) {
 	}
 }
 
-// Render decodes a stored docpayload.FrozenPayloadV2 and renders it with the template version it
+// Render decodes a stored docpayload.FrozenPayloadV3 and renders it with the template version it
 // names. draft prints the watermark and no number. logo is the image the payload names, nil
 // without one.
 func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool, logo []byte) ([]byte, error) {
@@ -179,7 +179,7 @@ func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool, logo 
 }
 
 // RenderPayload renders a decoded payload.
-func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV2, draft bool, logo []byte) ([]byte, error) {
+func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV3, draft bool, logo []byte) ([]byte, error) {
 	src, err := BuildSource(p, draft)
 	if err != nil {
 		return nil, err
@@ -207,7 +207,7 @@ func (r *Renderer) CheckLogo(ctx context.Context, logo []byte) error {
 }
 
 // samplePayload is a small invoice that holds made up data only.
-func samplePayload() docpayload.FrozenPayloadV2 {
+func samplePayload() docpayload.FrozenPayloadV3 {
 	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
 
 	return docpayload.FromV1(docpayload.FrozenPayloadV1{
@@ -226,7 +226,7 @@ func samplePayload() docpayload.FrozenPayloadV2 {
 // CheckPayload is called before a payload is frozen, so an issued document can always be rendered
 // later. It runs CheckPrintable and then Typst itself, the authority on the layout, and reports
 // what cannot be printed by field. Any other failure, such as a missing Typst binary, is an error.
-func (r *Renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2) (map[string]string, error) {
+func (r *Renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV3) (map[string]string, error) {
 	details, err := checkDetails(CheckPrintable(p))
 	if details != nil || err != nil {
 		return details, err
@@ -276,7 +276,7 @@ type Source struct {
 
 // BuildSource resolves the template and formats the payload into the data file, without running
 // Typst. The golden tests compare its Data.
-func BuildSource(p docpayload.FrozenPayloadV2, draft bool) (Source, error) {
+func BuildSource(p docpayload.FrozenPayloadV3, draft bool) (Source, error) {
 	in, data, err := buildData(p, draft)
 	if err != nil {
 		return Source{}, err
@@ -304,7 +304,7 @@ func BuildSource(p docpayload.FrozenPayloadV2, draft bool) (Source, error) {
 
 // templateVersion returns the version to render: the payload's, or the
 // current one for a draft that names none.
-func templateVersion(p docpayload.FrozenPayloadV2, draft bool) (string, error) {
+func templateVersion(p docpayload.FrozenPayloadV3, draft bool) (string, error) {
 	v := p.TemplateVersion
 	if v == "" && draft {
 		v = CurrentTemplateVersion

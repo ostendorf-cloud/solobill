@@ -91,7 +91,7 @@ func TestOutsideTheScopeHasNoVATID(t *testing.T) {
 }
 
 func TestProfiles(t *testing.T) {
-	type payload = docpayload.FrozenPayloadV2
+	type payload = docpayload.FrozenPayloadV3
 	for name, tt := range map[string]struct {
 		change             func(*payload)
 		zugferd, xrechnung []string

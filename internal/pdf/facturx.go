@@ -17,7 +17,7 @@ const attachmentFile = "factur-x.xml"
 
 // attaches reports whether the PDF of the payload holds the XML of a ZUGFeRD invoice. A draft has
 // none, and no template before document-v4 can hold one.
-func attaches(p docpayload.FrozenPayloadV2, draft bool, version string) bool {
+func attaches(p docpayload.FrozenPayloadV3, draft bool, version string) bool {
 	return !draft && version == templateV4 && p.EInvoice.Has(docpayload.ProfileZUGFeRD)
 }
 

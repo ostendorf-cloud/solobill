@@ -104,7 +104,7 @@ func businessOf(v business.View) gen.Business {
 		InvoiceNumberFormat: f.InvoiceNumberFormat,
 		QuoteNumberFormat:   f.QuoteNumberFormat,
 		LogoSha256:          v.LogoSHA256,
-		ContactName:         f.ContactName,
+		Owner:               &f.Owner, ContactName: f.ContactName,
 	}
 }
 
@@ -115,7 +115,7 @@ func businessFields(b gen.BusinessInput) business.Fields {
 		KleinunternehmerID: value(b.KleinunternehmerId), BankName: value(b.BankName), IBAN: value(b.Iban),
 		BIC: value(b.Bic), Email: value(b.Email), Phone: value(b.Phone), Website: value(b.Website),
 		FooterText: value(b.FooterText), InvoiceNumberFormat: value(b.InvoiceNumberFormat),
-		QuoteNumberFormat: value(b.QuoteNumberFormat), ContactName: value(b.ContactName),
+		QuoteNumberFormat: value(b.QuoteNumberFormat), Owner: value(b.Owner), ContactName: value(b.ContactName),
 	}
 	if b.DefaultLanguage != nil {
 		f.DefaultLanguage = string(*b.DefaultLanguage)
@@ -156,7 +156,7 @@ func (a *api) CreateBusiness(ctx context.Context, req gen.CreateBusinessRequestO
 		CountryCode: b.CountryCode, TaxNumber: b.TaxNumber, VatId: b.VatId, KleinunternehmerId: b.KleinunternehmerId,
 		BankName: b.BankName, Iban: b.Iban, Bic: b.Bic, Email: b.Email, Phone: b.Phone, Website: b.Website,
 		FooterText: b.FooterText, InvoiceNumberFormat: b.InvoiceNumberFormat,
-		QuoteNumberFormat: b.QuoteNumberFormat, ContactName: b.ContactName,
+		QuoteNumberFormat: b.QuoteNumberFormat, Owner: b.Owner, ContactName: b.ContactName,
 		DefaultLanguage: (*gen.BusinessInputDefaultLanguage)(b.DefaultLanguage),
 	}
 	var period *business.Period
@@ -369,7 +369,7 @@ func customerOf(v customer.View) gen.Customer {
 	return gen.Customer{
 		Id: v.ID, Archived: v.Archived, Name: f.Name, NameLine2: f.NameLine2, Street: f.Street, PostalCode: f.PostalCode,
 		City: f.City, CountryCode: f.CountryCode, Email: f.Email, VatId: f.VATID, Language: gen.CustomerLanguage(f.Language),
-		BuyerReference: f.BuyerReference,
+		PaymentTermId: f.PaymentTermID, BuyerReference: f.BuyerReference,
 	}
 }
 
@@ -377,7 +377,7 @@ func customerFields(b gen.CustomerInput) customer.Fields {
 	f := customer.Fields{
 		Name: b.Name, NameLine2: value(b.NameLine2), Street: value(b.Street), PostalCode: value(b.PostalCode),
 		City: value(b.City), CountryCode: value(b.CountryCode), Email: value(b.Email), VATID: value(b.VatId),
-		BuyerReference: value(b.BuyerReference),
+		PaymentTermID: b.PaymentTermId, BuyerReference: value(b.BuyerReference),
 	}
 	if b.Language != nil {
 		f.Language = string(*b.Language)
@@ -526,7 +526,7 @@ func invoiceOf(v invoice.View) gen.Invoice {
 		Revision: v.Revision, VatRegime: gen.InvoiceVatRegime(v.VATRegime), Number: v.Number, IssueDate: dateOf(v.IssueDate),
 		CustomerId: d.CustomerID, CustomerName: v.CustomerName, Language: gen.InvoiceLanguage(d.Language),
 		ServiceDateFrom: dateOf(d.ServiceDateFrom), ServiceDateTo: dateOf(d.ServiceDateTo), DueDate: dateOf(d.DueDate),
-		PaymentTerms: d.PaymentTerms, Notes: d.Notes, CustomerReference: d.CustomerReference, Lines: linesOf(v),
+		PaymentTemplate: &d.PaymentTemplate, PaymentDays: d.PaymentDays, PaymentTermId: d.PaymentTermID, PaymentDate: dateOf(d.PaymentDate), CashAccountId: d.CashAccountID, PaymentDateOverride: &d.PaymentDateOverride, PaymentTextOverride: &d.PaymentTextOverride, PaymentTerms: d.PaymentTerms, Notes: d.Notes, Subject: &d.Subject, CustomerReference: d.CustomerReference, Lines: linesOf(v),
 		Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals), Corrects: optionalReference(v.Corrects),
 		SupersededBy: optionalReference(v.SupersededBy), SourceQuote: optionalReference(v.SourceQuote),
 		Settlement: settlementOf(v.Settlement), EInvoice: formatsOf(v.EInvoice),
@@ -548,7 +548,7 @@ func quoteOf(v invoice.View) gen.Quote {
 		Id: v.ID, State: gen.QuoteState(v.State), Revision: v.Revision, VatRegime: gen.QuoteVatRegime(v.VATRegime),
 		Number: v.Number, IssueDate: dateOf(v.IssueDate), ValidUntil: dateOf(d.ValidUntil), CustomerId: d.CustomerID,
 		CustomerName: v.CustomerName, Language: gen.QuoteLanguage(d.Language), Notes: d.Notes,
-		CustomerReference: d.CustomerReference, Lines: linesOf(v), Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals),
+		Subject: &d.Subject, CustomerReference: d.CustomerReference, Lines: linesOf(v), Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals),
 		Invoices: invoices, TaxCase: gen.QuoteTaxCase(d.TaxCase), TaxExemptionReason: d.TaxExemptionReason,
 	}
 	if v.SaveRegime != "" {
@@ -571,8 +571,8 @@ func entered(lines []gen.LineInput) []invoice.Line {
 func draftOf(b gen.InvoiceInput) invoice.Draft {
 	d := invoice.Draft{
 		CustomerID: b.CustomerId, ServiceDateFrom: day(b.ServiceDateFrom), ServiceDateTo: day(b.ServiceDateTo),
-		DueDate: day(b.DueDate), PaymentTerms: value(b.PaymentTerms), Notes: value(b.Notes),
-		CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
+		DueDate: day(b.DueDate), Choice: invoice.Choice{PaymentTermID: b.PaymentTermId, CashAccountID: b.CashAccountId, PaymentDate: day(b.PaymentDate), PaymentTextOverride: b.PaymentTextOverride != nil && *b.PaymentTextOverride, PaymentDateOverride: b.PaymentDateOverride != nil && *b.PaymentDateOverride, Reselect: b.ReselectTerm != nil && *b.ReselectTerm}, PaymentTerms: value(b.PaymentTerms), Notes: value(b.Notes),
+		Subject: value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
 	}
 	if b.Language != nil {
 		d.Language = string(*b.Language)
@@ -584,7 +584,7 @@ func draftOf(b gen.InvoiceInput) invoice.Draft {
 func quoteDraftOf(b gen.QuoteInput) invoice.Draft {
 	d := invoice.Draft{
 		CustomerID: b.CustomerId, ValidUntil: day(b.ValidUntil), Notes: value(b.Notes),
-		CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
+		Subject: value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
 	}
 	if b.Language != nil {
 		d.Language = string(*b.Language)
@@ -645,7 +645,7 @@ func (a *api) UpdateInvoice(ctx context.Context, req gen.UpdateInvoiceRequestObj
 	}
 	d := draftOf(gen.InvoiceInput{
 		CustomerId: b.CustomerId, ServiceDateFrom: b.ServiceDateFrom, ServiceDateTo: b.ServiceDateTo, DueDate: b.DueDate,
-		PaymentTerms: b.PaymentTerms, Notes: b.Notes, CustomerReference: b.CustomerReference, Lines: b.Lines,
+		Subject: b.Subject, PaymentTermId: b.PaymentTermId, PaymentDate: b.PaymentDate, CashAccountId: b.CashAccountId, PaymentDateOverride: b.PaymentDateOverride, PaymentTextOverride: b.PaymentTextOverride, ReselectTerm: b.ReselectTerm, PaymentTerms: b.PaymentTerms, Notes: b.Notes, CustomerReference: b.CustomerReference, Lines: b.Lines,
 		Discount: b.Discount,
 		Language: (*gen.InvoiceInputLanguage)(b.Language),
 		TaxCase:  (*gen.InvoiceInputTaxCase)(b.TaxCase), TaxExemptionReason: b.TaxExemptionReason,
@@ -691,4 +691,35 @@ func (a *api) GetInvoicePdf(ctx context.Context, req gen.GetInvoicePdfRequestObj
 		Body: bytes.NewReader(f.Content), ContentLength: int64(len(f.Content)),
 		Headers: gen.GetInvoicePdf200ResponseHeaders{ContentDisposition: &disposition},
 	}, nil
+}
+
+func termsOf(terms []business.Term) gen.PaymentTerms {
+	out := gen.PaymentTerms{Items: make([]gen.PaymentTerm, len(terms))}
+	for i, t := range terms {
+		out.Items[i] = gen.PaymentTerm{Id: t.ID, Name: t.Name, TextDe: t.TextDe, TextEn: t.TextEn, Kind: gen.PaymentTermKind(t.Kind), Days: t.Days, IsDefault: t.Default}
+	}
+	return out
+}
+
+func (a *api) GetPaymentTerms(ctx context.Context, req gen.GetPaymentTermsRequestObject) (gen.GetPaymentTermsResponseObject, error) {
+	terms, err := a.businesses.Terms(ctx, req.BusinessId, userFrom(ctx).ID)
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetPaymentTerms200JSONResponse(termsOf(terms)), nil
+}
+
+func (a *api) PutPaymentTerms(ctx context.Context, req gen.PutPaymentTermsRequestObject) (gen.PutPaymentTermsResponseObject, error) {
+	b, err := body(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	terms := make([]business.Term, len(b.Items))
+	for i, t := range b.Items {
+		terms[i] = business.Term{ID: t.Id, Name: t.Name, TextDe: t.TextDe, TextEn: t.TextEn, Kind: string(t.Kind), Days: t.Days, Default: t.IsDefault}
+	}
+	if err := a.businesses.ReplaceTerms(ctx, req.BusinessId, userFrom(ctx).ID, terms); err != nil {
+		return nil, err
+	}
+	return gen.PutPaymentTerms200JSONResponse(termsOf(terms)), nil
 }

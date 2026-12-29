@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 )
@@ -87,8 +88,8 @@ func Today(now time.Time) time.Time {
 
 // Renderer makes PDFs from payloads. *pdf.Renderer is one.
 type Renderer interface {
-	CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2) (map[string]string, error)
-	RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV2, draft bool, logo []byte) ([]byte, error)
+	CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV3) (map[string]string, error)
+	RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV3, draft bool, logo []byte) ([]byte, error)
 }
 
 // Logos reads the logo a payload names by its hash. *vault.Vault is one.
@@ -126,14 +127,18 @@ func entity(documentType string) string {
 	return documentType
 }
 
+// CashRecorder books a receipt in the same transaction as the issue.
+type CashRecorder func(context.Context, *sqlcgen.Queries, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, time.Time, int64) error
+
 // Service works on the documents of one kind of the businesses.
 type Service struct {
-	Kind     Kind
-	Pool     *pgxpool.Pool
-	Renderer Renderer
-	Logos    Logos
-	Counter  Counter
-	Now      func() time.Time
+	RecordCash CashRecorder
+	Kind       Kind
+	Pool       *pgxpool.Pool
+	Renderer   Renderer
+	Logos      Logos
+	Counter    Counter
+	Now        func() time.Time
 }
 
 // Line is one line of a draft.
@@ -149,6 +154,8 @@ type Line struct {
 // Draft is what a person enters. A quote has a validity date and no service period, due date or
 // payment terms.
 type Draft struct {
+	Choice
+	Subject    string
 	CustomerID uuid.UUID
 	// Language is empty for the one of the customer.
 	Language                               string

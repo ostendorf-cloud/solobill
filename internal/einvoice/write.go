@@ -47,7 +47,7 @@ func Specification(profile string) string {
 }
 
 // Write returns the CII of a payload in a profile.
-func Write(p docpayload.FrozenPayloadV2, profile string) ([]byte, error) {
+func Write(p docpayload.FrozenPayloadV3, profile string) ([]byte, error) {
 	inv, err := build(p, profile)
 	if err != nil {
 		return nil, err
@@ -62,7 +62,7 @@ func Write(p docpayload.FrozenPayloadV2, profile string) ([]byte, error) {
 
 // category is the VAT category of a document and the code of its exemption. A document has one tax
 // case, so every part of it has the same category.
-func category(p docpayload.FrozenPayloadV2) (string, string) {
+func category(p docpayload.FrozenPayloadV3) (string, string) {
 	switch p.TaxCase {
 	case docpayload.TaxCaseReverseCharge, docpayload.TaxCaseEUService:
 		return categoryReverse, codeReverseCharge
@@ -98,7 +98,7 @@ func address(a docpayload.Address) *lib.PostalAddress {
 	return &lib.PostalAddress{Line1: a.Street, Line2: a.Line2, PostcodeCode: a.PostalCode, City: a.City, CountryID: a.CountryCode}
 }
 
-func build(p docpayload.FrozenPayloadV2, profile string) (*lib.Invoice, error) {
+func build(p docpayload.FrozenPayloadV3, profile string) (*lib.Invoice, error) {
 	issued, err := day(p.IssueDate)
 	if err != nil {
 		return nil, err
@@ -129,13 +129,18 @@ func build(p docpayload.FrozenPayloadV2, profile string) (*lib.Invoice, error) {
 		inv.InvoiceTypeCode = lib.DocumentCorrectedInvoice
 		inv.InvoiceReferencedDocument = []lib.ReferencedDocument{{ID: c.Number, Date: original}}
 	}
+	if p.Subject != "" {
+		inv.Notes = append(inv.Notes, lib.Note{Text: p.Subject})
+	}
 	if p.Notes != "" {
-		inv.Notes = []lib.Note{{Text: p.Notes}}
+		inv.Notes = append(inv.Notes, lib.Note{Text: p.Notes})
 	}
 	if err := supplied(inv, p); err != nil {
 		return nil, err
 	}
-	if iban := strings.ReplaceAll(p.Seller.IBAN, " ", ""); iban != "" {
+	if p.Cash != nil {
+		inv.PaymentMeans = []lib.PaymentMeans{{TypeCode: 10}}
+	} else if iban := strings.ReplaceAll(p.Seller.IBAN, " ", ""); iban != "" {
 		inv.PaymentMeans = []lib.PaymentMeans{{TypeCode: codeCreditTransfer, PayeePartyCreditorFinancialAccountIBAN: iban}}
 	}
 	due, err := day(p.DueDate)
@@ -208,14 +213,17 @@ func build(p docpayload.FrozenPayloadV2, profile string) (*lib.Invoice, error) {
 	return inv, nil
 }
 
-func totals(inv *lib.Invoice, p docpayload.FrozenPayloadV2) {
+func totals(inv *lib.Invoice, p docpayload.FrozenPayloadV3) {
 	t := p.Totals
 	inv.LineTotal = cents(t.NetTotalCents)
 	inv.AllowanceTotal = cents(t.DocumentDiscountCents)
 	inv.TaxBasisTotal = cents(t.NetAfterDocumentDiscountCents)
 	inv.TaxTotal = cents(t.VATTotalCents)
 	inv.GrandTotal = cents(t.GrandTotalCents)
-	inv.DuePayableAmount = cents(t.GrandTotalCents)
+	if p.Cash != nil {
+		inv.TotalPrepaid = cents(p.Cash.PaidCents)
+	}
+	inv.DuePayableAmount = cents(t.GrandTotalCents).Sub(inv.TotalPrepaid)
 }
 
 // lineDiscount is what the discount of a line took off: quantity times price, rounded as
@@ -234,7 +242,7 @@ func lineDiscount(l docpayload.Line) (int64, error) {
 }
 
 // supplied sets the day or the period of the supply.
-func supplied(inv *lib.Invoice, p docpayload.FrozenPayloadV2) error {
+func supplied(inv *lib.Invoice, p docpayload.FrozenPayloadV3) error {
 	if p.ServicePeriod == nil {
 		return nil
 	}
@@ -256,7 +264,7 @@ func supplied(inv *lib.Invoice, p docpayload.FrozenPayloadV2) error {
 
 // seller is BG-4. An invoice outside the scope of VAT names no VAT ID (BR-O-02), and a seller
 // without one there is known by the identifier BT-29 (BR-CO-26).
-func seller(p docpayload.FrozenPayloadV2, code string) lib.Party {
+func seller(p docpayload.FrozenPayloadV3, code string) lib.Party {
 	s := p.Seller
 	out := lib.Party{
 		Name: s.LegalName, PostalAddress: address(s.Address), FCTaxRegistration: s.TaxNumber,
@@ -274,7 +282,7 @@ func seller(p docpayload.FrozenPayloadV2, code string) lib.Party {
 	return out
 }
 
-func buyer(p docpayload.FrozenPayloadV2, code string) lib.Party {
+func buyer(p docpayload.FrozenPayloadV3, code string) lib.Party {
 	c := p.Customer
 	out := lib.Party{Name: c.Name, PostalAddress: address(c.Address)}
 	out.URIUniversalCommunication, out.URIUniversalCommunicationScheme = electronic(p.EInvoice.BuyerAddress)

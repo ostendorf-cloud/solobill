@@ -156,7 +156,7 @@ var draftExempt = map[string]bool{
 // for an unknown language. The issuing code must call it before it
 // freezes a payload, so an issued document can never become
 // unrenderable.
-func CheckPrintable(p docpayload.FrozenPayloadV2) error {
+func CheckPrintable(p docpayload.FrozenPayloadV3) error {
 	if p.Imported {
 		return nil
 	}
@@ -183,14 +183,14 @@ func CheckPrintable(p docpayload.FrozenPayloadV2) error {
 
 // BuildInput turns a payload into the template's data. It formats and
 // never computes. draft prints the watermark and no number.
-func BuildInput(p docpayload.FrozenPayloadV2, draft bool) (Input, error) {
+func BuildInput(p docpayload.FrozenPayloadV3, draft bool) (Input, error) {
 	in, _, err := buildData(p, draft)
 
 	return in, err
 }
 
 // buildData is BuildInput plus the encoded data file.
-func buildData(p docpayload.FrozenPayloadV2, draft bool) (Input, []byte, error) {
+func buildData(p docpayload.FrozenPayloadV3, draft bool) (Input, []byte, error) {
 	if p.Imported {
 		return Input{}, nil, ErrImported
 	}
@@ -234,8 +234,8 @@ const logoFile = "logo"
 // supported returns the labels of p's language, or ErrUnsupported for a
 // version, language, type, regime or currency the templates cannot
 // print.
-func supported(p docpayload.FrozenPayloadV2) (labels, error) {
-	if p.Version != docpayload.Version1 && p.Version != docpayload.Version2 {
+func supported(p docpayload.FrozenPayloadV3) (labels, error) {
+	if p.Version != docpayload.Version1 && p.Version != docpayload.Version2 && p.Version != docpayload.Version3 {
 		return labels{}, fmt.Errorf("%w: version %d", ErrUnsupported, p.Version)
 	}
 	l, ok := labelsByLanguage[p.Language]
@@ -267,7 +267,7 @@ func supported(p docpayload.FrozenPayloadV2) (labels, error) {
 
 // finish builds the template data, applies the version's limits and
 // checks the data as printed. Every problem is reported at once.
-func finish(p docpayload.FrozenPayloadV2, l labels, draft bool, version string, pr *printer) (Input, []byte, error) {
+func finish(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, pr *printer) (Input, []byte, error) {
 	in := build(p, l, draft, version, pr)
 	if len(p.Lines) > pr.lim.Lines {
 		pr.add("lines", fmt.Sprintf("at most %d lines can be printed", pr.lim.Lines))
@@ -303,7 +303,7 @@ func finish(p docpayload.FrozenPayloadV2, l labels, draft bool, version string, 
 // build formats p. Every payload string passes through pr, which records
 // what cannot be printed under the payload's field path. Nothing here
 // returns early, so every field is checked.
-func build(p docpayload.FrozenPayloadV2, l labels, draft bool, version string, pr *printer) Input {
+func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, pr *printer) Input {
 	lang := p.Language
 	money := func(c int64) string { return FormatCents(c, p.Currency, lang) }
 	// A date is checked as entered and fitted as printed.

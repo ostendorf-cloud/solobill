@@ -23,7 +23,7 @@ import (
 // check refuses a draft that breaks a limit, before the database sees it.
 func (d Draft) check(regime string) error {
 	errs := []error{
-		problem.Text("payment_terms", d.PaymentTerms, maxText), problem.Text("notes", d.Notes, maxText),
+		problem.Text("payment_terms", d.PaymentTerms, maxText), problem.Text("subject", d.Subject, 200), problem.Text("notes", d.Notes, maxText),
 		problem.Text("customer_reference", d.CustomerReference, maxReference),
 		problem.Text("buyer_reference", d.BuyerReference, maxReference),
 		problem.Text("tax_exemption_reason", d.TaxExemptionReason, maxText),
@@ -45,7 +45,7 @@ func (d Draft) check(regime string) error {
 	} else if d.ServiceDateFrom != nil && d.ServiceDateTo.Before(*d.ServiceDateFrom) {
 		errs = append(errs, problem.Invalid("service_date_to", "before the first day"))
 	}
-	for field, day := range map[string]*time.Time{"service_date_from": d.ServiceDateFrom, "service_date_to": d.ServiceDateTo, "due_date": d.DueDate, "valid_until": d.ValidUntil} {
+	for field, day := range map[string]*time.Time{"service_date_from": d.ServiceDateFrom, "service_date_to": d.ServiceDateTo, "payment_date": d.PaymentDate, "due_date": d.DueDate, "valid_until": d.ValidUntil} {
 		if day != nil && (day.Year() < 2000 || day.Year() > 2999) {
 			errs = append(errs, problem.Invalid(field, "not a date of this century"))
 		}
@@ -245,6 +245,9 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 		if d.Language == "" {
 			d.Language = customer.Language
 		}
+		if err := d.choose(ctx, q, business, before); err != nil {
+			return err
+		}
 		name := entity(before.Type)
 		changes := map[string]any{"customer_id": d.CustomerID, "lines": len(d.Lines), "vat_regime": regime}
 		action := name + ".updated"
@@ -255,7 +258,7 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 			err = q.UpdateDraft(ctx, sqlcgen.UpdateDraftParams{
 				BusinessID: business, ID: id, CustomerID: d.CustomerID, VatRegime: regime, Language: d.Language,
 				ServiceDateFrom: d.ServiceDateFrom, ServiceDateTo: d.ServiceDateTo, DueDate: d.DueDate,
-				PaymentTerms: d.PaymentTerms, Notes: d.Notes, CustomerReference: d.CustomerReference, ValidUntil: d.ValidUntil,
+				Subject: d.Subject, PaymentTermID: d.PaymentTermID, PaymentDays: d.PaymentDays, PaymentDate: d.PaymentDate, CashAccountID: d.CashAccountID, PaymentTextOverride: d.PaymentTextOverride, PaymentDateOverride: d.PaymentDateOverride, PaymentTerms: d.PaymentTerms, Notes: d.Notes, CustomerReference: d.CustomerReference, ValidUntil: d.ValidUntil,
 				DiscountPercentPermyriad: d.Discount.PercentPermyriad, DiscountAmountCents: d.Discount.AmountCents,
 				BuyerReference: d.BuyerReference, TaxCase: d.TaxCase, TaxExemptionReason: d.TaxExemptionReason,
 			})
@@ -286,6 +289,13 @@ func insert(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, d Draft
 	with.ID, with.BusinessID, with.CustomerID, with.Language = uuid.Must(uuid.NewV7()), business, d.CustomerID, d.Language
 	with.ServiceDateFrom, with.ServiceDateTo, with.DueDate = d.ServiceDateFrom, d.ServiceDateTo, d.DueDate
 	with.PaymentTerms, with.Notes, with.CustomerReference = d.PaymentTerms, d.Notes, d.CustomerReference
+	with.PaymentTermID = d.PaymentTermID
+	with.PaymentDays = d.PaymentDays
+	with.PaymentDate = d.PaymentDate
+	with.CashAccountID = d.CashAccountID
+	with.PaymentTextOverride = d.PaymentTextOverride
+	with.PaymentDateOverride = d.PaymentDateOverride
+	with.Subject = d.Subject
 	with.ValidUntil = d.ValidUntil
 	with.DiscountPercentPermyriad, with.DiscountAmountCents = d.Discount.PercentPermyriad, d.Discount.AmountCents
 	with.BuyerReference, with.TaxCase, with.TaxExemptionReason = d.BuyerReference, d.taxCase(), d.TaxExemptionReason
@@ -318,7 +328,7 @@ func draftOf(doc sqlcgen.LockDocumentRow, entered []Line) Draft {
 	return Draft{
 		CustomerID: doc.CustomerID, Language: doc.Language, ServiceDateFrom: doc.ServiceDateFrom,
 		ServiceDateTo: doc.ServiceDateTo, DueDate: doc.DueDate, ValidUntil: doc.ValidUntil,
-		PaymentTerms: doc.PaymentTerms, Notes: doc.Notes, CustomerReference: doc.CustomerReference, Lines: entered,
+		Subject: doc.Subject, Choice: Choice{PaymentTermID: doc.PaymentTermID, PaymentDays: doc.PaymentDays, PaymentDate: doc.PaymentDate, CashAccountID: doc.CashAccountID, PaymentTextOverride: doc.PaymentTextOverride, PaymentDateOverride: doc.PaymentDateOverride}, PaymentTerms: doc.PaymentTerms, Notes: doc.Notes, CustomerReference: doc.CustomerReference, Lines: entered,
 		Discount: docpayload.Discount{PercentPermyriad: doc.DiscountPercentPermyriad, AmountCents: doc.DiscountAmountCents},
 		TaxCase:  doc.TaxCase, TaxExemptionReason: doc.TaxExemptionReason, BuyerReference: doc.BuyerReference,
 	}
@@ -329,7 +339,7 @@ func (d Draft) audited(regime string) map[string]any {
 	return map[string]any{
 		"customer_id": d.CustomerID, "language": d.Language, "service_date_from": date(d.ServiceDateFrom),
 		"service_date_to": date(d.ServiceDateTo), "due_date": date(d.DueDate), "valid_until": date(d.ValidUntil),
-		"payment_terms": d.PaymentTerms, "notes": d.Notes, "customer_reference": d.CustomerReference,
+		"subject": d.Subject, "payment_choice": d.Choice, "payment_terms": d.PaymentTerms, "notes": d.Notes, "customer_reference": d.CustomerReference,
 		"vat_regime": regime, "discount": d.Discount,
 		"tax_case": d.TaxCase, "tax_exemption_reason": d.TaxExemptionReason, "buyer_reference": d.BuyerReference,
 		// Copied into a list that is never nil, so that no line and an empty list count as the same.

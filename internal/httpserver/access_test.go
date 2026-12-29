@@ -27,6 +27,8 @@ var operations = map[string]operation{
 	"ListBusinesses":            {"GET", "/v1/businesses", "", nil},
 	"CreateBusiness":            {"POST", "/v1/businesses", "", object{"legal_name": "New"}},
 	"GetBusiness":               {"GET", "/v1/businesses/{b}", "read_only", nil},
+	"GetPaymentTerms":           {"GET", "/v1/businesses/{b}/payment-terms", "read_only", nil},
+	"PutPaymentTerms":           {"PUT", "/v1/businesses/{b}/payment-terms", "owner", object{"items": []object{{"name": "Cash", "text_de": "Bar", "text_en": "Cash", "kind": "paid", "is_default": true}}}},
 	"UpdateBusiness":            {"PUT", "/v1/businesses/{b}", "owner", object{"legal_name": "New name"}},
 	"ListMembers":               {"GET", "/v1/businesses/{b}/members", "read_only", nil},
 	"UpdateMember":              {"PUT", "/v1/businesses/{b}/members/{x}", "owner", object{"role": "member"}},

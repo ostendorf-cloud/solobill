@@ -24,12 +24,24 @@ import (
 // section 34a UStDV under the Kleinunternehmer regime. A correction without lines is a
 // cancellation: every total is 0. A quote is no invoice: it asks for no tax number and no date of
 // supply.
-func Validate(p FrozenPayloadV2) map[string]string {
+func Validate(p FrozenPayloadV3) map[string]string {
 	v := validator{problems: map[string]string{}}
 
 	// A version 1 payload has no other tax case than the domestic one and no e-invoice.
 	old := p.Version == Version1 && p.TaxCase == TaxCaseDomestic && len(p.EInvoice.Profiles) == 0
-	if p.Version != Version2 && !old {
+	if p.Version != Version3 && (p.Subject != "" || p.SellerOwner != "" || p.Cash != nil) {
+		v.add("version", "new fields require version 3")
+	}
+	if c := p.Cash; c != nil {
+		if p.Type != TypeInvoice || p.DueDate != "" || c.PaidCents != p.Totals.GrandTotalCents || c.PaidCents < 0 {
+			v.add("cash", "must settle the invoice in full without a due date")
+		}
+		v.date("cash.payment_date", c.PaymentDate)
+		if c.PaidCents > 0 {
+			v.required("cash.account_id", c.AccountID)
+		}
+	}
+	if p.Version != Version3 && p.Version != Version2 && !old {
 		v.add("version", fmt.Sprintf("must be %d", Version2))
 	}
 	if p.Currency != CurrencyEUR {
@@ -108,7 +120,7 @@ func Validate(p FrozenPayloadV2) map[string]string {
 		v.nothingCharged(p.FrozenPayloadV1)
 	}
 	v.recompute(p.FrozenPayloadV1)
-	v.taxCase(p)
+	v.taxCase(p.FrozenPayloadV2)
 
 	return v.problems
 }
