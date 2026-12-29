@@ -4,9 +4,12 @@ package invoice
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/ostendorf-cloud/solobill/internal/db"
 
 	"github.com/google/uuid"
 
@@ -90,8 +93,11 @@ func checkCash(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, id *uuid.UU
 	if id == nil {
 		return problem.Invalid("cash_account_id", "choose a cash account")
 	}
-	a, err := q.GetMoneyAccount(ctx, sqlcgen.GetMoneyAccountParams{BusinessID: b, ID: *id})
-	if err != nil || a.Type != "cash" || a.ArchivedAt != nil {
+	_, err := q.LockCashAccount(ctx, sqlcgen.LockCashAccountParams{BusinessID: b, ID: *id})
+	if err != nil && !db.IsNoRows(err) {
+		return fmt.Errorf("lock cash account: %w", err)
+	}
+	if db.IsNoRows(err) {
 		return problem.Invalid("cash_account_id", "choose an active cash account")
 	}
 	return nil

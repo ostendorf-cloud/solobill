@@ -66,6 +66,24 @@ func (q *Queries) ListTerms(ctx context.Context, businessID uuid.UUID) ([]Paymen
 	return items, nil
 }
 
+const lockCashAccount = `-- name: LockCashAccount :one
+SELECT id FROM money_accounts
+WHERE business_id = $1 AND id = $2 AND type = 'cash' AND archived_at IS NULL
+FOR SHARE
+`
+
+type LockCashAccountParams struct {
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+}
+
+func (q *Queries) LockCashAccount(ctx context.Context, arg LockCashAccountParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockCashAccount, arg.BusinessID, arg.ID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const retireTerms = `-- name: RetireTerms :exec
 UPDATE payment_terms SET deleted_at = now(), updated_at = now() WHERE business_id = $1 AND deleted_at IS NULL
 `

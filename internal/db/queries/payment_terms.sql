@@ -18,3 +18,8 @@ FROM jsonb_to_recordset(sqlc.arg(terms)::jsonb) AS t(id uuid,name text,text_de t
 ON CONFLICT (business_id,id) DO UPDATE SET deleted_at = NULL, name = excluded.name, text_de = excluded.text_de,
     text_en = excluded.text_en, kind = excluded.kind, days = excluded.days, position = excluded.position,
     is_default = excluded.is_default, updated_at = now();
+
+-- name: LockCashAccount :one
+SELECT id FROM money_accounts
+WHERE business_id = $1 AND id = $2 AND type = 'cash' AND archived_at IS NULL
+FOR SHARE;

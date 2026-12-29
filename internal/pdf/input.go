@@ -714,7 +714,8 @@ func footerColumns(s docpayload.SellerSnapshot, l labels, pr *printer, modern bo
 		if lang == docpayload.LanguageGerman {
 			contact, bank, label = "Kontakt", "Bankverbindung", "Inhaber:"
 		}
-		identity := append(cols[0], cols[2]...)
+		identity := cols[0]
+		identity = append(identity, cols[2]...)
 		identity = append(identity, labeled("seller.owner", label, pr.line("seller.owner", owner, cellFooter)))
 		cols = [][]printedLine{identity, append([]printedLine{{"template.contact", contact}}, cols[1]...), append([]printedLine{{"template.bank", bank}}, cols[3]...)}
 	}
