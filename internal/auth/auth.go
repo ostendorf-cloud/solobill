@@ -258,19 +258,46 @@ func (s *Service) belongs(ctx context.Context, id uuid.UUID, email string) (bool
 }
 
 // admit is the policy of the library: on the list, in a business or invited to one. The address is
-// the one the provider last confirmed.
+// the one the provider last confirmed. The library knows only yes and no, so the outcome of the
+// request keeps apart a no and a check that failed.
 func (s *Service) admit(ctx context.Context, a accounts.Account) bool {
-	ok, err := s.belongs(ctx, a.ID, a.Email)
-	if err == nil && !ok {
-		var open []sqlcgen.OpenInvitationsRow
-		open, err = sqlcgen.New(s.o.Pool).OpenInvitations(ctx, a.Email)
-		ok = len(open) > 0
-	}
+	ok, err := s.admitted(ctx, a)
 	if err != nil {
 		s.o.Logger.ErrorContext(ctx, "checking who may sign in failed", "error", err)
-		return false
 	}
-	return ok
+	if o := outcomeFrom(ctx); o != nil {
+		o.refused, o.unchecked = err == nil && !ok, err != nil
+	}
+	return err == nil && ok
+}
+
+func (s *Service) admitted(ctx context.Context, a accounts.Account) (bool, error) {
+	if s.Allowed(a.Email) {
+		return true, nil
+	}
+	q := sqlcgen.New(s.o.Pool)
+	// The invitations come first. A parallel sign-in can turn the invitation into a membership between
+	// the two reads. In the other order both would come back empty.
+	open, err := q.OpenInvitations(ctx, a.Email)
+	if err != nil {
+		return false, fmt.Errorf("find the invitations: %w", err)
+	}
+	if len(open) > 0 {
+		return true, nil
+	}
+	if ok, err := s.belongs(ctx, a.ID, a.Email); ok || err != nil {
+		return ok, err
+	}
+	// Of two first sign-ins at once, the later one has a new id, and the other one has the invitation.
+	// It may go on to the library, which answers with a conflict because the address is taken.
+	other, err := q.OtherAccountOfAddress(ctx, sqlcgen.OtherAccountOfAddressParams{EmailKey: strings.ToLower(a.Email), ID: a.ID})
+	if db.IsNoRows(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("find the account of the address: %w", err)
+	}
+	return s.belongs(ctx, other, a.Email)
 }
 
 // enter makes an account a person of solobill, with the same id, and turns the open invitations into

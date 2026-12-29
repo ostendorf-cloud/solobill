@@ -71,6 +71,8 @@ type outcomeKey struct{}
 type outcome struct {
 	client    string
 	lastOwner bool
+	// refused says that nobody lets the person in, unchecked that solobill could not find out.
+	refused, unchecked bool
 }
 
 func outcomeFrom(ctx context.Context) *outcome {
@@ -90,9 +92,12 @@ func (s *Service) Handler(client func(*http.Request) string) http.Handler {
 		switch path := r.URL.Path; {
 		case o.lastOwner:
 			answer.problem(http.StatusConflict, "last_owner")
+		case o.unchecked && answer.status == http.StatusForbidden:
+			// The session stays: the next request asks again.
+			answer.problem(http.StatusInternalServerError, "internal")
 		case path == "/v1/sign-in-methods" && answer.status == http.StatusOK:
 			answer.withoutSignup()
-		case path == "/v1/sessions/current" && r.Method == http.MethodGet && answer.status == http.StatusForbidden:
+		case path == "/v1/sessions/current" && r.Method == http.MethodGet && o.refused:
 			// Nobody lets this person in any more, so the session ends here as it does everywhere.
 			if err := s.store.Revoke(ctx, sha256.Sum256([]byte(s.sessionOf(r))), s.o.Now()); err != nil {
 				s.o.Logger.ErrorContext(ctx, "ending a session failed", "error", err)

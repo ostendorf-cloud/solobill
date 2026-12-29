@@ -284,6 +284,114 @@ func TestTwoSignInsClaimAnInvitationOnce(t *testing.T) {
 	}
 }
 
+// An invitation can turn into a membership while another sign-in of the same person looks for both.
+func TestAnInvitationClaimedDuringTheCheck(t *testing.T) {
+	t.Parallel()
+	const guest = "guest@example.com"
+	for _, test := range []struct {
+		name string
+		// known says that the person had an account before.
+		known bool
+		// reads is how many of the two reads run before the invitation is claimed.
+		reads int
+		want  int
+	}{
+		{"between the reads of a known person", true, 1, http.StatusOK},
+		{"before the reads of a known person", true, 0, http.StatusOK},
+		{"between the reads of a new person", false, 1, http.StatusOK},
+		// The other sign-in took the address, so this one can only try again.
+		{"before the reads of a new person", false, 0, http.StatusConflict},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+			f := newFixture(t)
+			owner := f.person(ada).shop()
+			if test.known {
+				id := owner.join(guest, "member").userID()
+				if w := owner.do(http.MethodDelete, owner.base+"/members/"+id, nil); w.Code >= 300 {
+					t.Fatalf("removal = %d %s", w.Code, w.Body)
+				}
+			}
+			call[gen.Invitation](owner.person, http.MethodPost, owner.base+"/invitations", object{"email": guest, "role": "member"}, http.StatusCreated)
+			results := func() func() *httptest.ResponseRecorder {
+				back, attempt, cookies := f.leave(nil, signInPath, claimsOf(guest, nil))
+				if w := f.do(request{method: http.MethodGet, path: back, cookies: cookies}); w.Code != http.StatusSeeOther {
+					t.Fatalf("callback = %d", w.Code)
+				}
+				return func() *httptest.ResponseRecorder {
+					return f.do(request{method: http.MethodPost, path: "/v1/oidc/results", origin: appURL, body: object{"attempt_id": attempt}, cookies: cookies})
+				}
+			}
+			late, early := results(), results()
+			reads, claimed := 0, false
+			f.queries.set(func(ctx context.Context, sql string) context.Context {
+				if strings.Contains(sql, "name: EnsureUser ") {
+					f.queries.set(nil) // The check is over.
+				}
+				if !strings.Contains(sql, "name: OpenInvitations ") && !strings.Contains(sql, "name: CountUserBusinesses ") {
+					return ctx
+				}
+				if reads++; reads > test.reads {
+					f.queries.set(nil)
+					claimed = true
+					if w := early(); w.Code != http.StatusOK {
+						t.Errorf("the other sign-in = %d %s", w.Code, w.Body)
+					}
+				}
+				return ctx
+			})
+			w := late()
+			f.queries.set(nil)
+			// With the invitation read first, one read is enough and nothing is left to disturb.
+			if !claimed && test.reads == 0 {
+				t.Fatal("the check did not ask")
+			}
+			if w.Code != test.want {
+				t.Errorf("sign-in = %d %s, want %d", w.Code, w.Body, test.want)
+			}
+			if got := f.rows("SELECT m.role FROM memberships m JOIN users u ON u.id = m.user_id WHERE u.email = $1 AND m.removed_at IS NULL", guest); len(got) != 1 {
+				t.Errorf("%d memberships", len(got))
+			}
+		})
+	}
+}
+
+// A check that fails says nothing about the person, so the session stays.
+func TestAFailedCheckKeepsTheSession(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	owner := f.person(ada).shop()
+	guest := owner.join("guest@example.com", "member")
+	const current = "/v1/sessions/current"
+	for _, query := range []string{"name: OpenInvitations ", "name: CountUserBusinesses "} {
+		failed := false
+		f.queries.set(func(ctx context.Context, sql string) context.Context {
+			if !strings.Contains(sql, query) {
+				return ctx
+			}
+			failed = true
+			ctx, cancel := context.WithCancel(ctx)
+			cancel()
+			return ctx
+		})
+		w := guest.do(http.MethodGet, current, nil)
+		f.queries.set(nil)
+		if !failed || w.Code != http.StatusInternalServerError || problemCode(w) != "internal" {
+			t.Errorf("%s: failed %t, %d %s", query, failed, w.Code, w.Body)
+		}
+		if w := guest.do(http.MethodGet, current, nil); w.Code != http.StatusOK {
+			t.Fatalf("after the error = %d %s", w.Code, w.Body)
+		}
+	}
+	// A check that says no still ends the session.
+	if w := owner.do(http.MethodDelete, owner.base+"/members/"+guest.userID(), nil); w.Code >= 300 {
+		t.Fatalf("removal = %d %s", w.Code, w.Body)
+	}
+	if w := guest.do(http.MethodGet, current, nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("after the removal = %d %s", w.Code, w.Body)
+	}
+}
+
 // code is the one of an authenticator app for the address it was set up with.
 func code(t *testing.T, address string, now time.Time) string {
 	t.Helper()

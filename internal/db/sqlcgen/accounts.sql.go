@@ -334,6 +334,22 @@ func (q *Queries) OpenInvitations(ctx context.Context, email string) ([]OpenInvi
 	return items, nil
 }
 
+const otherAccountOfAddress = `-- name: OtherAccountOfAddress :one
+SELECT id FROM accounts_go.accounts WHERE email_key = $1 AND id <> $2 AND deleted_at IS NULL
+`
+
+type OtherAccountOfAddressParams struct {
+	EmailKey string
+	ID       uuid.UUID
+}
+
+func (q *Queries) OtherAccountOfAddress(ctx context.Context, arg OtherAccountOfAddressParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, otherAccountOfAddress, arg.EmailKey, arg.ID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const takenEmailKeys = `-- name: TakenEmailKeys :many
 
 SELECT email_key FROM accounts_go.accounts WHERE email_key = ANY($1::text[]) ORDER BY email_key

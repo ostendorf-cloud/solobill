@@ -27,6 +27,9 @@ JOIN accounts_go.oidc_identities i ON i.account_id = a.id
 WHERE i.issuer = $1 AND i.subject = $2 AND a.deleted_at IS NULL
 FOR UPDATE OF a;
 
+-- name: OtherAccountOfAddress :one
+SELECT id FROM accounts_go.accounts WHERE email_key = $1 AND id <> $2 AND deleted_at IS NULL;
+
 -- name: ChangeAccountEmail :exec
 UPDATE accounts_go.accounts SET email = $2, email_key = $3, email_verified_at = NULL, updated_at = sqlc.arg(now)
 WHERE id = $1;

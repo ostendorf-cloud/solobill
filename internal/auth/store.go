@@ -72,6 +72,17 @@ func (t *store) TakeReturn(ctx context.Context, r accounts.OIDCReturn, now time.
 	return t.reconcile(ctx, r.Identity, r.Email, now)
 }
 
+// CreateIdentityWithProfile makes the first account of an identity. When the address or the identity
+// was taken meanwhile, for example by a parallel sign-in of the same person, that is a conflict as
+// for every other taken address, not a failed sign-in.
+func (t *store) CreateIdentityWithProfile(ctx context.Context, c accounts.Credential, i accounts.Identity, email string, session accounts.Session, name *string) error {
+	err := t.library.CreateIdentityWithProfile(ctx, c, i, email, session, name)
+	if errors.Is(err, accounts.ErrUnauthorized) {
+		return accounts.ErrConflict
+	}
+	return err //nolint:wrapcheck // The library reads its own errors.
+}
+
 func (t *store) reconcile(ctx context.Context, i accounts.Identity, email string, now time.Time) error {
 	err := db.InTx(ctx, t.s.o.Pool, func(q *sqlcgen.Queries) error {
 		// A deletion locks the person before the account too. It does so on two connections, so
