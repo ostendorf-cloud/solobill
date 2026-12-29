@@ -32,6 +32,7 @@ const blank = () => ({
   linked: true,
   passkeys: [] as string[],
   deleted: false,
+  otherPending: false,
   mail: false,
   unconfirmed: false,
   pending: false,
@@ -48,6 +49,7 @@ let state = blank()
 export const resetAccount = () => void (state = blank())
 
 export function setAccount(query: URLSearchParams) {
+  if (query.has('otherPending')) state.otherPending = true
   if (query.has('mail')) state.mail = true
   if (query.has('unconfirmed')) state.unconfirmed = true
   if (query.has('changed')) state.changed = true
@@ -192,11 +194,21 @@ export async function accounts(
   }
   if (path.startsWith('/v1/account-deletions/')) {
     const input = JSON.parse((await body(request)).toString()) as { token: string }
-    if (!state.pending || input.token !== challenge()) return (refuse(response, 400, 'invalid'), true)
+    if ((!state.pending && !state.otherPending) || input.token !== challenge())
+      return (refuse(response, 400, 'invalid'), true)
     if (path.endsWith('/preview'))
-      return (json(response, 200, { email: me.email, expires_at: inMinutes(30) }), true)
-    state.pending = false
-    state.deleted = true
+      return (
+        json(response, 200, {
+          email: state.otherPending ? 'other@example.com' : me.email,
+          expires_at: inMinutes(30),
+        }),
+        true
+      )
+    if (state.otherPending) state.otherPending = false
+    else {
+      state.pending = false
+      state.deleted = true
+    }
     return (json(response, 202, { status: 'accepted' }), true)
   }
   const own = path.startsWith('/v1/accounts/') || path === '/v1/sessions/current'

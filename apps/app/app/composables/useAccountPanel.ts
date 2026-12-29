@@ -32,6 +32,7 @@ export function useAccountPanel(mode: AccountMode, handoff?: ProviderReturn) {
   async function refreshImpact() {
     if (impact.busy.value) return
     const current = ++generation
+    let verified = false
     await impact.run(async () => {
       const [me, result] = await Promise.all([
         $api.GET('/v1/me'),
@@ -42,9 +43,12 @@ export function useAccountPanel(mode: AccountMode, handoff?: ProviderReturn) {
       const next = result.data.businesses
       if (JSON.stringify(next) !== JSON.stringify(businesses.value)) confirmed.value = undefined
       businesses.value = next
+      verified = needsEmail.value && !me.data.deletion_needs_confirmed_email
       needsEmail.value = me.data.deletion_needs_confirmed_email
-      ready.value = true
+      ready.value = !verified
     })
+    // The account snapshot still describes deletion before the address was confirmed.
+    if (verified) await state.reload()
   }
 
   async function accountFetch(request: Request) {

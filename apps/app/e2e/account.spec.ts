@@ -163,22 +163,31 @@ for (const locale of ['en-US', 'de-DE'] as const) {
     })
 
     test('confirms the address only after a click', async ({ page, context, request }) => {
-      await request.post(`${apiOrigin}/__mock/account?mail&unconfirmed`)
+      await request.post(`${apiOrigin}/__mock/account?password&mail&unconfirmed`)
       await signIn(context)
       await page.goto(`/${locale}/account`)
       const send = button(page, locale === 'en-US' ? 'Send confirmation email' : 'Bestätigungsmail senden')
       await send.click()
       let calls = 0
-      page.on('request', (req) => {
+      const email = await context.newPage()
+      email.on('request', (req) => {
         if (req.url().endsWith('/v1/email-confirmations/confirm')) calls++
       })
-      await page.goto('/account/confirm-email#' + 'A'.repeat(43))
-      await expect(page).toHaveURL(/\/account\/confirm-email$/)
+      await email.goto('/account/confirm-email#' + 'A'.repeat(43))
+      await expect(email).toHaveURL(/\/account\/confirm-email$/)
       expect(calls).toBe(0)
-      await button(page, locale === 'en-US' ? 'Confirm email address' : 'E-Mail-Adresse bestätigen').click()
-      await expect.poll(() => calls).toBe(1)
-      await page.goto(`/${locale}/account`)
-      await expect(button(page, text.remove)).toBeVisible()
+      const verified = email.waitForResponse('**/v1/email-confirmations/confirm')
+      await button(email, locale === 'en-US' ? 'Confirm email address' : 'E-Mail-Adresse bestätigen').click()
+      expect((await verified).status()).toBe(204)
+      expect(calls).toBe(1)
+      await page.bringToFront()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await button(page, text.remove).click()
+      await expect(
+        page
+          .getByRole('dialog')
+          .getByRole('button', { name: locale === 'en-US' ? 'Send link' : 'Link senden' }),
+      ).toBeVisible()
     })
 
     test.describe('a used deletion link', () => {
@@ -288,6 +297,22 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await expect(page.getByText(text.done).first()).toBeVisible()
       await page.goto(`/${locale}/`)
       await expect(page).toHaveURL(/sign-in$/)
+    })
+
+    test('can leave a blocked deletion after the provider returns', async ({ baseURL, page: _, request }) => {
+      await secureApp(baseURL!, async (page) => {
+        await page.goto(`/${locale}/sign-in`)
+        await button(page, text.signIn).click()
+        await expect(heading(page, text.businesses)).toBeVisible()
+        await page.goto(`/${locale}/account`)
+        await button(page, text.remove).click()
+        await request.post(`${apiOrigin}/__mock/account?soleOwner`)
+        await page.getByRole('dialog').getByRole('button', { name: text.remove, exact: true }).click()
+        await expect(page).toHaveURL(/\/account\/return$/)
+        await expect(page.getByText(text.lastOwner, { exact: false })).toBeVisible()
+        await button(page, text.close).click()
+        await expect(page).toHaveURL(new RegExp(`/${locale}/account$`))
+      })
     })
 
     test('comes back from the provider over HTTPS', async ({ baseURL, page: _, request }) => {

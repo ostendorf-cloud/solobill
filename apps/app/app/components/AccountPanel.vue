@@ -152,7 +152,9 @@ const dialogOpen = computed(() =>
     </template>
 
     <UiButton
-      v-if="state.returning && !deleting && !dialogOpen && !state.pending"
+      v-if="
+        state.returning && (!deleting || blocked || impact.failure.value) && !dialogOpen && !state.pending
+      "
       class="self-start max-md:h-11"
       @click="state.dismiss"
       >{{ labels.dismiss }}</UiButton
