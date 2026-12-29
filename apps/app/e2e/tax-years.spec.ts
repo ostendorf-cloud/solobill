@@ -72,7 +72,7 @@ test('the navigation leads to last year, and a reader sees the figures and expor
   await page.goto(`/en-US/businesses/${business}/settings?tab=export`)
   await expectAccessible(page)
   const download = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Download export' }).click()
+  await page.getByRole('button', { name: 'Download export' }).click()
   expect((await download).suggestedFilename()).toBe('solobill-export-2026-03-04.zip')
 })
 

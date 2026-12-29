@@ -62,87 +62,88 @@ async function setArchived(account: MoneyAccount | null, archived: boolean) {
 </script>
 
 <template>
-  <div class="flex max-w-2xl flex-col gap-4">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <p class="max-w-md text-sm text-muted-foreground">{{ t('accounts.text') }}</p>
-      <UiButton v-if="manages" class="max-md:h-11" @click="edit()">
-        <Plus aria-hidden="true" />
-        {{ t('accounts.create') }}
-      </UiButton>
-    </div>
-    <ProblemAlert :error="failure" />
-    <SectionState
-      :status="status"
-      :error="query.error.value"
-      :empty-title="t('accounts.empty.title')"
-      :empty-text="manages ? t('accounts.empty.text') : t('accounts.missingMember')"
-      @retry="query.refetch()"
-    >
-      <ul class="divide-y rounded-lg border bg-card">
-        <li
-          v-for="account in items"
-          :key="account.id"
-          class="flex flex-wrap items-center justify-between gap-3 p-4"
-        >
-          <div class="flex min-w-0 flex-col">
-            <span class="font-medium break-words">{{ account.name }}</span>
-            <span class="text-sm text-muted-foreground">{{ t(`accountType.${account.type}`) }}</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-3">
-            <UiBadge v-if="account.archived" variant="secondary">{{ t('accounts.archived') }}</UiBadge>
-            <template v-if="manages">
-              <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="edit(account)">
-                {{ t('accounts.change') }} <span class="sr-only">{{ account.name }}</span>
-              </UiButton>
-              <UiButton
-                v-if="account.archived"
-                variant="outline"
-                class="max-md:h-11"
-                :disabled="busy"
-                @click="setArchived(account, false)"
-              >
-                {{ t('accounts.restore.action') }} <span class="sr-only">{{ account.name }}</span>
-              </UiButton>
-              <UiButton
-                v-else
-                variant="outline"
-                class="max-md:h-11"
-                :disabled="busy"
-                @click="archiving = account"
-              >
-                {{ t('accounts.archive.action') }} <span class="sr-only">{{ account.name }}</span>
-              </UiButton>
-            </template>
-          </div>
-        </li>
-      </ul>
-    </SectionState>
+  <CustomSettingsCard :title="t('settings.tabs.accounts')" :description="t('accounts.text')">
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <UiButton v-if="manages" class="max-md:h-11" @click="edit()">
+          <Plus aria-hidden="true" />
+          {{ t('accounts.create') }}
+        </UiButton>
+      </div>
+      <ProblemAlert :error="failure" />
+      <SectionState
+        :status="status"
+        :error="query.error.value"
+        :empty-title="t('accounts.empty.title')"
+        :empty-text="manages ? t('accounts.empty.text') : t('accounts.missingMember')"
+        @retry="query.refetch()"
+      >
+        <ul class="divide-y rounded-lg border bg-card">
+          <li
+            v-for="account in items"
+            :key="account.id"
+            class="flex flex-wrap items-center justify-between gap-3 p-4"
+          >
+            <div class="flex min-w-0 flex-col">
+              <span class="font-medium break-words">{{ account.name }}</span>
+              <span class="text-sm text-muted-foreground">{{ t(`accountType.${account.type}`) }}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <UiBadge v-if="account.archived" variant="secondary">{{ t('accounts.archived') }}</UiBadge>
+              <template v-if="manages">
+                <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="edit(account)">
+                  {{ t('accounts.change') }} <span class="sr-only">{{ account.name }}</span>
+                </UiButton>
+                <UiButton
+                  v-if="account.archived"
+                  variant="outline"
+                  class="max-md:h-11"
+                  :disabled="busy"
+                  @click="setArchived(account, false)"
+                >
+                  {{ t('accounts.restore.action') }} <span class="sr-only">{{ account.name }}</span>
+                </UiButton>
+                <UiButton
+                  v-else
+                  variant="outline"
+                  class="max-md:h-11"
+                  :disabled="busy"
+                  @click="archiving = account"
+                >
+                  {{ t('accounts.archive.action') }} <span class="sr-only">{{ account.name }}</span>
+                </UiButton>
+              </template>
+            </div>
+          </li>
+        </ul>
+      </SectionState>
 
-    <FormDialog
-      v-model:open="editing"
-      :title="id ? t('accounts.changeTitle') : t('accounts.create')"
-      :description="t('accounts.formText')"
-      :submit-label="id ? t('accounts.save') : t('accounts.create')"
-      :failure="form.failure.value"
-      :busy="form.busy.value"
-      @submit="save"
-    >
-      <TextField
-        v-model="name"
-        :label="t('fields.name')"
-        :hint="t('accounts.nameHint')"
-        :error="nameError"
-        :maxlength="200"
-        required
+      <FormDialog
+        v-model:open="editing"
+        :title="id ? t('accounts.changeTitle') : t('accounts.create')"
+        :description="t('accounts.formText')"
+        :submit-label="id ? t('accounts.save') : t('accounts.create')"
+        :failure="form.failure.value"
+        :busy="form.busy.value"
+        @submit="save"
+      >
+        <TextField
+          v-model="name"
+          :label="t('fields.name')"
+          :hint="t('accounts.nameHint')"
+          :error="nameError"
+          :maxlength="200"
+          required
+        />
+        <SelectField v-model="type" :label="t('fields.accountType')" :options="typeOptions" />
+      </FormDialog>
+      <ConfirmDialog
+        v-model:open="archiveOpen"
+        :title="t('accounts.archive.title', { name: archiving?.name ?? '' })"
+        :description="t('accounts.archive.text')"
+        :confirm-label="t('accounts.archive.action')"
+        @confirm="setArchived(archiving, true)"
       />
-      <SelectField v-model="type" :label="t('fields.accountType')" :options="typeOptions" />
-    </FormDialog>
-    <ConfirmDialog
-      v-model:open="archiveOpen"
-      :title="t('accounts.archive.title', { name: archiving?.name ?? '' })"
-      :description="t('accounts.archive.text')"
-      :confirm-label="t('accounts.archive.action')"
-      @confirm="setArchived(archiving, true)"
-    />
-  </div>
+    </div>
+  </CustomSettingsCard>
 </template>

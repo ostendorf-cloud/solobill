@@ -27,7 +27,7 @@ const localePath = useLocalePath()
     <UiAlertDescription>
       <p>{{ t('invoices.noRegime') }}</p>
       <NuxtLink
-        :to="localePath(`/businesses/${businessId}/settings?tab=vat`)"
+        :to="localePath(`/businesses/${businessId}/settings?tab=business#vat`)"
         class="inline-block py-1 underline"
       >
         {{ t('invoices.toVat') }}

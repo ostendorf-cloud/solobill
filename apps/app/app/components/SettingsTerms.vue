@@ -12,7 +12,13 @@ type Term = Schemas['PaymentTerm']
 const rows = ref<Term[]>([])
 const baseline = ref('[]')
 const dirty = computed(() => JSON.stringify(rows.value) !== baseline.value)
-const { open: leaving, leave } = useUnsavedGuard(dirty)
+const changed = defineModel<boolean>('dirty')
+watchEffect(() => {
+  changed.value = dirty.value
+})
+onUnmounted(() => {
+  changed.value = false
+})
 function load(items: Term[]) {
   rows.value = items.map((item) => ({ ...item }))
   baseline.value = JSON.stringify(items)
@@ -48,9 +54,7 @@ function setKind(row: Term, kind: string) {
 </script>
 
 <template>
-  <section class="mt-8 flex max-w-2xl flex-col gap-4">
-    <h2 class="font-semibold">{{ t('terms.title') }}</h2>
-    <p>{{ t('terms.hint', tokens) }}</p>
+  <CustomSettingsCard :title="t('terms.title')" :description="t('terms.hint', tokens)">
     <ProblemAlert :error="failure ?? terms.error.value" />
     <form v-if="terms.data.value" class="flex flex-col gap-6" @submit.prevent="submit">
       <fieldset v-for="(row, i) in rows" :key="row.id ?? i" class="grid gap-3">
@@ -98,12 +102,5 @@ function setKind(row: Term, kind: string) {
       >
       <UiButton type="submit" :disabled="busy || !dirty">{{ t('terms.save') }}</UiButton>
     </form>
-    <ConfirmDialog
-      v-model:open="leaving"
-      :title="t('unsaved.title')"
-      :description="t('unsaved.text')"
-      :confirm-label="t('unsaved.leave')"
-      @confirm="leave"
-    />
-  </section>
+  </CustomSettingsCard>
 </template>

@@ -52,10 +52,35 @@ test.describe('settings and roles', () => {
     await language.selectOption('de-DE')
     await expect(subject).toHaveValue('Edited')
     await page.getByRole('link', { name: 'Business data', exact: true }).click()
-    await expect(page.getByRole('alertdialog')).toBeVisible()
+    const legal = page.getByLabel('Legal name')
+    await legal.fill('New company')
+    const term = page.getByLabel('Payment term name').first()
+    await term.fill('Edited term')
+    await page.getByRole('link', { name: 'Outgoing mail', exact: true }).click()
+    await expect(subject).toHaveValue('Edited')
+    await page.getByRole('link', { name: 'Business data', exact: true }).click()
+    await expect(legal).toHaveValue('New company')
+    await expect(term).toHaveValue('Edited term')
+    await page.getByRole('link', { name: 'General', exact: true }).click()
+    const leave = async () => {
+      if (page.viewportSize()!.width < 768)
+        await page.getByRole('button', { name: 'Toggle the sidebar' }).click()
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Invoices', exact: true })
+        .click()
+      await expect(page.getByRole('alertdialog')).toHaveCount(1)
+    }
+    await leave()
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('alertdialog')).toHaveCount(0)
+    if (page.viewportSize()!.width < 768) await page.keyboard.press('Escape')
+    await page.getByRole('link', { name: 'Outgoing mail', exact: true }).click()
     await expect(subject).toHaveValue('Edited')
     await expectAccessible(page)
+    await leave()
+    await page.getByRole('button', { name: 'Discard changes' }).click()
+    await expect(page).toHaveURL(/invoices$/)
   })
 
   test('mail stays hidden on a draft and readers cannot configure the relay', async ({ page, request }) => {
@@ -68,12 +93,10 @@ test.describe('settings and roles', () => {
   })
 
   test('an owner adds VAT periods, a counter and an invitation', async ({ page }) => {
-    await page.goto(`/en-US/businesses/${ids.business}/settings`)
+    await page.goto(`/en-US/businesses/${ids.business}/settings?tab=business`)
     await expect(page.getByRole('textbox', { name: 'Legal name' })).toHaveValue('Erika Muster IT')
     await expectAccessible(page)
 
-    await page.getByRole('link', { name: 'VAT periods' }).click()
-    await expect(page).toHaveURL(/tab=vat$/)
     await page.getByRole('button', { name: 'Replace entry' }).click()
     await page
       .getByRole('dialog')
@@ -83,7 +106,6 @@ test.describe('settings and roles', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Replace entry' }).click()
     await expect(page.getByRole('listitem').filter({ hasText: 'Replaced' })).toBeVisible()
 
-    await page.getByRole('link', { name: 'Invoice numbers' }).click()
     await expect(page.getByText('No counter yet')).toBeVisible()
     await page.getByRole('button', { name: 'Enter last number' }).click()
     await page.getByRole('dialog').getByRole('textbox', { name: 'Last number used' }).fill('9')
@@ -104,10 +126,11 @@ test.describe('settings and roles', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke invitation' }).click()
     await expect(page.getByText('No open invitation')).toBeVisible()
 
-    await page.getByRole('link', { name: 'Appearance' }).click()
+    await page.getByRole('link', { name: 'General', exact: true }).click()
     await expectAccessible(page)
-    await page.getByRole('radio', { name: 'Deutsch' }).click()
-    await expect(page).toHaveURL(/\/de-DE\/.*tab=appearance$/)
+    await page.getByRole('button', { name: /Language/ }).click()
+    await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
+    await expect(page).toHaveURL(/\/de-DE\/.*tab=general$/)
   })
 
   test.describe('a refused number format', () => {
@@ -166,7 +189,7 @@ test.describe('settings and roles', () => {
     await page.goto(`/en-US/businesses/${ids.business}/customers/${ids.customer}`)
     await expect(page.getByRole('main')).toContainText('Hamburg')
     await expect(page.getByRole('button', { name: 'Archive customer' })).toHaveCount(0)
-    await page.goto(`/en-US/businesses/${ids.business}/settings`)
+    await page.goto(`/en-US/businesses/${ids.business}/settings?tab=business`)
     await expect(page.getByRole('main')).toContainText('Erika Muster IT')
     await expect(page.getByRole('button', { name: 'Save business data' })).toHaveCount(0)
     await expectAccessible(page)
@@ -241,6 +264,35 @@ test.describe('notifications', () => {
   const device = (page: Page) => page.evaluate(() => localStorage.getItem('solobill-push-subscription'))
   const settings = () => `/en-US/businesses/${business}/settings?tab=notifications`
 
+  test('asks for Home Screen installation', async ({ page, request }) => {
+    await request.post(`${apiOrigin}/__mock/push`)
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: false })
+      Reflect.deleteProperty(Navigator.prototype, 'serviceWorker')
+    })
+    await page.goto(settings())
+    await expect(page.getByText(/Home Screen/)).toBeVisible()
+  })
+  test('old links reveal cards without horizontal overflow', async ({ page, request }) => {
+    test.setTimeout(90_000)
+    await request.post(`${apiOrigin}/__mock/push`)
+    for (const [card, group] of [
+      ['appearance', 'general'],
+      ['notifications', 'general'],
+      ['vat', 'business'],
+      ['numbers', 'business'],
+      ['export', 'data'],
+      ['import', 'import'],
+      ['accounts', 'accounts'],
+      ['members', 'members'],
+    ] as const) {
+      await page.goto(settings().replace('notifications', card))
+      await expect(page).toHaveURL(new RegExp('tab=' + group + (group === card ? '' : '#' + card) + '$'))
+      await expect(page.locator('#' + card)).toBeInViewport()
+      await expectAccessible(page)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    }
+  })
   test('switches on and off for this device', async ({ page, request }) => {
     await request.post(`${apiOrigin}/__mock/push`)
     await page.goto(settings())
@@ -273,18 +325,18 @@ test.describe('notifications', () => {
     expect(await device(page)).toBeNull()
   })
 
-  test('has no tab without a key of the server', async ({ page }) => {
+  test('has no card without a key of the server', async ({ page }) => {
     await page.goto(settings())
-    await expect(page.getByRole('textbox', { name: 'Legal name' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Notifications' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Notifications' })).toHaveCount(0)
   })
 
-  test('has no tab for a member', async ({ page, request }) => {
+  test('has no card for a member', async ({ page, request }) => {
     await request.post(`${apiOrigin}/__mock/push`)
     await request.post(`${apiOrigin}/__mock/role?role=member`)
     await page.goto(settings())
-    await expect(page.getByRole('link', { name: 'Business data' })).toHaveAttribute('aria-current', 'page')
-    await expect(page.getByRole('link', { name: 'Notifications' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'General' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('heading', { name: 'Notifications' })).toHaveCount(0)
   })
 })
 

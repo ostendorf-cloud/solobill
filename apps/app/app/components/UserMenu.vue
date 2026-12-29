@@ -9,7 +9,9 @@ const modeIcons = { light: Sun, dark: Moon, system: Monitor }
 const session = useSessionStore()
 const localePath = useLocalePath()
 const businessId = useBusinessId()
-const appearance = computed(() => localePath(`/businesses/${businessId.value}/settings?tab=appearance`))
+const appearance = computed(() =>
+  localePath(`/businesses/${businessId.value}/settings?tab=general#appearance`),
+)
 const notify = useNotify()
 
 const name = computed(() => session.identity.displayName || session.me?.email || '')

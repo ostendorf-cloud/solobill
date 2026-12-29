@@ -11,7 +11,7 @@ allowBuilds:
   # and pnpm refuses the install when a build script is not allowed.
   vue-demi: true
 minimumReleaseAgeExclude:
-  - '@ostendorf-cloud/ui@0.10.0 || 0.13.0'
+  - '@ostendorf-cloud/ui@0.14.0'
 # No release of the direct dependencies fixes these advisories yet. Remove each entry when the
 # dependency chain ships the fixed version.
 # tar comes from nitropack through @vercel/nft and @mapbox/node-pre-gyp (fixed in 8.0.2).

@@ -12,8 +12,15 @@ const { languages } = useAppearance()
 const manages = computed(() => canManage(props.business.role))
 const values = ref(businessValues(props.business))
 const baseline = ref(JSON.stringify(values.value))
-const dirty = computed(() => JSON.stringify(values.value) !== baseline.value)
-const { open: leaving, leave } = useUnsavedGuard(dirty)
+const hasChanges = computed(() => JSON.stringify(values.value) !== baseline.value)
+const changed = defineModel<boolean>('dirty')
+const termsDirty = ref(false)
+watchEffect(() => {
+  changed.value = hasChanges.value || termsDirty.value
+})
+onUnmounted(() => {
+  changed.value = false
+})
 const errors = ref<Record<string, string>>({})
 const form = useTemplateRef<HTMLFormElement>('form')
 
@@ -71,20 +78,15 @@ const labels: Record<(typeof businessFields)[number], string> = {
 
 <template>
   <SettingsLogo :business="business" class="mb-6" />
-  <form v-if="manages" ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
-    <BusinessFields :values="values" :errors="shown" />
-    <ProblemAlert :error="failure" />
-    <div>
-      <UiButton type="submit" class="max-md:h-11" :disabled="busy">{{ t('business.save') }}</UiButton>
-    </div>
-    <ConfirmDialog
-      v-model:open="leaving"
-      :title="t('unsaved.title')"
-      :description="t('unsaved.text')"
-      :confirm-label="t('unsaved.leave')"
-      @confirm="leave"
-    />
-  </form>
-  <FactList v-else :items="facts" />
-  <SettingsTerms v-if="manages" :business-id="business.id!" />
+  <CustomSettingsCard :title="t('settings.tabs.business')">
+    <form v-if="manages" ref="form" novalidate class="flex flex-col gap-6" @submit.prevent="submit">
+      <BusinessFields :values="values" :errors="shown" />
+      <ProblemAlert :error="failure" />
+      <div>
+        <UiButton type="submit" class="max-md:h-11" :disabled="busy">{{ t('business.save') }}</UiButton>
+      </div>
+    </form>
+    <FactList v-else :items="facts" />
+  </CustomSettingsCard>
+  <SettingsTerms v-if="manages" v-model:dirty="termsDirty" :business-id="business.id!" class="mt-6" />
 </template>

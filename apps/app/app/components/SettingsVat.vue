@@ -57,67 +57,65 @@ async function submit() {
 </script>
 
 <template>
-  <section class="flex max-w-2xl flex-col gap-4">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div class="flex flex-col gap-1">
-        <h2 class="font-semibold">{{ t('settings.tabs.vat') }}</h2>
-        <p class="text-sm text-muted-foreground">{{ t('vat.text') }}</p>
+  <CustomSettingsCard :title="t('settings.tabs.vat')" :description="t('vat.text')">
+    <section class="flex flex-col gap-4">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <UiButton v-if="manages" class="max-md:h-11" @click="start(null)">
+          <Plus aria-hidden="true" />
+          {{ t('vat.add') }}
+        </UiButton>
       </div>
-      <UiButton v-if="manages" class="max-md:h-11" @click="start(null)">
-        <Plus aria-hidden="true" />
-        {{ t('vat.add') }}
-      </UiButton>
-    </div>
-    <SectionState
-      :status="status"
-      :error="query.error.value"
-      :empty-title="t('vat.empty.title')"
-      :empty-text="manages ? t('vat.empty.text') : t('states.ownerOnly')"
-      @retry="query.refetch()"
-    >
-      <ul class="divide-y rounded-lg border bg-card">
-        <li
-          v-for="period in items"
-          :key="period.id"
-          class="flex flex-wrap items-start justify-between gap-3 p-4"
-        >
-          <div class="min-w-0">
-            <p class="font-medium">{{ t(`vatRegime.${period.regime}`) }}</p>
-            <p class="text-sm">{{ t('vat.from', { date: day(period.valid_from) }) }}</p>
-            <p v-if="period.note" class="text-sm break-words text-muted-foreground">{{ period.note }}</p>
-          </div>
-          <UiBadge v-if="period.superseded" variant="secondary">{{ t('vat.superseded') }}</UiBadge>
-          <UiButton v-else-if="manages" variant="outline" class="max-md:h-11" @click="start(period)">
-            {{ t('vat.replace') }}
-            <span class="sr-only">{{ t('vat.from', { date: day(period.valid_from) }) }}</span>
-          </UiButton>
-        </li>
-      </ul>
-    </SectionState>
-    <FormDialog
-      v-model:open="open"
-      :title="replaces ? t('vat.replaceTitle', { date: day(replaces.valid_from) }) : t('vat.add')"
-      :description="replaces ? t('vat.replaceText') : t('vat.addText')"
-      :submit-label="replaces ? t('vat.replace') : t('vat.add')"
-      :failure="failure"
-      :busy="busy"
-      @submit="submit"
-    >
-      <SelectField
-        v-model="regime"
-        :label="t('vat.regime')"
-        :hint="t('vat.regimeHint')"
-        :options="options"
-        :error="errors.regime"
-      />
-      <TextField
-        v-model="validFrom"
-        type="date"
-        :label="t('vat.validFrom')"
-        :error="errors.valid_from"
-        required
-      />
-      <TextField v-model="note" :label="t('vat.note')" :hint="t('vat.noteHint')" :maxlength="500" />
-    </FormDialog>
-  </section>
+      <SectionState
+        :status="status"
+        :error="query.error.value"
+        :empty-title="t('vat.empty.title')"
+        :empty-text="manages ? t('vat.empty.text') : t('states.ownerOnly')"
+        @retry="query.refetch()"
+      >
+        <ul class="divide-y rounded-lg border bg-card">
+          <li
+            v-for="period in items"
+            :key="period.id"
+            class="flex flex-wrap items-start justify-between gap-3 p-4"
+          >
+            <div class="min-w-0">
+              <p class="font-medium">{{ t(`vatRegime.${period.regime}`) }}</p>
+              <p class="text-sm">{{ t('vat.from', { date: day(period.valid_from) }) }}</p>
+              <p v-if="period.note" class="text-sm break-words text-muted-foreground">{{ period.note }}</p>
+            </div>
+            <UiBadge v-if="period.superseded" variant="secondary">{{ t('vat.superseded') }}</UiBadge>
+            <UiButton v-else-if="manages" variant="outline" class="max-md:h-11" @click="start(period)">
+              {{ t('vat.replace') }}
+              <span class="sr-only">{{ t('vat.from', { date: day(period.valid_from) }) }}</span>
+            </UiButton>
+          </li>
+        </ul>
+      </SectionState>
+      <FormDialog
+        v-model:open="open"
+        :title="replaces ? t('vat.replaceTitle', { date: day(replaces.valid_from) }) : t('vat.add')"
+        :description="replaces ? t('vat.replaceText') : t('vat.addText')"
+        :submit-label="replaces ? t('vat.replace') : t('vat.add')"
+        :failure="failure"
+        :busy="busy"
+        @submit="submit"
+      >
+        <SelectField
+          v-model="regime"
+          :label="t('vat.regime')"
+          :hint="t('vat.regimeHint')"
+          :options="options"
+          :error="errors.regime"
+        />
+        <TextField
+          v-model="validFrom"
+          type="date"
+          :label="t('vat.validFrom')"
+          :error="errors.valid_from"
+          required
+        />
+        <TextField v-model="note" :label="t('vat.note')" :hint="t('vat.noteHint')" :maxlength="500" />
+      </FormDialog>
+    </section>
+  </CustomSettingsCard>
 </template>
