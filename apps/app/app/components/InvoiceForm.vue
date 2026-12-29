@@ -86,8 +86,9 @@ function selectTerm(id: string) {
   if (paid.value && cashOptions.value.length === 1) v.cashAccountId = cashOptions.value[0]!.value
 }
 watch(
-  [() => form.values.customerId, () => terms.data.value],
-  ([id, items]) => {
+  () => (terms.data.value ? form.values.customerId : undefined),
+  (id) => {
+    const items = terms.data.value
     if (!id || !items || correction || form.saved) return
     const preferred = props.customers.find((customer) => customer.id === id)?.payment_term_id
     selectTerm(preferred ?? items.find((term) => term.is_default)?.id ?? 'manual')
