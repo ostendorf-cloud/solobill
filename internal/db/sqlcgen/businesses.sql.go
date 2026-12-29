@@ -69,7 +69,7 @@ func (q *Queries) FindMemberByEmail(ctx context.Context, arg FindMemberByEmailPa
 const getBusiness = `-- name: GetBusiness :one
 SELECT id, legal_name, street, line2, postal_code, city, country_code, tax_number, vat_id, kleinunternehmer_id,
     bank_name, iban, bic, email, phone, website, footer_text, default_language, invoice_number_format,
-    created_at, updated_at, quote_number_format, logo_file_id, contact_name
+    created_at, updated_at, quote_number_format, logo_file_id, contact_name, owner
 FROM businesses WHERE id = $1
 `
 
@@ -101,6 +101,7 @@ func (q *Queries) GetBusiness(ctx context.Context, id uuid.UUID) (Business, erro
 		&i.QuoteNumberFormat,
 		&i.LogoFileID,
 		&i.ContactName,
+		&i.Owner,
 	)
 	return i, err
 }
@@ -234,8 +235,8 @@ const insertBusiness = `-- name: InsertBusiness :exec
 
 INSERT INTO businesses (id, legal_name, street, line2, postal_code, city, country_code, tax_number, vat_id,
     kleinunternehmer_id, bank_name, iban, bic, email, phone, website, footer_text, default_language, invoice_number_format,
-    quote_number_format, contact_name)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+    quote_number_format, contact_name, owner)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
 `
 
 type InsertBusinessParams struct {
@@ -260,6 +261,7 @@ type InsertBusinessParams struct {
 	InvoiceNumberFormat string
 	QuoteNumberFormat   string
 	ContactName         string
+	Owner               string
 }
 
 // SPDX-License-Identifier: Elastic-2.0
@@ -286,6 +288,7 @@ func (q *Queries) InsertBusiness(ctx context.Context, arg InsertBusinessParams) 
 		arg.InvoiceNumberFormat,
 		arg.QuoteNumberFormat,
 		arg.ContactName,
+		arg.Owner,
 	)
 	return err
 }
@@ -583,7 +586,7 @@ const updateBusiness = `-- name: UpdateBusiness :exec
 UPDATE businesses SET legal_name = $2, street = $3, line2 = $4, postal_code = $5, city = $6, country_code = $7,
     tax_number = $8, vat_id = $9, kleinunternehmer_id = $10, bank_name = $11, iban = $12, bic = $13, email = $14,
     phone = $15, website = $16, footer_text = $17, default_language = $18, invoice_number_format = $19, quote_number_format = $20,
-    contact_name = $21,
+    contact_name = $21, owner = $22,
     updated_at = now()
 WHERE id = $1
 `
@@ -610,6 +613,7 @@ type UpdateBusinessParams struct {
 	InvoiceNumberFormat string
 	QuoteNumberFormat   string
 	ContactName         string
+	Owner               string
 }
 
 func (q *Queries) UpdateBusiness(ctx context.Context, arg UpdateBusinessParams) error {
@@ -635,6 +639,7 @@ func (q *Queries) UpdateBusiness(ctx context.Context, arg UpdateBusinessParams) 
 		arg.InvoiceNumberFormat,
 		arg.QuoteNumberFormat,
 		arg.ContactName,
+		arg.Owner,
 	)
 	return err
 }

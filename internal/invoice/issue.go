@@ -391,7 +391,7 @@ func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, r
 		err = q.IssueDocument(ctx, sqlcgen.IssueDocumentParams{
 			BusinessID: businessID, ID: id, Number: &seq, NumberYear: &year, DisplayNumber: &p.Number,
 			FrozenPayload: payload, FrozenPayloadSha256: hash[:], IssueDate: &day, IssuedAt: &now, IssuedBy: &actor,
-			CorrectionSeq: correctionSeq,
+			CorrectionSeq: correctionSeq, PaymentTerms: doc.PaymentTerms, DueDate: doc.DueDate, PaymentDate: doc.PaymentDate,
 		})
 		if err != nil {
 			return fmt.Errorf("issue the document: %w", err)

@@ -519,7 +519,7 @@ const exportBusinesses = `-- name: ExportBusinesses :many
 
 SELECT id, legal_name, street, line2, postal_code, city, country_code, tax_number, vat_id, kleinunternehmer_id,
     bank_name, iban, bic, email, phone, website, footer_text, default_language, invoice_number_format,
-    created_at, updated_at, quote_number_format, logo_file_id, contact_name
+    created_at, updated_at, quote_number_format, logo_file_id, contact_name, owner
 FROM businesses WHERE id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -569,6 +569,7 @@ func (q *Queries) ExportBusinesses(ctx context.Context, arg ExportBusinessesPara
 			&i.QuoteNumberFormat,
 			&i.LogoFileID,
 			&i.ContactName,
+			&i.Owner,
 		); err != nil {
 			return nil, err
 		}
@@ -614,7 +615,7 @@ func (q *Queries) ExportClosingFigures(ctx context.Context, arg ExportClosingFig
 
 const exportCustomers = `-- name: ExportCustomers :many
 SELECT id, business_id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language,
-    archived_at, created_at, updated_at, buyer_reference
+    archived_at, created_at, updated_at, buyer_reference, payment_term_id
 FROM customers WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -651,6 +652,7 @@ func (q *Queries) ExportCustomers(ctx context.Context, arg ExportCustomersParams
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.BuyerReference,
+			&i.PaymentTermID,
 		); err != nil {
 			return nil, err
 		}
@@ -947,7 +949,7 @@ SELECT id, business_id, type, state, customer_id, vat_regime, language, service_
     due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload_sha256, issue_date, issued_at, issued_by, created_at, updated_at, valid_until,
     source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation, discount_percent_permyriad,
-    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported
+    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
 FROM documents WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -995,6 +997,13 @@ type ExportDocumentsRow struct {
 	TaxCase                  string
 	TaxExemptionReason       string
 	Imported                 bool
+	Subject                  string
+	PaymentTermID            *uuid.UUID
+	PaymentDays              *int32
+	PaymentDate              *time.Time
+	CashAccountID            *uuid.UUID
+	PaymentTextOverride      bool
+	PaymentDateOverride      bool
 }
 
 func (q *Queries) ExportDocuments(ctx context.Context, arg ExportDocumentsParams) ([]ExportDocumentsRow, error) {
@@ -1042,6 +1051,13 @@ func (q *Queries) ExportDocuments(ctx context.Context, arg ExportDocumentsParams
 			&i.TaxCase,
 			&i.TaxExemptionReason,
 			&i.Imported,
+			&i.Subject,
+			&i.PaymentTermID,
+			&i.PaymentDays,
+			&i.PaymentDate,
+			&i.CashAccountID,
+			&i.PaymentTextOverride,
+			&i.PaymentDateOverride,
 		); err != nil {
 			return nil, err
 		}
@@ -1442,6 +1458,51 @@ func (q *Queries) ExportTaxYears(ctx context.Context, arg ExportTaxYearsParams) 
 	for rows.Next() {
 		var i ExportTaxYearsRow
 		if err := rows.Scan(&i.ID, &i.TaxYear); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportTerms = `-- name: ExportTerms :many
+SELECT id, business_id, name, text_de, text_en, kind, days, position, is_default, deleted_at, created_at, updated_at
+FROM payment_terms WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id LIMIT $3
+`
+
+type ExportTermsParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+func (q *Queries) ExportTerms(ctx context.Context, arg ExportTermsParams) ([]PaymentTerm, error) {
+	rows, err := q.db.Query(ctx, exportTerms, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PaymentTerm{}
+	for rows.Next() {
+		var i PaymentTerm
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.Name,
+			&i.TextDe,
+			&i.TextEn,
+			&i.Kind,
+			&i.Days,
+			&i.Position,
+			&i.IsDefault,
+			&i.DeletedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -300,6 +300,7 @@ type Business struct {
 	QuoteNumberFormat   string
 	LogoFileID          *uuid.UUID
 	ContactName         string
+	Owner               string
 }
 
 type Customer struct {
@@ -318,6 +319,7 @@ type Customer struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	BuyerReference string
+	PaymentTermID  *uuid.UUID
 }
 
 type DataImport struct {
@@ -382,6 +384,13 @@ type Document struct {
 	TaxCase                  string
 	TaxExemptionReason       string
 	Imported                 bool
+	Subject                  string
+	PaymentTermID            *uuid.UUID
+	PaymentDays              *int32
+	PaymentDate              *time.Time
+	CashAccountID            *uuid.UUID
+	PaymentTextOverride      bool
+	PaymentDateOverride      bool
 }
 
 type DocumentLine struct {
@@ -564,6 +573,21 @@ type MoneyAccount struct {
 	UpdatedAt  time.Time
 }
 
+type PaymentTerm struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	Name       string
+	TextDe     string
+	TextEn     string
+	Kind       string
+	Days       *int32
+	Position   int32
+	IsDefault  bool
+	DeletedAt  *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type PushSubscription struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
@@ -573,6 +597,9 @@ type PushSubscription struct {
 	Locale    string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type SolobillInitialTerm struct {
 }
 
 type TaxYearAssignment struct {
