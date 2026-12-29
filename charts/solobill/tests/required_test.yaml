@@ -54,10 +54,16 @@ tests:
     asserts:
       - failedTemplate: { errorMessage: "set api.allowedEmails" }
 
-  - it: fails without an address of the API
-    set: { api.host: "" }
+  - it: fails without the Secret of the account keys
+    set: { api.accountKeysSecretName: "" }
     asserts:
-      - failedTemplate: { errorMessage: "set api.publicUrl or api.host" }
+      - failedTemplate: { errorMessage: "set api.accountKeysSecretName" }
+
+  - it: refuses an address of its own for the API
+    set: { api.publicUrl: "https://api.example.com" }
+    asserts:
+      - failedTemplate:
+          errorPattern: "publicUrl"
 
   - it: fails without an address of the web app
     set: { app.host: "" }

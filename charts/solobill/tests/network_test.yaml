@@ -56,8 +56,6 @@ tests:
 
   - it: routes both components below one host
     set:
-      api.host: example.com
-      api.path: /v1
       api.ingressEnabled: true
       app.host: example.com
       app.ingressEnabled: true
@@ -81,7 +79,7 @@ tests:
     set: { api.httpRouteEnabled: true, api.httpRouteParentRefs: [{ name: gateway }] }
     template: templates/httproute-api.yaml
     asserts:
-      - equal: { path: spec.hostnames, value: [api.example.com] }
+      - equal: { path: spec.hostnames, value: [app.example.com] }
       - equal: { path: "spec.rules[0].backendRefs", value: [{ name: sb-solobill-api, port: 8080 }] }
 
   - it: admits no one to the metrics port without a peer

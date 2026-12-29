@@ -3,12 +3,12 @@ solobill {{ .Chart.AppVersion }} is installed as {{ .Release.Name }} in {{ .Rele
 Check the API from inside the cluster:
   helm test {{ .Release.Name }} --namespace {{ .Release.Namespace }}
 
-The API is configured for {{ include "solobill.publicUrl" . }}, the web app for {{ include "solobill.appUrl" . }}.
+The web app is configured for {{ include "solobill.appUrl" . }}, with the API below {{ .Values.api.path }} on the same host.
 Register this redirect address at your OpenID Connect provider:
-  {{ include "solobill.publicUrl" . }}/v1/auth/callback
+  {{ include "solobill.appUrl" . }}/v1/oidc/oidc/callback
 {{- if not (or .Values.api.ingressEnabled .Values.api.httpRouteEnabled) }}
 
-The chart created no Ingress and no HTTPRoute for the API. Route a host to the Service {{ include "solobill.componentName" (dict "root" . "component" "api") }} yourself.
+The chart created no Ingress and no HTTPRoute for the API. Route the path /v1 of the host of the web app to the Service {{ include "solobill.componentName" (dict "root" . "component" "api") }} yourself.
 {{- end }}
 {{- if not (or .Values.app.ingressEnabled .Values.app.httpRouteEnabled) }}
 

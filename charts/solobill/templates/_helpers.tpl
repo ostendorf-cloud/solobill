@@ -102,16 +102,7 @@ readOnlyRootFilesystem: true
 {{- end -}}
 {{- end }}
 
-{{/* The address of the API as browsers reach it, without a final slash. */}}
-{{- define "solobill.publicUrl" -}}
-{{- if .Values.api.publicUrl -}}
-{{- trimSuffix "/" .Values.api.publicUrl -}}
-{{- else -}}
-https://{{ required "set api.publicUrl or api.host" .Values.api.host }}
-{{- end -}}
-{{- end }}
-
-{{/* The address of the web app, without a final slash. */}}
+{{/* The address of the web app and of the API below /v1, without a final slash. */}}
 {{- define "solobill.appUrl" -}}
 {{- if .Values.app.publicUrl -}}
 {{- trimSuffix "/" .Values.app.publicUrl -}}
@@ -186,7 +177,7 @@ https://{{ required "set docs.publicUrl or docs.host" .Values.docs.host }}
 {{- $component := .component -}}
 {{- $values := .root.Values -}}
 {{- $host := (index $values $component).host -}}
-{{- range $other := list "api" "app" "landing" "docs" -}}
+{{- range $other := list "app" "landing" "docs" -}}
 {{- $of := index $values $other -}}
 {{- if and $host (ne $other $component) (or (not (hasKey $of "enabled")) $of.enabled) (eq $of.host $host) -}}
 {{- fail (printf "set %s.host to a host of its own: %s uses %s" $component $other $host) -}}

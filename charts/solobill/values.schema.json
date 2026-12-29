@@ -92,14 +92,6 @@
             "Never"
           ]
         },
-        "host": {
-          "type": "string",
-          "pattern": "^[a-z0-9.-]*$"
-        },
-        "publicUrl": {
-          "type": "string",
-          "pattern": "^(https?://[^/?#]+/?)?$"
-        },
         "replicaCount": {
           "type": "integer",
           "minimum": 0
@@ -280,7 +272,10 @@
         },
         "objectStoreLockMode": {
           "type": "string",
-          "enum": ["governance", "compliance"]
+          "enum": [
+            "governance",
+            "compliance"
+          ]
         },
         "objectStoreSecretName": {
           "type": "string"
@@ -335,6 +330,23 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 60
+        },
+        "oidcName": {
+          "type": "string"
+        },
+        "oidcAuthMethod": {
+          "type": "string",
+          "enum": [
+            "client_secret_basic",
+            "client_secret_post"
+          ]
+        },
+        "accountKeysSecretName": {
+          "type": "string"
+        },
+        "accountKeysSecretKey": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -984,6 +996,9 @@
         "activeDeadlineSeconds": {
           "type": "integer",
           "minimum": 1
+        },
+        "importAccounts": {
+          "type": "boolean"
         }
       }
     }

@@ -22,9 +22,11 @@ Kubernetes: `>=1.30.0-0`
 |-----|------|---------|-------------|
 | additionalAnnotations | object | `{}` | Annotations added to the metadata of every resource and of the pods. An annotation of the pod or resource wins on the same key. |
 | additionalLabels | object | `{}` | Labels added to the metadata of every resource and of the pods. A label of the pod or of the chart wins on the same key. |
+| api.accountKeysSecretKey | string | `"keys"` | Key in that Secret. |
+| api.accountKeysSecretName | string | `""` | Name of the existing Secret that holds the keys for the second factors of the accounts (`SOLOBILL_ACCOUNT_KEYS`): entries `version:32 bytes in base64`, separated by commas, the current one first. Required. Back it up: without its key nobody can use an authenticator app any more. |
 | api.affinity | object | `{}` | Affinity of the pod and of the migration Job. |
 | api.allowedEmails | list | `[]` | Email addresses that may sign in without an invitation and create businesses (`SOLOBILL_ALLOWED_EMAILS`). Required. |
-| api.allowedHosts | list | `[]` | Host names the API answers to besides the one of `publicUrl` (`SOLOBILL_ALLOWED_HOSTS`). |
+| api.allowedHosts | list | `[]` | Host names the API answers to besides the one of `app.publicUrl` (`SOLOBILL_ALLOWED_HOSTS`). |
 | api.databaseUrlSecretKey | string | `"url"` | Key in that Secret. |
 | api.databaseUrlSecretName | string | `""` | Name of the existing Secret that holds the PostgreSQL connection string of the role `solobill_app`. Required. |
 | api.databaseWait | string | `""` | How long the server and the migration wait for the database at the start (`SOLOBILL_DB_WAIT`). Empty uses the default of the server, 1 minute. Stay below 3 minutes, after which the startup probe restarts an API pod, and below `migrate.activeDeadlineSeconds`. |
@@ -34,9 +36,8 @@ Kubernetes: `>=1.30.0-0`
 | api.extraVolumeMounts | list | `[]` | More volume mounts of the container, in the form of a container `volumeMounts` list. |
 | api.extraVolumes | list | `[]` | More volumes of the pod, in the form of a pod `volumes` list. |
 | api.hardeningEnabled | bool | `true` | Hardening of the pods of the API, the migration and the test: non-root user 65532, read-only root file system, no capabilities, no privilege escalation and the seccomp profile `RuntimeDefault`. With `false` the chart uses `podSecurityContext` and `securityContext` as they are. |
-| api.host | string | `""` | Host of the Ingress and the HTTPRoute of the API. |
 | api.httpRouteAnnotations | object | `{}` | Annotations of the HTTPRoute. |
-| api.httpRouteEnabled | bool | `false` | Create a Gateway API HTTPRoute for the API. The chart does not create the Gateway. It needs `api.host`. |
+| api.httpRouteEnabled | bool | `false` | Create a Gateway API HTTPRoute for the API. The chart does not create the Gateway. It needs `app.host`. |
 | api.httpRouteParentRefs | list | `[]` | Parent references of the HTTPRoute, for example `[{name: gateway, namespace: infra}]`. |
 | api.imageDigest | string | `""` | Digest of the API image, for example `sha256:...`. It replaces the tag. |
 | api.imagePullPolicy | string | `"IfNotPresent"` | Pull policy of the API image. |
@@ -44,7 +45,7 @@ Kubernetes: `>=1.30.0-0`
 | api.imageTag | string | `""` | Tag of the API image. Empty means the `appVersion` of the chart. |
 | api.ingressAnnotations | object | `{}` | Annotations of the Ingress, for example the ones of the certificate issuer. |
 | api.ingressClassName | string | `""` | Class of the Ingress. Empty uses the default class of the cluster. |
-| api.ingressEnabled | bool | `false` | Create an Ingress for the API. It needs `api.host`. |
+| api.ingressEnabled | bool | `false` | Create an Ingress for the API. It needs `app.host`. |
 | api.ingressTlsSecret | string | `""` | Name of the Secret with the TLS certificate. Empty creates no TLS section. |
 | api.logLevel | string | `"info"` | Log level of the server and the migration: `debug`, `info`, `warn` or `error` (`SOLOBILL_LOG_LEVEL`). |
 | api.nodeSelector | object | `{}` | Node selector of the pod and of the migration Job. |
@@ -55,16 +56,17 @@ Kubernetes: `>=1.30.0-0`
 | api.objectStoreRegion | string | `""` | Region of the bucket (`SOLOBILL_OBJECT_STORE_REGION`). Empty uses `us-east-1`. |
 | api.objectStoreSecretKeySecretKey | string | `"secretKey"` | Key of the secret key in that Secret. |
 | api.objectStoreSecretName | string | `""` | Name of the existing Secret that holds the access key and the secret key of the store. Required with an endpoint. |
-| api.oidcClientId | string | `""` | Client ID at the provider (`SOLOBILL_OIDC_CLIENT_ID`). Required. Its redirect address is `publicUrl` plus `/v1/auth/callback`. |
+| api.oidcAuthMethod | string | `"client_secret_basic"` | How the server sends the client secret to the provider (`SOLOBILL_OIDC_AUTH_METHOD`): `client_secret_basic` or `client_secret_post`. |
+| api.oidcClientId | string | `""` | Client ID at the provider (`SOLOBILL_OIDC_CLIENT_ID`). Required. Its redirect address is `app.publicUrl` plus `/v1/oidc/oidc/callback`. |
 | api.oidcClientSecretKey | string | `"clientSecret"` | Key in that Secret. |
 | api.oidcClientSecretName | string | `""` | Name of the existing Secret that holds the client secret of the provider. Required. |
 | api.oidcIssuer | string | `""` | Issuer of the OpenID Connect provider (`SOLOBILL_OIDC_ISSUER`). Required. |
-| api.path | string | `"/"` | Path of the API on its host. Set `/v1` when the API and the web app share one host. |
+| api.oidcName | string | `""` | Name of the provider on the sign-in button (`SOLOBILL_OIDC_NAME`), for example `Keycloak`. Empty uses the default of the server, `OpenID Connect`. |
+| api.path | string | `"/v1"` | Path of the Ingress and the HTTPRoute of the API. They use `app.host`, because browsers reach the API on the origin of the web app. |
 | api.podAnnotations | object | `{}` | Annotations of the pod. |
 | api.podLabels | object | `{}` | Labels of the pod, added to the labels of the chart. The migration Job gets them too. |
 | api.podSecurityContext | object | `{}` | Pod security context. Used only with `hardeningEnabled: false`. |
 | api.priorityClassName | string | `""` | Name of the PriorityClass of the pod and of the migration Job. Empty sets none. |
-| api.publicUrl | string | `""` | Address of the API as browsers reach it (`SOLOBILL_PUBLIC_URL`), with `https` and without a path. Empty means `https://` plus `api.host`. |
 | api.replicaCount | int | `1` | Number of API pods. The limit of sign-in attempts counts in each pod on its own, so two pods allow twice as many. |
 | api.resources | object | `{}` | Resource requests and limits, for example `{requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 256Mi}}`. |
 | api.securityContext | object | `{}` | Container security context. Used only with `hardeningEnabled: false`. |
@@ -222,6 +224,7 @@ Kubernetes: `>=1.30.0-0`
 | migrate.backoffLimit | int | `2` | How often the Job tries again. |
 | migrate.databaseUrlSecretKey | string | `"url"` | Key in that Secret. |
 | migrate.databaseUrlSecretName | string | `""` | Name of the existing Secret that holds the PostgreSQL connection string of the owner of the schema. Required. |
+| migrate.importAccounts | bool | `false` | Take over the people and their provider sign-ins of an installation from before accounts-go. Set it to `true` for the one upgrade that switches, with no old server running: see the guide for that upgrade. The import can run again without harm while nobody has signed in since. |
 | migrate.resources | object | `{}` | Resource requests and limits of the Job. |
 | nameOverride | string | `""` | Replaces the chart name in resource names. |
 | networkPolicyEnabled | bool | `false` | Create a NetworkPolicy for the API, the web app and, when they are on, the landing page and the documentation site. They limit ingress only. |

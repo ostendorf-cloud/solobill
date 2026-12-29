@@ -39,7 +39,7 @@ spec:
         - name: migrate
           image: {{ include "solobill.image" (dict "root" . "values" .Values.api) | quote }}
           imagePullPolicy: {{ .Values.api.imagePullPolicy }}
-          args: ["migrate"]
+          args: ["migrate"{{ if .Values.migrate.importAccounts }}, "--import-accounts"{{ end }}]
           {{- with include "solobill.securityContext" .Values.api }}
           securityContext:
             {{- . | nindent 12 }}

@@ -54,8 +54,6 @@ spec:
               value: ":8080"
             - name: STATIC_SERVER_PUBLIC_URL
               value: {{ include "solobill.appUrl" . | quote }}
-            - name: STATIC_SERVER_VAR_API_URL
-              value: {{ include "solobill.publicUrl" . | quote }}
             {{- with .Values.app.imprintUrl }}
             - name: STATIC_SERVER_VAR_IMPRINT_URL
               value: {{ . | quote }}

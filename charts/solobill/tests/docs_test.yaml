@@ -54,12 +54,6 @@ tests:
     asserts:
       - failedTemplate: { errorMessage: "set docs.host to a host of its own: app uses app.example.com" }
 
-  - it: fails on the host of the API
-    set: { docs.enabled: true, docs.host: api.example.com }
-    template: templates/deployment-docs.yaml
-    asserts:
-      - failedTemplate: { errorMessage: "set docs.host to a host of its own: api uses api.example.com" }
-
   - it: fails on the host of the other site
     set: { docs.enabled: true, docs.host: one.example.com, landing.enabled: true, landing.host: one.example.com }
     template: templates/deployment-docs.yaml
