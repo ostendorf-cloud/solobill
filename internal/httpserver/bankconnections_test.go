@@ -773,6 +773,8 @@ func TestDeletionEndsBankConsent(t *testing.T) {
 	b.addApplication()
 	c := b.assign(b.connect())
 	other := b.join(bob, "owner")
+	b.consent(c)
+	b.sync(c)
 	proof := object{"challenge": b.proveDeletion(ada)}
 	call[object](b.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
 	if err := b.f.auth.CleanUp(t.Context()); err != nil {
@@ -787,6 +789,18 @@ func TestDeletionEndsBankConsent(t *testing.T) {
 		t.Fatalf("after deletion: %v, %d sessions ended", got.State, b.stub.EndedSessions())
 	}
 	b.work()
+	if got := b.f.rows("SELECT state || ':' || error_code FROM bank_sync_runs WHERE bank_connection_id=$1", c.Id); !slices.Equal(got, []string{"failed:" + connection.CodeRevoked}) {
+		t.Fatal(got)
+	}
+	if got := b.f.rows("SELECT id::text FROM bank_connections WHERE id=$1 AND auth_state_user_id IS NOT NULL", c.Id); len(got) != 0 {
+		t.Fatal("the pending authorization survived")
+	}
+	if got := b.back(b.consent(c), b.cookies); got != connection.Connected {
+		t.Fatal(got)
+	}
+	if current(b.connection(c)).MoneyAccountId == nil {
+		t.Fatal("lost the assignment after renewal")
+	}
 }
 
 func TestDeletionEndsAllBusinessConsents(t *testing.T) {
@@ -838,5 +852,51 @@ func TestDeletionRetriesBankFailure(t *testing.T) {
 		if (b.stub.EndedSessions() == 0) != expired {
 			t.Fatal("unexpected remote revocation")
 		}
+	}
+}
+
+func TestDeletionEndsFormerMembersConsent(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	c := b.connect()
+	other := b.join(bob, "owner")
+	id := b.userID()
+	call[struct{}](other, http.MethodDelete, b.base+"/members/"+id, nil, http.StatusNoContent)
+	call[object](b.person, http.MethodPost, deletePath, object{"challenge": b.proveDeletion(ada)}, http.StatusAccepted)
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	b.person = other
+	if b.stub.EndedSessions() != 1 || b.connection(c).State != "revoked" {
+		t.Fatal("former member's consent survived")
+	}
+}
+
+func TestRenewalDuringDeletion(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	c := b.connect()
+	other := b.join(bob, "owner")
+	call[object](b.person, http.MethodPost, deletePath, object{"challenge": b.proveDeletion(ada)}, http.StatusAccepted)
+	b.person = other
+	back := b.consent(c)
+	original := b.connections.Provider
+	// Renew when the old session is being ended, before the cleanup takes the business lock.
+	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		b.connections.Provider = original
+		if b.back(back, other.cookies) != connection.Connected {
+			t.Error("renewal failed")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(relay.Close)
+	b.connections.Provider = enablebanking.New(relay.URL, nil)
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.connection(c); got.State != "active" {
+		t.Fatal("renewal was revoked")
 	}
 }

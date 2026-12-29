@@ -1113,3 +1113,32 @@ func TestInvitationCannotReopenDeletedBusiness(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestConcurrentCleanupOfTwoBusinesses(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	p := f.person(ada)
+	first, second := p.shop(), p.shop()
+	shared := p.shop()
+	other := shared.join(bob, "owner")
+	issued := shared.issue(shared.draft(0))
+	before := shared.pdf(issued)
+	proof := object{"challenge": p.proveDeletion(ada), "business_ids": []string{second.id, first.id}}
+	call[object](p, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	var done sync.WaitGroup
+	for range 2 {
+		done.Go(func() {
+			if err := f.auth.CleanUp(t.Context()); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	done.Wait()
+	if got := f.rows("SELECT id::text FROM businesses"); !slices.Equal(got, []string{shared.id}) {
+		t.Fatal(got)
+	}
+	shared.person = other
+	if !bytes.Equal(before, shared.pdf(issued)) {
+		t.Fatal("the shared invoice changed")
+	}
+}
