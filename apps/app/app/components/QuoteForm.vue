@@ -39,68 +39,74 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
   <form ref="formElement" novalidate class="flex flex-col gap-6" @submit.prevent="form.save">
     <RegimeNotice :business-id="business.id!" :regime="form.regime" :changed="form.regimeChanged" />
 
-    <div class="grid max-w-3xl gap-4 sm:grid-cols-2">
-      <SelectField
-        v-model="form.values.customerId"
-        :label="t('fields.customer')"
-        :options="customerOptions"
-        :error="form.errorOf('customer_id')"
-      />
-      <SelectField v-model="form.values.language" :label="t('quotes.language')" :options="languageOptions" />
-      <TextField
-        v-model="form.values.validUntil"
-        type="date"
-        :label="t('fields.validUntil')"
-        :error="form.errorOf('valid_until')"
-      />
-      <TextField
-        v-model="form.values.subject"
-        :label="t('fields.documentSubject')"
-        :maxlength="200"
-        :error="form.errorOf('subject')"
-      />
-      <TextField
-        v-model="form.values.customerReference"
-        :label="t('fields.customerReference')"
-        :maxlength="200"
-        :error="form.errorOf('customer_reference')"
-      />
-    </div>
+    <fieldset class="flex min-w-0 flex-col gap-6" :disabled="form.busy" :inert="form.busy">
+      <div class="grid max-w-3xl gap-4 sm:grid-cols-2">
+        <SelectField
+          v-model="form.values.customerId"
+          :label="t('fields.customer')"
+          :options="customerOptions"
+          :error="form.errorOf('customer_id')"
+        />
+        <SelectField
+          v-model="form.values.language"
+          :label="t('quotes.language')"
+          :options="languageOptions"
+        />
+        <TextField
+          v-model="form.values.validUntil"
+          type="date"
+          :label="t('fields.validUntil')"
+          :error="form.errorOf('valid_until')"
+        />
+        <TextField
+          v-model="form.values.subject"
+          :label="t('fields.documentSubject')"
+          :maxlength="200"
+          :error="form.errorOf('subject')"
+        />
+        <TextField
+          v-model="form.values.customerReference"
+          :label="t('fields.customerReference')"
+          :maxlength="200"
+          :error="form.errorOf('customer_reference')"
+        />
+      </div>
 
-    <TaxCaseFields
-      v-model:tax-case="form.values.taxCase"
-      v-model:reason="form.values.taxExemptionReason"
-      :regime="form.regime"
-      :error-of="form.errorOf"
-    />
-
-    <LineFields
-      v-model:lines="form.values.lines"
-      :regime="form.regime"
-      :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
-      :amounts="amounts"
-      :error-of="form.errorOf"
-      @removed="form.clearErrors"
-    />
-    <div class="max-w-3xl">
-      <DiscountFields
-        v-model:kind="form.values.discountKind"
-        v-model:value="form.values.discount"
-        :label="t('discount.document')"
-        :error="form.errorOf('discount')"
+      <TaxCaseFields
+        v-model:tax-case="form.values.taxCase"
+        v-model:reason="form.values.taxExemptionReason"
+        :regime="form.regime"
+        :error-of="form.errorOf"
       />
-    </div>
 
-    <div class="max-w-3xl">
-      <TextField
-        v-model="form.values.notes"
-        multiline
-        :label="t('fields.notes')"
-        :hint="t('quotes.notesHint')"
-        :maxlength="1000"
-        :error="form.errorOf('notes')"
+      <LineFields
+        v-model:lines="form.values.lines"
+        :regime="form.regime"
+        :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
+        :amounts="amounts"
+        :error-of="form.errorOf"
+        @removed="form.clearErrors"
       />
-    </div>
+      <div class="max-w-3xl">
+        <DiscountFields
+          v-model:kind="form.values.discountKind"
+          v-model:value="form.values.discount"
+          :label="t('discount.document')"
+          :error="form.errorOf('discount')"
+        />
+      </div>
+
+      <div class="max-w-3xl">
+        <TextField
+          v-model="form.values.notes"
+          multiline
+          :label="t('fields.notes')"
+          :hint="t('quotes.notesHint')"
+          :maxlength="1000"
+          :error="form.errorOf('notes')"
+        />
+      </div>
+    </fieldset>
 
     <DraftActions
       v-model:leaving="form.leaving"

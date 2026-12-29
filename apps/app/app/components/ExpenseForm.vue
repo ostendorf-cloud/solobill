@@ -39,6 +39,7 @@ interface Line {
   key: number
   category: string
   rate: string
+  rateBeforeDefault?: string
   gross: string
   /** Null while the person has not typed one. Without a value the computed tax applies. */
   tax: string | null
@@ -80,12 +81,31 @@ const rateOptions = (entry: Line) =>
 watchEffect(() => {
   for (const entry of lines.value) {
     const rates = ratesOf(entry)
-    if (rates.length && (entry.rate === '' || !rates.includes(Number(entry.rate))))
+    if (!entry.category && entry.rateBeforeDefault !== undefined) {
+      entry.rate = entry.rateBeforeDefault
+      delete entry.rateBeforeDefault
+    } else if (rates.length && (entry.rate === '' || !rates.includes(Number(entry.rate)))) {
+      entry.rateBeforeDefault ??= entry.rate
       entry.rate = String(rates[0])
+    }
   }
 })
+function chooseRate(entry: Line, rate: string) {
+  entry.rate = rate
+  delete entry.rateBeforeDefault
+}
 // The accounts may arrive after the form opened.
-watch(usable, (items) => (account.value ||= items[0]?.id ?? ''), { immediate: true })
+const initialAccount = ref(account.value)
+watch(
+  usable,
+  (items) => {
+    if (!account.value && items[0]) {
+      account.value = items[0].id
+      initialAccount.value = account.value
+    }
+  },
+  { immediate: true },
+)
 
 const grossOf = (entry: Line) => parseDecimal(entry.gross, locale.value, 2)
 function computedTax(entry: Line): string {
@@ -105,9 +125,17 @@ const registerPath = (entry: { booking: string; position: number }) => ({
 })
 // Leaving asks only about what the person typed, not about what a proposal filled in.
 const typed = () =>
-  JSON.stringify([description.value, lines.value.map((entry) => [entry.category, entry.gross])])
+  JSON.stringify([
+    description.value,
+    date.value,
+    from.value,
+    to.value,
+    lines.value.map(({ category, rate, gross, tax }) => [category, rate, gross, tax]),
+  ])
 const untouched = typed()
-const dirty = computed(() => !saved.value && typed() !== untouched)
+const dirty = computed(
+  () => !saved.value && (account.value !== initialAccount.value || typed() !== untouched),
+)
 const { open: leaving, leave } = useUnsavedGuard(dirty)
 
 function check() {
@@ -226,9 +254,10 @@ async function submit() {
       />
       <SelectField
         v-if="ratesOf(entry).length"
-        v-model="entry.rate"
+        :model-value="entry.rate"
         :label="t('fields.vatRate')"
         :options="rateOptions(entry)"
+        @update:model-value="chooseRate(entry, $event)"
       />
       <TextField
         v-model="entry.gross"
