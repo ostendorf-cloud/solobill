@@ -1941,6 +1941,9 @@ const (
 	InvalidRequest            ProblemCode = "invalid_request"
 	InvoiceCanceled           ProblemCode = "invoice_canceled"
 	LastOwner                 ProblemCode = "last_owner"
+	LogoNotPrintable          ProblemCode = "logo_not_printable"
+	LogoTooManyPixels         ProblemCode = "logo_too_many_pixels"
+	LogoUnreadable            ProblemCode = "logo_unreadable"
 	MethodNotAllowed          ProblemCode = "method_not_allowed"
 	NotAnEInvoice             ProblemCode = "not_an_e_invoice"
 	NotDraft                  ProblemCode = "not_draft"
@@ -2045,6 +2048,12 @@ func (e ProblemCode) Valid() bool {
 	case InvoiceCanceled:
 		return true
 	case LastOwner:
+		return true
+	case LogoNotPrintable:
+		return true
+	case LogoTooManyPixels:
+		return true
+	case LogoUnreadable:
 		return true
 	case MethodNotAllowed:
 		return true

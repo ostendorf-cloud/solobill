@@ -41,7 +41,7 @@ watch(asking, (open) => {
 
 function choose(file: File) {
   failure.value = null
-  tooLarge.value = file.size > 512 * 1024
+  tooLarge.value = file.size > 5 * 1024 * 1024
   if (tooLarge.value) return reset()
   chosen.value = file
   asking.value = true

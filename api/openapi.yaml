@@ -2604,7 +2604,7 @@ paths:
       operationId: setLogo
       tags: [files]
       summary: Set the logo
-      description: "Owners. PNG or JPEG, at most 4096 pixels a side and 4194304 in total. The image is stored like a receipt and never removed. Issued documents keep the logo they have."
+      description: "Owners. PNG or JPEG, at most 8192 pixels a side and 16000000 in total. Images larger than 2400 pixels on either side are scaled proportionally before storage. The image is stored like a receipt and never removed. Issued documents keep the logo they have."
       requestBody:
         required: true
         content:
@@ -2612,7 +2612,7 @@ paths:
             schema:
               type: object
               properties:
-                file: { type: string, format: binary, description: The image, at most 512 KiB. }
+                file: { type: string, format: binary, description: The image, at most 5 MiB. }
               required: [file]
       responses:
         "200":
@@ -4544,6 +4544,9 @@ components:
             - refund_too_high
             - open_amount_changed
             - file_store_unavailable
+            - logo_unreadable
+            - logo_not_printable
+            - logo_too_many_pixels
             - file_type_not_allowed
             - pool_mixed
             - asset_exists

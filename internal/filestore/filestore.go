@@ -18,8 +18,11 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
 )
 
-// MaxSize is the size of the largest file the store holds.
+// MaxSize is the size of the largest receipt upload.
 const MaxSize = 10 << 20
+
+// A scaled 2400 by 2400 PNG can hold four bytes per pixel plus encoding overhead.
+const maxStoredSize = 24 << 20
 
 // RetentionYears is how long a voucher or an invoice is kept, counted from the end of the calendar
 // year of the upload (section 147 AO).
@@ -79,7 +82,7 @@ type Content struct {
 type Store interface {
 	// Put stores a new file. It returns only when the lock it reports is confirmed.
 	Put(ctx context.Context, o Object) (Stored, error)
-	// Get reads one version of a file, at most MaxSize+1 bytes of it. When that version is gone, as
+	// Get reads one version of a file, at most maxStoredSize+1 bytes of it. When that version is gone, as
 	// after a restore from a copy, it reads the latest object of the key. The caller has to compare
 	// size and hash, because this fallback returns whatever lies under the key.
 	Get(ctx context.Context, key, version string) (Content, error)
