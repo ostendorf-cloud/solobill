@@ -59,34 +59,37 @@ async function submit() {
 
 <template>
   <form ref="form" novalidate class="flex max-w-2xl flex-col gap-4" @submit.prevent="submit">
-    <TextField
-      v-model="values.name"
-      :label="t('fields.name')"
-      :error="errors.name"
-      :maxlength="200"
-      required
-    />
-    <TextField v-model="values.name_line2" :label="t('fields.nameLine2')" :maxlength="200" />
-    <TextField v-model="values.street" :label="t('fields.street')" :maxlength="200" />
-    <div class="grid gap-4 sm:grid-cols-[10rem_1fr]">
-      <TextField v-model="values.postal_code" :label="t('fields.postalCode')" :maxlength="20" />
-      <TextField v-model="values.city" :label="t('fields.city')" :maxlength="200" />
-    </div>
-    <TextField
-      v-model="values.country_code"
-      :label="t('fields.countryCode')"
-      :hint="t('business.countryHint')"
-      :error="errors.country_code"
-      :maxlength="2"
-    />
-    <TextField
-      v-model="values.email"
-      type="email"
-      inputmode="email"
-      :label="t('fields.email')"
-      :maxlength="254"
-    />
-    <TextField v-model="values.vat_id" :label="t('fields.vatId')" :maxlength="200" />
+    <fieldset class="flex min-w-0 flex-col gap-4" :disabled="busy" :inert="busy">
+      <TextField
+        v-model="values.name"
+        :label="t('fields.name')"
+        :error="errors.name"
+        :maxlength="200"
+        required
+      />
+      <TextField v-model="values.name_line2" :label="t('fields.nameLine2')" :maxlength="200" />
+      <TextField v-model="values.street" :label="t('fields.street')" :maxlength="200" />
+      <div class="grid gap-4 sm:grid-cols-[10rem_1fr]">
+        <TextField v-model="values.postal_code" :label="t('fields.postalCode')" :maxlength="20" />
+        <TextField v-model="values.city" :label="t('fields.city')" :maxlength="200" />
+      </div>
+      <TextField
+        v-model="values.country_code"
+        :label="t('fields.countryCode')"
+        :hint="t('business.countryHint')"
+        :error="errors.country_code"
+        :maxlength="2"
+      />
+      <TextField
+        v-model="values.email"
+        type="email"
+        inputmode="email"
+        :label="t('fields.email')"
+        :maxlength="254"
+      />
+      <TextField v-model="values.vat_id" :label="t('fields.vatId')" :maxlength="200" />
+    </fieldset>
+
     <ProblemAlert :error="terms.error.value" />
     <SelectField
       :model-value="values.payment_term_id || 'default'"

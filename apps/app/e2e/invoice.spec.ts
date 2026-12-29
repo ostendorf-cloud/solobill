@@ -91,12 +91,19 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await page.getByLabel('Service date from').fill('2026-03-01')
 
   // The preview saves the unsaved change first.
+  const update = page.waitForResponse(
+    (response) => response.request().method() === 'PUT' && response.url().includes('/invoices/'),
+  )
   const preview = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Preview PDF' }).click()
   expect((await preview).suggestedFilename()).toBe('entwurf.pdf')
 
+  const saved = await (await update).json()
+  expect(saved.service_date_from).toBe('2026-03-01')
+  const issue = page.waitForRequest('**/issue')
   await page.getByRole('button', { name: 'Issue invoice' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click()
+  expect((await issue).postDataJSON().revision).toBe(saved.revision)
   await expect(page.getByRole('heading', { level: 1, name: 'Invoice RE-20260001' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0)
   await expectAccessible(page)
@@ -423,4 +430,66 @@ test('a payment term refresh preserves a manual choice and edited text', async (
   await expect(choice).toContainText('Cash')
   await expect(choice).toHaveValue('manual')
   await expect(terms).toHaveValue('As agreed')
+})
+
+test.describe('write recovery', () => {
+  test.use({ allowStatuses: [401, 503, 409] })
+  const unavailable = { status: 503, json: { title: 'unavailable', status: 503, code: 'unavailable' } }
+
+  for (const draft of [true, false]) {
+    test(`protect the ${draft ? 'draft' : 'customer'} during a save`, async ({ page, context, request }) => {
+      const ids = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+      await signIn(context)
+      const path = `/businesses/${ids.business}/${draft ? 'invoices/' + ids.invoice : 'customers/' + ids.customer}`
+      await page.goto('/en-US' + path)
+      const field = page.getByRole('textbox', { name: draft ? 'Subject' : 'Name', exact: true })
+      const save = page.getByRole('button', { name: draft ? 'Save draft' : 'Save customer' })
+      const second = draft ? await context.newPage() : undefined
+      if (second) {
+        await second.goto(page.url())
+        await second.getByLabel('Subject', { exact: true }).fill('Other tab')
+      }
+      await field.fill('First edit')
+      const url = '/v1' + path
+      const gate = Promise.withResolvers<null>()
+      await page.route(
+        url,
+        async (route) => {
+          const response = await route.fetch()
+          await gate.promise
+          await route.fulfill({ response })
+        },
+        { times: 1 },
+      )
+      const pending = page.waitForRequest(url)
+      await save.click()
+      await pending
+      try {
+        await expect(field).toBeDisabled()
+        if (draft) await expect(page.getByRole('button', { name: 'Add line' })).toBeDisabled()
+      } finally {
+        gate.resolve(null)
+      }
+      await expect(field).toBeEditable()
+      await expect(field).toHaveValue('First edit')
+      await field.fill('Later edit')
+      await page.route(url, (route) => route.fulfill(unavailable), { times: 1 })
+      await save.click()
+      await expect(page.getByRole('alert')).toBeVisible()
+      await expect(field).toBeEditable()
+      await expect(field).toHaveValue('Later edit')
+      const retry = page.waitForRequest(url)
+      await save.click()
+      if (draft) expect((await retry).postDataJSON().revision).toBe(2)
+      await expect(page.getByRole('alert')).toBeHidden()
+      await expect(field).toBeEditable()
+      await page.reload()
+      await expect(field).toHaveValue('Later edit')
+      if (second) {
+        await second.getByRole('button', { name: 'Save draft' }).click()
+        await expect(second.getByRole('button', { name: 'Load the draft again' })).toBeVisible()
+        await expect(second.getByLabel('Subject', { exact: true })).toHaveValue('Other tab')
+      }
+    })
+  }
 })
