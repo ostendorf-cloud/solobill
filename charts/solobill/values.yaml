@@ -42,7 +42,7 @@ api:
   # -- Pull policy of the API image.
   imagePullPolicy: "IfNotPresent"
 
-  # -- Path of the Ingress and the HTTPRoute of the API. They use `app.host`, because browsers reach the API on the origin of the web app.
+  # -- Path prefix for the API Ingress and HTTPRoute on `app.host`. Keep `/v1` so requests from the web app reach the API. This value does not change the server routes.
   path: "/v1"
   # -- Host names the API answers to besides the one of `app.publicUrl` (`SOLOBILL_ALLOWED_HOSTS`).
   allowedHosts: []

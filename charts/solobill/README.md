@@ -6,7 +6,7 @@ Solobill helps sole traders in Germany write invoices. This chart installs the A
 
 The chart installs the API server and the web app, each as a Deployment with a Service. With `landing.enabled` and `docs.enabled` it also installs the landing page, which holds the imprint and the privacy page, and the documentation site. Both are off by default and need a host of their own. The chart runs the database migration as a Job before an install and before an upgrade. It can create Ingresses or Gateway API HTTPRoutes, NetworkPolicies, a ServiceMonitor and alert rules. It installs no database and no sign-in provider: you need PostgreSQL 18 and an OpenID Connect client.
 
-[Install solobill with Helm](https://github.com/ostendorf-cloud/solobill/blob/main/docs/01.getting-started/2.install-with-helm.md) shows the database roles, the four Secrets and the steps. The file `ci/minimal-values.yaml` of the repository holds the values an install needs.
+[Install solobill with Helm](https://github.com/ostendorf-cloud/solobill/blob/main/docs/01.getting-started/2.install-with-helm.md) shows the database roles, the four Secrets and the steps. The file `charts/solobill/ci/minimal-values.yaml` holds the values an install needs.
 
 ## Source Code
 
@@ -63,7 +63,7 @@ Kubernetes: `>=1.30.0-0`
 | api.oidcIcon | string | `""` | Set `keycloak` for a Keycloak realm (`SOLOBILL_OIDC_ICON`). Leave empty for Google, Microsoft and Apple. |
 | api.oidcIssuer | string | `""` | Issuer of the OpenID Connect provider (`SOLOBILL_OIDC_ISSUER`). Required. |
 | api.oidcName | string | `""` | Name of the provider on the sign-in button (`SOLOBILL_OIDC_NAME`), for example `Keycloak`. Empty uses the issuer host without its port. |
-| api.path | string | `"/v1"` | Path of the Ingress and the HTTPRoute of the API. They use `app.host`, because browsers reach the API on the origin of the web app. |
+| api.path | string | `"/v1"` | Path prefix for the API Ingress and HTTPRoute on `app.host`. Keep `/v1` so requests from the web app reach the API. This value does not change the server routes. |
 | api.podAnnotations | object | `{}` | Annotations of the pod. |
 | api.podLabels | object | `{}` | Labels of the pod, added to the labels of the chart. The migration Job gets them too. |
 | api.podSecurityContext | object | `{}` | Pod security context. Used only with `hardeningEnabled: false`. |

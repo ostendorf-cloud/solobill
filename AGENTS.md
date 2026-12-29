@@ -31,7 +31,7 @@ A feature changes what it needs of:
 
 - An issued document and its PDF never change. Only deleting the whole business with the account of its last member removes them.
 - A stored file never changes, and the storage interface has no delete.
-- Frozen payload versions 1 and 2, `euer.FiguresV1` and `euer.AssetScheduleV1` never change shape, and a stored XRechnung never changes.
+- Frozen payload versions 1, 2 and 3, `euer.FiguresV1` and `euer.AssetScheduleV1` never change shape, and a stored XRechnung never changes.
 - Every table with `business_id` has a row-level policy. Only `db.InBusinessTx` sets the business.
 - Amounts are integers in cents, computed by `internal/money`.
 - A template version that has shipped stays, with its limits.
