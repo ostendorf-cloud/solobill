@@ -63,6 +63,8 @@ interface State {
   /** The year the one payment around the turn of 2025 counts in, once a person has chosen. */
   assigned?: number
   pushKey: string | null
+  /** The person of every record deleted the account. */
+  personDeleted: boolean
   devices: string[]
 }
 const empty = (): State => ({
@@ -87,6 +89,7 @@ const empty = (): State => ({
   manual: [],
   closings: [],
   pushKey: null,
+  personDeleted: false,
   devices: [],
   dataImports: [],
   filed: [],
@@ -1003,7 +1006,7 @@ async function taxYears(
     )
   if (action === 'manual-amounts') {
     const items = state.manual.filter((item) => item.created_by.endsWith(String(year)))
-    if (request.method === 'GET') return send(response, 200, page(items))
+    if (request.method === 'GET') return send(response, 200, page(items.map(withoutDeleted)))
     const input = (await read(request)) as Schemas['ManualAmountInput']
     if (open) return problem(response, 409, 'year_closed')
     const created = {
@@ -1035,7 +1038,11 @@ async function taxYears(
       figures_sha256: 'c'.repeat(64),
     })
   if (action === 'closings')
-    return send(response, 200, page(state.closings.filter((closing) => closing.figures.year === year)))
+    return send(
+      response,
+      200,
+      page(state.closings.filter((closing) => closing.figures.year === year).map(withoutDeleted)),
+    )
   if (action === 'close') {
     const input = (await read(request)) as Schemas['CloseTaxYearInput']
     if (filedState(year) === 'different' && !input.note) return problem(response, 409, 'filed_figures_differ')
@@ -1066,6 +1073,14 @@ async function taxYears(
   return problem(response, 404, 'not_found')
 }
 
+/** The API sends an empty name for a person whose account was deleted. */
+function withoutDeleted<T extends object>(item: T): T {
+  if (!state.personDeleted) return item
+  return JSON.parse(JSON.stringify(item), (key, value) =>
+    ['created_by', 'closed_by', 'reopened_by'].includes(key) ? '' : value,
+  ) as T
+}
+
 createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
   const path = url.pathname
@@ -1076,6 +1091,7 @@ createServer(async (request, response) => {
   if (path === '/__mock/seed') return send(response, 200, seed())
   if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
   if (path === '/__mock/account') return (setAccount(url.searchParams), send(response, 200, {}))
+  if (path === '/__mock/person-deleted') return ((state.personDeleted = true), send(response, 200, {}))
   if (path === '/__mock/push') return ((state.pushKey = 'AQIDBA'), send(response, 200, {}))
   if (path === '/__mock/bank') {
     state.bank.enabled = true
@@ -1324,7 +1340,7 @@ createServer(async (request, response) => {
     return bankConnection(request, response, [resource, itemId, action], url)
   if (resource === 'data-imports') {
     if (itemId === 'check') return send(response, 200, importReport(await uploaded(request)))
-    if (method === 'GET') return send(response, 200, page(state.dataImports))
+    if (method === 'GET') return send(response, 200, page(state.dataImports.map(withoutDeleted)))
     const created = {
       id: id(),
       name: await uploaded(request),

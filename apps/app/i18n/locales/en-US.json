@@ -104,6 +104,7 @@
     "text": "Sign in with the account you use for this installation. The first sign-in creates your account when somebody invited your address."
   },
   "account": {
+    "deletedPerson": "Deleted account",
     "title": "Your account",
     "back": "Back to your businesses",
     "profile": {

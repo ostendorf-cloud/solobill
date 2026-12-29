@@ -6,6 +6,7 @@
 package dataimport
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -263,7 +264,7 @@ func (s *Service) commit(ctx context.Context, businessID, user uuid.UUID, a *arc
 		if err != nil {
 			return fmt.Errorf("read the member: %w", err)
 		}
-		out.CreatedBy = member.Name
+		out.CreatedBy = cmp.Or(member.Name, member.Email)
 		return audit.Record(ctx, r.q, audit.Event{
 			Business: businessID, Actor: user, Action: "data_import.completed", Entity: "data_import", EntityID: out.ID,
 			Changes: map[string]any{"added": out.Added, "known": out.Known},

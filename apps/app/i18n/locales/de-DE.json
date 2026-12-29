@@ -104,6 +104,7 @@
     "text": "Melde dich mit dem Konto an, das du für diese Installation nutzt. Hat jemand deine Adresse eingeladen, entsteht dein Konto bei der ersten Anmeldung."
   },
   "account": {
+    "deletedPerson": "Gelöschtes Konto",
     "title": "Dein Konto",
     "back": "Zurück zu deinen Unternehmen",
     "profile": {

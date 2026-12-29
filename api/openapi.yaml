@@ -5966,7 +5966,7 @@ components:
         amount_cents: { type: integer, format: int64, example: 11900 }
         note: { type: string, example: "1 percent of the list price" }
         created_at: { type: string, format: date-time, example: "2026-02-01T09:15:00Z" }
-        created_by: { type: string, example: "Erika Muster" }
+        created_by: { type: string, description: "Name or email address of the person. Empty when the account was deleted.", example: "Erika Muster" }
       required: [id, key, revision, amount_cents, note, created_at, created_by]
     ManualAmountList:
       type: object
@@ -6022,7 +6022,7 @@ components:
         added: { type: integer, format: int32, example: 120 }
         known: { type: integer, format: int32, example: 0 }
         created_at: { type: string, format: date-time, example: "2026-12-01T09:15:00Z" }
-        created_by: { type: string, example: "Erika Muster" }
+        created_by: { type: string, description: "Name or email address of the person. Empty when the account was deleted.", example: "Erika Muster" }
       required: [id, name, added, known, created_at, created_by]
     DataImportList:
       type: object
@@ -6081,7 +6081,7 @@ components:
       properties:
         reason: { type: string, example: "A receipt was missing" }
         reopened_at: { type: string, format: date-time, example: "2026-02-01T09:15:00Z" }
-        reopened_by: { type: string, example: "Erika Muster" }
+        reopened_by: { type: string, description: "Name or email address of the person. Empty when the account was deleted.", example: "Erika Muster" }
       required: [reason, reopened_at, reopened_by]
     TaxYearClosing:
       type: object
@@ -6090,7 +6090,7 @@ components:
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         revision: { type: integer, format: int32, example: 1 }
         closed_at: { type: string, format: date-time, example: "2026-02-01T09:15:00Z" }
-        closed_by: { type: string, example: "Erika Muster" }
+        closed_by: { type: string, description: "Name or email address of the person. Empty when the account was deleted.", example: "Erika Muster" }
         note: { type: string, example: "" }
         figures: { $ref: "#/components/schemas/TaxYearFigures" }
         figures_sha256: { type: string, pattern: "^[0-9a-f]{64}$", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }

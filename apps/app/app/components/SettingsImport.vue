@@ -7,7 +7,7 @@ import type { Business, DataImportReport } from '@solobill/api-client'
 const props = defineProps<{ business: Business }>()
 const { t } = useI18n()
 const notify = useNotify()
-const { money, day } = useFormat()
+const { money, day, person } = useFormat()
 const { checkDataImport, importData } = useMutations()
 const { busy, failure, run } = useAction()
 const businessId = props.business.id!
@@ -172,7 +172,7 @@ const moment = (value: string) => day(todayInBerlin(new Date(value)))
             <span>
               {{
                 t('dataImport.list.entry', {
-                  name: item.created_by,
+                  name: person(item.created_by),
                   date: moment(item.created_at),
                   added: item.added,
                   known: item.known,

@@ -6,7 +6,7 @@ import { manualAmountKeys, type ManualAmountKey } from '@solobill/api-client'
 const props = defineProps<{ businessId: string; year: number; writes: boolean }>()
 const { t, locale } = useI18n()
 const notify = useNotify()
-const { money, day } = useFormat()
+const { money, day, person } = useFormat()
 const { recordManualAmount } = useMutations()
 const { busy, failure, run } = useAction()
 
@@ -73,7 +73,7 @@ async function submit() {
               <span class="text-sm break-words">
                 {{
                   t('taxYear.manual.by', {
-                    name: newest[key].created_by,
+                    name: person(newest[key].created_by),
                     date: day(todayInBerlin(new Date(newest[key].created_at))),
                   })
                 }}

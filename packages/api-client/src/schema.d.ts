@@ -6837,7 +6837,10 @@ export interface components {
              * @example 2026-02-01T09:15:00Z
              */
             created_at: string;
-            /** @example Erika Muster */
+            /**
+             * @description Name or email address of the person. Empty when the account was deleted.
+             * @example Erika Muster
+             */
             created_by: string;
         };
         /** @description One page of revisions, the newest first. */
@@ -6972,7 +6975,10 @@ export interface components {
              * @example 2026-12-01T09:15:00Z
              */
             created_at: string;
-            /** @example Erika Muster */
+            /**
+             * @description Name or email address of the person. Empty when the account was deleted.
+             * @example Erika Muster
+             */
             created_by: string;
         };
         /** @description One page of imports, the newest first. */
@@ -7082,7 +7088,10 @@ export interface components {
              * @example 2026-02-01T09:15:00Z
              */
             reopened_at: string;
-            /** @example Erika Muster */
+            /**
+             * @description Name or email address of the person. Empty when the account was deleted.
+             * @example Erika Muster
+             */
             reopened_by: string;
         };
         /** @description One close of a year. */
@@ -7102,7 +7111,10 @@ export interface components {
              * @example 2026-02-01T09:15:00Z
              */
             closed_at: string;
-            /** @example Erika Muster */
+            /**
+             * @description Name or email address of the person. Empty when the account was deleted.
+             * @example Erika Muster
+             */
             closed_by: string;
             /** @example  */
             note: string;

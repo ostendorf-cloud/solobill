@@ -487,6 +487,12 @@ func TestDeletingAnAccount(t *testing.T) {
 	const guest = "guest@example.com"
 	member := owner.join(guest, "member")
 	memberID := member.userID()
+	amounts := owner.base + "/tax-years/2025/manual-amounts"
+	call[gen.ManualAmount](owner.person, http.MethodPost, amounts, object{"key": "commute_costs", "amount_cents": 100, "note": "why"}, http.StatusCreated)
+	if got := call[gen.ManualAmountList](member, http.MethodGet, amounts, nil, http.StatusOK).Items; len(got) != 1 || got[0].CreatedBy != ada {
+		t.Errorf("before the deletion = %+v", got)
+	}
+
 
 	proof := object{"challenge": owner.proveDeletion(ada)}
 	if w := owner.do(http.MethodPost, deletePath, object{}); w.Code == http.StatusAccepted {
@@ -526,6 +532,9 @@ func TestDeletingAnAccount(t *testing.T) {
 		if got := f.rows(sql, id); len(got) != 0 {
 			t.Errorf("%s: %v", sql, got)
 		}
+	}
+	if got := call[gen.ManualAmountList](member, http.MethodGet, amounts, nil, http.StatusOK).Items; len(got) != 1 || got[0].CreatedBy != "" {
+		t.Errorf("the name of the deleted person = %+v", got)
 	}
 	// The records keep who did what, and the document is the same.
 	if got := f.rows("SELECT role FROM memberships WHERE user_id = $1", id); len(got) != 1 || got[0] != "owner" {

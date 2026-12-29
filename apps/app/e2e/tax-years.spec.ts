@@ -96,3 +96,37 @@ test('the asset schedule shows the lines of the form and says what it rests on',
   await expect(page.getByRole('main')).toContainText('the year was closed before Solobill stored them')
   await expectAccessible(page)
 })
+
+for (const [locale, name] of [
+  ['en-US', 'Deleted account'],
+  ['de-DE', 'Gelöschtes Konto'],
+] as const) {
+  test(`records of a deleted person say so in ${locale}`, async ({ page }) => {
+    const headers = { 'X-CSRF-Token': 'mock-csrf' }
+    const api = `${apiOrigin}/v1/businesses/${business}`
+    const year = `${api}/tax-years/2025`
+    const manual = { key: 'commute_costs', amount_cents: 3000, note: '100 km' }
+    const zip = { name: 'books.zip', mimeType: 'application/zip', buffer: Buffer.from('PK') }
+    for (const answer of [
+      await page.request.post(`${year}/manual-amounts`, { headers, data: manual }),
+      await page.request.post(`${year}/close`, { headers, data: { figures_sha256: 'c'.repeat(64) } }),
+      await page.request.post(`${year}/reopen`, { headers, data: { reason: 'R' } }),
+      await page.request.post(`${api}/data-imports`, { headers, multipart: { file: zip } }),
+      await page.request.post(`${apiOrigin}/__mock/person-deleted`),
+    ])
+      expect(answer.ok(), `${answer.url()} ${answer.status()}`).toBe(true)
+
+    const main = page.getByRole('main')
+    await page.goto(`/${locale}/businesses/${business}/tax-years/2025`)
+    const german = locale === 'de-DE'
+    await expect(main).toContainText(
+      german ? `Von Hand eingetragen von ${name}` : `Entered by hand by ${name}`,
+    )
+    await expect(main).toContainText(german ? `Abschluss 1: ${name}` : `Close 1: ${name}`)
+    await expect(main).toContainText(german ? `Wieder geöffnet von ${name}` : `Opened again by ${name}`)
+    await expectAccessible(page)
+    await page.goto(`/${locale}/businesses/${business}/settings?tab=import`)
+    await expect(page.getByRole('listitem').filter({ hasText: 'books.zip' })).toContainText(name)
+    await expectAccessible(page)
+  })
+}

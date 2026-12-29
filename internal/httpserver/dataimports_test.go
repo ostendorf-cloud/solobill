@@ -90,7 +90,7 @@ func TestImportThroughTheAPI(t *testing.T) {
 	}
 	done := call[gen.DataImport](s.person, http.MethodPost, s.base+"/data-imports",
 		upload{name: "books.zip", content: content}, http.StatusCreated)
-	if done.Added != 4 || done.Name != "books.zip" {
+	if done.Added != 4 || done.Name != "books.zip" || done.CreatedBy != ada {
 		t.Errorf("import = %+v", done)
 	}
 	refused(s.person, http.MethodPost, s.base+"/data-imports", upload{name: "books.zip", content: content},

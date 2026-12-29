@@ -3825,7 +3825,9 @@ type DataImport struct {
 	// CreatedAt Example: 2026-12-01T09:15:00Z
 	CreatedAt time.Time `json:"created_at"`
 
-	// CreatedBy Example: Erika Muster
+	// CreatedBy Name or email address of the person. Empty when the account was deleted.
+	//
+	// Example: Erika Muster
 	CreatedBy string `json:"created_by"`
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -4728,7 +4730,9 @@ type ManualAmount struct {
 	// CreatedAt Example: 2026-02-01T09:15:00Z
 	CreatedAt time.Time `json:"created_at"`
 
-	// CreatedBy Example: Erika Muster
+	// CreatedBy Name or email address of the person. Empty when the account was deleted.
+	//
+	// Example: Erika Muster
 	CreatedBy string `json:"created_by"`
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -5525,7 +5529,9 @@ type TaxYearClosing struct {
 	// ClosedAt Example: 2026-02-01T09:15:00Z
 	ClosedAt time.Time `json:"closed_at"`
 
-	// ClosedBy Example: Erika Muster
+	// ClosedBy Name or email address of the person. Empty when the account was deleted.
+	//
+	// Example: Erika Muster
 	ClosedBy string `json:"closed_by"`
 
 	// Figures The figures of a year, as a close stores them.
@@ -5651,7 +5657,9 @@ type TaxYearReopening struct {
 	// ReopenedAt Example: 2026-02-01T09:15:00Z
 	ReopenedAt time.Time `json:"reopened_at"`
 
-	// ReopenedBy Example: Erika Muster
+	// ReopenedBy Name or email address of the person. Empty when the account was deleted.
+	//
+	// Example: Erika Muster
 	ReopenedBy string `json:"reopened_by"`
 }
 
