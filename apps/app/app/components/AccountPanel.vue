@@ -7,10 +7,8 @@ import type { ProviderReturn } from '#ui/accounts'
 // is left to do after the provider.
 const props = defineProps<{ mode: AccountMode; handoff?: ProviderReturn }>()
 const { t } = useI18n()
-const { labels, state, signIn, security, deletion, codes, choose, submit } = useAccountPanel(
-  props.mode,
-  props.handoff,
-)
+const { labels, state, signIn, signInWithoutName, fallback, security, deletion, codes, choose, submit } =
+  useAccountPanel(props.mode, props.handoff)
 const download = useAccountDownload()
 const { busy, failure, run } = useAction()
 const account = computed(() => state.snapshot?.account)
@@ -37,6 +35,15 @@ const dialogOpen = computed(() =>
       labels.retry
     }}</UiButton>
 
+    <template v-if="mode === 'sign-in' && !account">
+      <UiSkeleton v-if="!state.snapshot && state.pending" class="h-10 w-full" />
+      <template v-else-if="!state.pending && !signIn.some((c) => c.action === 'provider')">
+        <UiButton :disabled="fallback.busy.value" @click="signInWithoutName">{{
+          t('signIn.title')
+        }}</UiButton>
+        <ProblemAlert :error="fallback.failure.value" />
+      </template>
+    </template>
     <CustomAccountActions
       v-if="mode === 'sign-in' && state.snapshot && !account"
       :commands="signIn"

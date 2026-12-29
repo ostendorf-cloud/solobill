@@ -28,7 +28,7 @@ export function useAccountLabels() {
     login: t('account.methods.login'),
     logout: t('account.methods.logout'),
     passkey: t('account.methods.passkey'),
-    provider: t('account.methods.provider'),
+    provider: t('account.methods.provider', { provider: '{provider}' }),
     complete: t('account.methods.complete'),
     confirmTotp: t('account.methods.confirmTotp'),
     change_password: t('account.methods.changePassword'),

@@ -78,8 +78,7 @@
   "userMenu": {
     "label": "Open your menu",
     "account": "Your account",
-    "signOut": "Sign out",
-    "appearance": "Appearance"
+    "signOut": "Sign out"
   },
   "preferences": {
     "language": "Language",
@@ -148,7 +147,7 @@
       "login": "Sign in with password",
       "logout": "Sign out",
       "passkey": "Sign in with a passkey",
-      "provider": "Sign in with",
+      "provider": "Sign in with {provider}",
       "complete": "Finish sign-in",
       "confirmTotp": "Switch on authenticator app",
       "changePassword": "Set password",

@@ -78,8 +78,7 @@
   "userMenu": {
     "label": "Dein Menü öffnen",
     "account": "Dein Konto",
-    "signOut": "Abmelden",
-    "appearance": "Darstellung"
+    "signOut": "Abmelden"
   },
   "preferences": {
     "language": "Sprache",
@@ -148,7 +147,7 @@
       "login": "Mit Passwort anmelden",
       "logout": "Abmelden",
       "passkey": "Mit Passkey anmelden",
-      "provider": "Anmelden mit",
+      "provider": "Mit {provider} anmelden",
       "complete": "Anmeldung abschließen",
       "confirmTotp": "Authenticator-App einschalten",
       "changePassword": "Passwort festlegen",

@@ -6,7 +6,7 @@ import { secureApp } from './https.ts'
 
 const texts = {
   'en-US': {
-    signIn: /^Sign in with\s?Example ID$/,
+    signIn: /^Sign in with Example ID$/,
     signInTitle: 'Sign in',
     businesses: 'Your businesses',
     account: 'Your account',
@@ -32,7 +32,7 @@ const texts = {
     done: 'Your account is closed.',
   },
   'de-DE': {
-    signIn: /^Anmelden mit\s?Example ID$/,
+    signIn: /^Mit Example ID anmelden$/,
     signInTitle: 'Anmelden',
     businesses: 'Deine Unternehmen',
     account: 'Dein Konto',
@@ -78,6 +78,16 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await page.goto(`/${locale}/`)
       await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in$`))
       await expect(button(page, text.signIn)).toBeVisible()
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme })
+        await expect
+          .poll(() =>
+            button(page, text.signIn)
+              .locator('img')
+              .evaluate((image: HTMLImageElement) => image.naturalWidth),
+          )
+          .toBeGreaterThan(0)
+      }
       await expectAccessible(page)
       await button(page, text.signIn).click()
       await expect(heading(page, text.businesses)).toBeVisible()
@@ -200,7 +210,7 @@ for (const locale of ['en-US', 'de-DE'] as const) {
         // The deletion is proven at the provider, and the person confirms after the way back.
         await page.goto(`/${locale}/account`)
         await button(page, text.remove).click()
-        await enterCode(page, text.otp)
+        await expect(page.getByRole('dialog').getByLabel(text.otp, { exact: true })).toHaveCount(0)
         await page.getByRole('dialog').getByRole('button', { name: text.remove, exact: true }).click()
         await expect(page).toHaveURL(/\/account\/return$/)
         await enterCode(page, text.otp)
@@ -238,4 +248,55 @@ test('a session that ended leads to the sign-in and forgets the business', async
   await page.getByRole('link', { name: 'Quotes' }).first().click()
   await expect(page).toHaveURL(/\/en-US\/sign-in$/)
   await expect(page.getByText('Beispiel GmbH')).toHaveCount(0)
+})
+
+for (const response of ['unknown', 'empty', 'failed']) {
+  test('provider sign-in with ' + response + ' metadata', async ({ page }) => {
+    await page.route('**/v1/sign-in-methods', async (route) => {
+      if (response === 'failed') return route.fulfill({ status: 401, json: { code: 'unauthorized' } })
+      const reply = await route.fetch()
+      const data = await reply.json()
+      data.providers =
+        response === 'empty' ? [] : [{ id: 'oidc', display_name: 'Example ID', kind: 'future' }]
+      await route.fulfill({ response: reply, json: data })
+    })
+    await page.goto('/en-US/sign-in')
+    const trigger = button(page, response === 'unknown' ? 'Sign in with Example ID' : 'Sign in')
+    await expect(trigger.locator('img')).toHaveCount(0)
+    await trigger.press('Enter')
+    await expect(heading(page, texts['en-US'].businesses)).toBeVisible()
+  })
+}
+
+test('the sidebar menu works by keyboard', async ({ page, context, request }) => {
+  const { business } = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+  await signIn(context)
+  await page.goto(`/en-US/businesses/${business}/customers`)
+  async function open() {
+    if (page.viewportSize()!.width < 768 && !(await page.getByRole('dialog').isVisible()))
+      await button(page, 'Toggle the sidebar').press('Enter')
+    await page.getByRole('button', { name: /Open your menu|Dein Menü öffnen/ }).press('Enter')
+    await expect(page.getByRole('menu')).toBeVisible()
+  }
+  await open()
+  await expectAccessible(page)
+  await page.getByRole('menuitem', { name: 'Color mode' }).press('ArrowRight')
+  await page.getByRole('menuitemradio', { name: 'Light' }).press('Enter')
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await open()
+  await page.getByRole('menuitem', { name: 'Settings' }).press('Enter')
+  await expect(page).toHaveURL(new RegExp('/settings$'))
+  await open()
+  await page.getByRole('menuitem', { name: 'Language' }).press('ArrowRight')
+  await page.getByRole('menuitemradio', { name: 'Deutsch' }).press('Enter')
+  await expect(page).toHaveURL(/de-DE.*settings$/)
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  if (page.viewportSize()!.width < 768) await expect(page.getByRole('dialog')).toHaveCount(0)
+  if (page.viewportSize()!.width < 768)
+    await page.getByRole('button', { name: 'Seitenleiste umschalten' }).first().press('Enter')
+  await page.getByRole('button', { name: /Dein Menü öffnen/ }).press('Enter')
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.getByRole('menuitem', { name: 'Abmelden' }).press('Enter')
+  await expect(page).toHaveURL(/de-DE\/sign-in$/)
 })
