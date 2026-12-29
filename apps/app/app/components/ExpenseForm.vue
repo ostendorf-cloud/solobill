@@ -39,6 +39,7 @@ interface Line {
   key: number
   category: string
   rate: string
+  rateBeforeDefault?: string
   gross: string
   /** Null while the person has not typed one. Without a value the computed tax applies. */
   tax: string | null
@@ -80,10 +81,19 @@ const rateOptions = (entry: Line) =>
 watchEffect(() => {
   for (const entry of lines.value) {
     const rates = ratesOf(entry)
-    if (rates.length && (entry.rate === '' || !rates.includes(Number(entry.rate))))
+    if (!entry.category && entry.rateBeforeDefault !== undefined) {
+      entry.rate = entry.rateBeforeDefault
+      delete entry.rateBeforeDefault
+    } else if (rates.length && (entry.rate === '' || !rates.includes(Number(entry.rate)))) {
+      entry.rateBeforeDefault ??= entry.rate
       entry.rate = String(rates[0])
+    }
   }
 })
+function chooseRate(entry: Line, rate: string) {
+  entry.rate = rate
+  delete entry.rateBeforeDefault
+}
 // The accounts may arrive after the form opened.
 const initialAccount = ref(account.value)
 watch(
@@ -244,9 +254,10 @@ async function submit() {
       />
       <SelectField
         v-if="ratesOf(entry).length"
-        v-model="entry.rate"
+        :model-value="entry.rate"
         :label="t('fields.vatRate')"
         :options="rateOptions(entry)"
+        @update:model-value="chooseRate(entry, $event)"
       />
       <TextField
         v-model="entry.gross"
