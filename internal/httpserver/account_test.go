@@ -363,25 +363,24 @@ func TestAFailedCheckKeepsTheSession(t *testing.T) {
 	owner := f.person(ada).shop()
 	guest := owner.join("guest@example.com", "member")
 	const current = "/v1/sessions/current"
-	for _, query := range []string{"name: OpenInvitations ", "name: CountUserBusinesses "} {
-		failed := false
-		f.queries.set(func(ctx context.Context, sql string) context.Context {
-			if !strings.Contains(sql, query) {
-				return ctx
-			}
-			failed = true
-			ctx, cancel := context.WithCancel(ctx)
-			cancel()
+	const query = "name: CountUserBusinesses "
+	failed := false
+	f.queries.set(func(ctx context.Context, sql string) context.Context {
+		if !strings.Contains(sql, query) {
 			return ctx
-		})
-		w := guest.do(http.MethodGet, current, nil)
-		f.queries.set(nil)
-		if !failed || w.Code != http.StatusInternalServerError || problemCode(w) != "internal" {
-			t.Errorf("%s: failed %t, %d %s", query, failed, w.Code, w.Body)
 		}
-		if w := guest.do(http.MethodGet, current, nil); w.Code != http.StatusOK {
-			t.Fatalf("after the error = %d %s", w.Code, w.Body)
-		}
+		failed = true
+		ctx, cancel := context.WithCancel(ctx)
+		cancel()
+		return ctx
+	})
+	w := guest.do(http.MethodGet, current, nil)
+	f.queries.set(nil)
+	if !failed || w.Code != http.StatusInternalServerError || problemCode(w) != "internal" {
+		t.Errorf("%s: failed %t, %d %s", query, failed, w.Code, w.Body)
+	}
+	if w := guest.do(http.MethodGet, current, nil); w.Code != http.StatusOK {
+		t.Fatalf("after the error = %d %s", w.Code, w.Body)
 	}
 	// A check that says no still ends the session.
 	if w := owner.do(http.MethodDelete, owner.base+"/members/"+guest.userID(), nil); w.Code >= 300 {
@@ -415,6 +414,10 @@ func TestTheSecondFactor(t *testing.T) {
 	f := newFixture(t)
 	owner := f.person(ada).shop()
 	guest := owner.join("guest@example.com", "read_only")
+	guestID := guest.userID()
+	const password = "a long test password"
+	call[struct{}](guest, http.MethodPost, "/v1/accounts/current/password", object{"new_password": password}, http.StatusNoContent)
+	guest = f.person("guest@example.com")
 	setup := call[map[string]string](guest, http.MethodPost, "/v1/accounts/current/totp-enrollments", object{}, http.StatusCreated)
 	uri := ""
 	for _, v := range setup {
@@ -439,6 +442,9 @@ func TestTheSecondFactor(t *testing.T) {
 	other := f.person(bob).shop()
 	call[gen.Invitation](other.person, http.MethodPost, other.base+"/invitations",
 		object{"email": "guest@example.com", "role": "member"}, http.StatusCreated)
+	// A password challenge remains separate even if the provider just confirmed the address.
+	passwordLogin := call[map[string]any](person{f, nil}, http.MethodPost, "/v1/sessions", object{"email": "guest@example.com", "password": password}, http.StatusAccepted)
+	call[struct{}](owner.person, http.MethodDelete, owner.base+"/members/"+guestID, nil, http.StatusNoContent)
 	w, cookies := f.trip(nil, signInPath, claimsOf("guest@example.com", nil))
 	var challenge struct {
 		Kind      string `json:"kind"`
@@ -446,6 +452,10 @@ func TestTheSecondFactor(t *testing.T) {
 	}
 	if err := json.Unmarshal(w.Body.Bytes(), &challenge); err != nil || w.Code != http.StatusAccepted || challenge.Kind != "login" || cookies.signedIn() {
 		t.Fatalf("sign-in = %d %v", w.Code, err)
+	}
+	attempt := (person{f, nil}).do(http.MethodPost, "/v1/sessions/complete", object{"challenge": passwordLogin["challenge"], "recovery_code": recovery})
+	if attempt.Code != http.StatusForbidden || problemCode(attempt) != "forbidden" {
+		t.Fatalf("password challenge = %d", attempt.Code)
 	}
 	joined := func() int { return len(f.rows("SELECT role FROM memberships WHERE business_id = $1", other.id)) }
 	if joined() != 1 {
@@ -465,7 +475,7 @@ func TestTheSecondFactor(t *testing.T) {
 	if joined() != 2 {
 		t.Error("the whole proof did not claim the invitation")
 	}
-	if list := call[gen.BusinessList](person{f, cookies.keep(w)}, http.MethodGet, "/v1/businesses", nil, http.StatusOK); len(list.Items) != 2 {
+	if list := call[gen.BusinessList](person{f, cookies.keep(w)}, http.MethodGet, "/v1/businesses", nil, http.StatusOK); len(list.Items) != 1 {
 		t.Errorf("businesses = %+v", list.Items)
 	}
 }

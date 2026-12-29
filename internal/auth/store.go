@@ -69,7 +69,30 @@ func (t *store) TakeReturn(ctx context.Context, r accounts.OIDCReturn, now time.
 	if r.Email == "" {
 		return accounts.ErrForbidden
 	}
-	return t.reconcile(ctx, r.Identity, r.Email, now)
+	if err := t.reconcile(ctx, r.Identity, r.Email, now); err != nil {
+		return err
+	}
+	outcomeFrom(ctx).providerEmailKey = strings.ToLower(r.Email)
+	return nil
+}
+
+// ChallengeCredential restores the address for this sign-in only. accounts-go checks the
+// binding again and spends the challenge with the second factor before issuing a session.
+func (t *store) ChallengeCredential(ctx context.Context, h [32]byte) (accounts.Credential, error) {
+	c, err := t.library.ChallengeCredential(ctx, h)
+	if err != nil {
+		return c, err //nolint:wrapcheck // The library reads its own errors.
+	}
+	provider, err := sqlcgen.New(t.s.o.Pool).ProviderChallenge(ctx, sqlcgen.ProviderChallengeParams{
+		ChallengeHash: h[:], ID: c.ID, Email: c.Email,
+	})
+	if err != nil {
+		return accounts.Credential{}, fmt.Errorf("check the first factor: %w", err)
+	}
+	if provider {
+		outcomeFrom(ctx).providerEmailKey = c.EmailKey
+	}
+	return c, nil
 }
 
 // CreateIdentityWithProfile makes the first account of an identity. When the address or the identity

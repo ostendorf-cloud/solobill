@@ -34,6 +34,33 @@ type AccountsGoOidcIdentity struct {
 	CreatedAt time.Time
 }
 
+type AccountsGoTotpChallenge struct {
+	ID             uuid.UUID
+	EnrollmentID   uuid.UUID
+	ChallengeHash  []byte
+	PasswordDigest []byte
+	ExpiresAt      time.Time
+	ConsumedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type AccountsGoTotpEnrollment struct {
+	ID               uuid.UUID
+	AccountID        uuid.UUID
+	SessionID        *uuid.UUID
+	KeyVersion       string
+	SecretCiphertext []byte
+	PendingExpiresAt time.Time
+	ConfirmedAt      *time.Time
+	RetiredAt        *time.Time
+	LastUsedStep     int64
+	FailedAttempts   int32
+	LockedUntil      *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
 type Asset struct {
 	ID                uuid.UUID
 	BusinessID        uuid.UUID

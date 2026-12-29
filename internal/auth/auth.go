@@ -257,8 +257,13 @@ func (s *Service) belongs(ctx context.Context, id uuid.UUID, email string) (bool
 	return businesses > 0, nil
 }
 
-// admit is the policy of the library: on the list, in a business or invited to one. The address is
-// the one the provider last confirmed. The library knows only yes and no, so the outcome of the
+// confirmed reports whether the provider confirmed this address in this sign-in.
+func confirmed(ctx context.Context, email string) bool {
+	o := outcomeFrom(ctx)
+	return o != nil && o.providerEmailKey != "" && o.providerEmailKey == strings.ToLower(email)
+}
+
+// admit is the policy of the library. The library knows only yes and no, so the outcome of the
 // request keeps apart a no and a check that failed.
 func (s *Service) admit(ctx context.Context, a accounts.Account) bool {
 	ok, err := s.admitted(ctx, a)
@@ -272,8 +277,15 @@ func (s *Service) admit(ctx context.Context, a accounts.Account) bool {
 }
 
 func (s *Service) admitted(ctx context.Context, a accounts.Account) (bool, error) {
+	if o := outcomeFrom(ctx); o != nil && o.providerEmailKey != "" && !confirmed(ctx, a.Email) {
+		// Another sign-in changed the address while this one was in progress.
+		return false, nil
+	}
 	if s.Allowed(a.Email) {
 		return true, nil
+	}
+	if !confirmed(ctx, a.Email) {
+		return s.belongs(ctx, a.ID, a.Email)
 	}
 	q := sqlcgen.New(s.o.Pool)
 	// The invitations come first. A parallel sign-in can turn the invitation into a membership between
@@ -311,6 +323,9 @@ func (s *Service) enter(ctx context.Context, a accounts.Account) error {
 		}
 		if err := business.LockPerson(ctx, q, a.ID); err != nil {
 			return err
+		}
+		if !confirmed(ctx, email) {
+			return nil
 		}
 		var err error
 		if invitations, err = q.OpenInvitations(ctx, email); err != nil {

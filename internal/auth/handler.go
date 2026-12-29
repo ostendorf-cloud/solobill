@@ -69,8 +69,9 @@ type outcomeKey struct{}
 
 // outcome is what a rule of solobill says beyond the errors of the library.
 type outcome struct {
-	client    string
-	lastOwner bool
+	client           string
+	providerEmailKey string
+	lastOwner        bool
 	// refused says that nobody lets the person in, unchecked that solobill could not find out.
 	refused, unchecked bool
 }

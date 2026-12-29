@@ -27,3 +27,30 @@ CREATE TABLE accounts_go.account_deletions (
     requested_at timestamptz NOT NULL,
     completed_at timestamptz
 );
+
+CREATE TABLE accounts_go.totp_enrollments (
+    id uuid PRIMARY KEY,
+    account_id uuid NOT NULL,
+    session_id uuid,
+    key_version text NOT NULL,
+    secret_ciphertext bytea NOT NULL,
+    pending_expires_at timestamptz NOT NULL,
+    confirmed_at timestamptz,
+    retired_at timestamptz,
+    last_used_step bigint NOT NULL,
+    failed_attempts integer NOT NULL,
+    locked_until timestamptz,
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL
+);
+
+CREATE TABLE accounts_go.totp_challenges (
+    id uuid PRIMARY KEY,
+    enrollment_id uuid NOT NULL,
+    challenge_hash bytea NOT NULL,
+    password_digest bytea NOT NULL,
+    expires_at timestamptz NOT NULL,
+    consumed_at timestamptz,
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL
+);

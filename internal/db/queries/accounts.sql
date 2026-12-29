@@ -120,3 +120,22 @@ SELECT (
         LEFT JOIN user_identities i ON i.issuer = o.issuer AND i.subject = o.subject AND i.user_id = o.account_id
         WHERE o.account_id = ANY(sqlc.arg(user_ids)::uuid[]) AND i.id IS NULL)
 )::bigint AS differences;
+
+-- name: ProviderChallenge :one
+-- accounts-go 0.4 binds a provider challenge to the issuer, subject and time of linking.
+-- Only the address current at the start of this challenge can take an invitation.
+SELECT EXISTS (
+    SELECT FROM accounts_go.totp_challenges c
+    JOIN accounts_go.totp_enrollments e ON e.id = c.enrollment_id
+    JOIN accounts_go.accounts a ON a.id = e.account_id
+    JOIN accounts_go.oidc_identities i ON i.account_id = a.id
+    WHERE c.challenge_hash = $1 AND a.id = $2 AND a.email = $3
+      AND a.updated_at <= c.created_at
+      AND c.password_digest = sha256(
+          convert_to('oidc', 'UTF8') || decode('00', 'hex') ||
+          convert_to(i.issuer, 'UTF8') || decode('00', 'hex') ||
+          convert_to(i.subject, 'UTF8') || decode('00', 'hex') ||
+          convert_to(rtrim(rtrim(to_char(i.created_at AT TIME ZONE 'UTC',
+              'YYYY-MM-DD"T"HH24:MI:SS.US'), '0'), '.') || 'Z', 'UTF8')
+      )
+);

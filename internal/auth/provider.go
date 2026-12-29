@@ -41,7 +41,7 @@ func (s *Service) providerTransport() http.RoundTripper {
 			}
 		}
 		res, err := s.o.Transport.RoundTrip(r)
-		if err != nil || res.StatusCode != http.StatusOK {
+		if err != nil || res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusMultipleChoices {
 			return res, err
 		}
 		body, err := io.ReadAll(io.LimitReader(res.Body, maxTokenAnswer))
@@ -49,11 +49,17 @@ func (s *Service) providerTransport() http.RoundTripper {
 		if err != nil {
 			return nil, err //nolint:wrapcheck // A transport hands on the error of the connection.
 		}
-		if !verifiedAddress(body) {
+		if email := verifiedAddress(body); email == "" {
 			s.o.Logger.WarnContext(ctx, "a sign-in failed: the provider sent no verified email address")
 			body, res.StatusCode, res.Status = []byte(`{"error":"access_denied"}`), http.StatusForbidden, "403 Forbidden"
 			res.Header.Del("Content-Length")
 			res.ContentLength = int64(len(body))
+		} else if s.names.plain {
+			// The local callback can finish without TakeReturn. Only after accounts-go
+			// validates this token does it call Admit for that sign-in.
+			if o := outcomeFrom(ctx); o != nil {
+				o.providerEmailKey = strings.ToLower(email)
+			}
 		}
 		res.Body = io.NopCloser(bytes.NewReader(body))
 		return res, nil
@@ -93,34 +99,37 @@ func plain(address string) string {
 // verifiedAddress reads the ID token of an answer. Some providers send the flag as text. Names of
 // claims are exact, and a name that comes twice or in another spelling makes the token unusable,
 // because the library could read the other one.
-func verifiedAddress(answer []byte) bool {
+func verifiedAddress(answer []byte) string {
 	var tokens struct {
 		ID string `json:"id_token"`
 	}
 	if json.Unmarshal(answer, &tokens) != nil {
-		return false
+		return ""
 	}
 	parts := strings.Split(tokens.ID, ".")
 	if len(parts) != 3 {
-		return false
+		return ""
 	}
 	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
-		return false
+		return ""
 	}
 	var claims map[string]jsontext.Value
 	if json.Unmarshal(payload, &claims) != nil {
-		return false
+		return ""
 	}
 	for name := range claims {
 		if name != "email" && strings.EqualFold(name, "email") {
-			return false
+			return ""
 		}
 	}
 	var email string
 	if json.Unmarshal(claims["email"], &email) != nil || strings.TrimSpace(email) == "" {
-		return false
+		return ""
 	}
 	flag := string(claims["email_verified"])
-	return flag == "true" || flag == `"true"`
+	if flag == "true" || flag == `"true"` {
+		return strings.TrimSpace(email)
+	}
+	return ""
 }

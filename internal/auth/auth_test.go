@@ -100,6 +100,16 @@ func TestTheProviderMayComeLater(t *testing.T) {
 	<-ended
 }
 
+// createdToken makes the provider answer the token request with another success status.
+type createdToken struct{ http.ResponseWriter }
+
+func (w createdToken) WriteHeader(status int) {
+	if status == http.StatusOK {
+		status = http.StatusCreated
+	}
+	w.ResponseWriter.WriteHeader(status)
+}
+
 // On this machine everything speaks plain HTTP, and the web app follows the trip by a request.
 func TestPlainHTTPOnThisMachine(t *testing.T) {
 	t.Parallel()
@@ -108,7 +118,13 @@ func TestPlainHTTPOnThisMachine(t *testing.T) {
 	app := httptest.NewServer(mux)
 	t.Cleanup(app.Close)
 	provider := stub(t, app.URL)
-	mux.Handle("/local-provider/", http.StripPrefix("/local-provider", provider.Handler()))
+	local := http.StripPrefix("/local-provider", provider.Handler())
+	mux.HandleFunc("/local-provider/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			w = createdToken{w}
+		}
+		local.ServeHTTP(w, r)
+	})
 	issuer := strings.Replace(app.URL, "http://", "https://", 1) + "/local-provider"
 	provider.SetIssuer(issuer)
 	o.AppURL, o.Issuer, o.PlainProvider = app.URL, issuer, true
@@ -166,6 +182,14 @@ func TestPlainHTTPOnThisMachine(t *testing.T) {
 	}
 	if status, _ = ask(http.MethodGet, app.URL+"/v1/sessions/current", ""); status != http.StatusUnauthorized {
 		t.Errorf("after the sign-out = %d", status)
+	}
+	provider.SetClaims(map[string]any{"sub": "ada", "email": "ada@example.com", "email_verified": false})
+	status, body = ask(http.MethodPost, app.URL+"/v1/sessions/oidc/start", `{"provider":"oidc"}`)
+	if err := json.Unmarshal([]byte(body), &start); err != nil || status != http.StatusOK {
+		t.Fatalf("start = %d", status)
+	}
+	if status, _ = ask(http.MethodGet, strings.Replace(start.URL, "https://", "http://", 1), ""); status != http.StatusUnauthorized {
+		t.Errorf("unverified address = %d", status)
 	}
 }
 
