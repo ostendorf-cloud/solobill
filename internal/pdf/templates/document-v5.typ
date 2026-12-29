@@ -130,7 +130,15 @@
   if gap > 0mm {v(gap)}
 }
 #let data-row(pairs) = if pairs.len() > 0 {
-  let widths = pairs.map(m => if m.path == "subject" {1fr} else if m.path == "number" {38mm} else if m.path == "customer.number" {30mm} else if m.path == "issue_date" {32mm} else if m.path.starts-with("service_period") or m.path == "valid_until" {39mm} else {1fr})
+  // Give the first field the space left by any omitted fields.
+  let widths = pairs.enumerate().map(((i, m)) => {
+    if i == 0 { 1fr }
+    else if m.path == "number" { 38mm }
+    else if m.path == "customer.number" { 30mm }
+    else if m.path == "issue_date" { 32mm }
+    else if m.path.starts-with("service_period") or m.path == "valid_until" { 39mm }
+    else { 1fr }
+  })
   grid(columns: widths, column-gutter: 2mm,
     ..pairs.enumerate().map(((i,m)) => fit(flush-right: i == pairs.len()-1 and i != 0, mark => {
       text(size: 8.6pt, weight: "bold", mark("template.meta",m.label))
@@ -215,7 +223,6 @@
     .map(t => {
       if t.strong {
         (
-          
           grid.cell(inset: (top: 1.8mm, bottom: 0.9mm), fit(mark => text(
             size: 11pt,
             weight: "bold",

@@ -4,7 +4,9 @@ package pdf
 
 import (
 	"bytes"
+	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
@@ -62,5 +64,21 @@ func TestDocumentV5(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestV5PageLimit(t *testing.T) {
+	t.Parallel()
+	p := examples.Base()
+	p.Subject = ""
+	line := p.Lines[0]
+	line.Description = strings.Repeat("Long description\n", 19) + "End"
+	p.Lines = make([]docpayload.Line, 1000)
+	for i := range p.Lines {
+		p.Lines[i] = line
+	}
+	var invalid *InvalidPayloadError
+	if err := CheckPrintable(p); !errors.As(err, &invalid) || !strings.Contains(invalid.Details["lines"], "pages") {
+		t.Fatalf("expected page limit, got %v", err)
 	}
 }
