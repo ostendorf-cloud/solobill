@@ -40,8 +40,8 @@ watch(
       props.customers.find((item) => item.id === wanted)?.buyer_reference
     const reference = referenceOf(id)
     const held = form.values.buyerReference
-    if (reference !== undefined && (held === '' || held === referenceOf(previous))) {
-      form.values.buyerReference = reference
+    if (held === '' || held === referenceOf(previous)) {
+      form.values.buyerReference = reference ?? ''
     }
   },
 )
