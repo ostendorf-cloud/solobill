@@ -3,6 +3,7 @@
 package dataimport_test
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"regexp"
@@ -11,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"golang.org/x/text/language"
+	"golang.org/x/text/message"
 
 	"github.com/ostendorf-cloud/solobill/internal/category"
 	"github.com/ostendorf-cloud/solobill/internal/dataimport"
@@ -53,6 +56,35 @@ func TestTheGuideNamesTheFormat(t *testing.T) {
 		slices.Sort(got)
 		if diff := cmp.Diff(categories, got); diff != "" {
 			t.Errorf("category keys in %s (-want +got):\n%s", path, diff)
+		}
+	}
+}
+
+func TestImportGuideLimits(t *testing.T) {
+	t.Parallel()
+	for _, guide := range []struct {
+		prefix, entries, rows, unpacked string
+		locale                          language.Tag
+	}{
+		{"", "entries", "rows", "unpacked", language.AmericanEnglish},
+		{"de/", "Einträge", "Zeilen", "entpackt", language.German},
+	} {
+		path := guide.prefix + "02.guides/17.import-earlier-years.md"
+		page, err := fs.ReadFile(os.DirFS("../../docs"), path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		printer := message.NewPrinter(guide.locale)
+		for _, limit := range []string{
+			printer.Sprintf("%d %s", dataimport.MaxEntries, guide.entries),
+			printer.Sprintf("%d %s", dataimport.MaxTableRows, guide.rows),
+			fmt.Sprintf("%g MiB,", float64(dataimport.MaxArchiveSize)/(1<<20)),
+			fmt.Sprintf("%g MiB %s", float64(dataimport.MaxUnpackedSize)/(1<<20), guide.unpacked),
+			fmt.Sprintf("%g MiB.", float64(dataimport.MaxTableSize)/(1<<20)),
+		} {
+			if !strings.Contains(string(page), " "+limit) {
+				t.Errorf("%s: missing limit %q", path, limit)
+			}
 		}
 	}
 }
