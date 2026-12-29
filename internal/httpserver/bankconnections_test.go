@@ -863,17 +863,23 @@ func TestDeletionRetriesBankFailure(t *testing.T) {
 func TestDeletionEndsFormerMembersConsent(t *testing.T) {
 	t.Parallel()
 	b := newBanking(t)
-	b.addApplication()
-	c := b.connect()
-	other := b.join(bob, "owner")
+	// More businesses than one page of consents, none with a current membership.
 	id := b.userID()
-	call[struct{}](other, http.MethodDelete, b.base+"/members/"+id, nil, http.StatusNoContent)
+	const count = 11
+	for i := range count {
+		if i > 0 {
+			b.books = b.person.taxed()
+		}
+		b.addApplication()
+		b.connect()
+		other := b.join(bob, "owner")
+		call[struct{}](other, http.MethodDelete, b.base+"/members/"+id, nil, http.StatusNoContent)
+	}
 	call[object](b.person, http.MethodPost, deletePath, object{"challenge": b.proveDeletion(ada)}, http.StatusAccepted)
 	if err := b.f.auth.CleanUp(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	b.person = other
-	if b.stub.EndedSessions() != 1 || b.connection(c).State != "revoked" {
+	if b.stub.EndedSessions() != count || len(b.f.rows("SELECT id::text FROM bank_connections WHERE state='revoked' AND session_id IS NULL")) != count {
 		t.Fatal("former member's consent survived")
 	}
 }

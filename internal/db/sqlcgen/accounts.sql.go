@@ -192,8 +192,16 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) erro
 const deletionImpact = `-- name: DeletionImpact :many
 SELECT business_id::uuid AS business_id, name::text AS name, effect::text AS effect
 FROM solobill_deletion_impact($1::uuid)
+WHERE business_id > $2::uuid
 ORDER BY business_id
+LIMIT $3
 `
+
+type DeletionImpactParams struct {
+	UserID  uuid.UUID
+	After   uuid.UUID
+	MaxRows int32
+}
 
 type DeletionImpactRow struct {
 	BusinessID uuid.UUID
@@ -201,8 +209,8 @@ type DeletionImpactRow struct {
 	Effect     string
 }
 
-func (q *Queries) DeletionImpact(ctx context.Context, userID uuid.UUID) ([]DeletionImpactRow, error) {
-	rows, err := q.db.Query(ctx, deletionImpact, userID)
+func (q *Queries) DeletionImpact(ctx context.Context, arg DeletionImpactParams) ([]DeletionImpactRow, error) {
+	rows, err := q.db.Query(ctx, deletionImpact, arg.UserID, arg.After, arg.MaxRows)
 	if err != nil {
 		return nil, err
 	}
@@ -589,28 +597,31 @@ func (q *Queries) UnimportedUsers(ctx context.Context) ([]UnimportedUsersRow, er
 }
 
 const userBankConsents = `-- name: UserBankConsents :many
-SELECT id::uuid AS id, business_id::uuid AS business_id FROM solobill_user_bank_consents($1::uuid)
-ORDER BY business_id, id
+SELECT DISTINCT business_id::uuid AS business_id FROM solobill_user_bank_consents($1::uuid)
+WHERE business_id > $2::uuid
+ORDER BY business_id
+LIMIT $3
 `
 
-type UserBankConsentsRow struct {
-	ID         uuid.UUID
-	BusinessID uuid.UUID
+type UserBankConsentsParams struct {
+	UserID  uuid.UUID
+	After   uuid.UUID
+	MaxRows int32
 }
 
-func (q *Queries) UserBankConsents(ctx context.Context, userID uuid.UUID) ([]UserBankConsentsRow, error) {
-	rows, err := q.db.Query(ctx, userBankConsents, userID)
+func (q *Queries) UserBankConsents(ctx context.Context, arg UserBankConsentsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, userBankConsents, arg.UserID, arg.After, arg.MaxRows)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []UserBankConsentsRow{}
+	items := []uuid.UUID{}
 	for rows.Next() {
-		var i UserBankConsentsRow
-		if err := rows.Scan(&i.ID, &i.BusinessID); err != nil {
+		var business_id uuid.UUID
+		if err := rows.Scan(&business_id); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
+		items = append(items, business_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

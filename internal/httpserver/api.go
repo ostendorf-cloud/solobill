@@ -15,6 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/auth"
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
@@ -99,7 +100,7 @@ func (a *api) GetMe(ctx context.Context, _ gen.GetMeRequestObject) (gen.GetMeRes
 }
 
 func (a *api) GetDeletionImpact(ctx context.Context, _ gen.GetDeletionImpactRequestObject) (gen.GetDeletionImpactResponseObject, error) {
-	rows, err := sqlcgen.New(a.Pool).DeletionImpact(ctx, userFrom(ctx).ID)
+	rows, err := auth.DeletionImpact(ctx, sqlcgen.New(a.Pool), userFrom(ctx).ID)
 	if err != nil {
 		return nil, fmt.Errorf("read the deletion impact: %w", err)
 	}

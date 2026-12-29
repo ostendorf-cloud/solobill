@@ -45,7 +45,9 @@ SELECT (email_verified_at IS NOT NULL)::boolean AS verified FROM accounts_go.acc
 -- name: DeletionImpact :many
 SELECT business_id::uuid AS business_id, name::text AS name, effect::text AS effect
 FROM solobill_deletion_impact(sqlc.arg(user_id)::uuid)
-ORDER BY business_id;
+WHERE business_id > sqlc.arg(after)::uuid
+ORDER BY business_id
+LIMIT sqlc.arg(max_rows);
 
 -- name: SaveDeletionConfirmation :exec
 INSERT INTO account_deletion_confirmations (id, user_id, business_ids) VALUES ($1, $2, $3)
@@ -66,8 +68,10 @@ SELECT EXISTS (SELECT FROM memberships m WHERE m.business_id = $1 AND m.role = '
 AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = m.user_id));
 
 -- name: UserBankConsents :many
-SELECT id::uuid AS id, business_id::uuid AS business_id FROM solobill_user_bank_consents(sqlc.arg(user_id)::uuid)
-ORDER BY business_id, id;
+SELECT DISTINCT business_id::uuid AS business_id FROM solobill_user_bank_consents(sqlc.arg(user_id)::uuid)
+WHERE business_id > sqlc.arg(after)::uuid
+ORDER BY business_id
+LIMIT sqlc.arg(max_rows);
 
 -- name: DeleteBusiness :one
 SELECT solobill_delete_business(sqlc.arg(business_id)::uuid, sqlc.arg(user_id)::uuid)::boolean AS deleted;

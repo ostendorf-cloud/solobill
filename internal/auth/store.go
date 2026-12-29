@@ -146,6 +146,25 @@ func (t *store) reconcile(ctx context.Context, i accounts.Identity, email string
 	return err
 }
 
+const deletionBatch = 10
+
+// DeletionImpact reads every business in the order used to compare confirmations.
+func DeletionImpact(ctx context.Context, q *sqlcgen.Queries, id uuid.UUID) ([]sqlcgen.DeletionImpactRow, error) {
+	var all []sqlcgen.DeletionImpactRow
+	params := sqlcgen.DeletionImpactParams{UserID: id, MaxRows: deletionBatch}
+	for {
+		rows, err := q.DeletionImpact(ctx, params)
+		if err != nil {
+			return nil, fmt.Errorf("read deletion impact page: %w", err)
+		}
+		all = append(all, rows...)
+		if len(rows) < deletionBatch {
+			return all, nil
+		}
+		params.After = rows[len(rows)-1].BusinessID
+	}
+}
+
 // checkDeletion runs under the account lock at both the request and the click.
 func (s *Service) checkDeletion(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	q := sqlcgen.New(tx)
@@ -155,7 +174,7 @@ func (s *Service) checkDeletion(ctx context.Context, tx pgx.Tx, id uuid.UUID) er
 	if _, err := q.LockSoleOwnerships(ctx, id); err != nil {
 		return fmt.Errorf("lock the businesses: %w", err)
 	}
-	impact, err := q.DeletionImpact(ctx, id)
+	impact, err := DeletionImpact(ctx, q, id)
 	if err != nil {
 		return fmt.Errorf("read the deletion impact: %w", err)
 	}
@@ -260,35 +279,46 @@ func (s *Service) cleanup(ctx context.Context, id uuid.UUID, accepted time.Time)
 		return false, fmt.Errorf("read the confirmed businesses: %w", err)
 	}
 	var failures []error
+	failed := make(map[uuid.UUID]bool)
+	memberships := sqlcgen.UserBusinessesParams{UserID: id, MaxRows: deletionBatch}
 	for {
-		left, err := sqlcgen.New(s.o.Pool).UserBusinesses(ctx, sqlcgen.UserBusinessesParams{UserID: id, MaxRows: 100})
+		left, err := q.UserBusinesses(ctx, memberships)
 		if err != nil {
 			return false, fmt.Errorf("list the businesses: %w", err)
 		}
-		if len(left) == 0 {
-			break
-		}
 		for _, b := range left {
+			memberships.After = b.BusinessID
 			if err := s.leave(ctx, b.BusinessID, id); err != nil {
+				failed[b.BusinessID] = true
 				failures = append(failures, err)
 			}
 		}
-		if len(failures) != 0 {
-			return false, errors.Join(failures...)
+		if len(left) < deletionBatch {
+			break
 		}
 	}
-	consents, err := q.UserBankConsents(ctx, id)
-	if err != nil {
-		return false, fmt.Errorf("list the bank consents: %w", err)
-	}
 	businesses := make(map[uuid.UUID]bool)
-	for _, consent := range consents {
-		businesses[consent.BusinessID] = false
+	params := sqlcgen.UserBankConsentsParams{UserID: id, MaxRows: deletionBatch}
+	for {
+		consents, err := q.UserBankConsents(ctx, params)
+		if err != nil {
+			return false, fmt.Errorf("list the bank consents: %w", err)
+		}
+		for _, b := range consents {
+			businesses[b] = false
+			params.After = b
+		}
+		if len(consents) < deletionBatch {
+			break
+		}
 	}
 	for _, b := range remove {
 		businesses[b] = true
 	}
 	for b, whole := range businesses {
+		if failed[b] {
+			continue
+		}
 		if s.o.EndConsents == nil {
 			failures = append(failures, errors.New("bank consent cleanup is unavailable"))
 			continue

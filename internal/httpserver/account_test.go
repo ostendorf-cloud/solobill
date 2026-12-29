@@ -1167,3 +1167,57 @@ func TestConcurrentCleanupOfTwoBusinesses(t *testing.T) {
 		t.Fatal("the shared invoice changed")
 	}
 }
+
+func TestCleanupRetriesOnlyFailedBusiness(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	p := f.person(ada)
+	var ids []string
+	for range 11 {
+		ids = append(ids, p.shop().id)
+	}
+	slices.Sort(ids)
+	impact := call[gen.DeletionImpact](p, http.MethodGet, deletePath+"-impact", nil, http.StatusOK)
+	if len(impact.Businesses) != len(ids) {
+		t.Fatal("incomplete impact")
+	}
+	call[object](p, http.MethodPost, deletePath, object{"challenge": p.proveDeletion(ada), "business_ids": ids}, http.StatusAccepted)
+	f.rows("ALTER TABLE memberships ADD CONSTRAINT fail_leave CHECK (removed_at IS NULL OR business_id <> '" + ids[0] + "')")
+	if err := f.auth.CleanUp(t.Context()); err == nil {
+		t.Fatal("cleanup did not report the failed membership")
+	}
+	if got := f.rows("SELECT id::text FROM businesses"); !slices.Equal(got, ids[:1]) {
+		t.Fatal(got)
+	}
+	f.rows("ALTER TABLE memberships DROP CONSTRAINT fail_leave")
+	if err := f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.rows("SELECT id::text FROM businesses"); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+func TestInvitationDuringAccountDeletion(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	owner := f.person(ada).shop()
+	call[gen.Invitation](owner.person, http.MethodPost, owner.base+"/invitations", object{"email": bob, "role": "owner"}, http.StatusCreated)
+	proof := object{"challenge": owner.proveDeletion(ada), "business_ids": []string{owner.id}}
+	var status int
+	var other person
+	var done sync.WaitGroup
+	done.Go(func() { status = owner.do(http.MethodPost, deletePath, proof).Code })
+	done.Go(func() { other = f.person(bob) })
+	done.Wait()
+	joined := len(f.rows("SELECT user_id::text FROM memberships WHERE business_id=$1 AND user_id=$2", owner.id, other.userID())) != 0
+	if joined && status != http.StatusConflict || !joined && status != http.StatusAccepted {
+		t.Fatalf("joined = %v, deletion = %d", joined, status)
+	}
+	if err := f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if exists := len(f.rows("SELECT id::text FROM businesses WHERE id=$1", owner.id)) != 0; exists != joined {
+		t.Fatal("unexpected business after cleanup")
+	}
+}
