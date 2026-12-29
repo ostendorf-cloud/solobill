@@ -17,6 +17,7 @@ const ready = computed(() => store.data.value?.state === 'ready')
 const logo = useLogoQuery(businessId, () => props.business.logo_sha256, ready)
 const id = useId()
 const removing = ref(false)
+const uploadError = computed(() => logoErrorKey(failure.value))
 const tooLarge = ref(false)
 
 // A stored logo cannot be deleted, so nothing is sent before the person has confirmed the file.
@@ -62,7 +63,10 @@ async function remove() {
     <h2 :id="`${id}-title`" class="font-semibold">{{ t('logo.title') }}</h2>
     <p class="text-sm text-muted-foreground">{{ t('logo.text') }}</p>
     <FileStoreNotice :state="store.data.value?.state" />
-    <ProblemAlert :error="failure ?? logo.error.value ?? store.error.value" />
+    <UiAlert v-if="uploadError" variant="destructive" role="alert"
+      ><UiAlertDescription>{{ t(uploadError) }}</UiAlertDescription></UiAlert
+    >
+    <ProblemAlert v-else :error="failure ?? logo.error.value ?? store.error.value" />
     <img
       v-if="business.logo_sha256 && logo.data.value"
       :src="logo.data.value"

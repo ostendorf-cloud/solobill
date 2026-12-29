@@ -56,6 +56,13 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await navigate(page, 'Invoices')
   await page.getByRole('link', { name: 'New invoice' }).first().click()
   await page.getByRole('combobox', { name: 'Customer', exact: true }).selectOption({ label: 'Beispiel GmbH' })
+  await page.getByLabel('Subject', { exact: true }).fill('Summer workshop')
+  await expect(page.getByRole('combobox', { name: 'Payment term', exact: true })).toHaveValue(
+    '0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e',
+  )
+  await page.getByRole('combobox', { name: 'Payment term', exact: true }).selectOption({ label: 'Bar' })
+  await expect(page.getByText(/Issuing records the full/)).toBeVisible()
+  await page.getByRole('combobox', { name: 'Payment term', exact: true }).selectOption({ label: '14 Tage' })
   await page.getByRole('textbox', { name: 'Description' }).fill('Consulting')
   await page.getByRole('textbox', { name: 'Quantity' }).fill('2.5')
   await page.getByRole('textbox', { name: 'Unit price (EUR)' }).fill('90')

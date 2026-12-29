@@ -31,6 +31,7 @@ const me: Schemas['Me'] = {
 }
 
 interface State {
+  terms: Schemas['PaymentTerm'][]
   me: Schemas['Me']
   businesses: Business[]
   customers: Customer[]
@@ -68,6 +69,25 @@ interface State {
   devices: string[]
 }
 const empty = (): State => ({
+  terms: [
+    {
+      id: '0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e',
+      kind: 'days',
+      days: 14,
+      name: '14 Tage',
+      text_de: 'Zahlbar bis {due_date}.',
+      text_en: 'Pay by {due_date}.',
+      is_default: true,
+    },
+    {
+      id: '0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f',
+      kind: 'paid',
+      name: 'Bar',
+      text_de: 'Bereits bar erhalten.',
+      text_en: 'Already received in cash.',
+      is_default: false,
+    },
+  ],
   bank: { enabled: false, connections: [] },
   me: { ...me },
   businesses: [],
@@ -186,9 +206,12 @@ function amounts(input: { lines: Schemas['LineInput'][]; discount?: Discount }) 
 }
 
 function invoice(input: Schemas['InvoiceInput'], company: Business, previous?: Invoice): Invoice {
+  const term = state.terms.find((t) => t.id === input.payment_term_id)
   const customer = state.customers.find((item) => item.id === input.customer_id)!
   const regime = previous?.save_vat_regime ?? (company.current_vat_regime || 'standard')
   return {
+    payment_days: term?.days,
+    payment_template: input.language === 'en-US' ? term?.text_en : term?.text_de,
     payment_terms: '',
     notes: '',
     customer_reference: '',
@@ -1204,6 +1227,14 @@ createServer(async (request, response) => {
     return send(response, 200, company)
   }
 
+  if (resource === 'payment-terms') {
+    if (method === 'PUT')
+      state.terms = ((await read(request)) as Schemas['PaymentTerms']).items.map((item) => ({
+        ...item,
+        id: item.id ?? id(),
+      }))
+    return send(response, 200, { items: state.terms })
+  }
   if ((resource === 'receipts' || resource === 'logo') && state.store !== 'ready')
     return problem(response, 503, 'file_store_unavailable')
   const sendFile = (type: string, name: string, content: Buffer | string) => {
@@ -1583,6 +1614,15 @@ createServer(async (request, response) => {
       if (!current.cancellation && !current.service_date_from)
         errors.push({ field: 'service_period', code: 'required' })
       if (errors.length) return problem(response, 400, 'validation_failed', errors)
+      if (current.payment_term_id && current.payment_days === undefined && current.totals.gross_cents > 0) {
+        if (!current.cash_account_id) return problem(response, 400, 'invalid_request')
+        booking({
+          document_id: current.id,
+          money_account_id: current.cash_account_id,
+          payment_date: current.payment_date,
+          gross_cents: current.totals.gross_cents,
+        })
+      }
       return send(response, 200, settled(issue(current)))
     }
     if (method === 'DELETE') {

@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   emptyInvoice,
+  expandTerms,
+  dueDay,
   emptyLine,
   emptyQuote,
   invoiceValues,
@@ -169,4 +171,12 @@ describe('toBusinessInput', () => {
       quote_number_format: 'AN-{year}{seq}',
     })
   })
+})
+
+it('previews payment dates across leap day in the document language', () => {
+  const day = dueDay('2028-02-28', 2)
+  expect(day).toBe('2028-03-01')
+  expect(expandTerms('{days} Tage bis {due_date}', 2, day, 'de-DE')).toBe('2 Tage bis 01.03.2028')
+  expect(expandTerms('Pay by {due_date}', 2, day, 'en-US')).toBe('Pay by 1 March 2028')
+  expect(expandTerms('Cash', undefined, '', 'en-US')).toBe('Cash')
 })

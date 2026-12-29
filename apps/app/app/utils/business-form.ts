@@ -18,6 +18,7 @@ export const businessFields = [
   'email',
   'phone',
   'website',
+  'owner',
   'contact_name',
   'footer_text',
   'invoice_number_format',
@@ -63,6 +64,7 @@ export const customerFields = [
   'country_code',
   'email',
   'vat_id',
+  'payment_term_id',
   'buyer_reference',
 ] as const
 
@@ -82,7 +84,12 @@ export function toCustomerInput(values: CustomerValues): CustomerInput {
     (typeof customerFields)[number],
     string
   >
-  return { ...input, country_code: input.country_code.toUpperCase(), language: values.language }
+  return {
+    ...input,
+    payment_term_id: input.payment_term_id || undefined,
+    country_code: input.country_code.toUpperCase(),
+    language: values.language,
+  }
 }
 
 /** A country code is two letters or empty. */

@@ -5,6 +5,7 @@ import { toApiError } from '../../../packages/api-client/src/index'
 import {
   describeField,
   errorMessageKey,
+  logoErrorKey,
   errorMessageParams,
   fieldErrors,
   namesFields,
@@ -119,4 +120,12 @@ describe('errors of a bank file', () => {
     expect(errorMessageParams(error)).toEqual({ unknown: unknown.join(', '), missing: missing.join(', ') })
     expect(namesFields(error)).toBe(false)
   })
+})
+
+it('explains logo limits and formats at the upload', () => {
+  expect(logoErrorKey(problem('too_large'))).toBe('logo.tooLarge')
+  expect(logoErrorKey(problem('file_type_not_allowed'))).toBe('logo.wrongType')
+  expect(errorMessageKey(problem('logo_too_many_pixels'))).toBe('errors.code.logoTooManyPixels')
+  expect(errorMessageKey(problem('logo_not_printable'))).toBe('errors.code.logoNotPrintable')
+  expect(errorMessageKey(problem('logo_unreadable'))).toBe('errors.code.logoUnreadable')
 })

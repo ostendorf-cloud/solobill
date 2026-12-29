@@ -423,7 +423,9 @@
     "taxCase": "Taxation",
     "taxExemptionReason": "Reason for the exemption",
     "bankTransaction": "Bank transaction",
-    "bankMark": "Mark"
+    "bankMark": "Mark",
+    "owner": "Owner",
+    "documentSubject": "Subject"
   },
   "role": {
     "owner": "Owner",
@@ -888,6 +890,7 @@
     "receipt": "Receipt"
   },
   "logo": {
+    "wrongType": "Choose a PNG or JPEG file for the logo.",
     "title": "Logo",
     "text": "The logo prints at the top of invoices and quotes that you issue from now on. Issued documents do not change.",
     "alt": "Logo of {name}",
@@ -1588,5 +1591,29 @@
       "consent_ended": "@:{'app.name'} can no longer read a bank. Renew the consent.",
       "sync_failing": "A bank sync keeps failing. See what is wrong in @:{'app.name'}."
     }
+  },
+  "terms": {
+    "choice": "Payment term",
+    "fallback": "Business default",
+    "manual": "Manual entry",
+    "retired": "Saved payment term",
+    "warning": "Issuing records the full invoice amount as a cash payment. Check the cash account and payment date.",
+    "reset": "Apply payment term again",
+    "title": "Payment terms",
+    "hint": "For payment deadlines, Solobill replaces {days} with the number of days and {date} with the due date. Zero days means due immediately. Removing a term resets affected customers to the business default.",
+    "add": "Add payment term",
+    "name": "Payment term name",
+    "kind": "Payment type",
+    "days": "Days until due",
+    "cash": "Already received in cash",
+    "de": "German text",
+    "en": "English text",
+    "up": "Move up",
+    "down": "Move down",
+    "standard": "Default",
+    "choose": "Make default",
+    "remove": "Remove term",
+    "save": "Save payment terms",
+    "saved": "Payment terms saved."
   }
 }

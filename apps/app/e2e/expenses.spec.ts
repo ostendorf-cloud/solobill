@@ -85,6 +85,8 @@ test('an owner sets and removes the logo', async ({ page }) => {
   await expect(page.getByText('Your documents have no logo.')).toBeVisible()
   const logo = { name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('png') }
   const input = page.getByLabel('Choose logo')
+  await input.setInputFiles({ ...logo, buffer: Buffer.alloc(5 * 1024 * 1024 + 1) })
+  await expect(page.getByText(/larger than 5 MiB/)).toBeVisible()
   const dialog = page.getByRole('alertdialog')
   await input.setInputFiles(logo)
   await expect(dialog).toContainText('until Dec 31, 2034')

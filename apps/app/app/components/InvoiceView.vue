@@ -29,8 +29,11 @@ const facts = computed(() => {
       : [
           { label: t('fields.serviceFrom'), value: date(invoice.service_date_from) },
           { label: t('fields.serviceTo'), value: date(invoice.service_date_to) },
-          { label: t('fields.dueDate'), value: date(invoice.due_date) },
+          invoice.payment_date
+            ? { label: t('fields.paymentDate'), value: date(invoice.payment_date) }
+            : { label: t('fields.dueDate'), value: date(invoice.due_date) },
         ]),
+    { label: t('fields.documentSubject'), value: invoice.subject ?? '' },
     { label: t('fields.customerReference'), value: invoice.customer_reference },
     { label: t('fields.buyerReference'), value: invoice.buyer_reference },
     ...(invoice.cancellation ? [] : [{ label: t('fields.paymentTerms'), value: invoice.payment_terms }]),

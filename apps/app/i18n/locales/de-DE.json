@@ -423,7 +423,9 @@
     "taxCase": "Besteuerung",
     "taxExemptionReason": "Grund der Steuerbefreiung",
     "bankTransaction": "Umsatz",
-    "bankMark": "Markierung"
+    "bankMark": "Markierung",
+    "owner": "Inhaber",
+    "documentSubject": "Betreff"
   },
   "role": {
     "owner": "Inhaber",
@@ -888,6 +890,7 @@
     "receipt": "Beleg"
   },
   "logo": {
+    "wrongType": "Wähle für das Logo eine PNG- oder JPEG-Datei.",
     "title": "Logo",
     "text": "Das Logo steht oben auf Rechnungen und Angeboten, die du ab jetzt ausstellst. Ausgestellte Dokumente ändern sich nicht.",
     "alt": "Logo von {name}",
@@ -1588,5 +1591,29 @@
       "consent_ended": "@:{'app.name'} kann eine Bank nicht mehr lesen. Erneuere die Zustimmung.",
       "sync_failing": "Ein Bankabruf schlägt wiederholt fehl. Sieh in @:{'app.name'} nach."
     }
+  },
+  "terms": {
+    "choice": "Zahlungsbedingung",
+    "fallback": "Standard des Unternehmens",
+    "manual": "Eigener Text",
+    "retired": "Gespeicherte Zahlungsbedingung",
+    "warning": "Beim Ausstellen wird der volle Rechnungsbetrag als Barzahlung gebucht. Prüfe Kasse und Zahlungstag.",
+    "reset": "Zahlungsbedingung erneut übernehmen",
+    "title": "Zahlungsbedingungen",
+    "hint": "Für Zahlungsfristen ersetzt Solobill {days} durch die Anzahl der Tage und {date} durch das Fälligkeitsdatum. Null Tage bedeutet sofort. Wenn du eine Bedingung entfernst, gilt für die betroffenen Kunden wieder der Standard.",
+    "add": "Zahlungsbedingung hinzufügen",
+    "name": "Name der Zahlungsbedingung",
+    "kind": "Art der Zahlung",
+    "days": "Tage bis zur Fälligkeit",
+    "cash": "Bereits bar erhalten",
+    "de": "Deutscher Text",
+    "en": "Englischer Text",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "standard": "Standard",
+    "choose": "Als Standard festlegen",
+    "remove": "Bedingung entfernen",
+    "save": "Zahlungsbedingungen speichern",
+    "saved": "Zahlungsbedingungen gespeichert."
   }
 }
