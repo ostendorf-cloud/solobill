@@ -4,9 +4,11 @@ package httpserver_test
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -23,7 +25,10 @@ import (
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
+	"github.com/ostendorf-cloud/solobill/internal/httpserver"
+	"github.com/ostendorf-cloud/solobill/internal/invoice"
 	"github.com/ostendorf-cloud/solobill/internal/logo"
+	"github.com/ostendorf-cloud/solobill/internal/pdf"
 	"github.com/ostendorf-cloud/solobill/internal/receipt"
 )
 
@@ -456,4 +461,39 @@ func TestScaledLogo(t *testing.T) {
 	if _, _, _, a := got.At(0, 0).RGBA(); a != 0 || got.Bounds() != image.Rect(0, 0, 2400, 761) {
 		t.Errorf("logo %v, alpha %d", got.Bounds(), a)
 	}
+}
+
+type refusingPrinter struct {
+	invoice.Renderer
+	err error
+}
+
+func (p refusingPrinter) CheckLogo(context.Context, []byte) error { return p.err }
+
+func TestLogoRefusals(t *testing.T) {
+	for name, test := range map[string]struct {
+		err    error
+		status int
+		code   gen.ProblemCode
+	}{
+		"not printable": {errors.New("cannot print"), 400, gen.LogoNotPrintable},
+		"busy":          {pdf.ErrBusy, 503, gen.Unavailable},
+		"unavailable":   {pdf.ErrUnavailable, 503, gen.Unavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, func(o *httpserver.Options) { o.Renderer = refusingPrinter{o.Renderer, test.err} })
+			s := f.person(ada).shop()
+			refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "logo.png", content: picture(t, 5)}, test.status, test.code)
+		})
+	}
+}
+
+func TestLogoPixelLimit(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewGray(image.Rect(0, 0, 4001, 4000))); err != nil {
+		t.Fatal(err)
+	}
+	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "logo.png", content: buf.Bytes()}, 400, gen.LogoTooManyPixels)
 }

@@ -100,6 +100,9 @@ func (s *Service) check(ctx context.Context, content []byte) (string, []byte, er
 			return "", nil, err
 		}
 	}
+	if s.Printer == nil {
+		return "", nil, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "PDFs cannot be made right now")
+	}
 	switch err := s.Printer.CheckLogo(ctx, content); {
 	case errors.Is(err, pdf.ErrUnavailable) || errors.Is(err, pdf.ErrBusy):
 		return "", nil, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "PDFs cannot be made right now")
