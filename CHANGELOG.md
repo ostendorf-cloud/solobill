@@ -1,5 +1,16 @@
 # Changelog
 
+## [v0.6.0](https://github.com/ostendorf-cloud/solobill/compare/v0.5.0...v0.6.0) (2026-12-29)
+
+### Features
+
+- use shared settings page, user menu and sign-in buttons ([#45](https://github.com/ostendorf-cloud/solobill/pull/45))
+- **invoice:** add v5 layout, payment terms and larger logos ([#42](https://github.com/ostendorf-cloud/solobill/pull/42))
+
+### Bug Fixes
+
+- **pdf:** refine the v5 invoice layout ([#46](https://github.com/ostendorf-cloud/solobill/pull/46))
+
 ## [v0.5.0](https://github.com/ostendorf-cloud/solobill/compare/v0.4.0...v0.5.0) (2026-12-29)
 
 ### Breaking Changes
