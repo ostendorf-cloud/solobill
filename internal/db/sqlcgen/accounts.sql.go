@@ -284,6 +284,23 @@ func (q *Queries) LockUser(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	return id_2, err
 }
 
+const lockUserOfIdentity = `-- name: LockUserOfIdentity :exec
+SELECT u.id FROM users u
+JOIN accounts_go.oidc_identities i ON i.account_id = u.id
+WHERE i.issuer = $1 AND i.subject = $2
+FOR NO KEY UPDATE OF u
+`
+
+type LockUserOfIdentityParams struct {
+	Issuer  string
+	Subject string
+}
+
+func (q *Queries) LockUserOfIdentity(ctx context.Context, arg LockUserOfIdentityParams) error {
+	_, err := q.db.Exec(ctx, lockUserOfIdentity, arg.Issuer, arg.Subject)
+	return err
+}
+
 const openInvitations = `-- name: OpenInvitations :many
 SELECT business_id::uuid AS business_id, invitation_id::uuid AS invitation_id, role::text AS role
 FROM solobill_open_invitations($1::text)

@@ -15,6 +15,12 @@ SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE;
 -- name: AccountIsActive :one
 SELECT EXISTS (SELECT FROM accounts_go.accounts WHERE id = $1 AND deleted_at IS NULL);
 
+-- name: LockUserOfIdentity :exec
+SELECT u.id FROM users u
+JOIN accounts_go.oidc_identities i ON i.account_id = u.id
+WHERE i.issuer = $1 AND i.subject = $2
+FOR NO KEY UPDATE OF u;
+
 -- name: LockAccountOfIdentity :one
 SELECT a.id, a.email_key FROM accounts_go.accounts a
 JOIN accounts_go.oidc_identities i ON i.account_id = a.id

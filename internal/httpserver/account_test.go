@@ -4,6 +4,7 @@ package httpserver_test
 
 import (
 	"bytes"
+	"context"
 	"crypto/hmac"
 	"crypto/sha1" //nolint:gosec // The algorithm of the authenticator apps.
 	"encoding/base32"
@@ -17,6 +18,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -493,7 +495,6 @@ func TestDeletingAnAccount(t *testing.T) {
 		t.Errorf("before the deletion = %+v", got)
 	}
 
-
 	proof := object{"challenge": owner.proveDeletion(ada)}
 	if w := owner.do(http.MethodPost, deletePath, object{}); w.Code == http.StatusAccepted {
 		t.Fatal("deleted without a proof")
@@ -552,6 +553,125 @@ func TestDeletingAnAccount(t *testing.T) {
 		t.Error("the deleted account came back")
 	} else if list := call[gen.BusinessList](back, http.MethodGet, "/v1/businesses", nil, http.StatusOK); len(list.Items) != 0 {
 		t.Errorf("a new account has %d businesses", len(list.Items))
+	}
+}
+
+// waitingForLocks counts the connections to the database that wait for a lock.
+const waitingForLocks = `SELECT count(DISTINCT l.pid)::text FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+	WHERE a.datname = current_database() AND NOT l.granted`
+
+// The requests that wait for the locks of a deletion can hold every connection of the pool.
+func TestADeletionNeedsNoFreeConnection(t *testing.T) {
+	t.Parallel()
+	const conns = 4
+	f := newFixtureWithPool(t, conns)
+	owner := f.person(ada).shop()
+	other := owner.join("second@example.com", "owner")
+	member := owner.join("third@example.com", "member").userID()
+	proof := object{"challenge": owner.proveDeletion(ada)}
+
+	admin, err := pgx.Connect(t.Context(), f.database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = admin.Close(context.WithoutCancel(t.Context())) }()
+	held, err := admin.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := held.Exec(t.Context(), "SELECT id FROM businesses WHERE id = $1 FOR UPDATE", owner.id); err != nil {
+		t.Fatal(err)
+	}
+	waiting := func(want string) {
+		t.Helper()
+		for deadline := time.Now().Add(20 * time.Second); ; {
+			got := f.rows(waitingForLocks)
+			if got[0] == want {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s requests wait for a lock, want %s", got[0], want)
+			}
+		}
+	}
+	// The deletion is the first in the row, and more writes than connections follow.
+	deleted := make(chan int, 1)
+	go func() { deleted <- owner.do(http.MethodPost, deletePath, proof).Code }()
+	waiting("1")
+	const writes = conns + 2
+	changed := make(chan int, writes)
+	for range writes {
+		go func() {
+			changed <- other.do(http.MethodPut, owner.base+"/members/"+member, object{"role": "read_only"}).Code
+		}()
+	}
+	waiting(strconv.Itoa(conns))
+	if err := held.Rollback(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	timeout := time.After(20 * time.Second)
+	for range writes + 1 {
+		select {
+		case code := <-deleted:
+			if code != http.StatusAccepted {
+				t.Errorf("deletion = %d", code)
+			}
+		case code := <-changed:
+			if code != http.StatusOK {
+				t.Errorf("role change = %d", code)
+			}
+		case <-timeout:
+			t.Fatal("the deletion and the writes wait for each other")
+		}
+	}
+}
+
+// A sign-in that brings a new address and the deletion of the same account lock the same two rows.
+func TestANewAddressDuringTheDeletion(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	first := f.person(ada)
+	proof := object{"challenge": first.proveDeletion(ada)}
+	back, attempt, cookies := f.leave(nil, signInPath, claimsOf("ada.new@example.com", map[string]any{"sub": "sub-" + ada}))
+	if w := f.do(request{method: http.MethodGet, path: back, cookies: cookies}); w.Code != http.StatusSeeOther {
+		t.Fatalf("callback = %d", w.Code)
+	}
+	// The deletion has the person and is about to lock the account when the sign-in starts.
+	signedIn := make(chan int, 1)
+	f.queries.set(func(ctx context.Context, sql string) context.Context {
+		if !strings.Contains(sql, "name: LockSoleOwnerships ") {
+			return ctx
+		}
+		f.queries.set(nil)
+		go func() {
+			signedIn <- f.do(request{method: http.MethodPost, path: "/v1/oidc/results", origin: appURL, body: object{"attempt_id": attempt}, cookies: cookies}).Code
+		}()
+		for deadline := time.Now().Add(20 * time.Second); f.rows(
+			waitingForLocks)[0] != "1"; {
+			if time.Now().After(deadline) {
+				t.Error("the sign-in does not wait for the deletion")
+				break
+			}
+		}
+		return ctx
+	})
+	deleted := make(chan int, 1)
+	go func() { deleted <- first.do(http.MethodPost, deletePath, proof).Code }()
+	timeout := time.After(40 * time.Second)
+	for range 2 {
+		select {
+		case code := <-deleted:
+			if code != http.StatusAccepted {
+				t.Errorf("deletion = %d", code)
+			}
+		case code := <-signedIn:
+			if code == http.StatusOK {
+				t.Error("signed in to a deleted account")
+			}
+		case <-timeout:
+			t.Fatal("the deletion and the sign-in wait for each other")
+		}
 	}
 }
 

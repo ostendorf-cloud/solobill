@@ -22,10 +22,10 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
-	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
@@ -100,11 +100,37 @@ type fixture struct {
 	// check, when set, runs before every check and its error is the answer of the check.
 	check func() error
 	// conns is the size of the pool of the API.
-	conns int
+	conns   int
+	queries *queryHook
 	// folder holds the stored files, store says what its check answers.
 	folder string
 	store  *testStore
 }
+
+// queryHook runs a function of a test right before a query of the API. The context it returns is the
+// one of the query, so a canceled one makes the query fail.
+type queryHook struct {
+	mu   sync.Mutex
+	hook func(ctx context.Context, sql string) context.Context
+}
+
+func (h *queryHook) set(hook func(ctx context.Context, sql string) context.Context) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.hook = hook
+}
+
+func (h *queryHook) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	h.mu.Lock()
+	hook := h.hook
+	h.mu.Unlock()
+	if hook == nil {
+		return ctx
+	}
+	return hook(ctx, data.SQL)
+}
+
+func (h *queryHook) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
 // testStore is a folder whose state a test can set.
 type testStore struct {
@@ -178,13 +204,28 @@ func (r renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2
 // ada and bob are on the list of allowed addresses.
 func newFixture(t *testing.T, change ...func(*httpserver.Options)) *fixture {
 	t.Helper()
+	return newFixtureWithPool(t, 0, change...)
+}
+
+// newFixtureWithPool is newFixture with a number of connections, 0 for the default of pgx.
+func newFixtureWithPool(t *testing.T, conns int32, change ...func(*httpserver.Options)) *fixture {
+	t.Helper()
 	database := dbtest.NewMigrated(t)
-	pool, err := db.Connect(t.Context(), database.App)
+	config, err := pgxpool.ParseConfig(database.App)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conns > 0 {
+		config.MaxConns = conns
+	}
+	queries := &queryHook{}
+	config.ConnConfig.Tracer = queries
+	pool, err := pgxpool.NewWithConfig(t.Context(), config)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner, conns: int(pool.Config().MaxConns)}
+	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner, conns: int(pool.Config().MaxConns), queries: queries}
 	stub, err := oidcstub.New(oidcstub.Options{
 		ClientID: "solobill", ClientSecret: "stub-secret", RedirectURLs: []string{appURL + auth.CallbackPath},
 	})

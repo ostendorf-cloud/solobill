@@ -7,11 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
 	accounts "github.com/ostendorf-cloud/accounts-go"
 
 	"github.com/ostendorf-cloud/solobill/internal/business"
@@ -33,9 +33,6 @@ type library interface {
 type store struct {
 	library
 	s *Service
-	// deleting lets one deletion at a time hold two connections, so that several cannot use up the
-	// pool while each waits for its second one.
-	deleting sync.Mutex
 }
 
 func newStore(s *Service) (*store, error) {
@@ -77,6 +74,11 @@ func (t *store) TakeReturn(ctx context.Context, r accounts.OIDCReturn, now time.
 
 func (t *store) reconcile(ctx context.Context, i accounts.Identity, email string, now time.Time) error {
 	err := db.InTx(ctx, t.s.o.Pool, func(q *sqlcgen.Queries) error {
+		// A deletion locks the person before the account too. It does so on two connections, so
+		// PostgreSQL would not notice that the two wait for each other.
+		if err := q.LockUserOfIdentity(ctx, sqlcgen.LockUserOfIdentityParams{Issuer: i.Issuer, Subject: i.Subject}); err != nil {
+			return fmt.Errorf("lock the person of the identity: %w", err)
+		}
 		a, err := q.LockAccountOfIdentity(ctx, sqlcgen.LockAccountOfIdentityParams{Issuer: i.Issuer, Subject: i.Subject})
 		if db.IsNoRows(err) {
 			return nil
@@ -108,10 +110,16 @@ func (t *store) reconcile(ctx context.Context, i accounts.Identity, email string
 // AcceptDeletion refuses while a business would lose its last owner. The check and the acceptance
 // are one step for everyone else: the person and the businesses stay locked until the account is
 // disabled. A refusal spends no proof.
+//
+// The library accepts on a connection of its own. From the shared pool it could wait forever: the
+// requests that hold the other connections may wait for the locks of this deletion.
 func (t *store) AcceptDeletion(ctx context.Context, c accounts.Credential, h [32]byte, clock accounts.Clock, challenge *[32]byte, v accounts.FactorVerifier) error {
-	t.deleting.Lock()
-	defer t.deleting.Unlock()
-	err := db.InTx(ctx, t.s.o.Pool, func(q *sqlcgen.Queries) error {
+	own, closeOwn, err := t.ownConnection(ctx)
+	if err != nil {
+		return err
+	}
+	defer closeOwn()
+	err = db.InTx(ctx, t.s.o.Pool, func(q *sqlcgen.Queries) error {
 		if _, err := q.LockUser(ctx, c.ID); err != nil && !db.IsNoRows(err) {
 			return fmt.Errorf("lock the person: %w", err)
 		}
@@ -125,7 +133,7 @@ func (t *store) AcceptDeletion(ctx context.Context, c accounts.Credential, h [32
 			}
 			return accounts.ErrConflict
 		}
-		return t.library.AcceptDeletion(ctx, c, h, clock, challenge, v)
+		return own.AcceptDeletion(ctx, c, h, clock, challenge, v)
 	})
 	if err == nil {
 		select {
@@ -134,6 +142,28 @@ func (t *store) AcceptDeletion(ctx context.Context, c accounts.Credential, h [32
 		}
 	}
 	return err
+}
+
+// ownConnection is the store of the library on one connection outside the shared pool. It connects
+// when it is first used.
+func (t *store) ownConnection(ctx context.Context) (accounts.DeletionStore, func(), error) {
+	config := t.s.o.Pool.Config()
+	config.MaxConns, config.MinConns, config.MinIdleConns = 1, 0, 0
+	pool, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		return nil, nil, fmt.Errorf("open a connection for the deletion: %w", err)
+	}
+	made, err := db.Accounts.NewPostgres(pool)
+	if err != nil {
+		pool.Close()
+		return nil, nil, fmt.Errorf("open the store of the accounts: %w", err)
+	}
+	own, ok := made.(accounts.DeletionStore)
+	if !ok {
+		pool.Close()
+		return nil, nil, errors.New("this version of accounts-go lacks a part of the store")
+	}
+	return own, pool.Close, nil
 }
 
 // CleanUp finishes every accepted deletion.
