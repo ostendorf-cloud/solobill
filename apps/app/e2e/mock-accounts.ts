@@ -14,7 +14,7 @@ export const csrfCookie = 'solobill_local_csrf'
 const csrfValue = 'mock-csrf'
 const password = 'correct horse battery'
 const code = '123456'
-const provider = { id: 'oidc', display_name: 'Example ID' }
+const provider = { id: 'oidc', display_name: 'Example ID', kind: 'keycloak' }
 
 interface Attempt {
   kind: 'login' | 'link' | 'credential' | 'deletion'

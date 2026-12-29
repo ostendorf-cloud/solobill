@@ -6,7 +6,7 @@ const { t } = useI18n()
 const localePath = useLocalePath()
 
 const places = {
-  seller: () => localePath(`/businesses/${props.businessId}/settings`),
+  seller: () => localePath(`/businesses/${props.businessId}/settings?tab=business`),
   customer: () => localePath(`/businesses/${props.businessId}/customers/${props.customerId}`),
 }
 const entries = computed(() => props.missing.map(missingEntry))

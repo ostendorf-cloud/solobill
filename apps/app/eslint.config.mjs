@@ -2,8 +2,11 @@
 
 // @ts-check
 import withNuxt from './.nuxt/eslint.config.mjs'
+import shared, { templates } from '@ostendorf-cloud/ui/app/eslint.mjs'
 
 export default withNuxt(
+  shared,
+  templates,
   { ignores: ['.output/**', '.nuxt/**', 'coverage/**'] },
   {
     rules: {

@@ -105,7 +105,7 @@ services:
       # The server reads this address, the browser is sent to STUB_BROWSER_URL. The stub has no TLS.
       SOLOBILL_OIDC_ISSUER: https://oidc-stub:8090
       SOLOBILL_OIDC_PLAIN_HTTP: "true"
-      SOLOBILL_OIDC_NAME: Local Provider
+      SOLOBILL_OIDC_NAME: Example ID
       SOLOBILL_OIDC_CLIENT_ID: solobill-local
       SOLOBILL_OIDC_CLIENT_SECRET: solobill-local-secret
       SOLOBILL_ALLOWED_EMAILS: user@example.com

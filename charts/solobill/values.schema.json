@@ -334,6 +334,10 @@
         "oidcName": {
           "type": "string"
         },
+        "oidcIcon": {
+          "type": "string",
+          "enum": ["", "keycloak"]
+        },
         "oidcAuthMethod": {
           "type": "string",
           "enum": [

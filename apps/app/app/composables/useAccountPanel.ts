@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { useAccounts, type Command, type ProviderReturn } from '#ui/accounts'
-import type { Values } from '#ui/accounts/operations'
+import { operations, type Values } from '#ui/accounts/operations'
 
 export type AccountMode = 'sign-in' | 'account' | 'return'
 
@@ -29,10 +29,19 @@ export function useAccountPanel(mode: AccountMode, handoff?: ProviderReturn) {
     handoff,
   )
 
-  // On the sign-in page the provider comes first: it is the way that everybody has.
-  const signIn = computed(() =>
-    [...state.choices].sort((a, b) => Number(b.action === 'provider') - Number(a.action === 'provider')),
-  )
+  // The provider starts with a POST. Use the same redirect and return handling even
+  // when the public list of sign-in methods could not be read.
+  const signIn = computed(() => state.choices)
+  const fallback = useAction()
+  const controller = new AbortController()
+  onScopeDispose(() => controller.abort())
+  async function signInWithoutName() {
+    const api = operations({ ...$accounts, returnTo: start }, controller.signal)
+    if (await fallback.run(() => api.run({ action: 'provider', target: 'oidc' }, {}, {}, ''))) {
+      session.clear()
+      await navigateTo(start)
+    }
+  }
   const security = computed(() =>
     state.choices.filter(({ action }) => {
       if (action === 'logout' || action === 'deletion') return false
@@ -77,5 +86,5 @@ export function useAccountPanel(mode: AccountMode, handoff?: ProviderReturn) {
     await session.forgetDevice()
   }
 
-  return { labels, state, signIn, security, deletion, codes, choose, submit }
+  return { labels, state, signIn, signInWithoutName, fallback, security, deletion, codes, choose, submit }
 }

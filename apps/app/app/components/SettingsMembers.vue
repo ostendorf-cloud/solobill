@@ -100,91 +100,94 @@ async function submitInvite() {
 </script>
 
 <template>
-  <div class="flex max-w-2xl flex-col gap-8">
+  <div class="flex flex-col gap-8">
     <ProblemAlert :error="failure" />
-    <section class="flex flex-col gap-3">
-      <h2 class="font-semibold">{{ t('members.title') }}</h2>
-      <SectionState
-        :status="memberStatus"
-        :error="members.error.value"
-        :empty-title="t('members.empty.title')"
-        :empty-text="t('members.empty.text')"
-        @retry="members.refetch()"
-      >
-        <ul class="divide-y rounded-lg border bg-card">
-          <li
-            v-for="member in memberItems"
-            :key="member.user_id"
-            class="flex flex-wrap items-end justify-between gap-3 p-4"
-          >
-            <div class="min-w-0">
-              <p class="font-medium break-words">{{ member.name || member.email }}</p>
-              <p class="text-sm break-all text-muted-foreground">{{ member.email }}</p>
-              <p v-if="!manages" class="text-sm">{{ t(`role.${member.role}`) }}</p>
-            </div>
-            <div v-if="manages" class="flex flex-wrap items-center gap-3">
-              <UiNativeSelect
-                :key="revision"
-                class="max-md:h-11"
-                :model-value="member.role"
-                :disabled="busy"
-                :aria-label="t('members.roleOf', { name: member.name || member.email })"
-                @update:model-value="chooseRole(member, String($event))"
-              >
-                <UiNativeSelectOption v-for="option in roleOptions" :key="option.value" :value="option.value">
-                  {{ option.label }}
-                </UiNativeSelectOption>
-              </UiNativeSelect>
-              <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="removing = member">
-                {{ t('members.remove') }} <span class="sr-only">{{ member.email }}</span>
-              </UiButton>
-            </div>
-          </li>
-        </ul>
-      </SectionState>
-    </section>
-
-    <section class="flex flex-col gap-3">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div class="flex flex-col gap-1">
-          <h2 class="font-semibold">{{ t('members.invitations') }}</h2>
-          <p class="text-sm text-muted-foreground">{{ t('members.noMail') }}</p>
-        </div>
-        <UiButton v-if="manages" class="max-md:h-11" @click="startInvite">
-          <UserPlus aria-hidden="true" />
-          {{ t('members.invite') }}
-        </UiButton>
-      </div>
-      <SectionState
-        :status="invitationStatus"
-        :error="invitations.error.value"
-        :empty-title="t('members.noInvitations.title')"
-        :empty-text="manages ? t('members.noInvitations.text') : t('states.ownerOnly')"
-        @retry="invitations.refetch()"
-      >
-        <ul class="divide-y rounded-lg border bg-card">
-          <li
-            v-for="invitation in invitationItems"
-            :key="invitation.id"
-            class="flex flex-wrap items-center justify-between gap-3 p-4"
-          >
-            <div class="min-w-0">
-              <p class="font-medium break-all">{{ invitation.email }}</p>
-              <p class="text-sm text-muted-foreground">{{ t(`role.${invitation.role}`) }}</p>
-            </div>
-            <UiButton
-              v-if="manages"
-              variant="outline"
-              class="max-md:h-11"
-              :disabled="busy"
-              @click="revoking = invitation"
+    <CustomSettingsCard :title="t('members.title')"
+      ><div class="flex flex-col gap-3">
+        <SectionState
+          :status="memberStatus"
+          :error="members.error.value"
+          :empty-title="t('members.empty.title')"
+          :empty-text="t('members.empty.text')"
+          @retry="members.refetch()"
+        >
+          <ul class="divide-y rounded-lg border bg-card">
+            <li
+              v-for="member in memberItems"
+              :key="member.user_id"
+              class="flex flex-wrap items-end justify-between gap-3 p-4"
             >
-              {{ t('members.revoke') }} <span class="sr-only">{{ invitation.email }}</span>
-            </UiButton>
-          </li>
-        </ul>
-      </SectionState>
-    </section>
+              <div class="min-w-0">
+                <p class="font-medium break-words">{{ member.name || member.email }}</p>
+                <p class="text-sm break-all text-muted-foreground">{{ member.email }}</p>
+                <p v-if="!manages" class="text-sm">{{ t(`role.${member.role}`) }}</p>
+              </div>
+              <div v-if="manages" class="flex flex-wrap items-center gap-3">
+                <UiNativeSelect
+                  :key="revision"
+                  class="max-md:h-11"
+                  :model-value="member.role"
+                  :disabled="busy"
+                  :aria-label="t('members.roleOf', { name: member.name || member.email })"
+                  @update:model-value="chooseRole(member, String($event))"
+                >
+                  <UiNativeSelectOption
+                    v-for="option in roleOptions"
+                    :key="option.value"
+                    :value="option.value"
+                  >
+                    {{ option.label }}
+                  </UiNativeSelectOption>
+                </UiNativeSelect>
+                <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="removing = member">
+                  {{ t('members.remove') }} <span class="sr-only">{{ member.email }}</span>
+                </UiButton>
+              </div>
+            </li>
+          </ul>
+        </SectionState>
+      </div></CustomSettingsCard
+    >
+
+    <CustomSettingsCard :title="t('members.invitations')" :description="t('members.noMail')"
+      ><div class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <UiButton v-if="manages" class="max-md:h-11" @click="startInvite">
+            <UserPlus aria-hidden="true" />
+            {{ t('members.invite') }}
+          </UiButton>
+        </div>
+        <SectionState
+          :status="invitationStatus"
+          :error="invitations.error.value"
+          :empty-title="t('members.noInvitations.title')"
+          :empty-text="manages ? t('members.noInvitations.text') : t('states.ownerOnly')"
+          @retry="invitations.refetch()"
+        >
+          <ul class="divide-y rounded-lg border bg-card">
+            <li
+              v-for="invitation in invitationItems"
+              :key="invitation.id"
+              class="flex flex-wrap items-center justify-between gap-3 p-4"
+            >
+              <div class="min-w-0">
+                <p class="font-medium break-all">{{ invitation.email }}</p>
+                <p class="text-sm text-muted-foreground">{{ t(`role.${invitation.role}`) }}</p>
+              </div>
+              <UiButton
+                v-if="manages"
+                variant="outline"
+                class="max-md:h-11"
+                :disabled="busy"
+                @click="revoking = invitation"
+              >
+                {{ t('members.revoke') }} <span class="sr-only">{{ invitation.email }}</span>
+              </UiButton>
+            </li>
+          </ul>
+        </SectionState>
+      </div></CustomSettingsCard
+    >
 
     <FormDialog
       v-model:open="inviting"

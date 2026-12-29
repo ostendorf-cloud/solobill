@@ -29,6 +29,7 @@ api:
   oidcIssuer: "https://id.example.com"
   oidcClientId: "solobill"
   oidcName: "Example ID"
+  oidcIcon: "keycloak"
   oidcAuthMethod: "client_secret_post"
   accountKeysSecretName: "solobill-accounts"
   accountKeysSecretKey: "keys"

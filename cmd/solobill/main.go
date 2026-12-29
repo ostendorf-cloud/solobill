@@ -207,7 +207,7 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 	}
 	accounts, err := auth.New(auth.Options{
 		Pool: pool, Logger: logger, Issuer: service.OIDCIssuer, ClientID: service.OIDCClientID, ClientSecret: service.OIDCClientSecret,
-		ProviderName: service.OIDCName, AuthMethod: service.OIDCAuthMethod, PlainProvider: service.OIDCPlainHTTP,
+		ProviderName: service.OIDCName, ProviderKind: service.OIDCKind, AuthMethod: service.OIDCAuthMethod, PlainProvider: service.OIDCPlainHTTP,
 		AllowedEmails: service.AllowedEmails, AppURL: service.AppURL, SessionTTL: service.SessionTTL,
 		Keys: keys,
 	})

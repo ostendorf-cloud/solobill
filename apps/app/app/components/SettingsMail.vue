@@ -22,13 +22,19 @@ const original = ref<string>()
 const drafts = reactive(new Map<string, Schemas['MailTemplate']>())
 const originals = reactive(new Map<string, string>())
 const key = computed(() => kind.value + locale.value)
-const dirty = computed(
+const hasChanges = computed(
   () =>
     !!password.value ||
     JSON.stringify(settings.value) !== original.value ||
     [...drafts].some(([k, v]) => JSON.stringify(v) !== originals.get(k)),
 )
-const { open: leaving, leave } = useUnsavedGuard(dirty)
+const changed = defineModel<boolean>('dirty')
+watchEffect(() => {
+  changed.value = hasChanges.value
+})
+onUnmounted(() => {
+  changed.value = false
+})
 async function loadTemplate() {
   sample.value = undefined
   template.value = drafts.get(key.value)
@@ -89,102 +95,96 @@ function edit(preview: boolean) {
 onMounted(load)
 </script>
 <template>
-  <section class="max-w-xl space-y-5" @input="saved = false">
-    <h2 class="font-semibold">{{ t('mail.title') }}</h2>
-    <ProblemAlert :error="failure" />
-    <UiButton v-if="failure" :disabled="busy" @click="load">{{ t('mail.reload') }}</UiButton>
-    <p v-if="busy" role="status">{{ t('mail.wait') }}</p>
-    <p v-if="saved" role="status">{{ t('mail.saved') }}</p>
-    <template v-if="settings">
-      <p v-if="!settings.enabled">{{ t('mail.disabled') }}</p>
-      <form v-else @submit.prevent="save">
-        <fieldset class="min-w-0 space-y-3" :disabled="busy">
-          <TextField
-            v-for="field in fields"
-            :key="field"
-            v-model="settings[field]"
-            :label="t(mailKeys[field])"
-            :required="['host', 'username', 'sender'].includes(field)"
-          />
-          <label class="block"
-            >{{ t('mail.port') }}
-            <input
-              v-model.number="settings.port"
-              class="rounded border p-2"
-              type="number"
-              min="1"
-              max="65535"
-              required
-          /></label>
-          <label class="block"
-            >{{ t('mail.encryption') }}
-            <select v-model="settings.encryption" class="rounded border p-2">
-              <option value="starttls">{{ startTLS }}</option>
-              <option value="tls">{{ t('mail.implicit') }}</option>
-            </select></label
-          >
-          <TextField
-            v-model="password"
-            :label="t('mail.password')"
-            type="password"
-            :required="!settings.configured"
-            :hint="settings.configured ? t('mail.keep') : undefined"
-          />
-          <p>{{ t('mail.archive') }}</p>
-          <UiButton type="submit">{{ t('mail.save') }}</UiButton>
-          <UiButton type="button" variant="outline" :disabled="!settings.configured" @click="test">{{
-            t('mail.test')
-          }}</UiButton>
-          <p v-if="result" role="status">
-            {{ t(mailKeys[result.state]) }} {{ result.failure ? t(mailKeys[result.failure]) : '' }}
-          </p>
-        </fieldset>
-      </form>
-      <form @submit.prevent="edit(false)">
-        <fieldset class="min-w-0 space-y-3" :disabled="busy">
-          <legend class="font-semibold">{{ t('mail.templates') }}</legend>
-          <label class="block"
-            >{{ t('mail.kind') }}
-            <select v-model="kind" class="rounded border p-2" @change="run(loadTemplate)">
-              <option value="invoice">{{ t('mail.invoice') }}</option>
-              <option value="quote">{{ t('mail.quote') }}</option>
-            </select></label
-          >
-          <label class="block"
-            >{{ t('mail.locale') }}
-            <select v-model="locale" class="rounded border p-2" @change="run(loadTemplate)">
-              <option v-for="language in languages" :key="language">{{ language }}</option>
-            </select></label
-          >
-          <template v-if="template">
-            <p>
-              {{ t('mail.tokens') }}
-              <code>{{ tokens }}</code>
-            </p>
-            <TextField v-model="template.subject" :label="t('mail.subject')" required :maxlength="200" />
+  <CustomSettingsCard :title="t('mail.title')">
+    <section class="space-y-5" @input="saved = false">
+      <ProblemAlert :error="failure" />
+      <UiButton v-if="failure" :disabled="busy" @click="load">{{ t('mail.reload') }}</UiButton>
+      <p v-if="busy" role="status">{{ t('mail.wait') }}</p>
+      <p v-if="saved" role="status">{{ t('mail.saved') }}</p>
+      <template v-if="settings">
+        <p v-if="!settings.enabled">{{ t('mail.disabled') }}</p>
+        <form v-else @submit.prevent="save">
+          <fieldset class="min-w-0 space-y-3" :disabled="busy">
             <TextField
-              v-model="template.body"
-              :label="t('mail.body')"
-              multiline
-              required
-              :maxlength="10000"
+              v-for="field in fields"
+              :key="field"
+              v-model="settings[field]"
+              :label="t(mailKeys[field])"
+              :required="['host', 'username', 'sender'].includes(field)"
             />
-            <UiButton type="submit">{{ t('mail.saveTemplate') }}</UiButton>
-            <UiButton type="button" variant="outline" @click="edit(true)">{{ t('mail.preview') }}</UiButton>
-            <div v-if="sample" role="status" class="whitespace-pre-wrap wrap-anywhere">
-              <strong>{{ sample.subject }}</strong>
-              <p>{{ sample.body }}</p>
-            </div>
-          </template>
-        </fieldset>
-      </form>
-    </template>
-    <ConfirmDialog
-      v-model:open="leaving"
-      :title="t('unsaved.title')"
-      :description="t('unsaved.text')"
-      :confirm-label="t('unsaved.leave')"
-      @confirm="leave"
-    />
-  </section>
+            <label class="block"
+              >{{ t('mail.port') }}
+              <input
+                v-model.number="settings.port"
+                class="rounded border p-2"
+                type="number"
+                min="1"
+                max="65535"
+                required
+            /></label>
+            <label class="block"
+              >{{ t('mail.encryption') }}
+              <select v-model="settings.encryption" class="rounded border p-2">
+                <option value="starttls">{{ startTLS }}</option>
+                <option value="tls">{{ t('mail.implicit') }}</option>
+              </select></label
+            >
+            <TextField
+              v-model="password"
+              :label="t('mail.password')"
+              type="password"
+              :required="!settings.configured"
+              :hint="settings.configured ? t('mail.keep') : undefined"
+            />
+            <p>{{ t('mail.archive') }}</p>
+            <UiButton type="submit">{{ t('mail.save') }}</UiButton>
+            <UiButton type="button" variant="outline" :disabled="!settings.configured" @click="test">{{
+              t('mail.test')
+            }}</UiButton>
+            <p v-if="result" role="status">
+              {{ t(mailKeys[result.state]) }} {{ result.failure ? t(mailKeys[result.failure]) : '' }}
+            </p>
+          </fieldset>
+        </form>
+        <form @submit.prevent="edit(false)">
+          <fieldset class="min-w-0 space-y-3" :disabled="busy">
+            <legend class="font-semibold">{{ t('mail.templates') }}</legend>
+            <label class="block"
+              >{{ t('mail.kind') }}
+              <select v-model="kind" class="rounded border p-2" @change="run(loadTemplate)">
+                <option value="invoice">{{ t('mail.invoice') }}</option>
+                <option value="quote">{{ t('mail.quote') }}</option>
+              </select></label
+            >
+            <label class="block"
+              >{{ t('mail.locale') }}
+              <select v-model="locale" class="rounded border p-2" @change="run(loadTemplate)">
+                <option v-for="language in languages" :key="language">{{ language }}</option>
+              </select></label
+            >
+            <template v-if="template">
+              <p>
+                {{ t('mail.tokens') }}
+                <code>{{ tokens }}</code>
+              </p>
+              <TextField v-model="template.subject" :label="t('mail.subject')" required :maxlength="200" />
+              <TextField
+                v-model="template.body"
+                :label="t('mail.body')"
+                multiline
+                required
+                :maxlength="10000"
+              />
+              <UiButton type="submit">{{ t('mail.saveTemplate') }}</UiButton>
+              <UiButton type="button" variant="outline" @click="edit(true)">{{ t('mail.preview') }}</UiButton>
+              <div v-if="sample" role="status" class="whitespace-pre-wrap wrap-anywhere">
+                <strong>{{ sample.subject }}</strong>
+                <p>{{ sample.body }}</p>
+              </div>
+            </template>
+          </fieldset>
+        </form>
+      </template>
+    </section>
+  </CustomSettingsCard>
 </template>

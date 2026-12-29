@@ -1,67 +1,105 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-const { t } = useI18n()
-const route = useRoute()
+import { settingsLabels } from '#ui/settings'
+definePageMeta({
+  middleware(to) {
+    const address = oldSettingsAddress(to)
+    if (address) return navigateTo(address, { replace: true })
+  },
+})
+const { t, locale } = useI18n()
+const { languages, language } = useAppearance()
 const businessId = useBusinessId().value
 useHead({ title: () => t('nav.settings') })
-
 const business = useBusinessQuery(businessId)
 const { status, error, retry } = useCombinedState(business)
-
 const push = usePushConfigQuery()
-// Notifications are for owners, and only while the server can send them.
-const notifications = computed(
-  () => business.data.value?.role === 'owner' && Boolean(push.data.value?.public_key),
+const labels = computed(() => settingsLabels[locale.value])
+const names = computed(() => ({
+  general: labels.value.general,
+  data: labels.value.data,
+  business: t('settings.tabs.business'),
+  vat: t('settings.tabs.vat'),
+  numbers: t('settings.tabs.numbers'),
+  members: t('settings.tabs.members'),
+  accounts: t('settings.tabs.accounts'),
+  import: t('settings.tabs.import'),
+  mail: t('mail.title'),
+}))
+const groups = computed(() =>
+  settingsGroups(business.data.value?.role, Boolean(push.data.value?.public_key)).map((group) => ({
+    ...group,
+    label: names.value[group.id],
+  })),
+)
+const businessDirty = ref(false)
+const mailDirty = ref(false)
+const { open, leave } = useUnsavedGuard(
+  computed(() => businessDirty.value || mailDirty.value),
+  { allowSamePath: true },
 )
 
-const allTabs = [
-  { id: 'business', labelKey: 'settings.tabs.business' },
-  { id: 'vat', labelKey: 'settings.tabs.vat' },
-  { id: 'numbers', labelKey: 'settings.tabs.numbers' },
-  { id: 'accounts', labelKey: 'settings.tabs.accounts' },
-  { id: 'members', labelKey: 'settings.tabs.members' },
-  { id: 'import', labelKey: 'settings.tabs.import' },
-  { id: 'export', labelKey: 'settings.tabs.export' },
-  { id: 'notifications', labelKey: 'settings.tabs.notifications' },
-  { id: 'mail', labelKey: 'mail.title' },
-  { id: 'appearance', labelKey: 'settings.tabs.appearance' },
-] as const
-const tabs = computed(() =>
-  allTabs.filter((item) =>
-    item.id === 'mail'
-      ? business.data.value?.role === 'owner'
-      : item.id !== 'notifications' || notifications.value,
-  ),
-)
-const tab = computed(() => tabs.value.find((item) => item.id === route.query.tab)?.id ?? 'business')
-// Until the answer is there, nobody knows whether this tab exists.
-const undecided = computed(() => route.query.tab === 'notifications' && push.status.value === 'pending')
+function download() {
+  // Let the browser stream the export. It can be too large to hold in memory.
+  const link = document.createElement('a')
+  link.href = '/v1/businesses/' + businessId + '/export'
+  link.download = ''
+  link.click()
+}
 </script>
-
 <template>
-  <ViewFrame :title="t('nav.settings')" :status="status" :error="error" @retry="retry">
-    <nav :aria-label="t('settings.sections')">
-      <ul class="flex flex-wrap gap-1 border-b pb-2">
-        <li v-for="item in tabs" :key="item.id">
-          <UiButton as-child :variant="tab === item.id ? 'secondary' : 'ghost'" class="max-md:h-11">
-            <NuxtLink :to="{ query: { tab: item.id } }" :aria-current="tab === item.id ? 'page' : undefined">
-              {{ t(item.labelKey) }}
-            </NuxtLink>
-          </UiButton>
-        </li>
-      </ul>
-    </nav>
-    <template v-if="business.data.value && !undecided">
-      <SettingsBusiness v-if="tab === 'business'" :business="business.data.value" />
-      <SettingsVat v-else-if="tab === 'vat'" :business="business.data.value" />
-      <SettingsNumbers v-else-if="tab === 'numbers'" :business="business.data.value" />
-      <SettingsMoneyAccounts v-else-if="tab === 'accounts'" :business="business.data.value" />
-      <SettingsMembers v-else-if="tab === 'members'" :business="business.data.value" />
-      <SettingsImport v-else-if="tab === 'import'" :business="business.data.value" />
-      <SettingsExport v-else-if="tab === 'export'" :business="business.data.value" />
-      <SettingsMail v-else-if="tab === 'mail'" />
-      <SettingsNotifications v-else-if="tab === 'notifications'" />
-      <SettingsAppearance v-else />
-    </template>
-  </ViewFrame>
+  <div>
+    <CustomSettingsPage
+      :labels="labels"
+      :groups="groups"
+      :card-labels="names"
+      :loading="status === 'loading'"
+      :error="status === 'error' ? t(errorMessageKey(error), errorMessageParams(error)) : undefined"
+      @retry="retry"
+    >
+      <template #appearance
+        ><CustomSettingsAppearance v-model:locale="language" :locales="languages" :labels="labels"
+      /></template>
+      <template #notifications><SettingsPush :labels="labels" /></template>
+      <template #business
+        ><SettingsBusiness
+          v-if="business.data.value"
+          v-model:dirty="businessDirty"
+          :business="business.data.value"
+      /></template>
+      <template #vat><SettingsVat v-if="business.data.value" :business="business.data.value" /></template>
+      <template #numbers
+        ><SettingsNumbers v-if="business.data.value" :business="business.data.value"
+      /></template>
+      <template #accounts
+        ><SettingsMoneyAccounts v-if="business.data.value" :business="business.data.value"
+      /></template>
+      <template #members
+        ><SettingsMembers v-if="business.data.value" :business="business.data.value"
+      /></template>
+      <template #mail><SettingsMail v-model:dirty="mailDirty" /></template>
+      <template #import
+        ><SettingsImport v-if="business.data.value" :business="business.data.value"
+      /></template>
+      <template #export
+        ><CustomSettingsExport
+          :labels="labels"
+          :actions="[
+            {
+              id: 'export',
+              label: t('export.download'),
+              description: [t('export.text'), t('export.formulas')].join(' '),
+            },
+          ]"
+          @export="download"
+      /></template>
+    </CustomSettingsPage>
+    <ConfirmDialog
+      v-model:open="open"
+      :title="t('unsaved.title')"
+      :description="t('unsaved.text')"
+      :confirm-label="t('unsaved.leave')"
+      @confirm="leave"
+    />
+  </div>
 </template>

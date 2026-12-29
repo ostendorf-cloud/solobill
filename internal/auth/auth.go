@@ -64,6 +64,7 @@ type Options struct {
 	ClientID     string
 	ClientSecret secret.String
 	ProviderName string
+	ProviderKind string
 	// AuthMethod is client_secret_basic, the default, or client_secret_post.
 	AuthMethod string
 	// PlainProvider reaches the provider over plain HTTP although its addresses say HTTPS. It is for a
@@ -188,8 +189,13 @@ func (s *Service) Discover(ctx context.Context) error {
 	}
 	// The library keeps the context for the keys of the provider, so it outlives the call.
 	ctx = context.WithValue(context.WithoutCancel(ctx), httpClientKey, &http.Client{Transport: s.providerTransport()})
+	// accounts-go detects standard issuers itself and only accepts a Keycloak override.
+	kind := ""
+	if s.o.ProviderKind == "keycloak" {
+		kind = s.o.ProviderKind
+	}
 	service, err := s.base.WithOIDC(ctx, oidcCookie, accounts.OIDCProvider{
-		ID: ProviderID, DisplayName: s.o.ProviderName, Issuer: s.o.Issuer, ClientID: s.o.ClientID, ClientSecret: s.o.ClientSecret.Reveal(),
+		ID: ProviderID, Kind: kind, DisplayName: s.o.ProviderName, Issuer: s.o.Issuer, ClientID: s.o.ClientID, ClientSecret: s.o.ClientSecret.Reveal(),
 		AuthMethod: s.o.AuthMethod, RedirectURI: s.secureOrigin() + CallbackPath,
 	})
 	if err != nil {

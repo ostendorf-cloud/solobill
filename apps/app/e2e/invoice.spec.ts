@@ -28,7 +28,7 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
     start_url: './',
   })
   await expectAccessible(page)
-  await page.getByRole('button', { name: /^Sign in with\s?Example ID$/ }).click()
+  await page.getByRole('button', { name: /^Sign in with Example ID$/ }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Your businesses' })).toBeVisible()
   await expectAccessible(page)

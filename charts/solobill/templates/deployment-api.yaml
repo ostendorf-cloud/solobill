@@ -89,6 +89,10 @@ spec:
             - name: SOLOBILL_OIDC_NAME
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.api.oidcIcon }}
+            - name: SOLOBILL_OIDC_ICON
+              value: {{ . | quote }}
+            {{- end }}
             - name: SOLOBILL_OIDC_AUTH_METHOD
               value: {{ .Values.api.oidcAuthMethod | quote }}
             - name: SOLOBILL_ACCOUNT_KEYS_FILE

@@ -78,8 +78,7 @@
   "userMenu": {
     "label": "Open your menu",
     "account": "Your account",
-    "signOut": "Sign out",
-    "appearance": "Appearance"
+    "signOut": "Sign out"
   },
   "preferences": {
     "language": "Language",
@@ -148,7 +147,7 @@
       "login": "Sign in with password",
       "logout": "Sign out",
       "passkey": "Sign in with a passkey",
-      "provider": "Sign in with",
+      "provider": "Sign in with {provider}",
       "complete": "Finish sign-in",
       "confirmTotp": "Switch on authenticator app",
       "changePassword": "Set password",
@@ -480,24 +479,15 @@
     "contactNameHint": "Name whom your customer reaches with questions about an e-invoice. If you leave it empty, it names your business."
   },
   "settings": {
-    "sections": "Settings sections",
     "tabs": {
       "business": "Business data",
       "vat": "VAT periods",
       "numbers": "Invoice numbers",
       "members": "Members",
-      "appearance": "Appearance",
       "accounts": "Money accounts",
-      "export": "Export",
-      "notifications": "Notifications",
       "import": "Import"
     },
-    "appearance": {
-      "title": "Appearance",
-      "text": "Choose the language and the color mode of the app on this device. They do not change your invoices."
-    },
     "notifications": {
-      "title": "Notifications",
       "label": "Notify me on this device",
       "off": "Off. Switch it on to hear on this device when a bank consent ends or a bank sync keeps failing.",
       "on": "On. This device gets a message when a bank consent ends soon or has ended, or when a bank sync keeps failing. Signing out switches it off.",
@@ -1271,7 +1261,6 @@
     "commute_allowance": "The allowance per kilometer you may deduct for that way."
   },
   "export": {
-    "title": "Export all data",
     "text": "Download a ZIP file with all data and files of this business, for a tax audit or to keep your own copy. It is not a backup: @:{'app.name'} cannot read it back.",
     "formulas": "A spreadsheet program can run a cell that starts with = as a formula. Open the CSV files with the import function and read every column as text.",
     "download": "Download export"

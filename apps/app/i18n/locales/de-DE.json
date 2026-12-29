@@ -78,8 +78,7 @@
   "userMenu": {
     "label": "Dein Menü öffnen",
     "account": "Dein Konto",
-    "signOut": "Abmelden",
-    "appearance": "Darstellung"
+    "signOut": "Abmelden"
   },
   "preferences": {
     "language": "Sprache",
@@ -148,7 +147,7 @@
       "login": "Mit Passwort anmelden",
       "logout": "Abmelden",
       "passkey": "Mit Passkey anmelden",
-      "provider": "Anmelden mit",
+      "provider": "Mit {provider} anmelden",
       "complete": "Anmeldung abschließen",
       "confirmTotp": "Authenticator-App einschalten",
       "changePassword": "Passwort festlegen",
@@ -480,24 +479,15 @@
     "contactNameHint": "Nenne, wen dein Kunde bei Fragen zu einer E-Rechnung erreicht. Bleibt das Feld leer, steht dort der Name deines Unternehmens."
   },
   "settings": {
-    "sections": "Bereiche der Einstellungen",
     "tabs": {
       "business": "Unternehmensdaten",
       "vat": "Umsatzsteuer",
       "numbers": "Rechnungsnummern",
       "members": "Mitglieder",
-      "appearance": "Darstellung",
       "accounts": "Geldkonten",
-      "export": "Export",
-      "notifications": "Mitteilungen",
       "import": "Import"
     },
-    "appearance": {
-      "title": "Darstellung",
-      "text": "Wähle Sprache und Farbmodus der App auf diesem Gerät. Deine Rechnungen ändern sich dadurch nicht."
-    },
     "notifications": {
-      "title": "Mitteilungen",
       "label": "Auf diesem Gerät benachrichtigen",
       "off": "Aus. Schalte sie ein, um auf diesem Gerät zu erfahren, wenn eine Bank-Zustimmung endet oder ein Bankabruf wiederholt fehlschlägt.",
       "on": "An. Dieses Gerät bekommt eine Mitteilung, wenn eine Bank-Zustimmung bald endet oder geendet hat oder ein Bankabruf wiederholt fehlschlägt. Beim Abmelden geht sie aus.",
@@ -1271,7 +1261,6 @@
     "commute_allowance": "Die Pauschale je Kilometer, die du für diesen Weg ansetzen darfst."
   },
   "export": {
-    "title": "Alle Daten exportieren",
     "text": "Lade eine ZIP-Datei mit allen Daten und Dateien dieses Unternehmens herunter, für eine Betriebsprüfung oder als eigene Kopie. Sie ist keine Datensicherung: @:{'app.name'} kann sie nicht wieder einlesen.",
     "formulas": "Ein Tabellenprogramm kann eine Zelle, die mit = beginnt, als Formel ausführen. Öffne die CSV-Dateien über den Import und lies jede Spalte als Text ein.",
     "download": "Export herunterladen"

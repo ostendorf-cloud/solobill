@@ -94,3 +94,9 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "publicUrl"
+
+  - it: refuses an unknown provider icon
+    set: { api.oidcIcon: Keycloak }
+    asserts:
+      - failedTemplate:
+          errorPattern: "oidcIcon"
