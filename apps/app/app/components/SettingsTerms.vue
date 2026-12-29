@@ -11,10 +11,10 @@ const { busy, run, failure } = useAction()
 type Term = Schemas['PaymentTerm']
 const rows = ref<Term[]>([])
 const baseline = ref('[]')
-const dirty = computed(() => JSON.stringify(rows.value) !== baseline.value)
+const hasChanges = computed(() => JSON.stringify(rows.value) !== baseline.value)
 const changed = defineModel<boolean>('dirty')
 watchEffect(() => {
-  changed.value = dirty.value
+  changed.value = hasChanges.value
 })
 onUnmounted(() => {
   changed.value = false
@@ -26,7 +26,7 @@ function load(items: Term[]) {
 watch(
   terms.data,
   (items) => {
-    if (items && !dirty.value) load(items)
+    if (items && !hasChanges.value) load(items)
   },
   { immediate: true },
 )
@@ -100,7 +100,7 @@ function setKind(row: Term, kind: string) {
         @click="rows.push({ kind: 'days', days: 14, name: '', text_de: '', text_en: '', is_default: false })"
         >{{ t('terms.add') }}</UiButton
       >
-      <UiButton type="submit" :disabled="busy || !dirty">{{ t('terms.save') }}</UiButton>
+      <UiButton type="submit" :disabled="busy || !hasChanges">{{ t('terms.save') }}</UiButton>
     </form>
   </CustomSettingsCard>
 </template>
