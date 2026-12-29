@@ -9,6 +9,8 @@ import (
 	"encoding/csv"
 	"encoding/hex"
 	"errors"
+	"image"
+	"image/png"
 	"io"
 	"net/http"
 	"os"
@@ -144,4 +146,35 @@ func TestTheExport(t *testing.T) {
 	if !strings.Contains(f.logs.String(), "the export broke off") {
 		t.Error("the broken export is not logged")
 	}
+}
+
+func TestExportBeforePDFDownload(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).taxed()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 3000, 1000))); err != nil {
+		t.Fatal(err)
+	}
+	call[gen.Business](s.person, http.MethodPut, s.base+"/logo", upload{name: "large.png", content: buf.Bytes()}, http.StatusOK)
+	invoice := s.issue(s.draft(1900))
+	w := s.do(http.MethodGet, s.base+"/export", nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("export: %d", w.Code)
+	}
+	files := unzip(t, w.Body.Bytes())
+	path := "documents/" + invoice.Id.String()
+	if _, ok := files[path+".pdf"]; ok || files[path+".json"] == "" {
+		t.Error("expected frozen data alone before the first PDF download")
+	}
+	stored := s.download("/logo").Body.Bytes()
+	cfg, err := png.DecodeConfig(bytes.NewReader(stored))
+	if err != nil || cfg.Width != 2400 || cfg.Height != 800 {
+		t.Fatalf("stored logo: %v, %v", cfg, err)
+	}
+	for name, content := range files {
+		if strings.HasPrefix(name, "files/") && content == string(stored) {
+			return
+		}
+	}
+	t.Error("missing stored logo in export")
 }
