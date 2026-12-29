@@ -73,8 +73,6 @@ spec:
             - name: SOLOBILL_DB_WAIT
               value: {{ . | quote }}
             {{- end }}
-            - name: SOLOBILL_PUBLIC_URL
-              value: {{ include "solobill.publicUrl" . | quote }}
             - name: SOLOBILL_APP_URL
               value: {{ include "solobill.appUrl" . | quote }}
             {{- with .Values.api.allowedHosts }}
@@ -87,6 +85,14 @@ spec:
               value: {{ required "set api.oidcClientId" .Values.api.oidcClientId | quote }}
             - name: SOLOBILL_OIDC_CLIENT_SECRET_FILE
               value: /run/secrets/solobill/oidc/clientSecret
+            {{- with .Values.api.oidcName }}
+            - name: SOLOBILL_OIDC_NAME
+              value: {{ . | quote }}
+            {{- end }}
+            - name: SOLOBILL_OIDC_AUTH_METHOD
+              value: {{ .Values.api.oidcAuthMethod | quote }}
+            - name: SOLOBILL_ACCOUNT_KEYS_FILE
+              value: /run/secrets/solobill/accounts/keys
             - name: SOLOBILL_ALLOWED_EMAILS
               value: {{ required "set api.allowedEmails" (join "," .Values.api.allowedEmails) | quote }}
             {{- if .Values.api.objectStoreEndpoint }}
@@ -165,6 +171,9 @@ spec:
             - name: oidc
               mountPath: /run/secrets/solobill/oidc
               readOnly: true
+            - name: accounts
+              mountPath: /run/secrets/solobill/accounts
+              readOnly: true
             {{- if .Values.api.objectStoreEndpoint }}
             - name: object-store
               mountPath: /run/secrets/solobill/object-store
@@ -198,6 +207,12 @@ spec:
             items:
               - key: {{ .Values.api.oidcClientSecretKey | quote }}
                 path: clientSecret
+        - name: accounts
+          secret:
+            secretName: {{ required "set api.accountKeysSecretName" .Values.api.accountKeysSecretName | quote }}
+            items:
+              - key: {{ .Values.api.accountKeysSecretKey | quote }}
+                path: keys
         {{- if .Values.api.objectStoreEndpoint }}
         - name: object-store
           secret:

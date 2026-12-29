@@ -184,7 +184,7 @@ func TestDocumentMail(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("send stalled")
 	}
-	active := call[gen.MailAttempt](person{f: replica, cookie: member.cookie}, "POST", attempts, send, 200)
+	active := call[gen.MailAttempt](person{f: replica, cookies: member.cookies}, "POST", attempts, send, 200)
 	if active.State != "sending" {
 		t.Error(active.State)
 	}

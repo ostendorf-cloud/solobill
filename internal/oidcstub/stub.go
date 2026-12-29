@@ -39,6 +39,7 @@ type Options struct {
 type grant struct {
 	nonce, challenge, redirect string
 	claims                     map[string]any
+	at                         time.Time
 }
 
 // Stub serves the provider.
@@ -125,9 +126,16 @@ func (s *Stub) authorize(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid redirect address", http.StatusInternalServerError)
 		return
 	}
+	at := time.Now()
+	if q.Get("max_age") == "0" {
+		// The application wants a sign-in after its question, and the time of one has whole seconds. A
+		// person needs that second to answer.
+		at = at.Truncate(time.Second).Add(time.Second)
+		time.Sleep(time.Until(at))
+	}
 	code := rand.Text()
 	s.mu.Lock()
-	s.grants[code] = grant{nonce: q.Get("nonce"), challenge: q.Get("code_challenge"), redirect: o.RedirectURLs[i], claims: maps.Clone(o.Claims)}
+	s.grants[code] = grant{nonce: q.Get("nonce"), challenge: q.Get("code_challenge"), redirect: o.RedirectURLs[i], claims: maps.Clone(o.Claims), at: at}
 	s.mu.Unlock()
 	target.RawQuery = url.Values{"code": {code}, "state": {q.Get("state")}}.Encode()
 	http.Redirect(w, r, target.String(), http.StatusFound)
@@ -154,7 +162,7 @@ func (s *Stub) token(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now()
-	claims := map[string]any{"iss": o.Issuer, "aud": o.ClientID, "iat": now.Unix(), "exp": now.Add(5 * time.Minute).Unix(), "nonce": g.nonce}
+	claims := map[string]any{"iss": o.Issuer, "aud": o.ClientID, "iat": now.Unix(), "auth_time": g.at.Unix(), "exp": now.Add(5 * time.Minute).Unix(), "nonce": g.nonce}
 	maps.Copy(claims, g.claims)
 	signed, err := s.sign(claims)
 	if err != nil {

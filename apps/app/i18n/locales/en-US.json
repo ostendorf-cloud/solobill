@@ -77,6 +77,7 @@
   },
   "userMenu": {
     "label": "Open your menu",
+    "account": "Your account",
     "signOut": "Sign out",
     "appearance": "Appearance"
   },
@@ -100,11 +101,130 @@
   },
   "signIn": {
     "title": "Sign in",
-    "text": "You sign in with your account at the sign-in provider of this installation.",
-    "button": "Sign in",
-    "error": {
-      "notAllowed": "This email address has no access here, or the provider has not verified it. Ask an owner to invite the address, then sign in again.",
-      "failed": "The sign-in did not finish. Start it again."
+    "text": "Sign in with the account you use for this installation. The first sign-in creates your account when somebody invited your address."
+  },
+  "account": {
+    "deletedPerson": "Deleted account",
+    "title": "Your account",
+    "back": "Back to your businesses",
+    "profile": {
+      "title": "Profile",
+      "text": "Your name and picture appear in your own menu only. Other members see your email address."
+    },
+    "security": {
+      "title": "Sign-in and security"
+    },
+    "download": {
+      "title": "Download your account data",
+      "text": "You get a ZIP file with your email address, your name and your picture. The books of a business are not in it. Export them in the settings of the business.",
+      "button": "Download account data"
+    },
+    "deletion": {
+      "title": "Delete your account",
+      "text": "You lose access to every business. Invoices, books and the history of a business stay with its other members.",
+      "owner": "Are you the only owner of a business? Invite another person first and make them an owner under Settings, Members.",
+      "done": "Your account is closed."
+    },
+    "passwordChanged": "Password changed. Sign in again with it.",
+    "return": {
+      "title": "Finish your sign-in",
+      "none": "There is no sign-in to finish here.",
+      "toStart": "To the start page"
+    },
+    "totp": {
+      "scan": "Scan this code with your authenticator app, then enter the six digits it shows.",
+      "qrLabel": "QR code for the authenticator app",
+      "key": "Or type this key into the app",
+      "open": "Open in an app on this device"
+    },
+    "codes": {
+      "copy": "Copy codes",
+      "copied": "Codes copied",
+      "copyFailed": "Copying failed. Select the codes and copy them yourself.",
+      "save": "Save as a file",
+      "fileName": "solobill-recovery-codes.txt"
+    },
+    "methods": {
+      "login": "Sign in with password",
+      "logout": "Sign out",
+      "passkey": "Sign in with a passkey",
+      "provider": "Sign in with",
+      "complete": "Finish sign-in",
+      "confirmTotp": "Switch on authenticator app",
+      "changePassword": "Set password",
+      "linkOidc": "Connect",
+      "unlinkOidc": "Disconnect",
+      "setupTotp": "Set up authenticator app",
+      "disableTotp": "Switch off authenticator app",
+      "regenerateCodes": "Replace recovery codes",
+      "registerPasskey": "Add passkey",
+      "removePasskey": "Remove passkey",
+      "deletion": "Delete account"
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password (at least 10 characters)",
+      "currentPassword": "Current password",
+      "otp": "Code from the authenticator app",
+      "recovery": "Recovery code"
+    },
+    "state": {
+      "retry": "Try again",
+      "pending": "One moment",
+      "success": "Done.",
+      "accepted": "Your account is closed. Its data is being deleted.",
+      "cancel": "Cancel",
+      "dismiss": "Close",
+      "error": "That did not work. Try again.",
+      "invalidInput": "Check your entries.",
+      "unsupported": "This browser cannot do that. Use another way to sign in.",
+      "canceled": "You canceled the sign-in.",
+      "account": "Account",
+      "warning": "You lose access at once and cannot undo this. Confirm that it is you.",
+      "language": "Language",
+      "codes": "Keep these recovery codes in a safe place. You see them only now.",
+      "setup": "Enter the code of the app.",
+      "remaining": "Recovery codes left: {count}",
+      "recent": "I signed in a moment ago",
+      "verify": "Confirm that it is you",
+      "unknownProvider": "Provider that is no longer available",
+      "secondFactor": "Enter the code from your authenticator app, or a recovery code.",
+      "emptyPasskeys": "You have no passkey yet. Add one to sign in with your device.",
+      "signedOut": "You are signed out."
+    },
+    "editor": {
+      "name": "Display name",
+      "hint": "1 to 100 characters. Without a name your menu shows your email address.",
+      "saveName": "Save name",
+      "clear": "Remove name",
+      "picture": "Choose picture",
+      "replace": "Replace picture",
+      "remove": "Remove picture",
+      "savePicture": "Save picture",
+      "preview": "Preview of the picture",
+      "horizontal": "Move left or right",
+      "vertical": "Move up or down",
+      "zoom": "Zoom",
+      "invalidName": "Enter 1 to 100 characters without control characters.",
+      "invalidPicture": "Choose a JPEG, a PNG or a WebP picture without animation.",
+      "large": "Choose a picture up to 5 MiB, 8192 pixels per side and 16 million pixels in total."
+    },
+    "problems": {
+      "invalid": "Check the code and your entries, then try again.",
+      "unauthorized": "The details are wrong or your session has ended. Try again.",
+      "forbidden": "This account has no access here. Ask an owner of a business to invite your email address. Then sign in at the provider with that address.",
+      "freshAuthenticationRequired": "Your sign-in was too long ago. Confirm that it is you.",
+      "missing": "That no longer exists. Load the page again.",
+      "conflict": "Another account already uses this address or this sign-in.",
+      "lastOwner": "You are the only owner of a business. Make another member an owner under Settings, Members, then delete your account.",
+      "large": "The file is too large.",
+      "media": "This kind of file is not accepted.",
+      "limited": "Too many attempts. Wait a minute, then try again.",
+      "internal": "The server has a problem. Try again later.",
+      "oidcStale": "This sign-in has expired. Start it again.",
+      "oidcFailed": "The provider could not sign you in. It must have verified your email address. Then try again.",
+      "oidcRefused": "The provider refused the sign-in. Start it again."
     }
   },
   "states": {
@@ -330,7 +450,7 @@
     "empty": {
       "title": "No business yet",
       "create": "Create your business to write the first invoice.",
-      "invite": "An owner of a business has to invite the address {email}. Then sign out and sign in again."
+      "invite": "An owner of a business has to invite the address {email}. Then sign out. Sign in at the provider with that address."
     }
   },
   "business": {
@@ -437,7 +557,7 @@
       "confirm": "Change role"
     },
     "invitations": "Invitations",
-    "noMail": "@:{'app.name'} sends no invitation email. Tell the person yourself to sign in with this address.",
+    "noMail": "@:{'app.name'} sends no invitation email. Tell the person to sign in at the provider with this address.",
     "invite": "Invite person",
     "invited": "Invitation saved",
     "emailHint": "The address the person signs in with. The provider must have verified it.",

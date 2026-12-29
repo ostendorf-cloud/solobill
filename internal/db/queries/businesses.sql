@@ -47,8 +47,10 @@ SELECT m.id FROM memberships m JOIN users u ON u.id = m.user_id
 WHERE m.business_id = $1 AND lower(u.email) = sqlc.arg(email)::text AND m.removed_at IS NULL
 LIMIT 1;
 
--- name: CountOwners :one
-SELECT count(*) FROM memberships WHERE business_id = $1 AND role = 'owner' AND removed_at IS NULL;
+-- name: CountOtherOwners :one
+-- An owner whose account is deleted does not count, also while the cleanup still waits.
+SELECT count(*) FROM memberships m WHERE m.business_id = $1 AND m.user_id <> $2 AND m.role = 'owner' AND m.removed_at IS NULL
+    AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = m.user_id);
 
 -- name: UpsertMembership :exec
 INSERT INTO memberships (id, business_id, user_id, role) VALUES ($1, $2, $3, $4)

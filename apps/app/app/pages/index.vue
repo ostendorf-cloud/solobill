@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { LogOut, Plus } from '@lucide/vue'
+import { CircleUser, LogOut, Plus } from '@lucide/vue'
 import { vatRegimes, type Language, type VatRegime } from '@solobill/api-client'
 
 // The choice of a business, and the form that creates one for a person who may do so.
@@ -151,10 +151,18 @@ async function signOut() {
 
     <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
       <LegalLinks />
-      <UiButton variant="ghost" class="max-md:h-11" @click="signOut">
-        <LogOut aria-hidden="true" />
-        {{ t('userMenu.signOut') }}
-      </UiButton>
+      <div class="flex flex-wrap gap-2">
+        <UiButton as-child variant="ghost" class="max-md:h-11">
+          <NuxtLink :to="localePath('/account')">
+            <CircleUser aria-hidden="true" />
+            {{ t('userMenu.account') }}
+          </NuxtLink>
+        </UiButton>
+        <UiButton variant="ghost" class="max-md:h-11" @click="signOut">
+          <LogOut aria-hidden="true" />
+          {{ t('userMenu.signOut') }}
+        </UiButton>
+      </div>
     </div>
   </div>
 </template>

@@ -283,6 +283,9 @@ func (s *Service) Create(ctx context.Context, user uuid.UUID, f Fields, period *
 	id := uuid.Must(uuid.NewV7())
 	var out View
 	err := db.InBusinessTx(ctx, s.Pool, id, func(q *sqlcgen.Queries) error {
+		if err := LockPerson(ctx, q, user); err != nil {
+			return err
+		}
 		err := q.InsertBusiness(ctx, sqlcgen.InsertBusinessParams{
 			ID: id, LegalName: f.LegalName, Street: f.Street, Line2: f.Line2, PostalCode: f.PostalCode, City: f.City,
 			CountryCode: f.CountryCode, TaxNumber: f.TaxNumber, VatID: f.VATID, KleinunternehmerID: f.KleinunternehmerID,

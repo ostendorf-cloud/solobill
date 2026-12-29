@@ -1,7 +1,7 @@
 // Generated from api/openapi.yaml by `task generate:web-client`. Do not edit.
 
 export interface paths {
-    "/v1/auth/login": {
+    "/v1/accounts/current/profile": {
         parameters: {
             query?: never;
             header?: never;
@@ -9,10 +9,58 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Start the sign-in
-         * @description Redirects the browser to the OpenID provider.
+         * Read your profile
+         * @description Use the full email when unnamed and render initials locally when there is no picture.
          */
-        get: operations["startSignIn"];
+        get: operations["getProfile"];
+        /**
+         * Set or clear your name
+         * @description Supply display_name. Null clears it. Reject controls and trim outer whitespace before counting 1 to 100 code points.
+         */
+        put: operations["setDisplayName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/profile/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace your picture
+         * @description Send raw JPEG, PNG or static WebP up to 5 MiB, 8192 per side and 16 million pixels. JPEG files may contain up to 32 scans. Store a centered 256 by 256 JPEG up to 256 KiB.
+         */
+        put: operations["putPicture"];
+        post?: never;
+        /**
+         * Remove your picture
+         * @description Clear the picture and retire its URL.
+         */
+        delete: operations["deletePicture"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/{account_id}/pictures/{picture_version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a profile picture
+         * @description Use this mount-relative URL with the current version. Check permission even for cached pictures. Return 404 for denied, absent or stale pictures.
+         */
+        get: operations["getPicture"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21,7 +69,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/callback": {
+    "/v1/sign-in-methods": {
         parameters: {
             query?: never;
             header?: never;
@@ -29,10 +77,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Finish the sign-in
-         * @description The redirect address of the OpenID provider. It sets the session cookie and redirects to the web app.
+         * Show available sign-in methods
+         * @description Ignore credentials. List usable providers by ID. Password signup requires both password and signup.
          */
-        get: operations["finishSignIn"];
+        get: operations["listSignInMethods"];
         put?: never;
         post?: never;
         delete?: never;
@@ -41,7 +89,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/auth/logout": {
+    "/v1/accounts/current/sign-in-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inspect your sign-in methods
+         * @description Page through linked identities in attachment order. Removal still requires fresh authentication.
+         */
+        get: operations["listAccountSignInMethods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/deletion": {
         parameters: {
             query?: never;
             header?: never;
@@ -51,10 +119,538 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Sign out
-         * @description Ends the session of the cookie.
+         * Request account deletion
+         * @description Supply the current password or a deletion challenge and any required second factor. A person who is the only owner of a business gets 409 with the code `last_owner`, and the proof stays valid: make another member an owner first.
          */
-        post: operations["signOut"];
+        post: operations["deleteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/deletion/passkeys/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a passkey assertion for deletion
+         * @description Pass publicKey to navigator.credentials.get.
+         */
+        post: operations["beginDeletionPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/deletion/passkeys/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a passkey for deletion
+         * @description Send the browser assertion JSON. Enrolled accounts need verified enrollment and current verification to skip the second factor.
+         */
+        post: operations["finishDeletionPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/deletion/oidc/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reauthenticate for deletion
+         * @description Choose a linked provider and navigate to the returned authorization URL.
+         *     In direct mode the callback returns 202 with a challenge for DeleteAccount.
+         *     In redirect mode the callback returns 303. POST /v1/oidc/results returns 202 with the challenge.
+         */
+        post: operations["startDeletionOidc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/credential-changes/passkeys/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a passkey assertion for a credential change
+         * @description Pass publicKey to navigator.credentials.get.
+         */
+        post: operations["beginCredentialPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/credential-changes/passkeys/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify a passkey for a credential change
+         * @description Send the browser assertion JSON. Enrolled accounts need verified enrollment and current verification to skip the second factor.
+         */
+        post: operations["finishCredentialPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/credential-changes/oidc/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reauthenticate for a credential change
+         * @description Choose a linked provider and navigate to the returned authorization URL.
+         *     In direct mode the callback returns 202 with a challenge for the chosen operation.
+         *     In redirect mode the callback returns 303. POST /v1/oidc/results returns 202 with the challenge.
+         */
+        post: operations["startCredentialOidc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/totp/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace recovery codes
+         * @description Replace all codes for an active enrollment.
+         */
+        post: operations["regenerateRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/oidc/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlink a provider identity
+         * @description Keep at least one usable sign-in method. Missing or invalid tenant selectors return 400.
+         */
+        post: operations["unlinkOidc"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in
+         * @description Enrolled accounts must complete a challenge before receiving cookies. Return 403 if password login is disabled.
+         */
+        post: operations["signInWithPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the current account
+         * @description Return only ID and email.
+         */
+        get: operations["getCurrentAccount"];
+        put?: never;
+        post?: never;
+        /**
+         * Sign out
+         * @description Revoke this session and clear both cookies. A successful response is empty.
+         */
+        delete: operations["signOut"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the password
+         * @description Set or change the password and revoke every session. Success has no body.
+         */
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete sign-in
+         * @description Spend one proof and the challenge together. A disabled password login returns 403 even for a pending challenge.
+         */
+        post: operations["completeLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/totp-enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start TOTP setup
+         * @description Replace pending setup. Keep any active factor until confirmation.
+         */
+        post: operations["beginTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/totp-enrollments/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm TOTP setup
+         * @description Spend the first step and revoke other sessions.
+         */
+        post: operations["confirmTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/totp/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn off TOTP
+         * @description Retire the current factor.
+         */
+        post: operations["disableTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/passkeys/registration/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start passkey registration
+         * @description Require a resident key and user verification. Pass publicKey to navigator.credentials.create.
+         */
+        post: operations["beginRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/passkeys/registration/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a passkey
+         * @description Send the browser credential JSON in the same session. Duplicate IDs return 409.
+         */
+        post: operations["finishRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/passkeys/begin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start discoverable sign-in
+         * @description Pass publicKey to navigator.credentials.get without choosing an account.
+         */
+        post: operations["beginPasskeyLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/passkeys/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign in with a passkey
+         * @description Send the browser assertion JSON. Enrolled accounts need verified enrollment and current verification to skip the second factor.
+         */
+        post: operations["finishPasskeyLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List your passkeys
+         * @description Return IDs and creation times in raw credential ID order. Omit cursor for the first page.
+         */
+        get: operations["listPasskeys"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/passkeys/{credentialId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a passkey
+         * @description Keep at least one sign-in method. Removing the last returns 409.
+         */
+        delete: operations["removePasskey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sessions/oidc/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start provider sign-in
+         * @description Choose a configured provider. Navigate to the returned authorization URL.
+         */
+        post: operations["startOidcSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/oidc/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Link a provider to this session
+         * @description Choose a configured provider. Navigate to the returned authorization URL.
+         */
+        post: operations["startOidcLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/oidc/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem a provider result once
+         * @description Send the attempt ID with the browser that started the trip. Linking and a confirmation also need the session of the start. A sign-in needs a verified email address of the provider and somebody who let the person in, else the answer is 403 or 502.
+         */
+        post: operations["takeOidcResult"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/oidc/{provider}/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Receive a provider redirect
+         * @description The redirect address at the provider. It answers with a redirect to `/account/return` of the web app, where `POST /v1/oidc/results` spends the result. The answers with a body are for plain HTTP on a loopback address only.
+         */
+        get: operations["finishOidc"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the own account
+         * @description A ZIP file with `account.json`, which holds the id, the email address and the display name, and with `picture.jpg` when there is a profile picture. Only the signed-in person gets it, and no cache may keep it.
+         */
+        get: operations["exportAccount"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -217,7 +813,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a person
-         * @description Only an owner. No mail is sent. The person becomes a member at their next sign-in with this verified address.
+         * @description Only an owner. No mail is sent. The person becomes a member only when they sign in at the provider with this verified email address.
          */
         post: operations["createInvitation"];
         delete?: never;
@@ -2889,6 +3485,453 @@ export interface components {
              */
             id: string;
         };
+        Profile: {
+            /** Format: uuid */
+            account_id: string;
+            email: string;
+            display_name: string | null;
+            /** Format: uuid */
+            picture_version: string | null;
+        };
+        OfferedMethods: {
+            /** @example true */
+            password: boolean;
+            /** @example true */
+            passkey: boolean;
+            /**
+             * @example open
+             * @enum {string}
+             */
+            signup_mode: "open" | "invitation_only" | "closed";
+            /** @example false */
+            signup: boolean;
+            /** @example false */
+            email_sign_in: boolean;
+            /** @example false */
+            password_reset: boolean;
+            providers: components["schemas"]["SignInProvider"][];
+        };
+        AccountMethods: {
+            /** @example true */
+            password_set: boolean;
+            /** @example false */
+            totp_enabled: boolean;
+            /**
+             * Format: int64
+             * @example 0
+             */
+            recovery_codes_remaining: number;
+            identities: {
+                items: components["schemas"]["LinkedIdentity"][];
+                /** @example  */
+                next_cursor: string;
+            };
+        };
+        /**
+         * @description Use one first factor and at most one code.
+         * @example {
+         *       "current_password": "synthetic example"
+         *     }
+         */
+        DeletionProof: {
+            challenge?: components["schemas"]["ChallengeValue"];
+            /** @example synthetic example */
+            current_password?: string;
+            totp_code?: components["schemas"]["AuthenticatorCode"];
+            /**
+             * @description Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+             * @example abcde-23456
+             */
+            recovery_code?: string;
+        };
+        /**
+         * @description Discoverable sign-in has no allowCredentials list.
+         * @example {
+         *       "publicKey": {
+         *         "challenge": "AQID",
+         *         "rpId": "example.com",
+         *         "userVerification": "preferred"
+         *       }
+         *     }
+         */
+        RequestOptions: {
+            /** @description WebAuthn options with binary fields encoded as unpadded base64url. */
+            publicKey: {
+                challenge: string;
+                rpId: string;
+                userVerification: string;
+            };
+        };
+        /**
+         * @description Browser assertion with a 16-byte account UUID handle.
+         * @example {
+         *       "id": "AQID",
+         *       "rawId": "AQID",
+         *       "type": "public-key",
+         *       "response": {
+         *         "clientDataJSON": "e30",
+         *         "authenticatorData": "AQID",
+         *         "signature": "AQID",
+         *         "userHandle": "AAAAAAAAAAAAAAAAAAAAAA"
+         *       }
+         *     }
+         */
+        Assertion: {
+            id: components["schemas"]["CredentialID"];
+            rawId: components["schemas"]["CredentialID"];
+            /** @enum {string} */
+            type: "public-key";
+            /** @description Authenticator response with unpadded base64url binary fields. */
+            response: {
+                clientDataJSON: string;
+                authenticatorData: string;
+                signature: string;
+                userHandle: string;
+            };
+        };
+        /** @description First factor accepted. Complete sign-in or submit the credential or deletion proof for the initiating session. */
+        AccountChallenge: {
+            challenge: components["schemas"]["ChallengeValue"];
+            /**
+             * Format: date-time
+             * @example 2027-01-01T10:05:00Z
+             */
+            expires_at: string;
+        };
+        ProviderChoice: {
+            /**
+             * @description Request a fixed application landing page and redeem the result within one minute of verification.
+             * @default false
+             * @example true
+             */
+            redirect: boolean;
+            /** @example google */
+            provider: string;
+        };
+        Authorization: {
+            /**
+             * Format: uuid
+             * @description Nonsecret UUIDv7 returned only for redirect mode. Keep in this tab until redemption.
+             * @example 01942ae0-65ad-7111-8111-123456789abc
+             */
+            attempt_id?: string;
+            /**
+             * Format: uri
+             * @example https://accounts.google.com/o/oauth2/v2/auth
+             */
+            authorization_url: string;
+        };
+        CredentialIntent: {
+            operation: components["schemas"]["CredentialOperation"];
+        };
+        CredentialProvider: {
+            /**
+             * @description Request a fixed application landing page and redeem the result within one minute of verification.
+             * @default false
+             * @example true
+             */
+            redirect: boolean;
+            operation: components["schemas"]["CredentialOperation"];
+            /** @example google */
+            provider: string;
+        };
+        CredentialProof: {
+            challenge?: components["schemas"]["ChallengeValue"];
+            /** @example synthetic example */
+            current_password?: string;
+            totp_code?: components["schemas"]["AuthenticatorCode"];
+            /**
+             * @description Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+             * @example abcde-23456
+             */
+            recovery_code?: string;
+        };
+        /** @description Single-use codes shown once on confirmation. */
+        RecoveryCodes: {
+            /**
+             * @example [
+             *       "abcde-23456-789ab-cdef0",
+             *       "abcde-23456-789ab-cdef1",
+             *       "abcde-23456-789ab-cdef2",
+             *       "abcde-23456-789ab-cdef3",
+             *       "abcde-23456-789ab-cdef4",
+             *       "abcde-23456-789ab-cdef5",
+             *       "abcde-23456-789ab-cdef6",
+             *       "abcde-23456-789ab-cdef7",
+             *       "abcde-23456-789ab-cdef8",
+             *       "abcde-23456-789ab-cdef9"
+             *     ]
+             */
+            recovery_codes: string[];
+        };
+        UnlinkInput: {
+            /** @example google */
+            provider: string;
+            /**
+             * @description Concrete issuer for Microsoft aliases. Required with the exact subject when unlinking an alias.
+             * @example https://login.microsoftonline.com/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/v2.0
+             */
+            issuer?: string;
+            /** @example member */
+            subject: string;
+            challenge?: components["schemas"]["ChallengeValue"];
+            /** @example synthetic example */
+            current_password?: string;
+            totp_code?: components["schemas"]["AuthenticatorCode"];
+            /**
+             * @description Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+             * @example abcde-23456
+             */
+            recovery_code?: string;
+        };
+        /** @description Password login input. */
+        PasswordSignIn: {
+            email: components["schemas"]["Email"];
+            /** @example synthetic example */
+            password: string;
+        };
+        /** @description Public account fields. The email may be unverified. */
+        Account: {
+            /**
+             * Format: uuid
+             * @example 01942af0-2450-7011-8802-818191919191
+             */
+            id: string;
+            /** @example reader@example.com */
+            email: string;
+        };
+        PasswordChange: {
+            challenge?: components["schemas"]["ChallengeValue"];
+            /** @example synthetic example */
+            current_password?: string;
+            totp_code?: components["schemas"]["AuthenticatorCode"];
+            /**
+             * @description Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+             * @example abcde-23456
+             */
+            recovery_code?: string;
+            /** @example different example */
+            new_password: string;
+        };
+        /** @description Supply exactly one authenticator or recovery code. */
+        SignInCompletion: {
+            challenge: components["schemas"]["ChallengeValue"];
+            totp_code?: components["schemas"]["AuthenticatorCode"];
+            /**
+             * @description Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+             * @example abcde-23456
+             */
+            recovery_code?: string;
+        };
+        /** @description Private setup material for the authenticator. */
+        TotpProvisioning: {
+            /**
+             * Format: uri
+             * @example otpauth://totp/Example:reader?secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+             */
+            provisioning_uri: string;
+            /**
+             * Format: date-time
+             * @example 2027-01-01T10:05:00Z
+             */
+            expires_at: string;
+        };
+        /** @description First proof for the pending secret. */
+        TotpConfirmation: {
+            totp_code: components["schemas"]["AuthenticatorCode"];
+        };
+        /**
+         * @description Pass the decoded options to navigator.credentials.create.
+         * @example {
+         *       "publicKey": {
+         *         "challenge": "AQID",
+         *         "rp": {
+         *           "id": "example.com",
+         *           "name": "Example"
+         *         },
+         *         "user": {
+         *           "id": "AAAAAAAAAAAAAAAAAAAAAA",
+         *           "name": "reader@example.com",
+         *           "displayName": "Reader"
+         *         },
+         *         "pubKeyCredParams": [
+         *           {
+         *             "type": "public-key",
+         *             "alg": -7
+         *           }
+         *         ],
+         *         "authenticatorSelection": {
+         *           "residentKey": "required",
+         *           "userVerification": "required"
+         *         },
+         *         "attestation": "none"
+         *       }
+         *     }
+         */
+        CreationOptions: {
+            /** @description WebAuthn options with binary fields encoded as unpadded base64url. */
+            publicKey: {
+                challenge: string;
+                rp: Record<string, never>;
+                user: Record<string, never>;
+                pubKeyCredParams: Record<string, never>[];
+                authenticatorSelection: Record<string, never>;
+                attestation: string;
+            };
+        };
+        /**
+         * @description Browser response to credential creation.
+         * @example {
+         *       "id": "AQID",
+         *       "rawId": "AQID",
+         *       "type": "public-key",
+         *       "response": {
+         *         "clientDataJSON": "e30",
+         *         "attestationObject": "AQID",
+         *         "transports": [
+         *           "internal"
+         *         ]
+         *       }
+         *     }
+         */
+        Attestation: {
+            id: components["schemas"]["CredentialID"];
+            rawId: components["schemas"]["CredentialID"];
+            /** @enum {string} */
+            type: "public-key";
+            /** @description Authenticator response with unpadded base64url binary fields. */
+            response: {
+                clientDataJSON: string;
+                transports?: string[];
+                attestationObject: string;
+            };
+        };
+        /** @description Public credential metadata for the current account. */
+        Passkey: {
+            id: components["schemas"]["CredentialID"];
+            /**
+             * Format: date-time
+             * @example 2030-01-01T00:00:00Z
+             */
+            created_at: string;
+        };
+        /**
+         * @description Unpadded base64url credential ID.
+         * @example AQID
+         */
+        CredentialID: string;
+        /** @description One page of credentials for the current account. */
+        Passkeys: {
+            /**
+             * @description The last returned credential ID if more items remain. Empty on the final page.
+             * @example AQID
+             */
+            next_cursor: string;
+            items: components["schemas"]["Passkey"][];
+        };
+        ProviderLogin: {
+            /**
+             * @description Request a fixed application landing page and redeem the result within one minute of verification.
+             * @default false
+             * @example true
+             */
+            redirect: boolean;
+            /** @example google */
+            provider: string;
+        };
+        LinkInput: {
+            /**
+             * @description Request a fixed application landing page and redeem the result within one minute of verification.
+             * @default false
+             * @example true
+             */
+            redirect: boolean;
+            /** @example google */
+            provider: string;
+            challenge?: components["schemas"]["ChallengeValue"];
+            /** @example synthetic example */
+            current_password?: string;
+            totp_code?: components["schemas"]["AuthenticatorCode"];
+            /**
+             * @description Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+             * @example abcde-23456
+             */
+            recovery_code?: string;
+        };
+        ReturnChallenge: {
+            /**
+             * @example credential
+             * @enum {string}
+             */
+            kind: "login" | "credential" | "deletion";
+            operation?: components["schemas"]["CredentialOperation"];
+            challenge: components["schemas"]["ChallengeValue"];
+            /**
+             * Format: date-time
+             * @example 2026-01-01T12:05:00Z
+             */
+            expires_at: string;
+        };
+        SignInProvider: {
+            /** @example work */
+            id: string;
+            /** @example Work */
+            display_name: string;
+        };
+        LinkedIdentity: {
+            provider: components["schemas"]["SignInProvider"] | null;
+            /**
+             * @description Concrete issuer for Microsoft aliases. Required with the exact subject when unlinking an alias.
+             * @example https://login.microsoftonline.com/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/v2.0
+             */
+            issuer?: string;
+            /**
+             * @description Supply this exact value and the configured provider ID to unlink.
+             * @example person
+             */
+            subject: string;
+            /** @example person@example.com */
+            email: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-01-01T00:00:00Z
+             */
+            linked_at: string;
+            /** @example true */
+            removable: boolean;
+        };
+        /**
+         * @description Opaque proof bound to the first credential and operation.
+         * @example AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+         */
+        ChallengeValue: string;
+        /**
+         * @description Six decimal digits from an authenticator.
+         * @example 123456
+         */
+        AuthenticatorCode: string;
+        /**
+         * @example register_passkey
+         * @enum {string}
+         */
+        CredentialOperation: "register_passkey" | "remove_passkey" | "link_oidc" | "unlink_oidc" | "change_password" | "setup_totp" | "disable_totp" | "regenerate_codes";
+        /**
+         * @description At most 254 UTF-8 bytes before trimming whitespace.
+         * @example reader@example.com
+         */
+        Email: string;
+        /** @description Clients branch on code. Detail is for display. */
+        AccountProblem: {
+            /** @example 401 */
+            status: number;
+            /**
+             * @example unauthorized
+             * @enum {string}
+             */
+            code: "invalid" | "unauthorized" | "forbidden" | "fresh_authentication_required" | "missing" | "method" | "conflict" | "large" | "media" | "limited" | "internal" | "oidc_stale" | "oidc_failed" | "oidc_refused" | "last_owner";
+            /** @example Authentication required. */
+            detail: string;
+        };
         /** @description An error as in RFC 9457. */
         Problem: {
             /** @example The draft has another VAT regime. */
@@ -3170,7 +4213,7 @@ export interface components {
             enabled: boolean;
             /**
              * @description The redirect address to register for the application.
-             * @example https://api.example.com/v1/bank-callback
+             * @example https://app.example.com/v1/bank-callback
              */
             redirect_url: string;
             application?: components["schemas"]["BankApplication"];
@@ -5794,7 +6837,10 @@ export interface components {
              * @example 2026-02-01T09:15:00Z
              */
             created_at: string;
-            /** @example Erika Muster */
+            /**
+             * @description Name or email address of the person. Empty when the account was deleted.
+             * @example Erika Muster
+             */
             created_by: string;
         };
         /** @description One page of revisions, the newest first. */
@@ -5929,7 +6975,10 @@ export interface components {
              * @example 2026-12-01T09:15:00Z
              */
             created_at: string;
-            /** @example Erika Muster */
+            /**
+             * @description Name or email address of the person. Empty when the account was deleted.
+             * @example Erika Muster
+             */
             created_by: string;
         };
         /** @description One page of imports, the newest first. */
@@ -6039,7 +7088,10 @@ export interface components {
              * @example 2026-02-01T09:15:00Z
              */
             reopened_at: string;
-            /** @example Erika Muster */
+            /**
+             * @description Name or email address of the person. Empty when the account was deleted.
+             * @example Erika Muster
+             */
             reopened_by: string;
         };
         /** @description One close of a year. */
@@ -6059,7 +7111,10 @@ export interface components {
              * @example 2026-02-01T09:15:00Z
              */
             closed_at: string;
-            /** @example Erika Muster */
+            /**
+             * @description Name or email address of the person. Empty when the account was deleted.
+             * @example Erika Muster
+             */
             closed_by: string;
             /** @example  */
             note: string;
@@ -6102,6 +7157,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description An error of the account. */
+        AccountProblem: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["AccountProblem"];
+            };
+        };
         /** @description An error. */
         Problem: {
             headers: {
@@ -6113,6 +7177,11 @@ export interface components {
         };
     };
     parameters: {
+        /**
+         * @description The address of the web app, which the browser sends.
+         * @example https://app.example.com
+         */
+        origin: string;
         /**
          * @description The business.
          * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -6205,62 +7274,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    startSignIn: {
-        parameters: {
-            query?: {
-                /**
-                 * @description The language of the web app to return to.
-                 * @example de-DE
-                 */
-                locale?: "en-US" | "de-DE";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description To the OpenID provider. */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            429: components["responses"]["Problem"];
-        };
-    };
-    finishSignIn: {
-        parameters: {
-            query?: {
-                /**
-                 * @description The value the sign-in start sent.
-                 * @example k3n9
-                 */
-                state?: string;
-                /**
-                 * @description The one-time code of the provider.
-                 * @example 9d1f
-                 */
-                code?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description To the web app. A refused sign-in carries `error` in the address. */
-            302: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            429: components["responses"]["Problem"];
-        };
-    };
-    signOut: {
+    getProfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -6269,12 +7283,1435 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Signed out. */
+            /** @description Current profile. Do not cache. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "account_id": "01945000-1234-7000-8000-012345678901",
+                     *       "email": "ada@example.com",
+                     *       "display_name": "Ada",
+                     *       "picture_version": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    setDisplayName: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "display_name": "Ada"
+                 *     }
+                 */
+                "application/json": {
+                    display_name: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Current profile. Do not cache. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "account_id": "01945000-1234-7000-8000-012345678901",
+                     *       "email": "ada@example.com",
+                     *       "display_name": "Ada",
+                     *       "picture_version": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    putPicture: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
+            };
+        };
+        responses: {
+            /** @description Current profile. Do not cache. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "account_id": "01945000-1234-7000-8000-012345678901",
+                     *       "email": "ada@example.com",
+                     *       "display_name": "Ada",
+                     *       "picture_version": "01945000-1234-7001-8000-012345678902"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    deletePicture: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current profile. Do not cache. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "account_id": "01945000-1234-7000-8000-012345678901",
+                     *       "email": "ada@example.com",
+                     *       "display_name": "Ada",
+                     *       "picture_version": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    getPicture: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Revalidate a cached version.
+                 * @example "01945000-1234-7000-8000-012345678901"
+                 */
+                "If-None-Match"?: string;
+            };
+            path: {
+                /**
+                 * @description Value returned by the profile.
+                 * @example 01945000-1234-7000-8000-012345678901
+                 */
+                account_id: string;
+                /**
+                 * @description Value returned by the profile.
+                 * @example 01945000-1234-7000-8000-012345678901
+                 */
+                picture_version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current JPEG with nosniff. */
+            200: {
+                headers: {
+                    "X-Content-Type-Options"?: string;
+                    /** @description Quoted picture version */
+                    ETag?: string;
+                    "Cache-Control"?: string;
+                    Vary?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            /** @description Authorized cached version still current. */
+            304: {
+                headers: {
+                    "X-Content-Type-Options"?: string;
+                    /** @description Quoted picture version */
+                    ETag?: string;
+                    "Cache-Control"?: string;
+                    Vary?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    listSignInMethods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Show available sign-in methods. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "password": false,
+                     *       "passkey": false,
+                     *       "signup": false,
+                     *       "signup_mode": "closed",
+                     *       "password_reset": false,
+                     *       "email_sign_in": false,
+                     *       "providers": [
+                     *         {
+                     *           "id": "work",
+                     *           "display_name": "Work"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["OfferedMethods"];
+                };
+            };
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    listAccountSignInMethods: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Maximum number of identities to return.
+                 * @example 10
+                 */
+                limit?: number;
+                /**
+                 * @description Use the nonempty next_cursor from the previous page.
+                 * @example aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Inspect your sign-in methods. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "password_set": false,
+                     *       "totp_enabled": true,
+                     *       "recovery_codes_remaining": 8,
+                     *       "identities": {
+                     *         "items": [
+                     *           {
+                     *             "provider": {
+                     *               "id": "work",
+                     *               "display_name": "Work"
+                     *             },
+                     *             "subject": "person",
+                     *             "email": "person@example.com",
+                     *             "linked_at": "2026-01-01T00:00:00Z",
+                     *             "removable": false
+                     *           }
+                     *         ],
+                     *         "next_cursor": ""
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AccountMethods"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Supply the current password or a deletion challenge and any required second factor. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeletionProof"];
+            };
+        };
+        responses: {
+            /** @description Account disabled and cleanup pending. */
+            202: {
+                headers: {
+                    /** @description Clear both Lax cookies with Max-Age=0 and past Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    beginDeletionPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Start a passkey assertion for deletion. */
+            200: {
+                headers: {
+                    /** @description Five-minute Secure HttpOnly SameSite=Strict path / ceremony cookie. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOptions"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    finishDeletionPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description PublicKeyCredential.toJSON() up to 65536 bytes. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assertion"];
+            };
+        };
+        responses: {
+            /** @description Submit the challenge to DeleteAccount before expiry. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountChallenge"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    startDeletionOidc: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Trusted provider ID. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderChoice"];
+            };
+        };
+        responses: {
+            /** @description Authorization URL and a five-minute browser proof. */
+            200: {
+                headers: {
+                    /** @description Five-minute Secure HttpOnly host proof at / with Max-Age and Expires, SameSite=Lax or None for Apple. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Authorization"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    beginCredentialPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Supply proof for this operation. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialIntent"];
+            };
+        };
+        responses: {
+            /** @description Start a passkey assertion for a credential change. */
+            200: {
+                headers: {
+                    /** @description Five-minute Secure HttpOnly SameSite=Strict path / ceremony cookie. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOptions"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    finishCredentialPasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description PublicKeyCredential.toJSON() up to 65536 bytes. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assertion"];
+            };
+        };
+        responses: {
+            /** @description Submit the challenge with the intended change before expiry. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountChallenge"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    startCredentialOidc: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Trusted provider ID. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CredentialProvider"];
+            };
+        };
+        responses: {
+            /** @description Authorization URL and a five-minute browser proof. */
+            200: {
+                headers: {
+                    /** @description Five-minute Secure HttpOnly host proof at / with Max-Age and Expires, SameSite=Lax or None for Apple. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Authorization"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    regenerateRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Replace all codes for an active enrollment. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CredentialProof"];
+            };
+        };
+        responses: {
+            /** @description Save these codes now. They appear once. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    unlinkOidc: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Keep at least one usable sign-in method. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlinkInput"];
+            };
+        };
+        responses: {
+            /** @description Identity removed. */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    signInWithPassword: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Registered email and password. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordSignIn"];
+            };
+        };
+        responses: {
+            /** @description Signed in with fresh cookies. */
+            200: {
+                headers: {
+                    /** @description Fresh Lax session and CSRF cookies with Max-Age and Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Complete within five minutes. No cookies are set. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountChallenge"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    getCurrentAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current public identity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    signOut: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session revoked. */
+            204: {
+                headers: {
+                    /** @description Clear both Lax cookies with Max-Age=0 and past Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description New password and optional proof. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChange"];
+            };
+        };
+        responses: {
+            /** @description Password replaced and sessions revoked. */
+            204: {
+                headers: {
+                    /** @description Clear both Lax cookies with Max-Age=0 and past Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    completeLogin: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Spend one proof and the challenge together. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInCompletion"];
+            };
+        };
+        responses: {
+            /** @description Signed in with fresh cookies. */
+            200: {
+                headers: {
+                    /** @description Fresh Lax session and CSRF cookies with Max-Age and Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    beginTotp: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Supply proof for this operation. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CredentialProof"];
+            };
+        };
+        responses: {
+            /** @description Confirm in this session within ten minutes. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpProvisioning"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    confirmTotp: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Spend the first step and revoke other sessions. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpConfirmation"];
+            };
+        };
+        responses: {
+            /** @description Save these codes now. They appear once. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryCodes"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    disableTotp: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Retire the current factor. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CredentialProof"];
+            };
+        };
+        responses: {
+            /** @description Enrollment retired. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    beginRegistration: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Supply proof for this operation. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CredentialProof"];
+            };
+        };
+        responses: {
+            /** @description Start passkey registration. */
+            200: {
+                headers: {
+                    /** @description Five-minute Secure HttpOnly SameSite=Strict path / ceremony cookie. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreationOptions"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    finishRegistration: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description PublicKeyCredential.toJSON() up to 65536 bytes. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Attestation"];
+            };
+        };
+        responses: {
+            /** @description Register a passkey. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passkey"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    beginPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Start discoverable sign-in. */
+            200: {
+                headers: {
+                    /** @description Five-minute Secure HttpOnly SameSite=Strict path / ceremony cookie. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestOptions"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    finishPasskeyLogin: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description PublicKeyCredential.toJSON() up to 65536 bytes. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assertion"];
+            };
+        };
+        responses: {
+            /** @description Sign in with a passkey. */
+            200: {
+                headers: {
+                    /** @description Fresh Lax session and CSRF cookies with Max-Age and Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Complete the challenge within five minutes. No session cookies. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountChallenge"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    listPasskeys: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Maximum number of passkeys to return.
+                 * @example 10
+                 */
+                limit?: number;
+                /**
+                 * @description Use the nonempty next_cursor from the previous page.
+                 * @example AQID
+                 */
+                cursor?: components["schemas"]["CredentialID"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List your passkeys. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Passkeys"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    removePasskey: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path: {
+                /** @description Unpadded base64url credential ID. */
+                credentialId: components["schemas"]["CredentialID"];
+            };
+            cookie?: never;
+        };
+        /** @description Supply proof for this operation. */
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CredentialProof"];
+            };
+        };
+        responses: {
+            /** @description Remove a passkey. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    startOidcSignIn: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Trusted provider ID. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProviderLogin"];
+            };
+        };
+        responses: {
+            /** @description Authorization URL and a five-minute browser proof. */
+            200: {
+                headers: {
+                    /** @description Five-minute Secure HttpOnly host proof at / with Max-Age and Expires, SameSite=Lax or None for Apple. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Authorization"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            410: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    startOidcLink: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Trusted provider ID. */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkInput"];
+            };
+        };
+        responses: {
+            /** @description Authorization URL and a five-minute browser proof. */
+            200: {
+                headers: {
+                    /** @description Five-minute Secure HttpOnly host proof at / with Max-Age and Expires, SameSite=Lax or None for Apple. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Authorization"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    takeOidcResult: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ID from this tab's start. */
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @example 01942ae0-65ad-7111-8111-123456789abc
+                     */
+                    attempt_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in or signed up. */
+            200: {
+                headers: {
+                    /** @description Fresh Lax session and CSRF cookies with Max-Age and Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Second factor required for login or proof for a pending action. Only credential includes operation. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnChallenge"];
+                };
+            };
+            /** @description Linked identity. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            410: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+            502: components["responses"]["AccountProblem"];
+        };
+    };
+    finishOidc: {
+        parameters: {
+            query: {
+                /** @description Authorization response state. */
+                state: string;
+                /** @description Authorization response code of at most 4096 bytes. */
+                code?: string;
+                /** @description Authorization response error. */
+                error?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Provider selected at start. */
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Browser proof cleared and session started. */
+            200: {
+                headers: {
+                    /** @description Clear the OIDC proof. Fresh Lax session and CSRF cookies with Max-Age and Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Use CompleteLogin for login or DeleteAccount for deletion or submit the challenge for the chosen credential change before expiry. Only the browser proof is cleared. */
+            202: {
+                headers: {
+                    /** @description Clear the OIDC proof with Max-Age=0 and past Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountChallenge"];
+                };
+            };
+            /** @description Linked to the original live session. Only the browser proof is cleared. */
+            204: {
+                headers: {
+                    /** @description Clear the OIDC proof with Max-Age=0 and past Expires. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Redirect mode only. Follow with GET and redeem from the landing page. */
+            303: {
+                headers: {
+                    /** @description Fixed application path without query or fragment. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            410: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    exportAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ZIP file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];

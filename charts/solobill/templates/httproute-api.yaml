@@ -15,7 +15,7 @@ spec:
   parentRefs:
     {{- include "solobill.parentRefs" (dict "component" "api" "values" .Values.api) | nindent 4 }}
   hostnames:
-    - {{ required "set api.host" .Values.api.host | quote }}
+    - {{ required "set app.host" .Values.app.host | quote }}
   rules:
     - matches:
         - path:

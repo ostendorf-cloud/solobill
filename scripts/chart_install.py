@@ -11,7 +11,7 @@ The check loads the images that the task built and starts a PostgreSQL and the s
 admits only the namespace of the chart, and the check proves that a pod of a third namespace is
 blocked. PostgreSQL starts with its superuser and nothing else: the check creates the two roles and
 the database with the statements of the documentation and passwords it makes up. Then it creates
-the three Secrets and installs the chart with the NetworkPolicy, the landing page, the documentation
+the four Secrets and installs the chart with the NetworkPolicy, the landing page, the documentation
 site, all four Ingresses and two API pods.
 The install runs with `--wait`, `--wait-for-jobs` and `--rollback-on-failure`, so a failed
 migration fails it. The check proves that a pod of the namespace of the chart reaches the API and a
@@ -32,6 +32,7 @@ The container engine is the first word of the Compose command.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import platform
@@ -91,7 +92,7 @@ CURL_SOURCE = (
 )
 CURL_IMAGE = "localhost/solobill-ci-curl:local"
 # The public address of the API in this installation. The server answers requests for its host only.
-PUBLIC_HOST = "localhost:8080"
+PUBLIC_HOST = "localhost:3000"
 APP_URL = "http://localhost:3000"
 IMPRINT_URL = "https://example.com/imprint"
 PRIVACY_URL = "https://example.com/privacy"
@@ -131,7 +132,6 @@ class Step:
 ADDRESSES = (
     (API, "/healthz", "ok"),
     (API, "/readyz", "ready"),
-    (APP, "/config.json", f"http://{PUBLIC_HOST}"),
     (APP, "/config.json", IMPRINT_URL),
     (APP, "/config.json", PRIVACY_URL),
     (LANDING, "/de-DE/imprint/", OPERATOR["name"]),
@@ -225,11 +225,10 @@ def install_arguments() -> list[str]:
         "api.replicaCount": "2",
         "networkPolicyEnabled": "true",
         "api.ingressEnabled": "true",
-        "api.host": "api.example.test",
         "app.ingressEnabled": "true",
         "app.host": "app.example.test",
         # The stub has no TLS, which the server accepts with a public address on loopback only.
-        "api.publicUrl": f"http://{PUBLIC_HOST}",
+        "api.extraEnv[0].name": "SOLOBILL_OIDC_PLAIN_HTTP",
         "app.publicUrl": APP_URL,
         "app.imprintUrl": IMPRINT_URL,
         "app.privacyUrl": PRIVACY_URL,
@@ -247,14 +246,15 @@ def install_arguments() -> list[str]:
         "docs.host": "docs.example.test",
         "docs.imprintUrl": IMPRINT_URL,
         "docs.privacyUrl": PRIVACY_URL,
-        "api.oidcIssuer": "http://oidc-stub:8090",
+        "api.oidcIssuer": "https://oidc-stub:8090",
         "api.oidcClientId": "solobill-local",
         "api.allowedEmails[0]": "user@example.com",
         "api.databaseUrlSecretName": "solobill-database",
         "migrate.databaseUrlSecretName": "solobill-database-owner",
         "api.oidcClientSecretName": "solobill-oidc",
+        "api.accountKeysSecretName": "solobill-accounts",
     }
-    arguments: list[str] = []
+    arguments: list[str] = ["--set-string", "api.extraEnv[0].value=true"]
     for key, value in values.items():
         arguments += ["--set", f"{key}={value}"]
     # As text: the schema refuses a postal code that is a number.
@@ -367,6 +367,9 @@ def setup_steps(
         "solobill-database-owner": {"url": database_url("solobill_owner", passwords.owner)},
         # The secret of the client that the stub knows.
         "solobill-oidc": {"clientSecret": "solobill-local-secret"},
+        "solobill-accounts": {
+            "keys": f"1:{base64.b64encode(secrets.token_bytes(32)).decode()}",
+        },
     }
     return [
         Step("start the cluster", cluster_command(engine, name, port)),
@@ -439,11 +442,11 @@ def sign_in_step(kubeconfig: str) -> Step:
             "kubectl", "--kubeconfig", kubeconfig, "run", "sign-in", "--namespace", NAMESPACE,
             "--rm", "--stdin", "--restart=Never", "--image", CURL_IMAGE,
             "--image-pull-policy=Never", "--command", "--", "curl", "--silent", "--show-error",
-            "--retry", "10", "--retry-all-errors", "--header", f"Host: {PUBLIC_HOST}",
-            "--output", "/dev/null", "--write-out", "%{redirect_url}",
-            f"http://{API}:8080/v1/auth/login",
+            "--retry", "10", "--retry-all-errors", "--fail", "--header", f"Host: {PUBLIC_HOST}",
+            "--header", f"Origin: {APP_URL}", "--json", '{"provider":"oidc"}',
+            f"http://{API}:8080/v1/sessions/oidc/start",
         ],
-        contains="http://oidc-stub.test/authorize",
+        contains="https://oidc-stub.test/authorize",
     )  # fmt: skip
 
 

@@ -4,7 +4,7 @@
 const props = defineProps<{ businessId: string; year: number; owner: boolean }>()
 const { t } = useI18n()
 const notify = useNotify()
-const { money, day } = useFormat()
+const { money, day, person } = useFormat()
 const { closeTaxYear, reopenTaxYear } = useMutations()
 const { busy, failure, run } = useAction()
 
@@ -103,7 +103,7 @@ const moment = (value: string) => day(todayInBerlin(new Date(value)))
             {{
               t('taxYear.history.closed', {
                 revision: item.revision,
-                name: item.closed_by,
+                name: person(item.closed_by),
                 date: moment(item.closed_at),
               })
             }}
@@ -141,7 +141,7 @@ const moment = (value: string) => day(todayInBerlin(new Date(value)))
           <span v-if="item.reopening">
             {{
               t('taxYear.history.reopened', {
-                name: item.reopening.reopened_by,
+                name: person(item.reopening.reopened_by),
                 date: moment(item.reopening.reopened_at),
                 reason: item.reopening.reason,
               })

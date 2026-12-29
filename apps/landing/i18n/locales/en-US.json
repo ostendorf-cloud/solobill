@@ -121,7 +121,7 @@
     "eyebrow": "Self hosting",
     "title": "Deploy with Helm on Kubernetes",
     "intro": "PostgreSQL stores your invoices. Receipts and logos go into your S3 store with Object Lock.",
-    "security": "Use an OpenID Connect provider that verifies email addresses. Access requires an invitation or a place on your allowlist.",
+    "security": "Use an OpenID Connect provider that verifies email addresses. Access requires an invitation or a place on your allowlist. People can then add a password, a passkey and an authenticator app.",
     "license": "@:{'app.name'} is source available under the Elastic License 2.0"
   },
   "cta": {

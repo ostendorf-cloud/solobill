@@ -3,15 +3,16 @@
 // Serves the static build for the browser tests, like static-server: it writes the base path into
 // the files in place of the placeholder of the image, falls back to the app shell, and sends
 // /config.json and a Content-Security-Policy that allows inline scripts only by their hash and no
-// inline style. So a test fails on what the policy of the image would block.
+// inline style. So a test fails on what the policy of the image would block. Like the ingress, it
+// sends /v1 to the API, here the mock.
 import { createHash } from 'node:crypto'
-import { createServer } from 'node:http'
+import { createServer, request as forward } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const port = Number(process.env.E2E_APP_PORT)
-const apiUrl = `http://127.0.0.1:${process.env.E2E_API_PORT}`
+const apiPort = Number(process.env.E2E_API_PORT)
 const root = fileURLToPath(new URL('../.output/public', import.meta.url))
 
 const types: Record<string, string> = {
@@ -38,7 +39,7 @@ async function find(pathname: string): Promise<string | null> {
   return null
 }
 
-/** The policy of a page: the hashes of its inline scripts and styles, the API as the only other origin. */
+/** The policy of a page: the hashes of its inline scripts and styles, and no other origin. */
 function policy(html: string): string {
   const hashes = (tag: string) =>
     [...html.matchAll(new RegExp(`<${tag}(?![^>]*\\ssrc=)([^>]*)>([\\s\\S]*?)</${tag}>`, 'g'))]
@@ -50,18 +51,35 @@ function policy(html: string): string {
     `script-src 'self' ${hashes('script')}`,
     `style-src 'self' ${hashes('style')}`,
     "img-src 'self' data:",
-    `connect-src 'self' ${apiUrl}`,
+    "connect-src 'self'",
     "frame-ancestors 'none'",
   ].join('; ')
 }
 
 createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
+  if (/^\/(v1|local-provider)(\/|$)/.test(url.pathname)) {
+    const upstream = forward(
+      {
+        host: '127.0.0.1',
+        port: apiPort,
+        path: request.url,
+        method: request.method,
+        headers: request.headers,
+      },
+      (reply) => {
+        response.writeHead(reply.statusCode ?? 502, reply.headers)
+        reply.pipe(response)
+      },
+    )
+    upstream.on('error', () => response.writeHead(502).end())
+    request.pipe(upstream)
+    return
+  }
   if (url.pathname === '/config.json') {
     response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     response.end(
       JSON.stringify({
-        api_url: apiUrl,
         imprint_url: 'https://legal.example.com/imprint',
         privacy_url: 'https://legal.example.com/privacy',
       }),

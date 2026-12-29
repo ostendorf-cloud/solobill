@@ -372,17 +372,21 @@ tasks:
       SOLOBILL_METRICS_ADDR: 127.0.0.1:9090
       SOLOBILL_LOG_LEVEL: debug
       SOLOBILL_DATABASE_URL: postgres://solobill_app:solobill_app@127.0.0.1:5432/solobill?sslmode=disable
-      SOLOBILL_PUBLIC_URL: http://localhost:8080
       SOLOBILL_APP_URL: http://localhost:3000
       SOLOBILL_ALLOWED_HOSTS: 127.0.0.1
-      SOLOBILL_OIDC_ISSUER: http://localhost:8090
+      # The stub has no TLS, so the server reaches this address over plain HTTP.
+      SOLOBILL_OIDC_ISSUER: https://localhost:8090
+      SOLOBILL_OIDC_PLAIN_HTTP: "true"
+      SOLOBILL_OIDC_NAME: Local Provider
       SOLOBILL_OIDC_CLIENT_ID: solobill-local
       SOLOBILL_OIDC_CLIENT_SECRET: solobill-local-secret
       SOLOBILL_ALLOWED_EMAILS: user@example.com
       # Receipts and logos go into a folder, which locks nothing.
       SOLOBILL_FILE_FOLDER: .data/files
       # The stub names itself as the server on the host reaches it.
-      STUB_ISSUER: http://localhost:8090
+      STUB_ISSUER: https://localhost:8090
+      # A key for this machine only.
+      SOLOBILL_ACCOUNT_KEYS: 1:bG9jYWwtb25seS1ub3QtYS1zZWNyZXQtMzJieXRlcyE=
       # A key for this machine only, so that the bank connection is on. The bank stub on 8091
       # stands in for Enable Banking.
       SOLOBILL_SECRETS_ENCRYPTION_KEY: bG9jYWwtb25seS1ub3QtYS1zZWNyZXQtMzJieXRlcyE=
@@ -475,7 +479,7 @@ tasks:
       - pnpm --filter @solobill/app exec nuxt generate
 
   dev:web:
-    desc: Run the web app with reload on http://localhost:3000. The API has its own task, dev
+    desc: Run the web app with reload on http://localhost:3000, with the API of the task dev below /v1
     deps: [prepare:web]
     vars:
       WEB_PORT: '{{.WEB_PORT | default "3000"}}'

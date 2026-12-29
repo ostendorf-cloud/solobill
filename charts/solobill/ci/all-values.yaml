@@ -24,11 +24,14 @@ prometheusRuleLabels:
   release: prometheus
 prometheusRuleRunbookUrl: "https://runbooks.example.com/solobill"
 api:
-  host: "api.example.com"
-  publicUrl: "https://api.example.com"
+  path: "/v1"
   allowedHosts: [solobill-api.example.com]
   oidcIssuer: "https://id.example.com"
   oidcClientId: "solobill"
+  oidcName: "Example ID"
+  oidcAuthMethod: "client_secret_post"
+  accountKeysSecretName: "solobill-accounts"
+  accountKeysSecretKey: "keys"
   allowedEmails:
     - user@example.com
   oidcClientSecretName: "solobill-oidc"
@@ -336,6 +339,7 @@ docs:
     example.com/role: "docs"
 migrate:
   databaseUrlSecretName: "solobill-database-owner"
+  importAccounts: true
   databaseUrlSecretKey: "url"
   resources:
     limits:

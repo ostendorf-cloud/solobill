@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Elastic-2.0
 # The hardening switched off, with contexts of the operator. It renders on its own.
 api:
-  host: "api.example.com"
   oidcIssuer: "https://id.example.com"
   oidcClientId: "solobill"
   allowedEmails:
     - user@example.com
   oidcClientSecretName: "solobill-oidc"
+  accountKeysSecretName: "solobill-accounts"
   databaseUrlSecretName: "solobill-database"
   hardeningEnabled: false
   podSecurityContext:

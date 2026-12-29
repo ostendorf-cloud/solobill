@@ -10,6 +10,7 @@ export type ErrorCode = Problem['code']
 export type FieldError = Schemas['FieldError']
 export type FieldErrorCode = FieldError['code']
 export type Me = Schemas['Me']
+export type Profile = Schemas['Profile']
 export type Business = Schemas['Business']
 export type BusinessInput = Schemas['BusinessInput']
 export type BusinessCreate = Schemas['BusinessCreate']
@@ -247,32 +248,44 @@ export function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(status, `Request failed with status ${status}`, null)
 }
 
-function trimSlashes(value: string): string {
-  let end = value.length
-  while (end > 0 && value[end - 1] === '/') end -= 1
-  return value.slice(0, end)
-}
-
 export interface ClientOptions {
+  /** The name of the cookie with the token that every write repeats. */
+  csrfCookie: string
   /** Replaces the global `fetch`, for tests. */
   fetch?: typeof fetch
+  /** Replaces the cookies of the page, for tests. */
+  cookies?: () => string
   /** Called for an answer that says the session is missing. */
   onUnauthenticated?: () => void
 }
 
+/** The value of a cookie in the text of `document.cookie`. */
+export function cookieValue(cookies: string, name: string): string | undefined {
+  return cookies
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`))
+    ?.slice(name.length + 1)
+}
+
 /**
- * Builds the API client. `apiUrl` is the origin of the API from the runtime settings, empty for
- * the origin of the page. The paths of the contract start with `/v1`. Requests carry the session
- * cookie, also when the API has another origin. The client throws an `ApiError` for every answer
- * that is not successful.
+ * Builds the client of the API, which answers below `/v1` on the origin of the page. A write carries
+ * the CSRF token, read from the cookie each time because a new session brings a new one. The client
+ * throws an `ApiError` for every answer that is not successful.
  */
-export function createApiClient(apiUrl: string, options: ClientOptions = {}) {
+export function createApiClient(options: ClientOptions) {
   const client = createClient<paths>({
-    baseUrl: trimSlashes(apiUrl),
-    credentials: 'include',
+    baseUrl: globalThis.location?.origin ?? '',
+    credentials: 'same-origin',
     ...(options.fetch ? { fetch: options.fetch } : {}),
   })
-  const throwOnProblem: Middleware = {
+  const guard: Middleware = {
+    onRequest({ request }) {
+      if (request.method === 'GET' || request.method === 'HEAD') return undefined
+      const token = cookieValue((options.cookies ?? (() => document.cookie))(), options.csrfCookie)
+      if (token) request.headers.set('X-CSRF-Token', token)
+      return request
+    },
     async onResponse({ response }) {
       if (response.ok) return undefined
       if (response.status === 401) options.onUnauthenticated?.()
@@ -285,7 +298,7 @@ export function createApiClient(apiUrl: string, options: ClientOptions = {}) {
       throw toApiError(response.status, body)
     },
   }
-  client.use(throwOnProblem)
+  client.use(guard)
   return client
 }
 

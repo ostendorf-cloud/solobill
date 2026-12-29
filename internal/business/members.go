@@ -69,11 +69,11 @@ func member(ctx context.Context, q *sqlcgen.Queries, business, id uuid.UUID, nex
 	if Role(m.Role) != Owner || next == Owner {
 		return m, nil
 	}
-	owners, err := q.CountOwners(ctx, business)
+	owners, err := q.CountOtherOwners(ctx, sqlcgen.CountOtherOwnersParams{BusinessID: business, UserID: id})
 	if err != nil {
 		return m, fmt.Errorf("count the owners: %w", err)
 	}
-	if owners <= 1 {
+	if owners == 0 {
 		return m, problem.New(http.StatusConflict, problem.LastOwner, "A business needs an owner")
 	}
 	return m, nil
@@ -108,10 +108,7 @@ func (s *Service) Remove(ctx context.Context, business, user, id uuid.UUID) erro
 		if _, err := member(ctx, q, business, id, ""); err != nil {
 			return err
 		}
-		if err := q.RemoveMember(ctx, sqlcgen.RemoveMemberParams{BusinessID: business, UserID: id}); err != nil {
-			return fmt.Errorf("remove the member: %w", err)
-		}
-		return audit.Record(ctx, q, audit.Event{Business: business, Actor: user, Action: "member.removed", Entity: "member", EntityID: id})
+		return EndMembership(ctx, q, business, user, id)
 	})
 }
 
@@ -180,4 +177,30 @@ func (s *Service) Revoke(ctx context.Context, business, user, id uuid.UUID) erro
 		}
 		return audit.Record(ctx, q, audit.Event{Business: business, Actor: user, Action: "invitation.revoked", Entity: "invitation", EntityID: id})
 	})
+}
+
+// LockPerson holds the row of a person until the transaction ends and checks that the account is
+// still there. Whoever gives a person a business calls it first, so that nobody becomes an owner
+// while their account is being deleted.
+func LockPerson(ctx context.Context, q *sqlcgen.Queries, user uuid.UUID) error {
+	if _, err := q.LockUser(ctx, user); err != nil {
+		return fmt.Errorf("lock the person: %w", err)
+	}
+	active, err := q.AccountIsActive(ctx, user)
+	if err != nil {
+		return fmt.Errorf("read the account: %w", err)
+	}
+	if !active {
+		return problem.New(http.StatusUnauthorized, problem.Unauthenticated, "Not signed in")
+	}
+	return nil
+}
+
+// EndMembership takes a person out of a business that the transaction has locked. The role stays in
+// the row and in the record of changes.
+func EndMembership(ctx context.Context, q *sqlcgen.Queries, business, actor, id uuid.UUID) error {
+	if err := q.RemoveMember(ctx, sqlcgen.RemoveMemberParams{BusinessID: business, UserID: id}); err != nil {
+		return fmt.Errorf("remove the member: %w", err)
+	}
+	return audit.Record(ctx, q, audit.Event{Business: business, Actor: actor, Action: "member.removed", Entity: "member", EntityID: id})
 }

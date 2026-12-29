@@ -6,7 +6,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING created_at;
 
 -- name: ListDataImports :many
-SELECT i.id, i.original_name, i.added_count, i.known_count, i.created_at, u.name AS created_by_name
+SELECT i.id, i.original_name, i.added_count, i.known_count, i.created_at, COALESCE(NULLIF(u.name, ''), u.email)::text AS created_by_name
 FROM data_imports i JOIN users u ON u.id = i.created_by
 WHERE i.business_id = $1 AND i.id < sqlc.arg(before)::uuid
 ORDER BY i.id DESC

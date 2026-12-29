@@ -222,10 +222,10 @@ func TestASlowUploadOfAReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.Host = "api.example.com"
+	req.Host = "app.example.com"
 	req.Header.Set("Origin", appURL)
 	req.Header.Set("Content-Type", contentType)
-	req.AddCookie(s.cookie)
+	s.sign(req)
 	res, err := server.Client().Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -252,8 +252,8 @@ func TestASlowDownloadOfAReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req.Host = "api.example.com"
-	req.AddCookie(s.cookie)
+	req.Host = "app.example.com"
+	s.sign(req)
 	res, err := server.Client().Do(req)
 	if err != nil {
 		t.Fatal(err)

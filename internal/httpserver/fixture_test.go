@@ -7,23 +7,25 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
-	"strconv"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
-	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
@@ -39,7 +41,6 @@ func TestMain(m *testing.M) {
 }
 
 const (
-	apiURL = "https://api.example.com"
 	appURL = "https://app.example.com"
 	ada    = "ada@example.com"
 	bob    = "bob@example.com"
@@ -86,10 +87,12 @@ type fixture struct {
 	handler http.Handler
 	stub    *oidcstub.Stub
 	issuer  string
-	auth    *auth.Service
-	clock   *clock
-	logs    *lockedBuffer
-	signIns int
+	// provider is the client of a browser that trusts the stub.
+	provider *http.Client
+	auth     *auth.Service
+	clock    *clock
+	logs     *lockedBuffer
+	signIns  int
 	// database is the DSN of the owner of the schema, who sees every business.
 	database string
 	// checked runs once, after the next check of a payload for printability.
@@ -97,11 +100,37 @@ type fixture struct {
 	// check, when set, runs before every check and its error is the answer of the check.
 	check func() error
 	// conns is the size of the pool of the API.
-	conns int
+	conns   int
+	queries *queryHook
 	// folder holds the stored files, store says what its check answers.
 	folder string
 	store  *testStore
 }
+
+// queryHook runs a function of a test right before a query of the API. The context it returns is the
+// one of the query, so a canceled one makes the query fail.
+type queryHook struct {
+	mu   sync.Mutex
+	hook func(ctx context.Context, sql string) context.Context
+}
+
+func (h *queryHook) set(hook func(ctx context.Context, sql string) context.Context) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.hook = hook
+}
+
+func (h *queryHook) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
+	h.mu.Lock()
+	hook := h.hook
+	h.mu.Unlock()
+	if hook == nil {
+		return ctx
+	}
+	return hook(ctx, data.SQL)
+}
+
+func (h *queryHook) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
 
 // testStore is a folder whose state a test can set.
 type testStore struct {
@@ -175,34 +204,57 @@ func (r renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2
 // ada and bob are on the list of allowed addresses.
 func newFixture(t *testing.T, change ...func(*httpserver.Options)) *fixture {
 	t.Helper()
+	return newFixtureWithPool(t, 0, change...)
+}
+
+// newFixtureWithPool is newFixture with a number of connections, 0 for the default of pgx.
+func newFixtureWithPool(t *testing.T, conns int32, change ...func(*httpserver.Options)) *fixture {
+	t.Helper()
 	database := dbtest.NewMigrated(t)
-	pool, err := db.Connect(t.Context(), database.App)
+	config, err := pgxpool.ParseConfig(database.App)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conns > 0 {
+		config.MaxConns = conns
+	}
+	queries := &queryHook{}
+	config.ConnConfig.Tracer = queries
+	pool, err := pgxpool.NewWithConfig(t.Context(), config)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner, conns: int(pool.Config().MaxConns)}
+	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner, conns: int(pool.Config().MaxConns), queries: queries}
 	stub, err := oidcstub.New(oidcstub.Options{
-		ClientID: "solobill", ClientSecret: "stub-secret", RedirectURLs: []string{apiURL + auth.CallbackPath},
+		ClientID: "solobill", ClientSecret: "stub-secret", RedirectURLs: []string{appURL + auth.CallbackPath},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(stub.Handler())
+	server := httptest.NewTLSServer(stub.Handler())
 	t.Cleanup(server.Close)
 	stub.SetIssuer(server.URL)
-	f.stub, f.issuer = stub, server.URL
-	f.auth = auth.New(auth.Options{
-		Pool: pool, Issuer: server.URL, ClientID: "solobill", ClientSecret: "stub-secret",
-		AllowedEmails: []string{ada, bob}, PublicURL: apiURL, SessionTTL: 800 * 24 * time.Hour, Now: f.clock.Now,
-	})
+	f.stub, f.issuer, f.provider = stub, server.URL, server.Client()
+	f.provider.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
+	f.auth, err = auth.New(auth.Options{
+		Pool: pool, Logger: logger, Issuer: server.URL, ClientID: "solobill", ClientSecret: "stub-secret", ProviderName: "Stub",
+		AllowedEmails: []string{ada, bob}, AppURL: appURL, SessionTTL: 800 * 24 * time.Hour, Now: f.clock.Now,
+		Keys: auth.Keys{Current: "1", ByName: map[string][]byte{"1": bytes.Repeat([]byte("k"), 32)}}, Transport: f.provider.Transport,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := f.auth.Discover(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	f.folder = t.TempDir()
 	f.store = &testStore{Folder: filestore.NewFolder(f.folder)}
 	options := httpserver.Options{
 		Logger: logger, Pool: pool, Auth: f.auth, Renderer: renderer{pdf.New(pdf.Options{TempDir: t.TempDir()}), f},
 		Files: filestore.NewMonitor(f.store, logger, f.clock.Now),
-		Now:   f.clock.Now, AppURL: appURL, AllowedHosts: []string{"api.example.com"}, TrustedProxyHeader: "X-Client",
+		Now:   f.clock.Now, AppURL: appURL, AllowedHosts: []string{"app.example.com"}, TrustedProxyHeader: "X-Client",
 	}
 	for _, c := range change {
 		c(&options)
@@ -232,6 +284,8 @@ type request struct {
 	method, path, origin string
 	body                 any
 	cookies              []*http.Cookie
+	// client is the address of the caller, csrf replaces the token of the cookies.
+	client, csrf string
 }
 
 func (f *fixture) do(r request) *httptest.ResponseRecorder {
@@ -246,85 +300,145 @@ func (f *fixture) do(r request) *httptest.ResponseRecorder {
 		}
 		body = bytes.NewReader(data)
 	}
-	req := httptest.NewRequestWithContext(f.t.Context(), r.method, apiURL+r.path, body)
+	req := httptest.NewRequestWithContext(f.t.Context(), r.method, appURL+r.path, body)
 	if r.origin != "" {
 		req.Header.Set("Origin", r.origin)
 	}
 	req.Header.Set("Content-Type", contentType)
+	if r.client != "" {
+		req.Header.Set("X-Client", r.client)
+	}
 	for _, c := range r.cookies {
 		req.AddCookie(c)
+		if c.Name == csrfName && r.csrf == "" {
+			r.csrf = c.Value
+		}
+	}
+	if r.csrf != "" {
+		req.Header.Set("X-CSRF-Token", r.csrf)
 	}
 	w := httptest.NewRecorder()
 	f.handler.ServeHTTP(w, req)
 	return w
 }
 
-// signIn runs the whole flow for a person. It returns the session cookie, or nil with the page the
-// browser ended on.
-func (f *fixture) signIn(email string, claims map[string]any) (*http.Cookie, string) {
-	f.t.Helper()
-	all := map[string]any{"sub": "sub-" + email, "email": email, "email_verified": true, "name": "Name of " + email}
-	for k, v := range claims {
-		all[k] = v
-	}
-	f.stub.SetClaims(all)
-	f.signIns++
-	// Every sign-in comes from an address of its own, so the rate limit does not end a test.
-	client := strconv.Itoa(f.signIns)
+const (
+	sessionName = "__Host-solobill_session"
+	csrfName    = "__Host-solobill_csrf"
+)
 
-	start := httptest.NewRequestWithContext(f.t.Context(), http.MethodGet, apiURL+"/v1/auth/login?locale=de-DE", nil)
-	start.Header.Set("X-Client", client)
-	w := httptest.NewRecorder()
-	f.handler.ServeHTTP(w, start)
-	if w.Code != http.StatusFound {
-		f.t.Fatalf("login: %d %s", w.Code, w.Body)
+// jar are the cookies of one browser.
+type jar []*http.Cookie
+
+// keep takes the cookies of an answer over.
+func (j jar) keep(w *httptest.ResponseRecorder) jar {
+	for _, c := range w.Result().Cookies() {
+		j = slices.DeleteFunc(slices.Clone(j), func(old *http.Cookie) bool { return old.Name == c.Name })
+		if c.MaxAge >= 0 && c.Value != "" {
+			j = append(j, c)
+		}
 	}
-	provider := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	authorize, err := http.NewRequestWithContext(f.t.Context(), http.MethodGet, w.Header().Get("Location"), nil)
+	return j
+}
+
+// signedIn says whether the cookies hold a session.
+func (j jar) signedIn() bool {
+	return slices.ContainsFunc(j, func(c *http.Cookie) bool { return c.Name == sessionName })
+}
+
+// address is the one of the browser of the last trip.
+func (f *fixture) address() string { return fmt.Sprintf("10.0.%d.%d", f.signIns/256, f.signIns%256) }
+
+// trip goes to the provider and back. path starts it, claims are what the provider says about the
+// person. It returns the answer that spends the result and the cookies after it.
+func (f *fixture) trip(cookies jar, path string, claims map[string]any) (*httptest.ResponseRecorder, jar) {
+	f.t.Helper()
+	back, attempt, cookies := f.leave(cookies, path, claims)
+	if w := f.do(request{method: http.MethodGet, path: back, cookies: cookies, client: f.address()}); w.Code != http.StatusSeeOther ||
+		w.Header().Get("Location") != auth.ReturnPath {
+		f.t.Logf("callback = %d %s to %q", w.Code, w.Body, w.Header().Get("Location"))
+	} else {
+		cookies = cookies.keep(w)
+	}
+	w := f.do(request{method: http.MethodPost, path: "/v1/oidc/results", origin: appURL, body: object{"attempt_id": attempt}, cookies: cookies, client: f.address()})
+	return w, cookies.keep(w)
+}
+
+// leave starts a trip and lets the provider answer. It returns the address the provider sends the
+// browser back to.
+func (f *fixture) leave(cookies jar, path string, claims map[string]any) (back, attempt string, _ jar) {
+	f.t.Helper()
+	f.stub.SetClaims(claims)
+	f.signIns++
+	// Every trip comes from an address of its own, so the rate limit does not end a test.
+	w := f.do(request{method: http.MethodPost, path: path, origin: appURL, body: object{"provider": auth.ProviderID, "redirect": true}, cookies: cookies, client: f.address()})
+	var start struct {
+		URL     string `json:"authorization_url"`
+		Attempt string `json:"attempt_id"`
+	}
+	if w.Code != http.StatusOK || json.Unmarshal(w.Body.Bytes(), &start) != nil {
+		f.t.Fatalf("%s = %d %s", path, w.Code, w.Body)
+	}
+	authorize, err := http.NewRequestWithContext(f.t.Context(), http.MethodGet, start.URL, nil)
 	if err != nil {
 		f.t.Fatal(err)
 	}
-	res, err := provider.Do(authorize)
+	res, err := f.provider.Do(authorize)
 	if err != nil {
 		f.t.Fatal(err)
 	}
 	_ = res.Body.Close()
-	back, err := url.Parse(res.Header.Get("Location"))
-	if err != nil {
-		f.t.Fatal(err)
+	target, err := url.Parse(res.Header.Get("Location"))
+	if err != nil || target.Path != auth.CallbackPath {
+		f.t.Fatalf("the provider answered %d to %q", res.StatusCode, res.Header.Get("Location"))
 	}
-	finish := httptest.NewRequestWithContext(f.t.Context(), http.MethodGet, apiURL+back.RequestURI(), nil)
-	finish.Header.Set("X-Client", client)
-	for _, c := range w.Result().Cookies() {
-		finish.AddCookie(c)
+	return target.RequestURI(), start.Attempt, cookies.keep(w)
+}
+
+func claimsOf(email string, claims map[string]any) map[string]any {
+	all := map[string]any{"sub": "sub-" + email, "email": email, "email_verified": true, "name": "Name of " + email}
+	maps.Copy(all, claims)
+	return all
+}
+
+// signIn runs the whole flow for a person. It returns the cookies of the session, or nil, and the
+// last answer.
+func (f *fixture) signIn(email string, claims map[string]any) (jar, *httptest.ResponseRecorder) {
+	f.t.Helper()
+	w, cookies := f.trip(nil, "/v1/sessions/oidc/start", claimsOf(email, claims))
+	if !cookies.signedIn() {
+		return nil, w
 	}
-	done := httptest.NewRecorder()
-	f.handler.ServeHTTP(done, finish)
-	for _, c := range done.Result().Cookies() {
-		if c.Name == f.auth.SessionCookieName() && c.Value != "" {
-			return c, done.Header().Get("Location")
-		}
-	}
-	return nil, done.Header().Get("Location")
+	return cookies, w
 }
 
 // person is someone who is signed in.
 type person struct {
-	f      *fixture
-	cookie *http.Cookie
+	f       *fixture
+	cookies jar
 }
 
 func (f *fixture) person(email string) person {
 	f.t.Helper()
-	cookie, target := f.signIn(email, nil)
-	if cookie == nil {
-		f.t.Fatalf("%s did not sign in: %s", email, target)
+	cookies, w := f.signIn(email, nil)
+	if cookies == nil {
+		f.t.Fatalf("%s did not sign in: %d %s\n%s", email, w.Code, w.Body, f.logs)
 	}
-	return person{f, cookie}
+	return person{f, cookies}
 }
 
 func (p person) do(method, path string, body any) *httptest.ResponseRecorder {
-	return p.f.do(request{method: method, path: path, body: body, origin: appURL, cookies: []*http.Cookie{p.cookie}})
+	return p.f.do(request{method: method, path: path, body: body, origin: appURL, cookies: p.cookies})
+}
+
+// sign adds the session to a request that does not go through do.
+func (p person) sign(r *http.Request) {
+	for _, c := range p.cookies {
+		r.AddCookie(c)
+		if c.Name == csrfName {
+			r.Header.Set("X-CSRF-Token", c.Value)
+		}
+	}
 }
 
 // call does a request that must answer with status and reads the answer into a T.

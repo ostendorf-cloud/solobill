@@ -18,11 +18,11 @@ spec:
   {{- with .Values.api.ingressTlsSecret }}
   tls:
     - hosts:
-        - {{ $.Values.api.host | quote }}
+        - {{ $.Values.app.host | quote }}
       secretName: {{ . | quote }}
   {{- end }}
   rules:
-    - host: {{ required "set api.host" .Values.api.host | quote }}
+    - host: {{ required "set app.host" .Values.app.host | quote }}
       http:
         paths:
           - path: {{ .Values.api.path | quote }}

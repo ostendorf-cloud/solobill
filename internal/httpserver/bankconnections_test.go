@@ -74,7 +74,7 @@ func newBanking(t *testing.T) *banking {
 	}
 	f := newFixture(t, func(o *httpserver.Options) {
 		b.connections = &connection.Service{
-			Pool: o.Pool, Secrets: cipher, Provider: enablebanking.New(server.URL, nil), PublicURL: apiURL, Counter: &b.counted, Now: o.Now,
+			Pool: o.Pool, Secrets: cipher, Provider: enablebanking.New(server.URL, nil), PublicURL: appURL, Counter: &b.counted, Now: o.Now,
 		}
 		o.Connections = b.connections
 		b.worker = &worker.Worker{Pool: o.Pool, Connections: b.connections, Counter: &b.counted, Now: o.Now}
@@ -126,12 +126,8 @@ func (b *banking) consent(c gen.BankConnection) *url.URL {
 
 // back calls the redirect address as the browser of a person does, and returns the result it
 // redirects with.
-func (b *banking) back(address *url.URL, cookie *http.Cookie) string {
+func (b *banking) back(address *url.URL, cookies jar) string {
 	b.f.t.Helper()
-	cookies := []*http.Cookie{}
-	if cookie != nil {
-		cookies = append(cookies, cookie)
-	}
 	w := b.f.do(request{method: http.MethodGet, path: address.RequestURI(), cookies: cookies})
 	if w.Code != http.StatusFound {
 		b.f.t.Fatalf("callback: %d %s", w.Code, w.Body)
@@ -150,7 +146,7 @@ func (b *banking) back(address *url.URL, cookie *http.Cookie) string {
 func (b *banking) connect() gen.BankConnection {
 	b.f.t.Helper()
 	c := b.add()
-	if got := b.back(b.consent(c), b.cookie); got != connection.Connected {
+	if got := b.back(b.consent(c), b.cookies); got != connection.Connected {
 		b.f.t.Fatalf("the consent: %s", got)
 	}
 	return b.connection(c)
@@ -281,7 +277,7 @@ func (b *banking) clean() {
 func TestConnectAssignAndSync(t *testing.T) {
 	b := newBanking(t)
 	setup := call[gen.BankApplicationSetup](b.person, http.MethodGet, b.base+"/bank-application", nil, http.StatusOK)
-	if !setup.Enabled || setup.Application != nil || setup.RedirectUrl != apiURL+"/v1/bank-callback" {
+	if !setup.Enabled || setup.Application != nil || setup.RedirectUrl != appURL+"/v1/bank-callback" {
 		t.Fatalf("setup = %+v", setup)
 	}
 	refused(b.person, http.MethodPost, b.base+"/bank-connections", object{"bank_name": "x", "country": "DE", "psu_type": "business"},
@@ -291,7 +287,7 @@ func TestConnectAssignAndSync(t *testing.T) {
 	b.addApplication()
 	refused(b.person, http.MethodPost, b.base+"/bank-application", object{"application_id": "a", "private_key": bankKey()},
 		http.StatusConflict, gen.BankApplicationExists)
-	got := b.f.do(request{method: http.MethodGet, path: b.base + "/bank-application", origin: appURL, cookies: []*http.Cookie{b.cookie}})
+	got := b.f.do(request{method: http.MethodGet, path: b.base + "/bank-application", origin: appURL, cookies: b.cookies})
 	if strings.Contains(got.Body.String(), "PRIVATE") {
 		t.Errorf("the key is returned: %s", got.Body)
 	}
@@ -418,7 +414,7 @@ func TestARenewalKeepsTheAssignment(t *testing.T) {
 	c := b.assign(b.connect())
 	b.synced(c, "succeeded  7")
 	before := current(b.connection(c))
-	if got := b.back(b.consent(c), b.cookie); got != connection.Connected {
+	if got := b.back(b.consent(c), b.cookies); got != connection.Connected {
 		t.Fatalf("renewal: %s", got)
 	}
 	after := current(b.connection(c))
@@ -431,7 +427,7 @@ func TestARenewalKeepsTheAssignment(t *testing.T) {
 	if err := b.stub.Withhold(bankstub.SavingsAccount); err != nil {
 		t.Fatal(err)
 	}
-	b.back(b.consent(c), b.cookie)
+	b.back(b.consent(c), b.cookies)
 	if got := b.connection(c).Accounts; len(got) != 1 {
 		t.Errorf("accounts = %+v", got)
 	}
@@ -442,7 +438,7 @@ func TestTheReturnNamesTheConnection(t *testing.T) {
 	b := newBanking(t)
 	b.addApplication()
 	for _, c := range []gen.BankConnection{b.add(), b.add()} {
-		w := b.f.do(request{method: http.MethodGet, path: b.consent(c).RequestURI(), cookies: []*http.Cookie{b.cookie}})
+		w := b.f.do(request{method: http.MethodGet, path: b.consent(c).RequestURI(), cookies: b.cookies})
 		want := appURL + "/de-DE/businesses/" + strings.TrimPrefix(b.base, "/v1/businesses/") +
 			"/bank/connection?connection=" + c.Id.String() + "&result=connected"
 		if got := w.Header().Get("Location"); got != want {
@@ -465,7 +461,7 @@ func TestAnEndedRunningSyncIsCounted(t *testing.T) {
 		b.owner("UPDATE bank_sync_runs SET state = 'running', lease_expires_at = now() + interval '1 hour' WHERE state = 'queued'")
 	}
 	start()
-	if got := b.back(b.consent(c), b.cookie); got != connection.Connected {
+	if got := b.back(b.consent(c), b.cookies); got != connection.Connected {
 		t.Fatalf("renewal: %s", got)
 	}
 	if want := []string{connection.CodeRenewed}; !slices.Equal(b.counted, want) {
@@ -634,7 +630,7 @@ func TestSyncsStopWhenThePersonOfTheConsentLeaves(t *testing.T) {
 		t.Errorf("%d queued", n)
 	}
 	// An owner renews the consent, and it is read again.
-	if result := b.back(b.consent(c), second.cookie); result != connection.Connected {
+	if result := b.back(b.consent(c), second.cookies); result != connection.Connected {
 		t.Fatalf("renewal: %s", result)
 	}
 	b.synced(c, "succeeded  0")
@@ -652,19 +648,19 @@ func TestAStateWorksOnceForItsPersonAndForTenMinutes(t *testing.T) {
 	if got := b.back(address, nil); got != connection.Failed {
 		t.Errorf("without a session: %s", got)
 	}
-	if got := b.back(address, other.cookie); got != connection.Failed {
+	if got := b.back(address, other.cookies); got != connection.Failed {
 		t.Errorf("another person: %s", got)
 	}
-	if got := b.back(address, b.cookie); got != connection.Connected {
+	if got := b.back(address, b.cookies); got != connection.Connected {
 		t.Errorf("its person: %s", got)
 	}
-	if got := b.back(address, b.cookie); got != connection.Failed {
+	if got := b.back(address, b.cookies); got != connection.Failed {
 		t.Errorf("a second time: %s", got)
 	}
 
 	address = b.consent(c)
 	b.f.clock.Advance(11 * time.Minute)
-	if got := b.back(address, b.cookie); got != connection.Failed {
+	if got := b.back(address, b.cookies); got != connection.Failed {
 		t.Errorf("after ten minutes: %s", got)
 	}
 
@@ -673,12 +669,12 @@ func TestAStateWorksOnceForItsPersonAndForTenMinutes(t *testing.T) {
 	query.Del("code")
 	query.Set("error", "access_denied")
 	refusedConsent.RawQuery = query.Encode()
-	if got := b.back(refusedConsent, b.cookie); got != connection.Refused {
+	if got := b.back(refusedConsent, b.cookies); got != connection.Refused {
 		t.Errorf("refused at the bank: %s", got)
 	}
 
 	// Without the id of a business there is no page to go to.
-	w := b.f.do(request{method: http.MethodGet, path: "/v1/bank-callback?state=de-DE.nonsense&code=x", cookies: []*http.Cookie{b.cookie}})
+	w := b.f.do(request{method: http.MethodGet, path: "/v1/bank-callback?state=de-DE.nonsense&code=x", cookies: b.cookies})
 	if w.Code != http.StatusFound || w.Header().Get("Location") != appURL+"/de-DE/" {
 		t.Errorf("%d %s", w.Code, w.Header().Get("Location"))
 	}

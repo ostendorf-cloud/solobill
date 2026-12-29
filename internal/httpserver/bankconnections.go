@@ -15,6 +15,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/bank/enablebanking"
 	"github.com/ostendorf-cloud/solobill/internal/connection"
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/page"
 	"github.com/ostendorf-cloud/solobill/internal/secret"
 )
@@ -201,6 +202,13 @@ func (a *api) SyncBankConnection(ctx context.Context, req gen.SyncBankConnection
 	return gen.SyncBankConnection202JSONResponse(bankConnectionOf(v)), nil
 }
 
+func locale(value string) string {
+	if value == docpayload.LanguageGerman {
+		return value
+	}
+	return docpayload.LanguageEnglish
+}
+
 // finishBankConsent is where the bank sends the browser back to. It is no sign-in, so it checks the
 // session itself. The address it redirects to is built from the configured one, a known language and
 // the parsed id of a business, never from other parts of the request.
@@ -215,16 +223,14 @@ func (s *server) finishBankConsent(w http.ResponseWriter, r *http.Request) {
 	raw, _, _ := strings.Cut(rest, ".")
 	businessID, err := uuid.Parse(raw)
 	if err != nil {
-		s.toApp(w, r, language, "")
+		http.Redirect(w, r, s.AppURL+"/"+locale(language)+"/", http.StatusFound) //nolint:gosec // G710: the address is the configured one.
 		return
 	}
 	result, connected := connection.Failed, uuid.Nil
-	if cookie, err := r.Cookie(s.Auth.SessionCookieName()); err == nil {
-		if user, err := s.Auth.Authenticate(r.Context(), cookie.Value); err == nil {
-			result, connected, err = s.Connections.Finish(r.Context(), businessID, user.ID, state, query.Get("code"))
-			if err != nil {
-				loggerFrom(r.Context()).WarnContext(r.Context(), "the return from a bank failed", "error", err)
-			}
+	if user, err := s.Auth.Authenticate(r); err == nil {
+		result, connected, err = s.Connections.Finish(r.Context(), businessID, user.ID, state, query.Get("code"))
+		if err != nil {
+			loggerFrom(r.Context()).WarnContext(r.Context(), "the return from a bank failed", "error", err)
 		}
 	}
 	values := url.Values{"result": {result}}

@@ -77,6 +77,7 @@
   },
   "userMenu": {
     "label": "Dein Menü öffnen",
+    "account": "Dein Konto",
     "signOut": "Abmelden",
     "appearance": "Darstellung"
   },
@@ -100,11 +101,130 @@
   },
   "signIn": {
     "title": "Anmelden",
-    "text": "Du meldest dich mit deinem Konto beim Anmeldeanbieter dieser Installation an.",
-    "button": "Anmelden",
-    "error": {
-      "notAllowed": "Diese E-Mail-Adresse hat hier keinen Zugang, oder der Anbieter hat sie nicht bestätigt. Bitte einen Inhaber, die Adresse einzuladen, und melde dich dann erneut an.",
-      "failed": "Die Anmeldung wurde nicht abgeschlossen. Starte sie neu."
+    "text": "Melde dich mit dem Konto an, das du für diese Installation nutzt. Hat jemand deine Adresse eingeladen, entsteht dein Konto bei der ersten Anmeldung."
+  },
+  "account": {
+    "deletedPerson": "Gelöschtes Konto",
+    "title": "Dein Konto",
+    "back": "Zurück zu deinen Unternehmen",
+    "profile": {
+      "title": "Profil",
+      "text": "Name und Bild erscheinen nur in deinem eigenen Menü. Andere Mitglieder sehen deine E-Mail-Adresse."
+    },
+    "security": {
+      "title": "Anmeldung und Sicherheit"
+    },
+    "download": {
+      "title": "Kontodaten herunterladen",
+      "text": "Du bekommst eine ZIP-Datei mit E-Mail-Adresse, Name und Bild. Die Bücher eines Unternehmens sind nicht dabei. Die exportierst du in den Einstellungen des Unternehmens.",
+      "button": "Kontodaten herunterladen"
+    },
+    "deletion": {
+      "title": "Konto löschen",
+      "text": "Du verlierst den Zugang zu allen Unternehmen. Rechnungen, Bücher und Verlauf eines Unternehmens bleiben bei seinen anderen Mitgliedern.",
+      "owner": "Bist du allein Inhaber eines Unternehmens? Lade zuerst eine andere Person ein und mache sie unter Einstellungen, Mitglieder zum Inhaber.",
+      "done": "Dein Konto ist geschlossen."
+    },
+    "passwordChanged": "Passwort geändert. Melde dich damit neu an.",
+    "return": {
+      "title": "Anmeldung abschließen",
+      "none": "Hier gibt es keine Anmeldung abzuschließen.",
+      "toStart": "Zur Startseite"
+    },
+    "totp": {
+      "scan": "Scanne den Code mit deiner Authenticator-App und gib dann die sechs Ziffern ein, die sie zeigt.",
+      "qrLabel": "QR-Code für die Authenticator-App",
+      "key": "Oder tippe diesen Schlüssel in die App",
+      "open": "In einer App auf diesem Gerät öffnen"
+    },
+    "codes": {
+      "copy": "Codes kopieren",
+      "copied": "Codes kopiert",
+      "copyFailed": "Kopieren hat nicht geklappt. Markiere die Codes und kopiere sie selbst.",
+      "save": "Als Datei speichern",
+      "fileName": "solobill-ersatzcodes.txt"
+    },
+    "methods": {
+      "login": "Mit Passwort anmelden",
+      "logout": "Abmelden",
+      "passkey": "Mit Passkey anmelden",
+      "provider": "Anmelden mit",
+      "complete": "Anmeldung abschließen",
+      "confirmTotp": "Authenticator-App einschalten",
+      "changePassword": "Passwort festlegen",
+      "linkOidc": "Verbinden:",
+      "unlinkOidc": "Trennen:",
+      "setupTotp": "Authenticator-App einrichten",
+      "disableTotp": "Authenticator-App abschalten",
+      "regenerateCodes": "Ersatzcodes erneuern",
+      "registerPasskey": "Passkey hinzufügen",
+      "removePasskey": "Passkey entfernen",
+      "deletion": "Konto löschen"
+    },
+    "fields": {
+      "email": "E-Mail",
+      "password": "Passwort",
+      "newPassword": "Neues Passwort (mindestens 10 Zeichen)",
+      "currentPassword": "Aktuelles Passwort",
+      "otp": "Code aus der Authenticator-App",
+      "recovery": "Ersatzcode"
+    },
+    "state": {
+      "retry": "Erneut versuchen",
+      "pending": "Einen Moment",
+      "success": "Erledigt.",
+      "accepted": "Dein Konto ist geschlossen. Seine Daten werden gelöscht.",
+      "cancel": "Abbrechen",
+      "dismiss": "Schließen",
+      "error": "Das hat nicht geklappt. Versuche es erneut.",
+      "invalidInput": "Prüfe deine Eingaben.",
+      "unsupported": "Dieser Browser kann das nicht. Melde dich auf einem anderen Weg an.",
+      "canceled": "Du hast die Anmeldung abgebrochen.",
+      "account": "Konto",
+      "warning": "Du verlierst den Zugang sofort und kannst das nicht zurücknehmen. Bestätige, dass du es bist.",
+      "language": "Sprache",
+      "codes": "Bewahre diese Ersatzcodes sicher auf. Du siehst sie nur jetzt.",
+      "setup": "Gib den Code der App ein.",
+      "remaining": "Übrige Ersatzcodes: {count}",
+      "recent": "Ich habe mich gerade erst angemeldet",
+      "verify": "Bestätige, dass du es bist",
+      "unknownProvider": "Anbieter, den es hier nicht mehr gibt",
+      "secondFactor": "Gib den Code aus deiner Authenticator-App oder einen Ersatzcode ein.",
+      "emptyPasskeys": "Du hast noch keinen Passkey. Füge einen hinzu, um dich mit deinem Gerät anzumelden.",
+      "signedOut": "Du bist abgemeldet."
+    },
+    "editor": {
+      "name": "Anzeigename",
+      "hint": "1 bis 100 Zeichen. Ohne Namen zeigt dein Menü deine E-Mail-Adresse.",
+      "saveName": "Name speichern",
+      "clear": "Name entfernen",
+      "picture": "Bild auswählen",
+      "replace": "Bild ersetzen",
+      "remove": "Bild entfernen",
+      "savePicture": "Bild speichern",
+      "preview": "Vorschau des Bildes",
+      "horizontal": "Nach links oder rechts schieben",
+      "vertical": "Nach oben oder unten schieben",
+      "zoom": "Zoom",
+      "invalidName": "Gib 1 bis 100 Zeichen ohne Steuerzeichen ein.",
+      "invalidPicture": "Wähle ein JPEG, ein PNG oder ein WebP ohne Animation.",
+      "large": "Wähle ein Bild mit höchstens 5 MiB, 8192 Pixeln je Seite und insgesamt 16 Millionen Pixeln."
+    },
+    "problems": {
+      "invalid": "Prüfe den Code und deine Eingaben und versuche es erneut.",
+      "unauthorized": "Die Angaben stimmen nicht oder deine Sitzung ist beendet. Versuche es erneut.",
+      "forbidden": "Dieses Konto hat hier keinen Zugang. Bitte den Inhaber eines Unternehmens, deine E-Mail-Adresse einzuladen. Melde dich dann mit dieser Adresse beim Anbieter an.",
+      "freshAuthenticationRequired": "Deine Anmeldung ist zu lange her. Bestätige, dass du es bist.",
+      "missing": "Das gibt es nicht mehr. Lade die Seite neu.",
+      "conflict": "Ein anderes Konto nutzt diese Adresse oder diese Anmeldung schon.",
+      "lastOwner": "Du bist allein Inhaber eines Unternehmens. Mache unter Einstellungen, Mitglieder ein anderes Mitglied zum Inhaber und lösche dann dein Konto.",
+      "large": "Die Datei ist zu groß.",
+      "media": "Diese Art von Datei geht nicht.",
+      "limited": "Zu viele Versuche. Warte eine Minute und versuche es dann erneut.",
+      "internal": "Der Server hat ein Problem. Versuche es später erneut.",
+      "oidcStale": "Diese Anmeldung ist abgelaufen. Starte sie neu.",
+      "oidcFailed": "Die Anmeldung beim Anbieter hat nicht geklappt. Er muss deine E-Mail-Adresse bestätigt haben. Versuche es dann erneut.",
+      "oidcRefused": "Der Anbieter hat die Anmeldung abgelehnt. Starte sie neu."
     }
   },
   "states": {
@@ -330,7 +450,7 @@
     "empty": {
       "title": "Noch kein Unternehmen",
       "create": "Lege dein Unternehmen an, damit du die erste Rechnung schreiben kannst.",
-      "invite": "Ein Inhaber eines Unternehmens muss die Adresse {email} einladen. Melde dich danach ab und wieder an."
+      "invite": "Ein Inhaber eines Unternehmens muss die Adresse {email} einladen. Melde dich danach ab und mit dieser Adresse beim Anbieter wieder an."
     }
   },
   "business": {
@@ -437,7 +557,7 @@
       "confirm": "Rolle ändern"
     },
     "invitations": "Einladungen",
-    "noMail": "@:{'app.name'} verschickt keine Einladungsmail. Sag der Person selbst, dass sie sich mit dieser Adresse anmelden soll.",
+    "noMail": "@:{'app.name'} verschickt keine Einladungsmail. Sag der Person selbst, dass sie sich mit dieser Adresse beim Anbieter anmelden soll.",
     "invite": "Person einladen",
     "invited": "Einladung gespeichert",
     "emailHint": "Die Adresse, mit der sich die Person anmeldet. Der Anbieter muss sie bestätigt haben.",

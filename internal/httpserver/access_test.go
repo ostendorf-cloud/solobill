@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/auth"
 )
 
 type operation struct {
@@ -164,7 +165,7 @@ func path(o operation, business string) string {
 func TestEveryRouteNeedsASessionAndTheOrigin(t *testing.T) {
 	f := newFixture(t)
 	owner := f.person(ada).shop()
-	all := map[string]operation{"SignOut": {"POST", "/v1/auth/logout", "", nil}}
+	all := map[string]operation{"ExportAccount": {"GET", "/v1/accounts/current/export", "", nil}}
 	for name, o := range operations {
 		all[name] = o
 	}
@@ -173,14 +174,18 @@ func TestEveryRouteNeedsASessionAndTheOrigin(t *testing.T) {
 		if w := f.do(request{method: o.method, path: p, body: o.body, origin: appURL}); w.Code != http.StatusUnauthorized {
 			t.Errorf("%s without a session = %d", name, w.Code)
 		}
-		w := f.do(request{method: o.method, path: p, body: o.body, origin: "https://evil.example.com", cookies: []*http.Cookie{owner.cookie}})
+		w := f.do(request{method: o.method, path: p, body: o.body, origin: "https://evil.example.com", cookies: owner.cookies})
 		if w.Code != http.StatusForbidden {
 			t.Errorf("%s from another origin = %d", name, w.Code)
 		}
 		if o.method != http.MethodGet {
-			w := f.do(request{method: o.method, path: p, body: o.body, cookies: []*http.Cookie{owner.cookie}})
+			w := f.do(request{method: o.method, path: p, body: o.body, cookies: owner.cookies})
 			if w.Code != http.StatusForbidden {
 				t.Errorf("%s without an origin = %d", name, w.Code)
+			}
+			w = f.do(request{method: o.method, path: p, body: o.body, origin: appURL, cookies: owner.cookies, csrf: strings.Repeat("x", 43)})
+			if w.Code != http.StatusForbidden {
+				t.Errorf("%s without the token of the session = %d", name, w.Code)
 			}
 		}
 	}
@@ -254,16 +259,21 @@ func TestARecordOfAnotherBusinessDoesNotExist(t *testing.T) {
 func TestSignInAndMembers(t *testing.T) {
 	f := newFixture(t)
 	for name, claims := range map[string]map[string]any{
-		"an address nobody let in": {"email": "stranger@example.com"},
-		"an unverified address":    {"email": ada, "email_verified": false},
+		"an address nobody let in":       {"email": "stranger@example.com"},
+		"an unverified address":          {"email_verified": false},
+		"an address without the flag":    {"email_verified": nil},
+		"a flag that is another text":    {"email_verified": "yes"},
+		"no address":                     {"email": ""},
+		"an identity without a subject":  {"sub": ""},
+		"an address in another spelling": {"Email": ada},
 	} {
-		cookie, target := f.signIn("x@example.com", claims)
-		if cookie != nil || target != appURL+"/de-DE/sign-in?error=not_allowed" {
-			t.Errorf("%s: cookie %v, %s", name, cookie, target)
+		if cookies, w := f.signIn(ada, claims); cookies != nil || w.Code < 400 || strings.Contains(w.Body.String(), ada) {
+			t.Errorf("%s: %v, %d %s", name, cookies, w.Code, w.Body)
 		}
 	}
-	if cookie, target := f.signIn(ada, map[string]any{"sub": ""}); cookie != nil || !strings.Contains(target, "error=") {
-		t.Errorf("an identity without subject signed in: %s", target)
+	// Some providers send the flag as text.
+	if cookies, w := f.signIn(ada, map[string]any{"email_verified": "true"}); cookies == nil {
+		t.Errorf("the flag as text: %d %s", w.Code, w.Body)
 	}
 
 	owner := f.person(ada).shop()
@@ -281,19 +291,30 @@ func TestSignInAndMembers(t *testing.T) {
 	// Without a business and off the list the session ends at once.
 	call[struct{}](owner.person, http.MethodDelete, owner.base+"/members/"+me.Id.String(), nil, http.StatusNoContent)
 	refused(guest, http.MethodGet, "/v1/me", nil, http.StatusUnauthorized, gen.Unauthenticated)
+	if w := guest.do(http.MethodGet, "/v1/sessions/current", nil); w.Code != http.StatusUnauthorized {
+		t.Errorf("the removed member still has a session: %d", w.Code)
+	}
+	if cookies, _ := f.signIn("guest@example.com", nil); cookies != nil {
+		t.Error("the removed member signs in again")
+	}
 
-	call[struct{}](owner.person, http.MethodPost, "/v1/auth/logout", nil, http.StatusNoContent)
+	call[struct{}](owner.person, http.MethodDelete, "/v1/sessions/current", nil, http.StatusNoContent)
 	refused(owner.person, http.MethodGet, "/v1/me", nil, http.StatusUnauthorized, gen.Unauthenticated)
 }
 
 func TestSignInIsRateLimited(t *testing.T) {
 	f := newFixture(t)
+	start := request{method: http.MethodPost, path: "/v1/sessions/oidc/start", origin: appURL, body: object{"provider": auth.ProviderID, "redirect": true}}
 	last := 0
-	for range 21 {
-		last = f.do(request{method: http.MethodGet, path: "/v1/auth/login"}).Code
+	for range 31 {
+		last = f.do(start).Code
 	}
 	if last != http.StatusTooManyRequests {
-		t.Errorf("the 21st sign-in of one address = %d", last)
+		t.Errorf("the 31st sign-in of one address = %d", last)
+	}
+	start.client = "192.0.2.9"
+	if other := f.do(start).Code; other != http.StatusOK {
+		t.Errorf("another address = %d", other)
 	}
 }
 
@@ -304,11 +325,11 @@ func TestAnInvitationNeverLowersARole(t *testing.T) {
 	call[gen.Invitation](owner.person, http.MethodPost, owner.base+"/invitations",
 		object{"email": other, "role": "read_only"}, http.StatusCreated)
 	// The provider now gives the account of the only owner the invited address.
-	cookie, target := f.signIn(other, map[string]any{"sub": "sub-" + ada})
-	if cookie == nil {
-		t.Fatalf("did not sign in: %s", target)
+	cookies, w := f.signIn(other, map[string]any{"sub": "sub-" + ada})
+	if cookies == nil {
+		t.Fatalf("did not sign in: %d %s", w.Code, w.Body)
 	}
-	members := call[gen.MemberList](person{f, cookie}, http.MethodGet, owner.base+"/members", nil, http.StatusOK)
+	members := call[gen.MemberList](person{f, cookies}, http.MethodGet, owner.base+"/members", nil, http.StatusOK)
 	if len(members.Items) != 1 || members.Items[0].Role != "owner" {
 		t.Errorf("members = %+v", members.Items)
 	}

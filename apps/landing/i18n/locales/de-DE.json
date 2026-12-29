@@ -121,7 +121,7 @@
     "eyebrow": "Selbsthosting",
     "title": "Mit Helm auf Kubernetes installieren",
     "intro": "Deine Rechnungen liegen in PostgreSQL, Belege und Logos in deinem S3-Speicher mit Objektsperre.",
-    "security": "Für die Anmeldung brauchst du einen OpenID-Connect-Anbieter, der E-Mail-Adressen bestätigt. Zugang hat nur, wer auf deiner Liste steht oder eingeladen ist.",
+    "security": "Für die Anmeldung brauchst du einen OpenID-Connect-Anbieter, der E-Mail-Adressen bestätigt. Zugang hat nur, wer auf deiner Liste steht oder eingeladen ist. Danach lassen sich auch Passwort, Passkey und Authenticator-App einrichten.",
     "license": "Der Quellcode von @:{'app.name'} ist verfügbar und steht unter der Elastic License 2.0"
   },
   "cta": {

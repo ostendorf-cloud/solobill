@@ -6,8 +6,7 @@ import type { Business } from '@solobill/api-client'
 // Every role may export. The browser downloads by a plain link: the file is too large for memory.
 const props = defineProps<{ business: Business }>()
 const { t } = useI18n()
-const { $settings } = useNuxtApp()
-const href = computed(() => `${$settings.api_url}/v1/businesses/${props.business.id}/export`)
+const href = computed(() => `/v1/businesses/${props.business.id}/export`)
 </script>
 
 <template>

@@ -5,10 +5,9 @@ values:
 templates:
   - templates/deployment-app.yaml
 tests:
-  - it: names the addresses of the app and the API
+  - it: names the address of the app
     asserts:
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_PUBLIC_URL, value: "https://app.example.com" } }
-      - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_VAR_API_URL, value: "https://api.example.com" } }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: STATIC_SERVER_BEHIND_TLS_PROXY, value: "true" } }
 
   - it: sets no legal address by default

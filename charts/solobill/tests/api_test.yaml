@@ -28,13 +28,13 @@ tests:
           path: "spec.template.spec.containers[0].image"
           value: "ghcr.io/ostendorf-cloud/solobill-api@sha256:0000000000000000000000000000000000000000000000000000000000000000"
 
-  - it: derives the addresses from the hosts
+  - it: serves the API on the address of the web app
     template: templates/deployment-api.yaml
     asserts:
-      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_PUBLIC_URL, value: "https://api.example.com" } }
+      - notContains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_PUBLIC_URL }, any: true }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_APP_URL, value: "https://app.example.com" } }
 
-  - it: mounts only the database Secret of solobill_app and the client secret
+  - it: mounts only the database Secret of solobill_app, the client secret and the account keys
     template: templates/deployment-api.yaml
     asserts:
       - equal:
@@ -43,8 +43,23 @@ tests:
             - { name: tmp, emptyDir: {} }
             - { name: database, secret: { secretName: solobill-database, items: [{ key: url, path: url }] } }
             - { name: oidc, secret: { secretName: solobill-oidc, items: [{ key: clientSecret, path: clientSecret }] } }
+            - { name: accounts, secret: { secretName: solobill-accounts, items: [{ key: keys, path: keys }] } }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_DATABASE_URL_FILE, value: /run/secrets/solobill/database/url } }
       - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_CLIENT_SECRET_FILE, value: /run/secrets/solobill/oidc/clientSecret } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_ACCOUNT_KEYS_FILE, value: /run/secrets/solobill/accounts/keys } }
+
+  - it: names the provider and how it takes the secret
+    template: templates/deployment-api.yaml
+    set: { api.oidcName: Example ID, api.oidcAuthMethod: client_secret_post }
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_NAME, value: Example ID } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_OIDC_AUTH_METHOD, value: client_secret_post } }
+
+  - it: imports the accounts only when asked
+    template: templates/job-migrate.yaml
+    set: { migrate.importAccounts: true }
+    asserts:
+      - equal: { path: "spec.template.spec.containers[0].args", value: ["migrate", "--import-accounts"] }
 
   - it: runs without a file store by default
     template: templates/deployment-api.yaml

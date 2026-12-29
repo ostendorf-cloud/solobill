@@ -79,9 +79,9 @@ spec:
       imagePullPolicy: Never
       env:
         - name: STUB_ISSUER
-          value: http://oidc-stub:8090
+          value: https://oidc-stub:8090
         - name: STUB_BROWSER_URL
-          value: http://oidc-stub.test
+          value: https://oidc-stub.test
       ports:
         - containerPort: 8090
       readinessProbe:

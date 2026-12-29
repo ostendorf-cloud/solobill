@@ -42,18 +42,22 @@ api:
   # -- Pull policy of the API image.
   imagePullPolicy: "IfNotPresent"
 
-  # -- Host of the Ingress and the HTTPRoute of the API.
-  host: ""
-  # -- Path of the API on its host. Set `/v1` when the API and the web app share one host.
-  path: "/"
-  # -- Address of the API as browsers reach it (`SOLOBILL_PUBLIC_URL`), with `https` and without a path. Empty means `https://` plus `api.host`.
-  publicUrl: ""
-  # -- Host names the API answers to besides the one of `publicUrl` (`SOLOBILL_ALLOWED_HOSTS`).
+  # -- Path of the Ingress and the HTTPRoute of the API. They use `app.host`, because browsers reach the API on the origin of the web app.
+  path: "/v1"
+  # -- Host names the API answers to besides the one of `app.publicUrl` (`SOLOBILL_ALLOWED_HOSTS`).
   allowedHosts: []
   # -- Issuer of the OpenID Connect provider (`SOLOBILL_OIDC_ISSUER`). Required.
   oidcIssuer: ""
-  # -- Client ID at the provider (`SOLOBILL_OIDC_CLIENT_ID`). Required. Its redirect address is `publicUrl` plus `/v1/auth/callback`.
+  # -- Client ID at the provider (`SOLOBILL_OIDC_CLIENT_ID`). Required. Its redirect address is `app.publicUrl` plus `/v1/oidc/oidc/callback`.
   oidcClientId: ""
+  # -- Name of the provider on the sign-in button (`SOLOBILL_OIDC_NAME`), for example `Keycloak`. Empty uses the default of the server, `OpenID Connect`.
+  oidcName: ""
+  # -- How the server sends the client secret to the provider (`SOLOBILL_OIDC_AUTH_METHOD`): `client_secret_basic` or `client_secret_post`.
+  oidcAuthMethod: "client_secret_basic"
+  # -- Name of the existing Secret that holds the keys for the second factors of the accounts (`SOLOBILL_ACCOUNT_KEYS`): entries `version:32 bytes in base64`, separated by commas, the current one first. Required. Back it up: without its key nobody can use an authenticator app any more.
+  accountKeysSecretName: ""
+  # -- Key in that Secret.
+  accountKeysSecretKey: "keys"
   # -- Email addresses that may sign in without an invitation and create businesses (`SOLOBILL_ALLOWED_EMAILS`). Required.
   allowedEmails: []
   # -- Name of the existing Secret that holds the client secret of the provider. Required.
@@ -113,7 +117,7 @@ api:
   # -- Annotations of the Service.
   serviceAnnotations: {}
 
-  # -- Create an Ingress for the API. It needs `api.host`.
+  # -- Create an Ingress for the API. It needs `app.host`.
   ingressEnabled: false
   # -- Class of the Ingress. Empty uses the default class of the cluster.
   ingressClassName: ""
@@ -121,7 +125,7 @@ api:
   ingressAnnotations: {}
   # -- Name of the Secret with the TLS certificate. Empty creates no TLS section.
   ingressTlsSecret: ""
-  # -- Create a Gateway API HTTPRoute for the API. The chart does not create the Gateway. It needs `api.host`.
+  # -- Create a Gateway API HTTPRoute for the API. The chart does not create the Gateway. It needs `app.host`.
   httpRouteEnabled: false
   # -- Parent references of the HTTPRoute, for example `[{name: gateway, namespace: infra}]`.
   httpRouteParentRefs: []
@@ -163,7 +167,7 @@ api:
   # -- Annotations of the ServiceAccount.
   serviceAccountAnnotations: {}
 
-# The web app, a static site that calls the API from the browser.
+# The web app, a static site that calls the API on its own origin.
 app:
   # -- Repository of the web app image.
   imageRepository: "ghcr.io/ostendorf-cloud/solobill-app"
@@ -467,6 +471,8 @@ migrate:
   databaseUrlSecretName: ""
   # -- Key in that Secret.
   databaseUrlSecretKey: "url"
+  # -- Take over the people and their provider sign-ins of an installation from before accounts-go. Set it to `true` for the one upgrade that switches, with no old server running: see the guide for that upgrade. The import can run again without harm while nobody has signed in since.
+  importAccounts: false
   # -- Resource requests and limits of the Job.
   resources: {}
   # -- How often the Job tries again.

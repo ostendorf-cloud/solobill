@@ -68,7 +68,7 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING created_at;
 
 -- name: ListManualAmounts :many
-SELECT m.id, m.key, m.revision, m.amount_cents, m.note, m.created_at, u.name AS created_by_name
+SELECT m.id, m.key, m.revision, m.amount_cents, m.note, m.created_at, COALESCE(NULLIF(u.name, ''), u.email)::text AS created_by_name
 FROM manual_amounts m JOIN users u ON u.id = m.created_by
 WHERE m.business_id = $1 AND m.tax_year = $2 AND m.id < sqlc.arg(before)::uuid
 ORDER BY m.id DESC
@@ -98,8 +98,8 @@ INSERT INTO year_reopenings (id, business_id, closing_id, reason, created_by) VA
 -- name: ListClosings :many
 -- The closes of a year with what reopened them, the newest first. With only_id, one of them.
 SELECT c.id, c.revision, c.figures, c.figures_sha256, c.asset_schedule, c.asset_schedule_sha256, c.note, c.created_at,
-    u.name AS created_by_name,
-    r.reason AS reopen_reason, r.created_at AS reopened_at, ru.name AS reopened_by_name, f.figures AS filed_figures
+    COALESCE(NULLIF(u.name, ''), u.email)::text AS created_by_name,
+    r.reason AS reopen_reason, r.created_at AS reopened_at, COALESCE(NULLIF(ru.name, ''), ru.email, '')::text AS reopened_by_name, f.figures AS filed_figures
 FROM year_closings c
 JOIN users u ON u.id = c.created_by
 LEFT JOIN year_reopenings r ON r.business_id = c.business_id AND r.closing_id = c.id

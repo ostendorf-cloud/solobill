@@ -10,6 +10,7 @@
 // gives the server a key for notifications.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
+import { accounts, hasSession, lacksToken, resetAccount, setAccount } from './mock-accounts.ts'
 
 type Business = Schemas['Business']
 type Customer = Schemas['Customer']
@@ -19,7 +20,6 @@ type Discount = Schemas['Discount']
 
 const port = Number(process.env.E2E_API_PORT)
 const appOrigin = `http://127.0.0.1:${process.env.E2E_APP_PORT}`
-const cookie = 'mock_session'
 
 let counter = 0
 const id = () => `0199f3a2-7c10-7b3e-9d52-${String(++counter).padStart(12, '0')}`
@@ -63,6 +63,8 @@ interface State {
   /** The year the one payment around the turn of 2025 counts in, once a person has chosen. */
   assigned?: number
   pushKey: string | null
+  /** The person of every record deleted the account. */
+  personDeleted: boolean
   devices: string[]
 }
 const empty = (): State => ({
@@ -87,6 +89,7 @@ const empty = (): State => ({
   manual: [],
   closings: [],
   pushKey: null,
+  personDeleted: false,
   devices: [],
   dataImports: [],
   filed: [],
@@ -1003,7 +1006,7 @@ async function taxYears(
     )
   if (action === 'manual-amounts') {
     const items = state.manual.filter((item) => item.created_by.endsWith(String(year)))
-    if (request.method === 'GET') return send(response, 200, page(items))
+    if (request.method === 'GET') return send(response, 200, page(items.map(withoutDeleted)))
     const input = (await read(request)) as Schemas['ManualAmountInput']
     if (open) return problem(response, 409, 'year_closed')
     const created = {
@@ -1035,7 +1038,11 @@ async function taxYears(
       figures_sha256: 'c'.repeat(64),
     })
   if (action === 'closings')
-    return send(response, 200, page(state.closings.filter((closing) => closing.figures.year === year)))
+    return send(
+      response,
+      200,
+      page(state.closings.filter((closing) => closing.figures.year === year).map(withoutDeleted)),
+    )
   if (action === 'close') {
     const input = (await read(request)) as Schemas['CloseTaxYearInput']
     if (filedState(year) === 'different' && !input.note) return problem(response, 409, 'filed_figures_differ')
@@ -1066,25 +1073,25 @@ async function taxYears(
   return problem(response, 404, 'not_found')
 }
 
+/** The API sends an empty name for a person whose account was deleted. */
+function withoutDeleted<T extends object>(item: T): T {
+  if (!state.personDeleted) return item
+  return JSON.parse(JSON.stringify(item), (key, value) =>
+    ['created_by', 'closed_by', 'reopened_by'].includes(key) ? '' : value,
+  ) as T
+}
+
 createServer(async (request, response) => {
   const url = new URL(request.url ?? '/', `http://127.0.0.1:${port}`)
   const path = url.pathname
   const method = request.method ?? 'GET'
 
-  response.setHeader('Access-Control-Allow-Origin', appOrigin)
-  response.setHeader('Access-Control-Allow-Credentials', 'true')
-  response.setHeader('Vary', 'Origin')
-  response.setHeader('Access-Control-Expose-Headers', 'Content-Disposition')
-  if (method === 'OPTIONS') {
-    response.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE')
-    response.setHeader('Access-Control-Allow-Headers', 'Content-Type')
-    return send(response, 204)
-  }
-
   if (path === '/health') return send(response, 200, {})
-  if (path === '/__mock/reset') return ((state = empty()), send(response, 200, {}))
+  if (path === '/__mock/reset') return ((state = empty()), resetAccount(), send(response, 200, {}))
   if (path === '/__mock/seed') return send(response, 200, seed())
   if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
+  if (path === '/__mock/account') return (setAccount(url.searchParams), send(response, 200, {}))
+  if (path === '/__mock/person-deleted') return ((state.personDeleted = true), send(response, 200, {}))
   if (path === '/__mock/push') return ((state.pushKey = 'AQIDBA'), send(response, 200, {}))
   if (path === '/__mock/bank') {
     state.bank.enabled = true
@@ -1146,18 +1153,9 @@ createServer(async (request, response) => {
   }
   if (path === '/__mock/outsider') return ((state.me.can_create_businesses = false), send(response, 200, {}))
 
-  if (path === '/v1/auth/login') {
-    response.writeHead(302, {
-      'Set-Cookie': `${cookie}=1; Path=/; HttpOnly; SameSite=Lax`,
-      Location: `${appOrigin}/${url.searchParams.get('locale')}/`,
-    })
-    return void response.end()
-  }
-  if (!request.headers.cookie?.includes(`${cookie}=1`)) return problem(response, 401, 'unauthenticated')
-  if (path === '/v1/auth/logout') {
-    response.writeHead(204, { 'Set-Cookie': `${cookie}=; Path=/; Max-Age=0` })
-    return void response.end()
-  }
+  if (await accounts(request, response, url, state.me)) return
+  if (!hasSession(request)) return problem(response, 401, 'unauthenticated')
+  if (lacksToken(request)) return problem(response, 403, 'forbidden')
   if (path === '/v1/me') return send(response, 200, state.me)
 
   if (path === '/v1/push/config') return send(response, 200, { public_key: state.pushKey })
@@ -1342,7 +1340,7 @@ createServer(async (request, response) => {
     return bankConnection(request, response, [resource, itemId, action], url)
   if (resource === 'data-imports') {
     if (itemId === 'check') return send(response, 200, importReport(await uploaded(request)))
-    if (method === 'GET') return send(response, 200, page(state.dataImports))
+    if (method === 'GET') return send(response, 200, page(state.dataImports.map(withoutDeleted)))
     const created = {
       id: id(),
       name: await uploaded(request),

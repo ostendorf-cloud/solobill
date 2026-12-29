@@ -46,7 +46,7 @@ class Recorder:
             # An answer that holds the text every address is checked for.
             return 0, " ".join(text for _, _, text in chart_install.ADDRESSES)
         if "curl" in command:
-            return 0, "http://oidc-stub.test/authorize?state=x"
+            return 0, "https://oidc-stub.test/authorize?state=x"
         if "cat" in command:
             return 0, "server: https://127.0.0.1:6443"
         return 0, self.phase
@@ -136,7 +136,8 @@ class InstallArgumentsTest(unittest.TestCase):
         arguments = chart_install.install_arguments()
         strings = [arguments[i + 1] for i, a in enumerate(arguments) if a == "--set-string"]
         self.assertIn("landing.operator.postalCode=12345", strings)
-        self.assertEqual(len(strings), len(chart_install.OPERATOR))
+        operator = [text for text in strings if text.startswith("landing.operator.")]
+        self.assertEqual(len(operator), len(chart_install.OPERATOR))
 
     def test_the_policy_admits_the_own_namespace_only(self) -> None:
         arguments = chart_install.install_arguments()
@@ -317,9 +318,9 @@ class PolicyTest(unittest.TestCase):
 
 class SignInTest(unittest.TestCase):
     def test_sends_the_host_that_the_server_answers_to(self) -> None:
-        # The server answers the host of publicUrl with its port only, else with 421.
+        # The server answers the host of app.publicUrl with its port only, else with 421.
         arguments = chart_install.install_arguments()
-        public = next(a for a in arguments if a.startswith("api.publicUrl=")).split("=", 1)[1]
+        public = next(a for a in arguments if a.startswith("app.publicUrl=")).split("=", 1)[1]
         command = chart_install.sign_in_step("kubeconfig").command
         self.assertIn(f"Host: {urlsplit(public).netloc}", command)
 

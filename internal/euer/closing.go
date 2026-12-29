@@ -231,8 +231,8 @@ func closings(ctx context.Context, q *sqlcgen.Queries, p sqlcgen.ListClosingsPar
 			}
 			out[i].Filed = compare(figures, filed.Amounts)
 		}
-		if r.ReopenedAt != nil && r.ReopenReason != nil && r.ReopenedByName != nil {
-			out[i].Reopening = &Reopening{Reason: *r.ReopenReason, At: *r.ReopenedAt, By: *r.ReopenedByName}
+		if r.ReopenedAt != nil && r.ReopenReason != nil {
+			out[i].Reopening = &Reopening{Reason: *r.ReopenReason, At: *r.ReopenedAt, By: r.ReopenedByName}
 		}
 	}
 	return out, nil

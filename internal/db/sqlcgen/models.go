@@ -10,6 +10,57 @@ import (
 	"github.com/google/uuid"
 )
 
+type AccountsGoAccount struct {
+	ID              uuid.UUID
+	Email           string
+	EmailKey        string
+	PasswordHash    *string
+	EmailVerifiedAt *time.Time
+	DeletedAt       *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+type AccountsGoAccountDeletion struct {
+	AccountID   uuid.UUID
+	RequestedAt time.Time
+	CompletedAt *time.Time
+}
+
+type AccountsGoOidcIdentity struct {
+	Issuer    string
+	Subject   string
+	AccountID uuid.UUID
+	CreatedAt time.Time
+}
+
+type AccountsGoTotpChallenge struct {
+	ID             uuid.UUID
+	EnrollmentID   uuid.UUID
+	ChallengeHash  []byte
+	PasswordDigest []byte
+	ExpiresAt      time.Time
+	ConsumedAt     *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+}
+
+type AccountsGoTotpEnrollment struct {
+	ID               uuid.UUID
+	AccountID        uuid.UUID
+	SessionID        *uuid.UUID
+	KeyVersion       string
+	SecretCiphertext []byte
+	PendingExpiresAt time.Time
+	ConfirmedAt      *time.Time
+	RetiredAt        *time.Time
+	LastUsedStep     int64
+	FailedAttempts   int32
+	LockedUntil      *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
 type Asset struct {
 	ID                uuid.UUID
 	BusinessID        uuid.UUID

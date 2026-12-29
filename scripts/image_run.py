@@ -45,7 +45,9 @@ REQUIRED_LABELS = (
     "org.opencontainers.image.revision",
 )
 HEALTH_WAIT_SECONDS = 20
-SERVICES = {"postgres", "oidc-stub", "bank-stub", "api", "web", "docs", "landing"}
+SERVICES = {
+    "postgres", "oidc-stub", "bank-stub", "api", "web", "local-proxy", "docs", "landing",
+}  # fmt: skip
 SMOKE_ERRORS = (RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError)
 NETWORK = f"{PROGRAM}-check"
 DATABASE = f"{PROGRAM}-check-postgres"
@@ -63,13 +65,14 @@ SETTINGS = {
     "SOLOBILL_DATABASE_URL": (
         f"postgres://solobill_app:solobill_app@{DATABASE}:5432/solobill?sslmode=disable"
     ),
-    "SOLOBILL_PUBLIC_URL": "http://localhost:8080",
     "SOLOBILL_APP_URL": "http://localhost:3000",
     "SOLOBILL_ALLOWED_HOSTS": "127.0.0.1",
-    "SOLOBILL_OIDC_ISSUER": "http://localhost:1",
+    "SOLOBILL_OIDC_ISSUER": "https://localhost:1",
     "SOLOBILL_OIDC_CLIENT_ID": "check",
     "SOLOBILL_OIDC_CLIENT_SECRET": "check",
     "SOLOBILL_ALLOWED_EMAILS": "user@example.com",
+    # 32 bytes of zeros: this server keeps no second factor.
+    "SOLOBILL_ACCOUNT_KEYS": "1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 }
 
 
@@ -339,6 +342,9 @@ def smoke_stack(compose: str) -> None:
             code, _, _ = fetch(url)
             if code != 200:
                 raise RuntimeError(f"{url} returned HTTP {code}")
+        # The proxy reaches the API, and the API has read the provider.
+        if '"oidc"' not in fetch("http://localhost:3000/v1/sign-in-methods")[2]:
+            raise RuntimeError("the sign-in of the web app offers no provider")
     except SMOKE_ERRORS:
         print(invoke("ps", "--all"), file=sys.stderr)
         raise
