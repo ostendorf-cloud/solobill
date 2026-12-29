@@ -213,7 +213,7 @@
     "problems": {
       "invalid": "Check the code and your entries, then try again.",
       "unauthorized": "The details are wrong or your session has ended. Try again.",
-      "forbidden": "This account has no access here. Ask an owner of a business to invite your email address, then sign in again.",
+      "forbidden": "This account has no access here. Ask an owner of a business to invite your email address. Then sign in at the provider with that address.",
       "freshAuthenticationRequired": "Your sign-in was too long ago. Confirm that it is you.",
       "missing": "That no longer exists. Load the page again.",
       "conflict": "Another account already uses this address or this sign-in.",
@@ -450,7 +450,7 @@
     "empty": {
       "title": "No business yet",
       "create": "Create your business to write the first invoice.",
-      "invite": "An owner of a business has to invite the address {email}. Then sign out and sign in again."
+      "invite": "An owner of a business has to invite the address {email}. Then sign out. Sign in at the provider with that address."
     }
   },
   "business": {
@@ -557,7 +557,7 @@
       "confirm": "Change role"
     },
     "invitations": "Invitations",
-    "noMail": "@:{'app.name'} sends no invitation email. Tell the person yourself to sign in with this address.",
+    "noMail": "@:{'app.name'} sends no invitation email. Tell the person to sign in at the provider with this address.",
     "invite": "Invite person",
     "invited": "Invitation saved",
     "emailHint": "The address the person signs in with. The provider must have verified it.",

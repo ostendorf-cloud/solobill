@@ -813,7 +813,7 @@ export interface paths {
         put?: never;
         /**
          * Invite a person
-         * @description Only an owner. No mail is sent. The person becomes a member at their next sign-in with this verified address.
+         * @description Only an owner. No mail is sent. The person becomes a member only when they sign in at the provider with this verified email address.
          */
         post: operations["createInvitation"];
         delete?: never;

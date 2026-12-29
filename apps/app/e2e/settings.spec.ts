@@ -92,7 +92,9 @@ test.describe('settings and roles', () => {
     await expectAccessible(page)
 
     await page.getByRole('link', { name: 'Members' }).click()
-    await expect(page.getByRole('main')).toContainText('Solobill sends no invitation email.')
+    await expect(page.getByRole('main')).toContainText(
+      'Solobill sends no invitation email. Tell the person to sign in at the provider with this address.',
+    )
     await page.getByRole('button', { name: 'Invite person' }).click()
     await page.getByRole('dialog').getByRole('textbox', { name: 'Email' }).fill('max@example.com')
     await page.getByRole('dialog').getByRole('button', { name: 'Invite person' }).click()
@@ -197,7 +199,9 @@ test.describe('settings and roles', () => {
     await request.post(`${apiOrigin}/__mock/reset`)
     await request.post(`${apiOrigin}/__mock/outsider`)
     await page.goto('/en-US/')
-    await expect(page.getByText('has to invite the address erika@example.com')).toBeVisible()
+    await expect(
+      page.getByText('has to invite the address erika@example.com. Then sign out. Sign in at the provider'),
+    ).toBeVisible()
     await expect(page.getByRole('button', { name: 'Create business' })).toHaveCount(0)
     await expectAccessible(page)
   })

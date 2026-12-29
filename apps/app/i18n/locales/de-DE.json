@@ -213,7 +213,7 @@
     "problems": {
       "invalid": "Prüfe den Code und deine Eingaben und versuche es erneut.",
       "unauthorized": "Die Angaben stimmen nicht oder deine Sitzung ist beendet. Versuche es erneut.",
-      "forbidden": "Dieses Konto hat hier keinen Zugang. Bitte den Inhaber eines Unternehmens, deine E-Mail-Adresse einzuladen, und melde dich dann erneut an.",
+      "forbidden": "Dieses Konto hat hier keinen Zugang. Bitte den Inhaber eines Unternehmens, deine E-Mail-Adresse einzuladen. Melde dich dann mit dieser Adresse beim Anbieter an.",
       "freshAuthenticationRequired": "Deine Anmeldung ist zu lange her. Bestätige, dass du es bist.",
       "missing": "Das gibt es nicht mehr. Lade die Seite neu.",
       "conflict": "Ein anderes Konto nutzt diese Adresse oder diese Anmeldung schon.",
@@ -450,7 +450,7 @@
     "empty": {
       "title": "Noch kein Unternehmen",
       "create": "Lege dein Unternehmen an, damit du die erste Rechnung schreiben kannst.",
-      "invite": "Ein Inhaber eines Unternehmens muss die Adresse {email} einladen. Melde dich danach ab und wieder an."
+      "invite": "Ein Inhaber eines Unternehmens muss die Adresse {email} einladen. Melde dich danach ab und mit dieser Adresse beim Anbieter wieder an."
     }
   },
   "business": {
@@ -557,7 +557,7 @@
       "confirm": "Rolle ändern"
     },
     "invitations": "Einladungen",
-    "noMail": "@:{'app.name'} verschickt keine Einladungsmail. Sag der Person selbst, dass sie sich mit dieser Adresse anmelden soll.",
+    "noMail": "@:{'app.name'} verschickt keine Einladungsmail. Sag der Person selbst, dass sie sich mit dieser Adresse beim Anbieter anmelden soll.",
     "invite": "Person einladen",
     "invited": "Einladung gespeichert",
     "emailHint": "Die Adresse, mit der sich die Person anmeldet. Der Anbieter muss sie bestätigt haben.",

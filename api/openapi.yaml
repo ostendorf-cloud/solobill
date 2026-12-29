@@ -1380,7 +1380,7 @@ paths:
       operationId: createInvitation
       tags: [members]
       summary: Invite a person
-      description: Only an owner. No mail is sent. The person becomes a member at their next sign-in with this verified address.
+      description: Only an owner. No mail is sent. The person becomes a member only when they sign in at the provider with this verified email address.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/InvitationInput" } } }
