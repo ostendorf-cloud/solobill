@@ -310,6 +310,14 @@ func (w *Worker) account(ctx context.Context, client *enablebanking.Client, r *r
 		if err := w.extend(ctx, q, r, 0); err != nil {
 			return err
 		}
+		// The membership may have ended while the bank was sending the pages.
+		member, err := q.GetMembership(ctx, sqlcgen.GetMembershipParams{BusinessID: r.business, UserID: r.consentBy})
+		if db.IsNoRows(err) || err == nil && member.RemovedAt != nil {
+			return errGone
+		}
+		if err != nil {
+			return fmt.Errorf("check the consent holder: %w", err)
+		}
 		now, err := q.ListBankConnectionAccounts(ctx, sqlcgen.ListBankConnectionAccountsParams{BusinessID: r.business, BankConnectionID: &r.connection})
 		if err != nil {
 			return fmt.Errorf("list the accounts: %w", err)
