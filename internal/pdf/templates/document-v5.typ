@@ -75,13 +75,13 @@
   place(top + left, dx: -20mm, line(length: 210mm, stroke: 0.8pt + rule))
   v(4mm, weak: false)
   grid(columns: (44mm, 44mm, 1fr, 23mm), column-gutter: 2mm,
-    ..d.footer.enumerate().map(((i, col)) => fit(mark => {
+    ..d.footer.enumerate().map(((i, col)) => if col.len() == 0 { [] } else { fit(mark => {
       text(weight: "bold", mark(d.footer_paths.at(i).first(), col.first()))
       if col.len() > 1 {
         linebreak()
         lines-of(mark, d.footer_paths.at(i).slice(1), col.slice(1))
       }
-    })),
+    }) }),
     fit(flush-right: true, mark => context {
       mark("page", d.page_label + " " + str(counter(page).get().first()) + " " + d.page_of_label + " " + str(counter(page).final().first()))
     }),
@@ -115,7 +115,7 @@
 })
 #place(top + left, dy: 26mm, block(width: 170mm, fit(flush-right: true, mark => text(size: 17pt, mark("title", d.title)))))
 #v(37mm, weak: false)
-#block(width: 85mm, {
+#let address = block(width: 85mm, {
   fit(mark => text(size: 7.4pt, {
     for (i, part) in d.at("sender", default: ()).enumerate() {
       if i > 0 {h(1.2mm); text(fill: rule, "|"); h(1.2mm)}
@@ -126,8 +126,7 @@
   fit(mark => lines-of(mark, d.recipient_paths, d.recipient_lines))
 })
 #context {
-  let gap = 103mm - here().position().y
-  if gap > 0mm {v(gap)}
+  block(height: calc.max(48mm, measure(address).height), address)
 }
 #let data-row(pairs) = if pairs.len() > 0 {
   // Give the first field the space left by any omitted fields.

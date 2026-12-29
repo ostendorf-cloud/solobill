@@ -375,6 +375,8 @@ func (r *Renderer) compile(ctx context.Context, src Source) ([]byte, error) {
 		}
 
 		return nil, fmt.Errorf("%w: %w: %s", ErrCompile, err, diagnosticSummary(stderr.Bytes()))
+	case bytes.Contains(stderr.Bytes(), []byte("did not converge")):
+		return nil, fmt.Errorf("%w: document layout did not converge", ErrCompile)
 	case !bytes.HasPrefix(out.buf.Bytes(), []byte("%PDF-")):
 		return nil, fmt.Errorf("%w: output is no PDF", ErrCompile)
 	}

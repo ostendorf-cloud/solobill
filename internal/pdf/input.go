@@ -717,12 +717,20 @@ func footerColumns(s docpayload.SellerSnapshot, l labels, pr *printer, modern bo
 		identity := cols[0]
 		identity = append(identity, cols[2]...)
 		identity = append(identity, labeled("seller.owner", label, pr.line("seller.owner", owner, cellFooter)))
-		cols = [][]printedLine{identity, append([]printedLine{{"template.contact", contact}}, cols[1]...), append([]printedLine{{"template.bank", bank}}, cols[3]...)}
+		headed := func(path, title string, lines []printedLine) []printedLine {
+			for _, line := range lines {
+				if line.text != "" {
+					return append([]printedLine{{path, title}}, lines...)
+				}
+			}
+			return nil
+		}
+		cols = [][]printedLine{identity, headed("template.contact", contact, cols[1]), headed("template.bank", bank, cols[3])}
 	}
 	texts, paths := make([][]string, 0, len(cols)), make([][]string, 0, len(cols))
 	for _, c := range cols {
 		t, p := keep(pr, cellFooter, c)
-		if len(t) > 0 {
+		if modern || len(t) > 0 {
 			texts = append(texts, t)
 			paths = append(paths, p)
 		}
