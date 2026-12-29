@@ -198,7 +198,7 @@ func (r *reader) web(name string) *url.URL {
 	}
 	u, err := url.Parse(strings.TrimSuffix(v, "/"))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.User != nil || u.Fragment != "" {
-		r.fail(name, "want an address such as https://api.example.com")
+		r.fail(name, "want an address such as https://app.example.com")
 		return &url.URL{}
 	}
 	return u

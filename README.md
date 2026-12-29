@@ -39,7 +39,7 @@ docker compose --profile app up --build --detach
 
 For Podman, replace `docker compose` with `podman compose` and use a Compose provider that supports profiles and dependency conditions.
 
-Open `http://localhost:3000` and sign in.
+Open `http://localhost:3000` and sign in with "Local Provider".
 
 Run `docker compose --profile app down` to stop the services and keep your data.
 

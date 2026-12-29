@@ -10,7 +10,7 @@ Sole traders in Germany, with or without VAT, and the people who help them with 
 
 ## What it does
 
-A person signs in through an OpenID provider and sets up a business, with its tax numbers, VAT periods and number format. Others join by invitation as owner, member or reader. They keep customers, write a draft invoice in German or English, and issue it. Issuing gives the next number of the year and freezes what the invoice prints. The PDF is rendered once and stored. An owner can set a logo, which documents issued afterwards print.
+A person signs in through an OpenID provider, or afterwards with a password or a passkey, and manages their own account: name, picture, sign-in, download and deletion. They set up a business, with its tax numbers, VAT periods and number format. Others join by invitation as owner, member or reader. They keep customers, write a draft invoice in German or English, and issue it. Issuing gives the next number of the year and freezes what the invoice prints. The PDF is rendered once and stored. An owner can set a logo, which documents issued afterwards print.
 
 An owner imports the books of 2024 and later from one ZIP file with CSV tables and the original files. A person enters the figures of a filed statement, and solobill compares them.
 
