@@ -116,13 +116,101 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read the deletion state
+         * @description Tells before a request whether deletion needs an email link and whether a live link is waiting.
+         */
+        get: operations["getDeletion"];
         put?: never;
         /**
          * Request account deletion
-         * @description Supply the current password or a deletion challenge and any required second factor. A person who is the only owner of a business gets 409 with the code `last_owner`, and the proof stays valid: make another member an owner first.
+         * @description Supply the current password or a deletion challenge and any required second factor. With mail and a confirmed address the account stays usable until the person opens the emailed link and confirms within 30 minutes. A new request replaces the link. Without mail the account is disabled at once. With mail an unconfirmed address is refused. Supply the IDs of all businesses to delete. A refusal returns deletion_refused and a reason. A 429 can also mean that the mail queue is full. Nothing is disabled then and the person can try again.
          */
         post: operations["deleteAccount"];
+        /**
+         * Withdraw a deletion request
+         * @description Invalidate the emailed link. Repeating the call or calling it without a live link also returns 204. An accepted deletion cannot be withdrawn.
+         */
+        delete: operations["withdrawDeletion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account-deletions/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a deletion link
+         * @description Name the account behind the link without spending it. Needs no session. Wrong, expired, withdrawn, replaced and spent links all return 400.
+         */
+        post: operations["previewDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/account-deletions/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm account deletion
+         * @description Post after an explicit click and never on page load. Disables the account behind the link, whatever session the browser holds. Unusable links return 400. After 409 the link stays valid until it expires.
+         */
+        post: operations["confirmDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/email-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request address confirmation
+         * @description Use only the current session address. Send an empty body.
+         */
+        post: operations["requestEmailConfirmation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/email-confirmations/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a mailbox
+         * @description Consume a confirmation link without a session. Invalid links return 400.
+         */
+        post: operations["confirmEmail"];
         delete?: never;
         options?: never;
         head?: never;
@@ -669,6 +757,26 @@ export interface paths {
          * @description The person of the session.
          */
         get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/deletion-impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the consequences of deletion
+         * @description The businesses of the signed-in person in order of ID.
+         */
+        get: operations["getDeletionImpact"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3557,6 +3665,49 @@ export interface components {
                 next_cursor: string;
             };
         };
+        DeletionStatus: {
+            /**
+             * @description False when mail is off or the address is unconfirmed. Check deletion_needs_confirmed_email in Me before requesting deletion.
+             * @example true
+             */
+            email_confirmation_required: boolean;
+            /**
+             * @description True while an emailed link can still confirm.
+             * @example false
+             */
+            pending: boolean;
+        };
+        DeletionResult: {
+            /**
+             * @description The account stays usable while confirmation_pending. It is disabled once accepted.
+             * @example confirmation_pending
+             * @enum {string}
+             */
+            status: "confirmation_pending" | "accepted";
+        };
+        DeletionPreview: {
+            /** @example reader@example.org */
+            email: string;
+            /**
+             * Format: date-time
+             * @example 2030-01-01T00:30:00Z
+             */
+            expires_at: string;
+        };
+        ConfirmEmailInput: {
+            /** @example AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA */
+            token: string;
+        };
+        DeletionImpact: {
+            businesses: components["schemas"]["DeletionBusiness"][];
+        };
+        DeletionBusiness: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            effect: "delete" | "blocked" | "leave";
+        };
         /**
          * @description Use one first factor and at most one code.
          * @example {
@@ -3564,6 +3715,7 @@ export interface components {
          *     }
          */
         DeletionProof: {
+            business_ids?: string[];
             challenge?: components["schemas"]["ChallengeValue"];
             /** @example synthetic example */
             current_password?: string;
@@ -3963,7 +4115,12 @@ export interface components {
              * @example unauthorized
              * @enum {string}
              */
-            code: "invalid" | "unauthorized" | "forbidden" | "fresh_authentication_required" | "missing" | "method" | "conflict" | "large" | "media" | "limited" | "internal" | "oidc_stale" | "oidc_failed" | "oidc_refused" | "last_owner";
+            code: "invalid" | "unauthorized" | "forbidden" | "fresh_authentication_required" | "missing" | "method" | "conflict" | "large" | "media" | "limited" | "internal" | "oidc_stale" | "oidc_failed" | "oidc_refused" | "deletion_refused";
+            /**
+             * @description Present for deletion_refused.
+             * @enum {string}
+             */
+            reason?: "last_owner" | "email_unconfirmed" | "businesses_unconfirmed" | "businesses_changed";
             /** @example Authentication required. */
             detail: string;
         };
@@ -4018,6 +4175,8 @@ export interface components {
              * @example true
              */
             can_create_businesses: boolean;
+            /** @description Mail is enabled and the address still needs confirmation. */
+            deletion_needs_confirmed_email: boolean;
         };
         /** @description A file that was imported, or what the bank connection fetched in one read. */
         BankImport: {
@@ -7756,6 +7915,30 @@ export interface operations {
             500: components["responses"]["AccountProblem"];
         };
     };
+    getDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current deletion state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionStatus"];
+                };
+            };
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
     deleteAccount: {
         parameters: {
             query?: never;
@@ -7776,11 +7959,159 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Account disabled and cleanup pending. */
+            /** @description Read status. The link is queued or the account is disabled and cleanup is pending. */
             202: {
                 headers: {
-                    /** @description Clear both Lax cookies with Max-Age=0 and past Expires. */
+                    /** @description Only for accepted. Clear both Lax cookies with Max-Age=0 and past Expires. */
                     "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionResult"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    withdrawDeletion: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No link is live. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    previewDeletion: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ConfirmEmailInput"];
+            };
+        };
+        responses: {
+            /** @description The link is live. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionPreview"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    confirmDeletion: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "token": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ConfirmEmailInput"];
+            };
+        };
+        responses: {
+            /** @description Account disabled and cleanup pending. No cookies change. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionResult"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    requestEmailConfirmation: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request accepted. */
+            202: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -7788,8 +8119,39 @@ export interface operations {
             400: components["responses"]["AccountProblem"];
             401: components["responses"]["AccountProblem"];
             403: components["responses"]["AccountProblem"];
-            404: components["responses"]["AccountProblem"];
-            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    confirmEmail: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmEmailInput"];
+            };
+        };
+        responses: {
+            /** @description Link consumed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
             413: components["responses"]["AccountProblem"];
             415: components["responses"]["AccountProblem"];
             429: components["responses"]["AccountProblem"];
@@ -8893,6 +9255,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    getDeletionImpact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The effect on each business. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionImpact"];
                 };
             };
             401: components["responses"]["Problem"];

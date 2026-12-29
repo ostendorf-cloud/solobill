@@ -119,6 +119,22 @@ spec:
             - name: SOLOBILL_SECRETS_ENCRYPTION_KEY_FILE
               value: /run/secrets/solobill/encryption/key
             {{- end }}
+            {{- if .Values.api.smtpHost }}
+            - name: SOLOBILL_SMTP_HOST
+              value: {{ .Values.api.smtpHost | quote }}
+            - name: SOLOBILL_SMTP_PORT
+              value: {{ .Values.api.smtpPort | quote }}
+            - name: SOLOBILL_SMTP_TLS
+              value: {{ .Values.api.smtpTls | quote }}
+            - name: SOLOBILL_SMTP_FROM
+              value: {{ required "set api.smtpFrom" .Values.api.smtpFrom | quote }}
+            - name: SOLOBILL_SMTP_USERNAME
+              value: {{ required "set api.smtpUsername" .Values.api.smtpUsername | quote }}
+            - name: SOLOBILL_SMTP_PASSWORD_FILE
+              value: /run/secrets/solobill/smtp/password
+            {{- else if or .Values.api.smtpFrom .Values.api.smtpUsername .Values.api.smtpPasswordSecretName }}
+            {{- fail "set api.smtpHost" }}
+            {{- end }}
             {{- if .Values.api.vapidPublicKey }}
             - name: SOLOBILL_VAPID_PUBLIC_KEY
               value: {{ .Values.api.vapidPublicKey | quote }}
@@ -188,6 +204,11 @@ spec:
               mountPath: /run/secrets/solobill/encryption
               readOnly: true
             {{- end }}
+            {{- if .Values.api.smtpHost }}
+            - name: smtp
+              mountPath: /run/secrets/solobill/smtp
+              readOnly: true
+            {{- end }}
             {{- if .Values.api.vapidPublicKey }}
             - name: vapid
               mountPath: /run/secrets/solobill/vapid
@@ -234,6 +255,14 @@ spec:
             items:
               - key: {{ $.Values.api.encryptionKeySecretKey | quote }}
                 path: key
+        {{- end }}
+        {{- if .Values.api.smtpHost }}
+        - name: smtp
+          secret:
+            secretName: {{ required "set api.smtpPasswordSecretName" .Values.api.smtpPasswordSecretName | quote }}
+            items:
+              - key: {{ .Values.api.smtpPasswordSecretKey | quote }}
+                path: password
         {{- end }}
         {{- if .Values.api.vapidPublicKey }}
         - name: vapid

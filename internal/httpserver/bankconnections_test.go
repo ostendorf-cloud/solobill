@@ -766,3 +766,77 @@ func TestTheConnectionIsOffWithoutAKey(t *testing.T) {
 		refused(s.person, o.method, s.base+o.path, o.body, http.StatusConflict, gen.BankConnectionOff)
 	}
 }
+
+func TestDeletionEndsBankConsent(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	c := b.assign(b.connect())
+	other := b.join(bob, "owner")
+	proof := object{"challenge": b.proveDeletion(ada)}
+	call[object](b.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	b.person = other
+	got := b.connection(c)
+	if got.State != "revoked" || current(got).MoneyAccountId == nil || b.stub.EndedSessions() != 1 {
+		t.Fatalf("after deletion: %v, %d sessions ended", got.State, b.stub.EndedSessions())
+	}
+	b.work()
+}
+
+func TestDeletionEndsAllBusinessConsents(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	b.connect()
+	proof := object{"challenge": b.proveDeletion(ada), "business_ids": []string{b.id}}
+	call[object](b.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if b.stub.EndedSessions() != 1 || len(b.f.rows("SELECT id::text FROM businesses WHERE id=$1", b.id)) != 0 {
+		t.Fatal("business or consent left")
+	}
+}
+
+func TestDeletionRetriesBankFailure(t *testing.T) {
+	t.Parallel()
+	for _, expired := range []bool{false, true} {
+		b := newBanking(t)
+		b.addApplication()
+		c := b.connect()
+		original := b.connections.Provider
+		unavailable := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}))
+		t.Cleanup(unavailable.Close)
+		b.connections.Provider = enablebanking.New(unavailable.URL, nil)
+		proof := object{"challenge": b.proveDeletion(ada), "business_ids": []string{b.id}}
+		call[object](b.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+		if err := b.f.auth.CleanUp(t.Context()); err == nil {
+			t.Fatal("cleanup finished despite the bank failure")
+		}
+		if got := b.f.rows("SELECT id::text FROM bank_connections WHERE id=$1 AND session_id IS NOT NULL", c.Id); len(got) != 1 {
+			t.Fatal("the session was lost before retry")
+		}
+		if expired {
+			b.f.clock.Advance(24 * time.Hour)
+		} else {
+			b.connections.Provider = original
+		}
+		if err := b.f.auth.CleanUp(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if got := b.f.rows("SELECT id::text FROM businesses WHERE id=$1", b.id); len(got) != 0 {
+			t.Fatal("the business was left behind")
+		}
+		if (b.stub.EndedSessions() == 0) != expired {
+			t.Fatal("unexpected remote revocation")
+		}
+	}
+}

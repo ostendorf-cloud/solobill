@@ -23,6 +23,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel"
 
+	shared "github.com/ostendorf-cloud/accounts-go"
+
+	"github.com/ostendorf-cloud/solobill/internal/accountmail"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
 	"github.com/ostendorf-cloud/solobill/internal/bank/enablebanking"
 	"github.com/ostendorf-cloud/solobill/internal/config"
@@ -201,12 +204,24 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 		return err
 	}
 
+	connections := &connection.Service{
+		Pool: pool, Secrets: service.Secrets, Provider: enablebanking.New(service.EnableBankingURL, nil),
+		PublicURL: service.AppURL, Counter: counters, Logger: logger,
+	}
 	keys := auth.Keys{Current: service.AccountKey, ByName: map[string][]byte{}}
 	for version, key := range service.AccountKeys {
 		keys.ByName[version] = []byte(key.Reveal())
 	}
+	var accountMail *shared.MailConfig
+	if service.SMTP.Enabled() {
+		sender := accountmail.New(service.AppURL, service.SMTP.Relay, logger)
+		defer sender.Wait()
+		accountMail = &shared.MailConfig{Mail: sender, Submit: sender.Submit}
+	}
 	accounts, err := auth.New(auth.Options{
-		Pool: pool, Logger: logger, Issuer: service.OIDCIssuer, ClientID: service.OIDCClientID, ClientSecret: service.OIDCClientSecret,
+		Mail:        accountMail,
+		EndConsents: connections.EndConsents,
+		Pool:        pool, Logger: logger, Issuer: service.OIDCIssuer, ClientID: service.OIDCClientID, ClientSecret: service.OIDCClientSecret,
 		ProviderName: service.OIDCName, ProviderKind: service.OIDCKind, AuthMethod: service.OIDCAuthMethod, PlainProvider: service.OIDCPlainHTTP,
 		AllowedEmails: service.AllowedEmails, AppURL: service.AppURL, SessionTTL: service.SessionTTL,
 		Keys: keys,
@@ -223,10 +238,6 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 	monitor := filestore.NewMonitor(store, logger, nil)
 	monitor.State(ctx)
 
-	connections := &connection.Service{
-		Pool: pool, Secrets: service.Secrets, Provider: enablebanking.New(service.EnableBankingURL, nil),
-		PublicURL: service.AppURL, Counter: counters, Logger: logger,
-	}
 	// Every message is about the bank connection, so without it push is off.
 	pushOptions := push.Options{Pool: pool, Logger: logger}
 	if keys := service.VAPID; keys.Enabled() {

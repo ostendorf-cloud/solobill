@@ -79,6 +79,13 @@ Kubernetes: `>=1.30.0-0`
 | api.serviceType | string | `"ClusterIP"` | Type of the Service of the API. The metrics have a `ClusterIP` Service of their own. |
 | api.sessionTtl | string | `""` | How long a sign-in lasts, for example `24h` (`SOLOBILL_SESSION_TTL`). Empty uses the default of the server, 7 days. |
 | api.shutdownDrainSeconds | int | `5` | Seconds the server waits between failing `/readyz` and closing the listener (`SOLOBILL_SHUTDOWN_DRAIN_DELAY`), 0 to 60. The pod gets this plus 30 seconds to stop. |
+| api.smtpFrom | string | `""` | Sender address, optionally with a display name. Required with smtpHost. |
+| api.smtpHost | string | `""` | Operator relay for account mail. Empty disables account mail. |
+| api.smtpPasswordSecretKey | string | `"password"` | Key of the relay password in the Secret. |
+| api.smtpPasswordSecretName | string | `""` | Secret with the relay password. Required with smtpHost. |
+| api.smtpPort | int | `587` | Port of the relay. |
+| api.smtpTls | string | `"starttls"` | Use starttls or tls. |
+| api.smtpUsername | string | `""` | Login of the relay. Required with smtpHost. |
 | api.tolerations | list | `[]` | Tolerations of the pod and of the migration Job. |
 | api.topologySpreadConstraints | list | `[]` | Topology spread constraints of the pod. |
 | api.trustedProxyHeader | string | `""` | Header in which a trusted proxy puts the client address, for example `CF-Connecting-IP` (`SOLOBILL_TRUSTED_PROXY_HEADER`). Empty uses the address of the connection. |

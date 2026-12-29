@@ -100,3 +100,13 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "oidcIcon"
+
+  - it: fails with a relay without its password
+    set: { api.smtpHost: relay.example.org, api.smtpUsername: user, api.smtpFrom: mail@example.org }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.smtpPasswordSecretName" }
+
+  - it: fails with a sender without a relay
+    set: { api.smtpFrom: mail@example.org }
+    asserts:
+      - failedTemplate: { errorMessage: "set api.smtpHost" }

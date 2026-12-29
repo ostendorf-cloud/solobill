@@ -434,10 +434,13 @@ func TestWhatNeverChanges(t *testing.T) {
 		"DELETE FROM bank_transaction_marks WHERE business_id = '" + bizA + "'",
 		"TRUNCATE bank_transaction_marks",
 	}
-	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
+	for name, url := range map[string]string{"app": database.App, "owner": database.Owner, "app with deletion setting": database.App} {
 		t.Run(name, func(t *testing.T) {
 			conn := connect(t, url)
 			exec(t, conn, "SELECT set_config('app.business_id', '"+bizA+"', false)")
+			if name == "app with deletion setting" {
+				exec(t, conn, "SELECT set_config('app.deleted_business', '"+bizA+"', false)")
+			}
 			for _, stmt := range statements {
 				if _, err := conn.Exec(t.Context(), stmt); err == nil {
 					t.Errorf("no error: %s", stmt)
@@ -493,5 +496,42 @@ func TestMigrateNeedsBypassRLS(t *testing.T) {
 	err := db.Migrate(t.Context(), database.App, slog.New(slog.DiscardHandler))
 	if err == nil || !strings.Contains(err.Error(), "BYPASSRLS") {
 		t.Errorf("Migrate = %v, want a refusal that names BYPASSRLS", err)
+	}
+}
+
+func TestDeleteOnlyConfirmedBusiness(t *testing.T) {
+	t.Parallel()
+	database := seededAssets(t)
+	owner := connect(t, database.Owner)
+	app := connect(t, database.App)
+	exec(t, app, "SELECT set_config('app.business_id', '"+bizA+"', false)")
+	exec(t, owner, "INSERT INTO account_deletion_confirmations (id,user_id,business_ids) VALUES (uuidv7(),'"+userID+"',ARRAY['"+bizA+"'::uuid])")
+	const remove = "SELECT solobill_delete_business($1,$2)"
+	if _, err := app.Exec(t.Context(), remove, bizA, userID); err == nil {
+		t.Fatal("deleted before acceptance")
+	}
+	exec(t, owner, "INSERT INTO accounts_go.account_deletions (account_id,requested_at) VALUES ('"+userID+"',now())")
+	if _, err := app.Exec(t.Context(), remove, bizB, userID); err == nil {
+		t.Fatal("deleted without confirmation")
+	}
+	exec(t, owner, "INSERT INTO users (id,email,name) VALUES ('00000000-0000-7000-8000-000000000002','reader@example.org','Reader')")
+	exec(t, owner, "INSERT INTO memberships (id,business_id,user_id,role) VALUES (uuidv7(),'"+bizA+"','00000000-0000-7000-8000-000000000002','read_only')")
+	var deleted bool
+	if err := app.QueryRow(t.Context(), remove, bizA, userID).Scan(&deleted); err != nil || deleted {
+		t.Fatalf("with a reader = %v, %v", deleted, err)
+	}
+	exec(t, owner, "UPDATE memberships SET removed_at = now() WHERE business_id = '"+bizA+"' AND role = 'read_only'")
+	exec(t, app, "BEGIN")
+	if err := app.QueryRow(t.Context(), remove, bizA, userID).Scan(&deleted); err != nil || !deleted {
+		t.Fatalf("with no other member = %v, %v", deleted, err)
+	}
+	exec(t, app, "COMMIT")
+	for _, table := range column(t, owner, "SELECT table_name::text FROM information_schema.columns WHERE table_schema='public' AND column_name='business_id'") {
+		if left := column(t, owner, "SELECT business_id::text FROM "+pgx.Identifier{table}.Sanitize()+" WHERE business_id = '"+bizA+"'"); len(left) != 0 {
+			t.Errorf("%s still has rows", table)
+		}
+	}
+	if got := column(t, owner, "SELECT id::text FROM businesses"); len(got) != 1 || got[0] != bizB {
+		t.Errorf("businesses left = %v", got)
 	}
 }

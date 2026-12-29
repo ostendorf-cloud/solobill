@@ -119,10 +119,20 @@
       "button": "Download account data"
     },
     "deletion": {
-      "title": "Delete your account",
-      "text": "You lose access to every business. Invoices, books and the history of a business stay with its other members.",
-      "owner": "Are you the only owner of a business? Invite another person first and make them an owner under Settings, Members.",
-      "done": "Your account is closed."
+      "consequences": "You lose access to every business. Your email address, name, picture, ways to sign in and devices for notifications are removed. Bank consents you gave are ended. A business without another member is deleted with your account, with all invoices, receipts, bookings and bank connections. A business with other members keeps its invoices, receipts, bookings and log, because they belong to it. They name only the ID of your account. An email address that the business recorded itself, for example in an invitation, stays there too. Another owner has to renew bank consents you gave. Receipts and logos of a deleted business stay locked in the file store of the operator until the operator removes them. Nobody can open them in Solobill. Backups hold your data until they expire.",
+      "title": "These businesses are deleted",
+      "warning": "Their invoices and records are gone for good, and nobody can restore them for you. The law may require you to keep them for years. Export each business first and keep the file.",
+      "confirm": "Delete these businesses with all their invoices and records for good",
+      "lastOwner": "You are the only owner of a business that has other members. Make one of them an owner under Settings, Members first.",
+      "unconfirmed": "Confirm that the named businesses are deleted.",
+      "changed": "Your businesses have changed since you confirmed. Check the list in your account and request the deletion again.",
+      "leave": "Businesses you leave",
+      "export": "Export",
+      "link": "The businesses you confirmed in your request are deleted too.",
+      "email": "Confirm your email address before requesting deletion.",
+      "sendMail": "Send confirmation email",
+      "confirmEmail": "Confirm email address",
+      "invalid": "This confirmation link no longer works."
     },
     "passwordChanged": "Password changed. Sign in again with it.",
     "return": {
@@ -216,7 +226,6 @@
       "freshAuthenticationRequired": "Your sign-in was too long ago. Confirm that it is you.",
       "missing": "That no longer exists. Load the page again.",
       "conflict": "Another account already uses this address or this sign-in.",
-      "lastOwner": "You are the only owner of a business. Make another member an owner under Settings, Members, then delete your account.",
       "large": "The file is too large.",
       "media": "This kind of file is not accepted.",
       "limited": "Too many attempts. Wait a minute, then try again.",

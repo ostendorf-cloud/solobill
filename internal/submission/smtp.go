@@ -44,9 +44,11 @@ type Message struct {
 
 // Transport validates relay destinations before opening a TLS session.
 type Transport struct {
-	Lookup func(context.Context, string, string) ([]netip.Addr, error)
-	Dial   func(context.Context, string, string) (net.Conn, error)
-	Roots  *x509.CertPool
+	// OperatorRelay allows the private address of a relay chosen by the operator.
+	OperatorRelay bool
+	Lookup        func(context.Context, string, string) ([]netip.Addr, error)
+	Dial          func(context.Context, string, string) (net.Conn, error)
+	Roots         *x509.CertPool
 }
 
 // Mailbox accepts one bare ASCII address.
@@ -84,7 +86,7 @@ func (t Transport) connect(ctx context.Context, r Relay) (net.Conn, string) {
 		return nil, "dns"
 	}
 	for _, ip := range ips {
-		if !public(ip) {
+		if !public(ip) && (!t.OperatorRelay || !ip.Unmap().IsPrivate()) {
 			return nil, "dns"
 		}
 	}

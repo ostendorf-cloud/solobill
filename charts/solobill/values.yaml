@@ -88,6 +88,20 @@ api:
   encryptionKeySecretName: ""
   # -- Key in that Secret.
   encryptionKeySecretKey: "key"
+  # -- Operator relay for account mail. Empty disables account mail.
+  smtpHost: ""
+  # -- Port of the relay.
+  smtpPort: 587
+  # -- Use starttls or tls.
+  smtpTls: "starttls"
+  # -- Sender address, optionally with a display name. Required with smtpHost.
+  smtpFrom: ""
+  # -- Login of the relay. Required with smtpHost.
+  smtpUsername: ""
+  # -- Secret with the relay password. Required with smtpHost.
+  smtpPasswordSecretName: ""
+  # -- Key of the relay password in the Secret.
+  smtpPasswordSecretKey: "password"
   # -- Public key of the VAPID pair for notifications (`SOLOBILL_VAPID_PUBLIC_KEY`), in base64url. Empty keeps notifications off. They also need `encryptionKeySecretName`.
   vapidPublicKey: ""
   # -- Sender of the notifications (`SOLOBILL_VAPID_SUBJECT`), a `mailto:` or `https://` address. Required with a public key.

@@ -315,37 +315,234 @@ paths:
         "403": { $ref: "#/components/responses/AccountProblem" }
         "500": { $ref: "#/components/responses/AccountProblem" }
   /v1/accounts/current/deletion:
+    get:
+      tags: [accounts]
+      operationId: getDeletion
+      summary: Read the deletion state
+      description: Tells before a request whether deletion needs an email link and whether a live link is waiting.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Current deletion state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionStatus'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
     post:
+      tags: [accounts]
       operationId: deleteAccount
-      tags:
-      - accounts
       summary: Request account deletion
-      description: "Supply the current password or a deletion challenge and any required second factor. A person who is the only owner of a business gets 409 with the code `last_owner`, and the proof stays valid: make another member an owner first."
+      description: >-
+        Supply the current password or a deletion challenge and any required second factor.
+        With mail and a confirmed address the account stays usable until the person opens
+        the emailed link and confirms within 30 minutes. A new request replaces the link.
+        Without mail the account is disabled at once. With mail an unconfirmed address is refused.
+        Supply the IDs of all businesses to delete. A refusal returns deletion_refused and a reason. A 429 can also mean that the mail queue is full.
+        Nothing is disabled then and the person can try again.
+      security:
+        - session: []
+          csrf: []
       parameters:
-      - { $ref: "#/components/parameters/origin" }
+        - $ref: '#/components/parameters/origin'
       requestBody:
         description: Supply the current password or a deletion challenge and any required second factor.
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/DeletionProof" }
+            schema:
+              $ref: '#/components/schemas/DeletionProof'
       responses:
-        "202":
-          description: Account disabled and cleanup pending.
+        '202':
+          description: Read status. The link is queued or the account is disabled and cleanup is pending.
           headers:
             Set-Cookie:
-              description: Clear both Lax cookies with Max-Age=0 and past Expires.
+              description: Only for accepted. Clear both Lax cookies with Max-Age=0 and past Expires.
               schema:
                 type: string
-        "404": { $ref: "#/components/responses/AccountProblem" }
-        "400": { $ref: "#/components/responses/AccountProblem" }
-        "413": { $ref: "#/components/responses/AccountProblem" }
-        "415": { $ref: "#/components/responses/AccountProblem" }
-        "429": { $ref: "#/components/responses/AccountProblem" }
-        "401": { $ref: "#/components/responses/AccountProblem" }
-        "403": { $ref: "#/components/responses/AccountProblem" }
-        "500": { $ref: "#/components/responses/AccountProblem" }
-        "409": { $ref: "#/components/responses/AccountProblem" }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionResult'
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '409':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '415':
+          $ref: '#/components/responses/AccountProblem'
+        '429':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+    delete:
+      tags: [accounts]
+      operationId: withdrawDeletion
+      summary: Withdraw a deletion request
+      description: Invalidate the emailed link. Repeating the call or calling it without a live link also returns 204. An accepted deletion cannot be withdrawn.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+      responses:
+        '204':
+          description: No link is live.
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+  /v1/account-deletions/preview:
+    post:
+      tags: [accounts]
+      operationId: previewDeletion
+      summary: Check a deletion link
+      description: Name the account behind the link without spending it. Needs no session. Wrong, expired, withdrawn, replaced and spent links all return 400.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmEmailInput'
+            example: {token: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA}
+      responses:
+        '200':
+          description: The link is live.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionPreview'
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '415':
+          $ref: '#/components/responses/AccountProblem'
+        '429':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+  /v1/account-deletions/confirm:
+    post:
+      tags: [accounts]
+      operationId: confirmDeletion
+      summary: Confirm account deletion
+      description: Post after an explicit click and never on page load. Disables the account behind the link, whatever session the browser holds. Unusable links return 400. After 409 the link stays valid until it expires.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmEmailInput'
+            example: {token: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA}
+      responses:
+        '202':
+          description: Account disabled and cleanup pending. No cookies change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionResult'
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '409':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '415':
+          $ref: '#/components/responses/AccountProblem'
+        '429':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+  /v1/accounts/current/email-confirmation:
+    post:
+      tags: [accounts]
+      operationId: requestEmailConfirmation
+      summary: Request address confirmation
+      description: Use only the current session address. Send an empty body.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+      responses:
+        '202':
+          description: Request accepted.
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '429':
+          $ref: '#/components/responses/AccountProblem'
+  /v1/email-confirmations/confirm:
+    post:
+      tags: [accounts]
+      operationId: confirmEmail
+      summary: Confirm a mailbox
+      description: Consume a confirmation link without a session. Invalid links return 400.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmEmailInput'
+      responses:
+        '204':
+          description: Link consumed.
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+        '415':
+          $ref: '#/components/responses/AccountProblem'
+        '429':
+          $ref: '#/components/responses/AccountProblem'
   /v1/accounts/current/deletion/passkeys/begin:
     post:
       operationId: beginDeletionPasskey
@@ -1244,6 +1441,18 @@ paths:
         "200":
           description: The person.
           content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } }
+        "401": { $ref: "#/components/responses/Problem" }
+  /v1/accounts/current/deletion-impact:
+    get:
+      operationId: getDeletionImpact
+      tags: [account]
+      summary: Read the consequences of deletion
+      description: The businesses of the signed-in person in order of ID.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The effect on each business.
+          content: { application/json: { schema: { $ref: "#/components/schemas/DeletionImpact" } } }
         "401": { $ref: "#/components/responses/Problem" }
   /v1/businesses:
     get:
@@ -3932,15 +4141,76 @@ components:
             next_cursor:
               type: string
               example: ""
+    DeletionStatus:
+      type: object
+      required: [email_confirmation_required, pending]
+      properties:
+        email_confirmation_required:
+          type: boolean
+          description: False when mail is off or the address is unconfirmed. Check deletion_needs_confirmed_email in Me before requesting deletion.
+          example: true
+        pending:
+          type: boolean
+          description: True while an emailed link can still confirm.
+          example: false
+    DeletionResult:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [confirmation_pending, accepted]
+          description: The account stays usable while confirmation_pending. It is disabled once accepted.
+          example: confirmation_pending
+    DeletionPreview:
+      type: object
+      required: [email, expires_at]
+      properties:
+        email:
+          type: string
+          example: reader@example.org
+        expires_at:
+          type: string
+          format: date-time
+          example: '2030-01-01T00:30:00Z'
+    ConfirmEmailInput:
+      type: object
+      additionalProperties: false
+      required: [token]
+      properties:
+        token:
+          type: string
+          minLength: 43
+          maxLength: 43
+          example: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    DeletionImpact:
+      type: object
+      required: [businesses]
+      properties:
+        businesses:
+          type: array
+          items: { $ref: "#/components/schemas/DeletionBusiness" }
+    DeletionBusiness:
+      type: object
+      required: [id, name, effect]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        effect: { type: string, enum: [delete, blocked, leave] }
     DeletionProof:
       description: Use one first factor and at most one code.
       type: object
       additionalProperties: false
       minProperties: 1
-      maxProperties: 2
+      maxProperties: 3
       example:
         current_password: synthetic example
       properties:
+        business_ids:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items: { type: string, format: uuid }
         challenge: { $ref: "#/components/schemas/ChallengeValue" }
         current_password:
           type: string
@@ -4536,8 +4806,12 @@ components:
           - oidc_stale
           - oidc_failed
           - oidc_refused
-          - last_owner
+          - deletion_refused
           example: unauthorized
+        reason:
+          type: string
+          enum: [last_owner, email_unconfirmed, businesses_unconfirmed, businesses_changed]
+          description: Present for deletion_refused.
         detail:
           type: string
           example: Authentication required.
@@ -4642,7 +4916,10 @@ components:
           type: boolean
           example: true
           description: True for an address of SOLOBILL_ALLOWED_EMAILS.
-      required: [id, email, name, can_create_businesses]
+        deletion_needs_confirmed_email:
+          type: boolean
+          description: Mail is enabled and the address still needs confirmation.
+      required: [id, email, name, can_create_businesses, deletion_needs_confirmed_email]
     BankImport:
       type: object
       description: "A file that was imported, or what the bank connection fetched in one read."

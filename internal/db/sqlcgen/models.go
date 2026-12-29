@@ -8,6 +8,14 @@ import (
 	"github.com/google/uuid"
 )
 
+type AccountDeletionConfirmation struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	BusinessIds []uuid.UUID
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 type AccountsGoAccount struct {
 	ID              uuid.UUID
 	Email           string
@@ -23,6 +31,15 @@ type AccountsGoAccountDeletion struct {
 	AccountID   uuid.UUID
 	RequestedAt time.Time
 	CompletedAt *time.Time
+}
+
+type AccountsGoAccountMailToken struct {
+	AccountID uuid.UUID
+	Purpose   string
+	EmailKey  string
+	TokenHash []byte
+	CreatedAt time.Time
+	ExpiresAt time.Time
 }
 
 type AccountsGoOidcIdentity struct {

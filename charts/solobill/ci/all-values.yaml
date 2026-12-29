@@ -48,6 +48,13 @@ api:
   objectStoreSecretKeySecretKey: "secretKey"
   encryptionKeySecretName: "solobill-encryption"
   encryptionKeySecretKey: "key"
+  smtpHost: "relay.example.org"
+  smtpPort: 465
+  smtpTls: "tls"
+  smtpFrom: "Solobill <mail@example.org>"
+  smtpUsername: "solobill"
+  smtpPasswordSecretName: "solobill-smtp"
+  smtpPasswordSecretKey: "relayPassword"
   vapidPublicKey: "BExample-public-key"
   vapidSubject: "mailto:admin@example.com"
   vapidPrivateKeySecretName: "solobill-vapid"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-import type { AccountLabels } from '#ui/accounts'
+import { accountDeletionLabels, type AccountLabels, type AccountDeletionLabels } from '#ui/accounts'
 
 // What the shared controls can do and Solobill does not offer: sign-up with a password, mail and API
 // keys. The type asks for their texts, but no screen shows them.
@@ -8,8 +8,6 @@ const off = {
   signup: '',
   resetRequest: '',
   reset: '',
-  confirmEmail: '',
-  sendMail: '',
   create_api_key: '',
   revoke: '',
   name: '',
@@ -22,9 +20,12 @@ const off = {
 
 /** The texts of the shared account controls in the language of the app. */
 export function useAccountLabels() {
-  const { t } = useI18n()
-  return computed<AccountLabels>(() => ({
+  const { t, locale } = useI18n()
+  return computed<AccountLabels & { accountDeletion: AccountDeletionLabels }>(() => ({
     ...off,
+    accountDeletion: accountDeletionLabels[locale.value === 'de-DE' ? 'de-DE' : 'en-US'],
+    confirmEmail: t('account.deletion.confirmEmail'),
+    sendMail: t('account.deletion.sendMail'),
     login: t('account.methods.login'),
     logout: t('account.methods.logout'),
     passkey: t('account.methods.passkey'),
@@ -93,7 +94,10 @@ export function useAccountLabels() {
       fresh_authentication_required: t('account.problems.freshAuthenticationRequired'),
       missing: t('account.problems.missing'),
       conflict: t('account.problems.conflict'),
-      last_owner: t('account.problems.lastOwner'),
+      last_owner: t('account.deletion.lastOwner'),
+      email_unconfirmed: t('account.deletion.email'),
+      businesses_unconfirmed: t('account.deletion.unconfirmed'),
+      businesses_changed: t('account.deletion.changed'),
       large: t('account.problems.large'),
       media: t('account.problems.media'),
       limited: t('account.problems.limited'),

@@ -8,10 +8,13 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // The cookies as the library knows them. Over plain HTTP the browser gets other names, because it
@@ -71,7 +74,7 @@ type outcomeKey struct{}
 type outcome struct {
 	client           string
 	providerEmailKey string
-	lastOwner        bool
+	confirmed        *businessConfirmation
 	// refused says that nobody lets the person in, unchecked that solobill could not find out.
 	refused, unchecked bool
 }
@@ -88,11 +91,15 @@ func (s *Service) Handler(client func(*http.Request) string) http.Handler {
 		answer := &captured{header: http.Header{}}
 		ctx := context.WithValue(r.Context(), outcomeKey{}, o)
 		r = r.WithContext(ctx)
+		if r.Method == http.MethodPost && r.URL.Path == "/v1/accounts/current/deletion" {
+			o.confirmed = &businessConfirmation{}
+			if !o.confirmed.read(w, r) {
+				return
+			}
+		}
 		s.current.Load().handler.ServeHTTP(answer, s.toLibrary(r))
 
 		switch path := r.URL.Path; {
-		case o.lastOwner:
-			answer.problem(http.StatusConflict, "last_owner")
 		case o.unchecked && answer.status == http.StatusForbidden:
 			// The session stays: the next request asks again.
 			answer.problem(http.StatusInternalServerError, "internal")
@@ -282,5 +289,54 @@ func (l limits) allow(ctx context.Context, key string) bool {
 		ok, _ := l.address.Allow(key)
 		return ok
 	}
+	return true
+}
+
+// A request has a confirmation even when the field is absent. A link has none.
+type businessConfirmation struct {
+	ids []uuid.UUID
+}
+
+func (c *businessConfirmation) read(w http.ResponseWriter, r *http.Request) bool {
+	const limit = 64 << 10
+	body, err := io.ReadAll(io.LimitReader(r.Body, limit+1))
+	answer := &captured{header: http.Header{}}
+	switch {
+	case len(body) > limit:
+		answer.problem(http.StatusRequestEntityTooLarge, "large")
+	case err != nil || !c.extract(r, body):
+		answer.problem(http.StatusBadRequest, "invalid")
+	default:
+		return true
+	}
+	answer.send(w)
+	return false
+}
+
+func (c *businessConfirmation) extract(r *http.Request, body []byte) bool {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(body, &fields) != nil || fields == nil {
+		return false
+	}
+	if raw, ok := fields["business_ids"]; ok {
+		var values []string
+		if json.Unmarshal(raw, &values) != nil || values == nil || len(values) > 1000 {
+			return false
+		}
+		c.ids = make([]uuid.UUID, 0, len(values))
+		seen := make(map[uuid.UUID]bool, len(values))
+		for _, v := range values {
+			id, err := uuid.Parse(v)
+			if err != nil || len(v) != 36 || seen[id] {
+				return false
+			}
+			seen[id] = true
+			c.ids = append(c.ids, id)
+		}
+		delete(fields, "business_ids")
+		body, _ = json.Marshal(fields)
+	}
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	r.ContentLength = int64(len(body))
 	return true
 }

@@ -57,8 +57,10 @@ type Keys struct {
 
 // Options are the inputs of a Service.
 type Options struct {
-	Pool   *pgxpool.Pool
-	Logger *slog.Logger
+	Mail        *accounts.MailConfig
+	EndConsents func(context.Context, uuid.UUID, uuid.UUID, bool, time.Time) error
+	Pool        *pgxpool.Pool
+	Logger      *slog.Logger
 	// Issuer, ClientID and ClientSecret belong to the OpenID provider. ProviderName is what people read.
 	Issuer       string
 	ClientID     string
@@ -154,7 +156,13 @@ func New(o Options) (*Service, error) {
 			return nil, fmt.Errorf("set up the passkeys: %w", err)
 		}
 	}
-	if s.base, err = service.WithDeletion(accounts.DeletionConfig{Cleanup: s.cleanup}); err != nil {
+	if o.Mail != nil {
+		service, err = service.WithMail(*o.Mail)
+		if err != nil {
+			return nil, fmt.Errorf("set up account mail: %w", err)
+		}
+	}
+	if s.base, err = service.WithDeletion(accounts.DeletionConfig{Cleanup: s.cleanup, Check: s.checkDeletion}); err != nil {
 		return nil, fmt.Errorf("set up the deletion: %w", err)
 	}
 	return s, s.serve(s.base, false)
@@ -365,6 +373,19 @@ func (s *Service) join(ctx context.Context, userID uuid.UUID, i sqlcgen.OpenInvi
 		if err := business.LockPerson(ctx, q, userID); err != nil {
 			return err
 		}
+		// Once the last owner is disabled the invitation cannot reopen the business.
+		if _, err := q.LockBusiness(ctx, i.BusinessID); db.IsNoRows(err) {
+			return nil
+		} else if err != nil {
+			return fmt.Errorf("lock the business: %w", err)
+		}
+		owner, err := q.HasWorkingOwner(ctx, i.BusinessID)
+		if err != nil {
+			return fmt.Errorf("check the owners: %w", err)
+		}
+		if !owner {
+			return nil
+		}
 		role, err := q.ClaimInvitation(ctx, sqlcgen.ClaimInvitationParams{BusinessID: i.BusinessID, ID: i.InvitationID})
 		if db.IsNoRows(err) {
 			// Revoked or claimed meanwhile.
@@ -372,10 +393,6 @@ func (s *Service) join(ctx context.Context, userID uuid.UUID, i sqlcgen.OpenInvi
 		}
 		if err != nil {
 			return fmt.Errorf("claim the invitation: %w", err)
-		}
-		// The lock orders this with the other changes of who holds which role.
-		if _, err := q.LockBusiness(ctx, i.BusinessID); err != nil {
-			return fmt.Errorf("lock the business: %w", err)
 		}
 		m, err := q.GetMembership(ctx, sqlcgen.GetMembershipParams{BusinessID: i.BusinessID, UserID: userID})
 		switch {

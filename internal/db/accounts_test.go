@@ -278,7 +278,7 @@ func TestTheAccountTablesForSQLC(t *testing.T) {
 	mine := connect(t, dbtest.NewEmpty(t).Owner)
 	exec(t, mine, string(copied))
 	const columns = `SELECT concat_ws(' ', table_name, column_name, data_type, is_nullable) FROM information_schema.columns
-		WHERE table_schema = 'accounts_go' AND table_name IN ('accounts', 'oidc_identities', 'account_deletions', 'totp_enrollments', 'totp_challenges') ORDER BY 1`
+		WHERE table_schema = 'accounts_go' AND table_name IN ('accounts', 'oidc_identities', 'account_deletions', 'totp_enrollments', 'totp_challenges', 'account_mail_tokens') ORDER BY 1`
 	library := connect(t, dbtest.NewMigrated(t).Owner)
 	if diff := cmp.Diff(column(t, library, columns), column(t, mine, columns)); diff != "" {
 		t.Errorf("the library and accounts_go.sql differ (-library +file):\n%s", diff)
@@ -298,7 +298,11 @@ func TestTheAccountSchema(t *testing.T) {
 	if len(missing) != 0 {
 		t.Errorf("the server cannot read %v: compare accounts_grants.sql with docs/serve.sql of the library", missing)
 	}
-	if _, err := connect(t, database.App).Exec(t.Context(), "DELETE FROM accounts_go.account_deletions"); err == nil {
+	app := connect(t, database.App)
+	if _, err := app.Exec(t.Context(), "DELETE FROM accounts_go.apple_refresh_tokens WHERE false"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.Exec(t.Context(), "DELETE FROM accounts_go.account_deletions"); err == nil {
 		t.Error("the server may forget a deletion")
 	}
 }

@@ -119,10 +119,20 @@
       "button": "Kontodaten herunterladen"
     },
     "deletion": {
-      "title": "Konto löschen",
-      "text": "Du verlierst den Zugang zu allen Unternehmen. Rechnungen, Bücher und Verlauf eines Unternehmens bleiben bei seinen anderen Mitgliedern.",
-      "owner": "Bist du allein Inhaber eines Unternehmens? Lade zuerst eine andere Person ein und mache sie unter Einstellungen, Mitglieder zum Inhaber.",
-      "done": "Dein Konto ist geschlossen."
+      "consequences": "Du verlierst den Zugang zu jedem Unternehmen. Deine E-Mail-Adresse, dein Name, dein Bild, deine Anmeldewege und deine Geräte für Mitteilungen werden entfernt. Von dir erteilte Bankeinwilligungen enden. Ein Unternehmen ohne ein anderes Mitglied wird mit deinem Konto gelöscht, samt allen Rechnungen, Belegen, Buchungen und Bankverbindungen. Ein Unternehmen mit anderen Mitgliedern behält Rechnungen, Belege, Buchungen und Protokoll, weil sie ihm gehören. Sie nennen nur die ID deines Kontos. Auch eine E-Mail-Adresse, die das Unternehmen selbst festgehalten hat, etwa in einer Einladung, bleibt dort. Von dir erteilte Bankeinwilligungen muss eine andere Inhaberin oder ein anderer Inhaber erneuern. Belege und Logos eines gelöschten Unternehmens bleiben gesperrt im Dateispeicher des Betreibers, bis er sie entfernt. In Solobill kann sie niemand mehr öffnen. Sicherungen enthalten deine Daten, bis sie ablaufen.",
+      "title": "Diese Unternehmen werden gelöscht",
+      "warning": "Ihre Rechnungen und Aufzeichnungen sind endgültig weg, und niemand kann sie für dich wiederherstellen. Das Gesetz kann verlangen, dass du sie jahrelang aufbewahrst. Exportiere vorher jedes Unternehmen und bewahre die Datei auf.",
+      "confirm": "Diese Unternehmen mit allen Rechnungen und Aufzeichnungen endgültig löschen",
+      "lastOwner": "Du bist die einzige Inhaberin oder der einzige Inhaber eines Unternehmens mit anderen Mitgliedern. Mache zuerst unter Einstellungen, Mitglieder eines davon dazu.",
+      "unconfirmed": "Bestätige, dass die genannten Unternehmen gelöscht werden.",
+      "changed": "Deine Unternehmen haben sich seit deiner Bestätigung geändert. Prüfe die Liste in deinem Konto und fordere das Löschen erneut an.",
+      "leave": "Diese Unternehmen verlässt du",
+      "export": "Exportieren",
+      "link": "Auch die Unternehmen, die du in deiner Anfrage bestätigt hast, werden gelöscht.",
+      "email": "Bestätige deine E-Mail-Adresse, bevor du das Löschen anforderst.",
+      "sendMail": "Bestätigungsmail senden",
+      "confirmEmail": "E-Mail-Adresse bestätigen",
+      "invalid": "Dieser Bestätigungslink funktioniert nicht mehr."
     },
     "passwordChanged": "Passwort geändert. Melde dich damit neu an.",
     "return": {
@@ -216,7 +226,6 @@
       "freshAuthenticationRequired": "Deine Anmeldung ist zu lange her. Bestätige, dass du es bist.",
       "missing": "Das gibt es nicht mehr. Lade die Seite neu.",
       "conflict": "Ein anderes Konto nutzt diese Adresse oder diese Anmeldung schon.",
-      "lastOwner": "Du bist allein Inhaber eines Unternehmens. Mache unter Einstellungen, Mitglieder ein anderes Mitglied zum Inhaber und lösche dann dein Konto.",
       "large": "Die Datei ist zu groß.",
       "media": "Diese Art von Datei geht nicht.",
       "limited": "Zu viele Versuche. Warte eine Minute und versuche es dann erneut.",

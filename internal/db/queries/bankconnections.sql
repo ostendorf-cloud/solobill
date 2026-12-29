@@ -145,3 +145,15 @@ WHERE business_id = $1 AND id = $2 AND state = 'running';
 UPDATE bank_sync_runs SET state = 'failed', error_code = sqlc.arg(error_code), lease_expires_at = NULL, finished_at = now(),
     updated_at = now()
 WHERE business_id = $1 AND bank_connection_id = $2 AND state = 'running';
+
+-- name: ClearBankAuthorization :exec
+UPDATE bank_connections SET auth_state_hash = NULL, auth_state_user_id = NULL, auth_state_expires_at = NULL, updated_at = now()
+WHERE business_id = $1 AND id = $2 AND auth_state_user_id = $3;
+
+-- name: RevokeBankConsent :execrows
+UPDATE bank_connections SET state = 'revoked', session_id = NULL, key_id = NULL, updated_at = now()
+WHERE business_id = $1 AND id = $2 AND consent_by = $3 AND session_id = $4 AND deleted_at IS NULL;
+
+-- name: EndQueuedBankSync :exec
+UPDATE bank_sync_runs SET state = 'failed', error_code = $3, finished_at = now(), updated_at = now()
+WHERE business_id = $1 AND bank_connection_id = $2 AND state = 'queued';

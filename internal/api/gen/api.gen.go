@@ -964,6 +964,27 @@ func (e DataImportTableTable) Valid() bool {
 	}
 }
 
+// Defines values for DeletionBusinessEffect.
+const (
+	Blocked DeletionBusinessEffect = "blocked"
+	Delete  DeletionBusinessEffect = "delete"
+	Leave   DeletionBusinessEffect = "leave"
+)
+
+// Valid indicates whether the value is a known member of the DeletionBusinessEffect enum.
+func (e DeletionBusinessEffect) Valid() bool {
+	switch e {
+	case Blocked:
+		return true
+	case Delete:
+		return true
+	case Leave:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DepreciationSumCategory.
 const (
 	DepreciationSumCategoryAssetRemainingValue    DepreciationSumCategory = "asset_remaining_value"
@@ -3971,6 +3992,21 @@ type DataImportTable struct {
 // DataImportTableTable Example: invoices
 type DataImportTableTable string
 
+// DeletionBusiness defines model for DeletionBusiness.
+type DeletionBusiness struct {
+	Effect DeletionBusinessEffect `json:"effect"`
+	Id     openapi_types.UUID     `json:"id"`
+	Name   string                 `json:"name"`
+}
+
+// DeletionBusinessEffect defines model for DeletionBusiness.Effect.
+type DeletionBusinessEffect string
+
+// DeletionImpact defines model for DeletionImpact.
+type DeletionImpact struct {
+	Businesses []DeletionBusiness `json:"businesses"`
+}
+
 // DepreciationItem An amount of one asset, or of a pool and its assets.
 type DepreciationItem struct {
 	// AmountCents Example: 33333
@@ -4892,6 +4928,9 @@ type Me struct {
 	//
 	// Example: true
 	CanCreateBusinesses bool `json:"can_create_businesses"`
+
+	// DeletionNeedsConfirmedEmail Mail is enabled and the address still needs confirmation.
+	DeletionNeedsConfirmedEmail bool `json:"deletion_needs_confirmed_email"`
 
 	// Email Example: erika@example.com
 	Email string `json:"email"`
@@ -6531,6 +6570,9 @@ type CreatePushSubscriptionJSONRequestBody = PushSubscriptionCreate
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetDeletionImpact Read the consequences of deletion
+	// (GET /v1/accounts/current/deletion-impact)
+	GetDeletionImpact(w http.ResponseWriter, r *http.Request)
 	// ListBusinesses List the businesses
 	// (GET /v1/businesses)
 	ListBusinesses(w http.ResponseWriter, r *http.Request, params ListBusinessesParams)
@@ -6910,6 +6952,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetDeletionImpact operation middleware
+func (siw *ServerInterfaceWrapper) GetDeletionImpact(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDeletionImpact(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // ListBusinesses operation middleware
 func (siw *ServerInterfaceWrapper) ListBusinesses(w http.ResponseWriter, r *http.Request) {
@@ -11654,6 +11710,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	}
 
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/me", wrapper.GetMe)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/accounts/current/deletion-impact", wrapper.GetDeletionImpact)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses", wrapper.ListBusinesses)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses", wrapper.CreateBusiness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}", wrapper.GetBusiness)
@@ -11781,6 +11838,43 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 }
 
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type GetDeletionImpactRequestObject struct {
+}
+
+type GetDeletionImpactResponseObject interface {
+	VisitGetDeletionImpactResponse(w http.ResponseWriter) error
+}
+
+type GetDeletionImpact200JSONResponse DeletionImpact
+
+func (response GetDeletionImpact200JSONResponse) VisitGetDeletionImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDeletionImpact401ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetDeletionImpact401ApplicationProblemPlusJSONResponse) VisitGetDeletionImpactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type ListBusinessesRequestObject struct {
 	Params ListBusinessesParams
@@ -22416,6 +22510,9 @@ func (response DeletePushSubscription404ApplicationProblemPlusJSONResponse) Visi
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// GetDeletionImpact Read the consequences of deletion
+	// (GET /v1/accounts/current/deletion-impact)
+	GetDeletionImpact(ctx context.Context, request GetDeletionImpactRequestObject) (GetDeletionImpactResponseObject, error)
 	// ListBusinesses List the businesses
 	// (GET /v1/businesses)
 	ListBusinesses(ctx context.Context, request ListBusinessesRequestObject) (ListBusinessesResponseObject, error)
@@ -22827,6 +22924,30 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// GetDeletionImpact operation middleware
+func (sh *strictHandler) GetDeletionImpact(w http.ResponseWriter, r *http.Request) {
+	var request GetDeletionImpactRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDeletionImpact(ctx, request.(GetDeletionImpactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDeletionImpact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDeletionImpactResponseObject); ok {
+		if err := validResponse.VisitGetDeletionImpactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // ListBusinesses operation middleware

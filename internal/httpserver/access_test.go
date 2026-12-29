@@ -23,6 +23,7 @@ type operation struct {
 
 // operations are all of the contract. {b} is the business, {x} any other ID.
 var operations = map[string]operation{
+	"GetDeletionImpact":         {"GET", "/v1/accounts/current/deletion-impact", "", nil},
 	"GetMe":                     {"GET", "/v1/me", "", nil},
 	"ListBusinesses":            {"GET", "/v1/businesses", "", nil},
 	"CreateBusiness":            {"POST", "/v1/businesses", "", object{"legal_name": "New"}},

@@ -15,12 +15,6 @@ SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE;
 -- name: AccountIsActive :one
 SELECT EXISTS (SELECT FROM accounts_go.accounts WHERE id = $1 AND deleted_at IS NULL);
 
--- name: LockUserOfIdentity :exec
-SELECT u.id FROM users u
-JOIN accounts_go.oidc_identities i ON i.account_id = u.id
-WHERE i.issuer = $1 AND i.subject = $2
-FOR NO KEY UPDATE OF u;
-
 -- name: LockAccountOfIdentity :one
 SELECT a.id, a.email_key FROM accounts_go.accounts a
 JOIN accounts_go.oidc_identities i ON i.account_id = a.id
@@ -41,6 +35,45 @@ UPDATE users SET email = $2, updated_at = now() WHERE id = $1;
 -- The businesses that would have no owner without this person. Every business of the person stays
 -- locked until the transaction ends.
 SELECT business_id::uuid AS business_id FROM solobill_lock_sole_ownerships(sqlc.arg(user_id)::uuid);
+
+-- name: DeleteAccountMailTokens :exec
+DELETE FROM accounts_go.account_mail_tokens WHERE account_id = $1;
+
+-- name: EmailConfirmed :one
+SELECT (email_verified_at IS NOT NULL)::boolean AS verified FROM accounts_go.accounts WHERE id = $1;
+
+-- name: DeletionImpact :many
+SELECT business_id::uuid AS business_id, name::text AS name, effect::text AS effect
+FROM solobill_deletion_impact(sqlc.arg(user_id)::uuid)
+ORDER BY business_id;
+
+-- name: SaveDeletionConfirmation :exec
+INSERT INTO account_deletion_confirmations (id, user_id, business_ids) VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE SET business_ids = excluded.business_ids, updated_at = now();
+
+-- name: ConfirmedBusinesses :one
+SELECT business_ids FROM account_deletion_confirmations WHERE user_id = $1;
+
+-- name: RemoveDeletionConfirmation :exec
+DELETE FROM account_deletion_confirmations WHERE user_id = $1;
+
+-- name: ExpireDeletionConfirmations :exec
+DELETE FROM account_deletion_confirmations c WHERE c.updated_at < sqlc.arg(cutoff)
+AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = c.user_id);
+
+-- name: HasWorkingOwner :one
+SELECT EXISTS (SELECT FROM memberships m WHERE m.business_id = $1 AND m.role = 'owner' AND m.removed_at IS NULL
+AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = m.user_id));
+
+-- name: UserBankConsents :many
+SELECT id::uuid AS id, business_id::uuid AS business_id FROM solobill_user_bank_consents(sqlc.arg(user_id)::uuid)
+ORDER BY business_id, id;
+
+-- name: DeleteBusiness :one
+SELECT solobill_delete_business(sqlc.arg(business_id)::uuid, sqlc.arg(user_id)::uuid)::boolean AS deleted;
+
+-- name: CountBusinessFiles :one
+SELECT count(*) FROM files WHERE business_id = $1;
 
 -- name: AnonymizeUser :exec
 UPDATE users SET email = '', name = '', updated_at = now() WHERE id = $1 AND (email <> '' OR name <> '');

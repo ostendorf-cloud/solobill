@@ -130,6 +130,11 @@ func (v *Vault) Add(ctx context.Context, businessID, user uuid.UUID, need busine
 	}
 	check := business.Allow(businessID, user, need)
 	err = db.InBusinessTx(ctx, v.Pool, businessID, func(q *sqlcgen.Queries) error {
+		if _, err := q.LockBusiness(ctx, businessID); db.IsNoRows(err) {
+			return business.Allow(businessID, user, need)(ctx, q)
+		} else if err != nil {
+			return fmt.Errorf("lock the business: %w", err)
+		}
 		if err := check(ctx, q); err != nil {
 			return err
 		}
