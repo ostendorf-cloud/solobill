@@ -2971,7 +2971,7 @@ type BankApplicationSetup struct {
 
 	// RedirectUrl The redirect address to register for the application.
 	//
-	// Example: https://api.example.com/v1/bank-callback
+	// Example: https://app.example.com/v1/bank-callback
 	RedirectUrl string `json:"redirect_url"`
 }
 

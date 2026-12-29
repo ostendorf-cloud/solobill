@@ -56,7 +56,10 @@ async function shoot(
     deviceScaleFactor: options.scale,
     reducedMotion: 'reduce',
   })
-  await context.addCookies([{ name: 'mock_session', value: '1', url: api }])
+  await context.addCookies([
+    { name: 'mock_session', value: '1', url: api },
+    { name: 'solobill_local_csrf', value: 'mock-csrf', url: api },
+  ])
   const page = await context.newPage()
   await page.goto(`${app}/${options.locale}/${path}`)
   await page.getByRole('main').getByRole('listitem').first().waitFor()

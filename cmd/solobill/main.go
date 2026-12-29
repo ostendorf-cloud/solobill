@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -47,7 +48,9 @@ var (
 
 const (
 	program = "solobill"
-	usage   = "usage: " + program + " <serve|migrate|verify-files|lock-files|healthcheck|version|--version>"
+	usage   = "usage: " + program + " <serve|migrate [--import-accounts]|verify-files|lock-files|healthcheck|version|--version>"
+	// importCommand is what `migrate --import-accounts` runs.
+	importCommand = "migrate --import-accounts"
 )
 
 // versionLine is what `version` and `--version` print.
@@ -63,16 +66,12 @@ func main() {
 }
 
 func run(args []string, getenv config.Getenv, stdout, stderr io.Writer) int {
-	if len(args) != 1 {
-		say(stderr, usage)
-		return 2
-	}
-	command := args[0]
+	command := strings.Join(args, " ")
 	if command == "--version" {
 		command = "version"
 	}
 	switch command {
-	case "serve", "migrate", "verify-files", "lock-files", "healthcheck", "version":
+	case "serve", "migrate", importCommand, "verify-files", "lock-files", "healthcheck", "version":
 	default:
 		say(stderr, usage)
 		return 2
@@ -124,14 +123,9 @@ func execute(ctx context.Context, command string, getenv config.Getenv, stdout i
 	}
 
 	logger := slog.New(telemetry.NewLogHandler(slog.NewJSONHandler(stdout, &slog.HandlerOptions{Level: cfg.LogLevel})))
-	if command == "migrate" {
-		database, err := config.LoadDatabase(getenv)
-		if err != nil {
-			return err
-		}
-		return db.Migrate(ctx, database.URL.Reveal(), logger, db.WithWait(dbwait.Default(database.Wait, logger)))
-	}
 	switch command {
+	case "migrate", importCommand:
+		return migrate(ctx, logger, getenv, command == importCommand)
 	case "verify-files":
 		return verifyFiles(ctx, logger, getenv)
 	case "lock-files":
@@ -144,6 +138,21 @@ func execute(ctx context.Context, command string, getenv config.Getenv, stdout i
 	}
 	logger.InfoContext(ctx, "starting", "version", version, "revision", revision)
 	return serve(ctx, logger, getenv, cfg, service, files)
+}
+
+// migrate brings the schema up to date. The import of the accounts of an earlier version runs only
+// when the operator asks for it, so a later update cannot bring a deleted account back.
+func migrate(ctx context.Context, logger *slog.Logger, getenv config.Getenv, importAccounts bool) error {
+	database, err := config.LoadDatabase(getenv)
+	if err != nil {
+		return err
+	}
+	wait := db.WithWait(dbwait.Default(database.Wait, logger))
+	if err := db.Migrate(ctx, database.URL.Reveal(), logger, wait); err != nil || !importAccounts {
+		return err
+	}
+	_, err = db.ImportAccounts(ctx, database.URL.Reveal(), logger, wait)
+	return err
 }
 
 // flush sends the last telemetry. A failure does not change how the process ends.
@@ -188,11 +197,23 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 		return err
 	}
 
-	signIn := auth.New(auth.Options{
-		Pool: pool, Issuer: service.OIDCIssuer, ClientID: service.OIDCClientID, ClientSecret: service.OIDCClientSecret,
-		AllowedEmails: service.AllowedEmails, PublicURL: service.PublicURL, InsecureCookies: service.InsecureCookies,
-		SessionTTL: service.SessionTTL,
+	if err := db.CheckAccounts(ctx, pool); err != nil {
+		return err
+	}
+
+	keys := auth.Keys{Current: service.AccountKey, ByName: map[string][]byte{}}
+	for version, key := range service.AccountKeys {
+		keys.ByName[version] = []byte(key.Reveal())
+	}
+	accounts, err := auth.New(auth.Options{
+		Pool: pool, Logger: logger, Issuer: service.OIDCIssuer, ClientID: service.OIDCClientID, ClientSecret: service.OIDCClientSecret,
+		ProviderName: service.OIDCName, AuthMethod: service.OIDCAuthMethod, PlainProvider: service.OIDCPlainHTTP,
+		AllowedEmails: service.AllowedEmails, AppURL: service.AppURL, SessionTTL: service.SessionTTL,
+		Keys: keys,
 	})
+	if err != nil {
+		return err
+	}
 
 	store, err := fileStore(files)
 	if err != nil {
@@ -204,7 +225,7 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 
 	connections := &connection.Service{
 		Pool: pool, Secrets: service.Secrets, Provider: enablebanking.New(service.EnableBankingURL, nil),
-		PublicURL: service.PublicURL, Counter: counters, Logger: logger,
+		PublicURL: service.AppURL, Counter: counters, Logger: logger,
 	}
 	// Every message is about the bank connection, so without it push is off.
 	pushOptions := push.Options{Pool: pool, Logger: logger}
@@ -246,12 +267,13 @@ func serve(ctx context.Context, logger *slog.Logger, getenv config.Getenv, cfg c
 			}
 		}
 	})
+	cleanup.Go(func() { accounts.Run(cleaning) })
 	defer cleanup.Wait()
 	defer cancelCleanup()
 	lifecycle := httpserver.NewLifecycle()
 	handler := httpserver.New(httpserver.Options{
 		Logger: logger, MeterProvider: tel.MeterProvider, Lifecycle: lifecycle,
-		Pool: pool, Auth: signIn, Renderer: renderer, Files: monitor, Counter: counters,
+		Pool: pool, Auth: accounts, Renderer: renderer, Files: monitor, Counter: counters,
 		AppURL: service.AppURL, AllowedHosts: service.AllowedHosts, TrustedProxyHeader: service.TrustedProxyHeader,
 		Connections: connections, Push: notifications, Mail: mail,
 	})

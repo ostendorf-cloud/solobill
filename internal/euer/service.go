@@ -3,6 +3,7 @@
 package euer
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -358,7 +359,7 @@ func (s *Service) RecordManualAmount(ctx context.Context, businessID, user uuid.
 		if err != nil {
 			return fmt.Errorf("read the member: %w", err)
 		}
-		out = ManualAmount{ID: id, Key: key, Revision: revision, AmountCents: cents, Note: note, CreatedAt: created, CreatedBy: member.Name}
+		out = ManualAmount{ID: id, Key: key, Revision: revision, AmountCents: cents, Note: note, CreatedAt: created, CreatedBy: cmp.Or(member.Name, member.Email)}
 		return audit.Record(ctx, q, audit.Event{
 			Business: businessID, Actor: user, Action: "manual_amount.recorded", Entity: "manual_amount", EntityID: id,
 			Changes: map[string]any{"tax_year": year, "key": key, "amount_cents": cents, "revision": revision},

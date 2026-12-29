@@ -1,0 +1,241 @@
+// SPDX-License-Identifier: Elastic-2.0
+
+import type { Page } from '@playwright/test'
+import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
+import { secureApp } from './https.ts'
+
+const texts = {
+  'en-US': {
+    signIn: /^Sign in with\s?Example ID$/,
+    signInTitle: 'Sign in',
+    businesses: 'Your businesses',
+    account: 'Your account',
+    passwordSignIn: 'Sign in with password',
+    email: 'Email',
+    password: 'Password',
+    otp: 'Code from the authenticator app',
+    complete: 'Finish sign-in',
+    name: 'Display name',
+    saveName: 'Save name',
+    clearName: 'Remove name',
+    download: 'Download account data',
+    remove: 'Delete account',
+    lastOwner: 'Make another member an owner',
+    refused: 'The provider refused the sign-in',
+    uninvited: 'Ask an owner of a business to invite',
+    setUp: 'Set up authenticator app',
+    switchOn: 'Switch on authenticator app',
+    codes: 'Recovery code',
+    close: 'Close',
+    left: 'Recovery codes left: 10',
+    verify: 'Confirm that it is you',
+    done: 'Your account is closed.',
+  },
+  'de-DE': {
+    signIn: /^Anmelden mit\s?Example ID$/,
+    signInTitle: 'Anmelden',
+    businesses: 'Deine Unternehmen',
+    account: 'Dein Konto',
+    passwordSignIn: 'Mit Passwort anmelden',
+    email: 'E-Mail',
+    password: 'Passwort',
+    otp: 'Code aus der Authenticator-App',
+    complete: 'Anmeldung abschließen',
+    name: 'Anzeigename',
+    saveName: 'Name speichern',
+    clearName: 'Name entfernen',
+    download: 'Kontodaten herunterladen',
+    remove: 'Konto löschen',
+    lastOwner: 'ein anderes Mitglied zum Inhaber',
+    refused: 'Der Anbieter hat die Anmeldung abgelehnt',
+    uninvited: 'Bitte den Inhaber eines Unternehmens',
+    setUp: 'Authenticator-App einrichten',
+    switchOn: 'Authenticator-App einschalten',
+    codes: 'Ersatzcode',
+    close: 'Schließen',
+    left: 'Übrige Ersatzcodes: 10',
+    verify: 'Bestätige, dass du es bist',
+    done: 'Dein Konto ist geschlossen.',
+  },
+} as const
+
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', typeof name === 'string' ? { name, exact: true } : { name })
+const heading = (page: Page, name: string) => page.getByRole('heading', { name, level: 1, exact: true })
+
+async function enterCode(page: Page, label: string) {
+  await page.getByRole('dialog').getByLabel(label, { exact: true }).first().click()
+  await page.keyboard.type('123456')
+}
+
+for (const locale of ['en-US', 'de-DE'] as const) {
+  const text = texts[locale]
+
+  test.describe(`the account in ${locale}`, () => {
+    test.use({ allowStatuses: [401, 403, 409] })
+
+    test('starts with the provider and ends with the sign-out', async ({ page }) => {
+      await page.goto(`/${locale}/`)
+      await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in$`))
+      await expect(button(page, text.signIn)).toBeVisible()
+      await expectAccessible(page)
+      await button(page, text.signIn).click()
+      await expect(heading(page, text.businesses)).toBeVisible()
+      await page.reload()
+      await expect(heading(page, text.businesses)).toBeVisible()
+    })
+
+    test('says why the provider did not let somebody in', async ({ page, request }) => {
+      for (const [answer, reason] of [
+        ['refused', text.refused],
+        ['uninvited', text.uninvited],
+      ] as const) {
+        await request.post(`${apiOrigin}/__mock/account?provider=${answer}`)
+        await page.goto(`/${locale}/sign-in`)
+        await button(page, text.signIn).click()
+        await expect(page.getByRole('status').filter({ hasText: reason })).toBeVisible()
+      }
+    })
+
+    test('takes a password and the second factor', async ({ page, request }) => {
+      await request.post(`${apiOrigin}/__mock/account?password&totp`)
+      await page.goto(`/${locale}/sign-in`)
+      await button(page, text.passwordSignIn).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByLabel(text.email, { exact: true }).fill('erika@example.com')
+      await dialog.getByLabel(text.password, { exact: true }).fill('correct horse battery')
+      await dialog.getByRole('button', { name: text.passwordSignIn, exact: true }).click()
+      await expect(dialog.getByRole('heading', { name: text.complete })).toBeVisible()
+      await expectAccessible(page)
+      await enterCode(page, text.otp)
+      await dialog.getByRole('button', { name: text.complete, exact: true }).click()
+      await expect(heading(page, text.businesses)).toBeVisible()
+    })
+
+    test('changes the name and the picture', async ({ page, context }) => {
+      await signIn(context)
+      await page.goto(`/${locale}/`)
+      await page.getByRole('link', { name: text.account }).click()
+      await expect(heading(page, text.account)).toBeVisible()
+      await expectAccessible(page)
+      const name = page.getByRole('textbox', { name: text.name })
+      await name.fill('Erika M.')
+      await button(page, text.saveName).click()
+      await expect(page.getByText('Erika M.', { exact: true })).toBeVisible()
+      await button(page, text.clearName).click()
+      await expect(name).toHaveValue('')
+      await expect(button(page, text.clearName)).toBeHidden()
+    })
+
+    test('downloads the own data', async ({ page, context }) => {
+      await signIn(context)
+      await page.goto(`/${locale}/account`)
+      const saved = page.waitForEvent('download')
+      await button(page, text.download).click()
+      expect((await saved).suggestedFilename()).toBe('solobill-account.zip')
+    })
+
+    test('sets up a second factor and shows the codes once', async ({ page, context }) => {
+      await signIn(context)
+      await page.goto(`/${locale}/account`)
+      await button(page, text.setUp).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('button', { name: text.setUp, exact: true }).click()
+      await expect(dialog.getByRole('img')).toBeVisible()
+      await expectAccessible(page)
+      await enterCode(page, text.otp)
+      await dialog.getByRole('button', { name: text.switchOn, exact: true }).click()
+      await expect(dialog).toContainText('mock-code-0001')
+      await expectAccessible(page)
+      await dialog.getByRole('button', { name: text.close, exact: true }).last().click()
+      await expect(page.getByText(text.left)).toBeVisible()
+      await expect(page.getByText('mock-code-0001')).toHaveCount(0)
+    })
+
+    test('is deleted only after a proof, and not by the only owner', async ({ page, context, request }) => {
+      await request.post(`${apiOrigin}/__mock/account?password&soleOwner`)
+      await signIn(context)
+      await page.goto(`/${locale}/account`)
+      await button(page, text.remove).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.locator('input[type=password]').fill('correct horse battery')
+      await dialog.getByRole('button', { name: text.remove, exact: true }).click()
+      await expect(dialog.getByRole('status')).toContainText(text.lastOwner)
+      await expectAccessible(page)
+      await request.post(`${apiOrigin}/__mock/reset`)
+      await request.post(`${apiOrigin}/__mock/account?password`)
+      await dialog.locator('input[type=password]').fill('correct horse battery')
+      await dialog.getByRole('button', { name: text.remove, exact: true }).click()
+      await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in$`))
+      await expect(page.getByText(text.done).first()).toBeVisible()
+      await page.goto(`/${locale}/`)
+      await expect(page).toHaveURL(/sign-in$/)
+    })
+
+    test('comes back from the provider over HTTPS', async ({ baseURL, page: _, request }) => {
+      await secureApp(baseURL!, async (page) => {
+        const visited: string[] = []
+        page.on('framenavigated', (frame) => visited.push(frame.url()))
+        await page.goto(`/${locale}/sign-in`)
+        await button(page, text.signIn).click()
+        await expect(heading(page, text.businesses)).toBeVisible()
+        await expect(page).toHaveURL(new RegExp(`/${locale}/?$`))
+        expect(visited.some((url) => url.endsWith('/account/return'))).toBe(true)
+        const cookies = await page.context().cookies()
+        const named = (name: string) => cookies.find((cookie) => cookie.name === name)
+        expect(named('__Host-solobill_session')).toMatchObject({ secure: true, httpOnly: true })
+        expect(named('__Host-solobill_csrf')).toMatchObject({ secure: true, httpOnly: false })
+
+        // A second factor is asked for on the way back, and the page keeps the language.
+        await request.post(`${apiOrigin}/__mock/account?totp`)
+        await page.context().clearCookies({ name: '__Host-solobill_session' })
+        await page.goto(`/${locale}/sign-in`)
+        await button(page, text.signIn).click()
+        await expect(page.getByRole('dialog').getByRole('heading', { name: text.complete })).toBeVisible()
+        await expect(page.locator('html')).toHaveAttribute('lang', locale)
+        await enterCode(page, text.otp)
+        await page.getByRole('dialog').getByRole('button', { name: text.complete, exact: true }).click()
+        await expect(heading(page, text.businesses)).toBeVisible()
+
+        // The deletion is proven at the provider, and the person confirms after the way back.
+        await page.goto(`/${locale}/account`)
+        await button(page, text.remove).click()
+        await enterCode(page, text.otp)
+        await page.getByRole('dialog').getByRole('button', { name: text.remove, exact: true }).click()
+        await expect(page).toHaveURL(/\/account\/return$/)
+        await enterCode(page, text.otp)
+        await page.getByRole('dialog').getByRole('button', { name: text.remove, exact: true }).click()
+        await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in$`))
+      })
+    })
+  })
+}
+
+test('the way back without a sign-in drops the query and offers the start page', async ({
+  baseURL,
+  page: _,
+}) => {
+  await secureApp(baseURL!, async (page) => {
+    await page.goto('/account/return?code=stray&state=stray')
+    await expect(page).toHaveURL(/\/account\/return$/)
+    await expect(page.getByRole('link', { name: 'To the start page' })).toBeVisible()
+    await expectAccessible(page)
+  })
+})
+
+test('a session that ended leads to the sign-in and forgets the business', async ({
+  page,
+  context,
+  request,
+}) => {
+  const { business } = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+  await signIn(context)
+  await page.goto(`/en-US/businesses/${business}/customers`)
+  await expect(page.getByRole('main')).toContainText('Beispiel GmbH')
+  await context.clearCookies()
+  const menu = page.getByRole('button', { name: 'Toggle the sidebar' })
+  if (page.viewportSize()!.width < 768) await menu.click()
+  await page.getByRole('link', { name: 'Quotes' }).first().click()
+  await expect(page).toHaveURL(/\/en-US\/sign-in$/)
+  await expect(page.getByText('Beispiel GmbH')).toHaveCount(0)
+})

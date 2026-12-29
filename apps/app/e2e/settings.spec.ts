@@ -289,7 +289,7 @@ for (const locale of ['en-US', 'de-DE']) {
     test(`shows one build after the links in ${locale} with legal addresses ${legal}`, async ({ page }) => {
       const german = locale === 'de-DE'
       if (!legal) {
-        await page.route('**/config.json', (route) => route.fulfill({ json: { api_url: apiOrigin } }))
+        await page.route('**/config.json', (route) => route.fulfill({ json: {} }))
       }
       await page.goto(`/${locale}/sign-in`)
       const footer = page.getByRole('navigation', { name: german ? 'Rechtliches' : 'Legal' })

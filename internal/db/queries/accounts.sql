@@ -1,41 +1,49 @@
 -- SPDX-License-Identifier: Elastic-2.0
 
--- name: DeleteExpiredLoginAttempts :exec
-DELETE FROM login_attempts WHERE expires_at < sqlc.arg(now);
+-- name: GetUser :one
+SELECT id, email, name FROM users WHERE id = $1;
 
--- name: InsertLoginAttempt :exec
-INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6);
+-- name: EnsureUser :exec
+-- The account and the person of the records share their id.
+INSERT INTO users (id, email, name) VALUES ($1, $2, '')
+ON CONFLICT (id) DO UPDATE SET email = excluded.email, updated_at = now() WHERE users.email <> excluded.email;
 
--- name: TakeLoginAttempt :one
-DELETE FROM login_attempts WHERE state_hash = $1
-RETURNING nonce_hash, cookie_hash, locale, expires_at;
+-- name: LockUser :one
+-- NO KEY UPDATE lets rows that reference the person be inserted meanwhile.
+SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE;
 
--- name: FindIdentity :one
-SELECT user_id FROM user_identities WHERE issuer = $1 AND subject = $2;
+-- name: AccountIsActive :one
+SELECT EXISTS (SELECT FROM accounts_go.accounts WHERE id = $1 AND deleted_at IS NULL);
 
--- name: InsertUser :exec
-INSERT INTO users (id, email, name) VALUES ($1, $2, $3);
+-- name: LockAccountOfIdentity :one
+SELECT a.id, a.email_key FROM accounts_go.accounts a
+JOIN accounts_go.oidc_identities i ON i.account_id = a.id
+WHERE i.issuer = $1 AND i.subject = $2 AND a.deleted_at IS NULL
+FOR UPDATE OF a;
 
--- name: UpdateUser :exec
-UPDATE users SET email = $2, name = $3, updated_at = now() WHERE id = $1;
+-- name: ChangeAccountEmail :exec
+UPDATE accounts_go.accounts SET email = $2, email_key = $3, email_verified_at = NULL, updated_at = sqlc.arg(now)
+WHERE id = $1;
 
--- name: InsertIdentity :exec
-INSERT INTO user_identities (id, user_id, issuer, subject) VALUES ($1, $2, $3, $4);
+-- name: ChangeUserEmail :exec
+UPDATE users SET email = $2, updated_at = now() WHERE id = $1;
 
--- name: DeleteExpiredSessions :exec
-DELETE FROM web_sessions WHERE expires_at < sqlc.arg(now);
+-- name: LockSoleOwnerships :many
+-- The businesses that would have no owner without this person. Every business of the person stays
+-- locked until the transaction ends.
+SELECT business_id::uuid AS business_id FROM solobill_lock_sole_ownerships(sqlc.arg(user_id)::uuid);
 
--- name: InsertSession :exec
-INSERT INTO web_sessions (id, token_hash, user_id, expires_at) VALUES ($1, $2, $3, $4);
+-- name: AnonymizeUser :exec
+UPDATE users SET email = '', name = '', updated_at = now() WHERE id = $1 AND (email <> '' OR name <> '');
 
--- name: GetSession :one
-SELECT s.id, s.user_id, s.expires_at, u.email, u.name
-FROM web_sessions s JOIN users u ON u.id = s.user_id
-WHERE s.token_hash = $1;
+-- name: DeleteUserIdentities :exec
+DELETE FROM user_identities WHERE user_id = $1;
 
--- name: DeleteSession :exec
-DELETE FROM web_sessions WHERE id = $1;
+-- name: DeleteUserSessions :exec
+DELETE FROM web_sessions WHERE user_id = $1;
+
+-- name: DeleteUserPushSubscriptions :exec
+DELETE FROM push_subscriptions WHERE user_id = $1;
 
 -- name: UserBusinesses :many
 SELECT business_id::uuid AS business_id, role::text AS role FROM solobill_user_businesses(sqlc.arg(user_id)::uuid)
@@ -51,3 +59,55 @@ SELECT business_id::uuid AS business_id, invitation_id::uuid AS invitation_id, r
 FROM solobill_open_invitations(sqlc.arg(email)::text)
 ORDER BY business_id
 LIMIT 100;
+
+-- name: CountUnimportedUsers :one
+-- A person has an account, or had one that was deleted. Anyone else waits for the import.
+SELECT count(*) FROM users u
+WHERE NOT EXISTS (SELECT FROM accounts_go.accounts a WHERE a.id = u.id)
+    AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = u.id);
+
+-- name: LockLegacyAccounts :exec
+LOCK TABLE users, user_identities, web_sessions, login_attempts, accounts_go.accounts, accounts_go.oidc_identities
+    IN SHARE ROW EXCLUSIVE MODE;
+
+-- name: UnimportedUsers :many
+SELECT u.id, u.email,
+    (SELECT count(*) FROM user_identities i WHERE i.user_id = u.id) AS identities
+FROM users u
+WHERE NOT EXISTS (SELECT FROM accounts_go.accounts a WHERE a.id = u.id)
+    AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = u.id)
+ORDER BY u.id; -- Every row: the import takes all people or none.
+
+-- name: TakenEmailKeys :many
+SELECT email_key FROM accounts_go.accounts WHERE email_key = ANY(sqlc.arg(email_keys)::text[]) ORDER BY email_key;
+
+-- name: TakenIdentities :many
+SELECT i.user_id FROM user_identities i
+JOIN accounts_go.oidc_identities o ON o.issuer = i.issuer AND o.subject = i.subject
+WHERE i.user_id = ANY(sqlc.arg(user_ids)::uuid[]) ORDER BY i.user_id;
+
+-- name: ImportAccounts :execrows
+INSERT INTO accounts_go.accounts (id, email, email_key, password_hash, email_verified_at, created_at, updated_at)
+SELECT u.id, u.email, k.email_key, NULL, NULL, u.created_at, u.updated_at
+FROM users u
+JOIN (SELECT unnest(sqlc.arg(user_ids)::uuid[]) AS id, unnest(sqlc.arg(email_keys)::text[]) AS email_key) k ON k.id = u.id;
+
+-- name: ImportIdentities :execrows
+INSERT INTO accounts_go.oidc_identities (issuer, subject, account_id, created_at)
+SELECT issuer, subject, user_id, created_at FROM user_identities WHERE user_id = ANY(sqlc.arg(user_ids)::uuid[]);
+
+-- name: CountImportDifferences :one
+-- Compares both ways: what is missing or different among the accounts, and what they have too much.
+SELECT (
+    (SELECT count(*) FROM users u
+        LEFT JOIN accounts_go.accounts a ON a.id = u.id AND a.email = u.email AND a.password_hash IS NULL
+            AND a.email_verified_at IS NULL AND a.deleted_at IS NULL AND a.created_at = u.created_at AND a.updated_at = u.updated_at
+        WHERE u.id = ANY(sqlc.arg(user_ids)::uuid[]) AND a.id IS NULL)
+    + (SELECT count(*) FROM user_identities i
+        LEFT JOIN accounts_go.oidc_identities o ON o.issuer = i.issuer AND o.subject = i.subject
+            AND o.account_id = i.user_id AND o.created_at = i.created_at
+        WHERE i.user_id = ANY(sqlc.arg(user_ids)::uuid[]) AND o.account_id IS NULL)
+    + (SELECT count(*) FROM accounts_go.oidc_identities o
+        LEFT JOIN user_identities i ON i.issuer = o.issuer AND i.subject = o.subject AND i.user_id = o.account_id
+        WHERE o.account_id = ANY(sqlc.arg(user_ids)::uuid[]) AND i.id IS NULL)
+)::bigint AS differences;

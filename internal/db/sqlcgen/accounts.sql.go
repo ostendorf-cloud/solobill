@@ -12,6 +12,100 @@ import (
 	"github.com/google/uuid"
 )
 
+const accountIsActive = `-- name: AccountIsActive :one
+SELECT EXISTS (SELECT FROM accounts_go.accounts WHERE id = $1 AND deleted_at IS NULL)
+`
+
+func (q *Queries) AccountIsActive(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, accountIsActive, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const anonymizeUser = `-- name: AnonymizeUser :exec
+UPDATE users SET email = '', name = '', updated_at = now() WHERE id = $1 AND (email <> '' OR name <> '')
+`
+
+func (q *Queries) AnonymizeUser(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, anonymizeUser, id)
+	return err
+}
+
+const changeAccountEmail = `-- name: ChangeAccountEmail :exec
+UPDATE accounts_go.accounts SET email = $2, email_key = $3, email_verified_at = NULL, updated_at = $4
+WHERE id = $1
+`
+
+type ChangeAccountEmailParams struct {
+	ID       uuid.UUID
+	Email    string
+	EmailKey string
+	Now      time.Time
+}
+
+func (q *Queries) ChangeAccountEmail(ctx context.Context, arg ChangeAccountEmailParams) error {
+	_, err := q.db.Exec(ctx, changeAccountEmail,
+		arg.ID,
+		arg.Email,
+		arg.EmailKey,
+		arg.Now,
+	)
+	return err
+}
+
+const changeUserEmail = `-- name: ChangeUserEmail :exec
+UPDATE users SET email = $2, updated_at = now() WHERE id = $1
+`
+
+type ChangeUserEmailParams struct {
+	ID    uuid.UUID
+	Email string
+}
+
+func (q *Queries) ChangeUserEmail(ctx context.Context, arg ChangeUserEmailParams) error {
+	_, err := q.db.Exec(ctx, changeUserEmail, arg.ID, arg.Email)
+	return err
+}
+
+const countImportDifferences = `-- name: CountImportDifferences :one
+SELECT (
+    (SELECT count(*) FROM users u
+        LEFT JOIN accounts_go.accounts a ON a.id = u.id AND a.email = u.email AND a.password_hash IS NULL
+            AND a.email_verified_at IS NULL AND a.deleted_at IS NULL AND a.created_at = u.created_at AND a.updated_at = u.updated_at
+        WHERE u.id = ANY($1::uuid[]) AND a.id IS NULL)
+    + (SELECT count(*) FROM user_identities i
+        LEFT JOIN accounts_go.oidc_identities o ON o.issuer = i.issuer AND o.subject = i.subject
+            AND o.account_id = i.user_id AND o.created_at = i.created_at
+        WHERE i.user_id = ANY($1::uuid[]) AND o.account_id IS NULL)
+    + (SELECT count(*) FROM accounts_go.oidc_identities o
+        LEFT JOIN user_identities i ON i.issuer = o.issuer AND i.subject = o.subject AND i.user_id = o.account_id
+        WHERE o.account_id = ANY($1::uuid[]) AND i.id IS NULL)
+)::bigint AS differences
+`
+
+// Compares both ways: what is missing or different among the accounts, and what they have too much.
+func (q *Queries) CountImportDifferences(ctx context.Context, userIds []uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countImportDifferences, userIds)
+	var differences int64
+	err := row.Scan(&differences)
+	return differences, err
+}
+
+const countUnimportedUsers = `-- name: CountUnimportedUsers :one
+SELECT count(*) FROM users u
+WHERE NOT EXISTS (SELECT FROM accounts_go.accounts a WHERE a.id = u.id)
+    AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = u.id)
+`
+
+// A person has an account, or had one that was deleted. Anyone else waits for the import.
+func (q *Queries) CountUnimportedUsers(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnimportedUsers)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countUserBusinesses = `-- name: CountUserBusinesses :one
 SELECT count(*) FROM solobill_user_businesses($1::uuid)
 `
@@ -23,159 +117,171 @@ func (q *Queries) CountUserBusinesses(ctx context.Context, userID uuid.UUID) (in
 	return count, err
 }
 
-const deleteExpiredLoginAttempts = `-- name: DeleteExpiredLoginAttempts :exec
-
-DELETE FROM login_attempts WHERE expires_at < $1
+const deleteUserIdentities = `-- name: DeleteUserIdentities :exec
+DELETE FROM user_identities WHERE user_id = $1
 `
 
-// SPDX-License-Identifier: Elastic-2.0
-func (q *Queries) DeleteExpiredLoginAttempts(ctx context.Context, now time.Time) error {
-	_, err := q.db.Exec(ctx, deleteExpiredLoginAttempts, now)
+func (q *Queries) DeleteUserIdentities(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserIdentities, userID)
 	return err
 }
 
-const deleteExpiredSessions = `-- name: DeleteExpiredSessions :exec
-DELETE FROM web_sessions WHERE expires_at < $1
+const deleteUserPushSubscriptions = `-- name: DeleteUserPushSubscriptions :exec
+DELETE FROM push_subscriptions WHERE user_id = $1
 `
 
-func (q *Queries) DeleteExpiredSessions(ctx context.Context, now time.Time) error {
-	_, err := q.db.Exec(ctx, deleteExpiredSessions, now)
+func (q *Queries) DeleteUserPushSubscriptions(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserPushSubscriptions, userID)
 	return err
 }
 
-const deleteSession = `-- name: DeleteSession :exec
-DELETE FROM web_sessions WHERE id = $1
+const deleteUserSessions = `-- name: DeleteUserSessions :exec
+DELETE FROM web_sessions WHERE user_id = $1
 `
 
-func (q *Queries) DeleteSession(ctx context.Context, id uuid.UUID) error {
-	_, err := q.db.Exec(ctx, deleteSession, id)
+func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteUserSessions, userID)
 	return err
 }
 
-const findIdentity = `-- name: FindIdentity :one
-SELECT user_id FROM user_identities WHERE issuer = $1 AND subject = $2
+const ensureUser = `-- name: EnsureUser :exec
+INSERT INTO users (id, email, name) VALUES ($1, $2, '')
+ON CONFLICT (id) DO UPDATE SET email = excluded.email, updated_at = now() WHERE users.email <> excluded.email
 `
 
-type FindIdentityParams struct {
-	Issuer  string
-	Subject string
+type EnsureUserParams struct {
+	ID    uuid.UUID
+	Email string
 }
 
-func (q *Queries) FindIdentity(ctx context.Context, arg FindIdentityParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, findIdentity, arg.Issuer, arg.Subject)
-	var user_id uuid.UUID
-	err := row.Scan(&user_id)
-	return user_id, err
-}
-
-const getSession = `-- name: GetSession :one
-SELECT s.id, s.user_id, s.expires_at, u.email, u.name
-FROM web_sessions s JOIN users u ON u.id = s.user_id
-WHERE s.token_hash = $1
-`
-
-type GetSessionRow struct {
-	ID        uuid.UUID
-	UserID    uuid.UUID
-	ExpiresAt time.Time
-	Email     string
-	Name      string
-}
-
-func (q *Queries) GetSession(ctx context.Context, tokenHash []byte) (GetSessionRow, error) {
-	row := q.db.QueryRow(ctx, getSession, tokenHash)
-	var i GetSessionRow
-	err := row.Scan(
-		&i.ID,
-		&i.UserID,
-		&i.ExpiresAt,
-		&i.Email,
-		&i.Name,
-	)
-	return i, err
-}
-
-const insertIdentity = `-- name: InsertIdentity :exec
-INSERT INTO user_identities (id, user_id, issuer, subject) VALUES ($1, $2, $3, $4)
-`
-
-type InsertIdentityParams struct {
-	ID      uuid.UUID
-	UserID  uuid.UUID
-	Issuer  string
-	Subject string
-}
-
-func (q *Queries) InsertIdentity(ctx context.Context, arg InsertIdentityParams) error {
-	_, err := q.db.Exec(ctx, insertIdentity,
-		arg.ID,
-		arg.UserID,
-		arg.Issuer,
-		arg.Subject,
-	)
+// The account and the person of the records share their id.
+func (q *Queries) EnsureUser(ctx context.Context, arg EnsureUserParams) error {
+	_, err := q.db.Exec(ctx, ensureUser, arg.ID, arg.Email)
 	return err
 }
 
-const insertLoginAttempt = `-- name: InsertLoginAttempt :exec
-INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6)
+const getUser = `-- name: GetUser :one
+
+SELECT id, email, name FROM users WHERE id = $1
 `
 
-type InsertLoginAttemptParams struct {
-	ID         uuid.UUID
-	StateHash  []byte
-	NonceHash  []byte
-	CookieHash []byte
-	Locale     string
-	ExpiresAt  time.Time
-}
-
-func (q *Queries) InsertLoginAttempt(ctx context.Context, arg InsertLoginAttemptParams) error {
-	_, err := q.db.Exec(ctx, insertLoginAttempt,
-		arg.ID,
-		arg.StateHash,
-		arg.NonceHash,
-		arg.CookieHash,
-		arg.Locale,
-		arg.ExpiresAt,
-	)
-	return err
-}
-
-const insertSession = `-- name: InsertSession :exec
-INSERT INTO web_sessions (id, token_hash, user_id, expires_at) VALUES ($1, $2, $3, $4)
-`
-
-type InsertSessionParams struct {
-	ID        uuid.UUID
-	TokenHash []byte
-	UserID    uuid.UUID
-	ExpiresAt time.Time
-}
-
-func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) error {
-	_, err := q.db.Exec(ctx, insertSession,
-		arg.ID,
-		arg.TokenHash,
-		arg.UserID,
-		arg.ExpiresAt,
-	)
-	return err
-}
-
-const insertUser = `-- name: InsertUser :exec
-INSERT INTO users (id, email, name) VALUES ($1, $2, $3)
-`
-
-type InsertUserParams struct {
+type GetUserRow struct {
 	ID    uuid.UUID
 	Email string
 	Name  string
 }
 
-func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) error {
-	_, err := q.db.Exec(ctx, insertUser, arg.ID, arg.Email, arg.Name)
+// SPDX-License-Identifier: Elastic-2.0
+func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (GetUserRow, error) {
+	row := q.db.QueryRow(ctx, getUser, id)
+	var i GetUserRow
+	err := row.Scan(&i.ID, &i.Email, &i.Name)
+	return i, err
+}
+
+const importAccounts = `-- name: ImportAccounts :execrows
+INSERT INTO accounts_go.accounts (id, email, email_key, password_hash, email_verified_at, created_at, updated_at)
+SELECT u.id, u.email, k.email_key, NULL, NULL, u.created_at, u.updated_at
+FROM users u
+JOIN (SELECT unnest($1::uuid[]) AS id, unnest($2::text[]) AS email_key) k ON k.id = u.id
+`
+
+type ImportAccountsParams struct {
+	UserIds   []uuid.UUID
+	EmailKeys []string
+}
+
+func (q *Queries) ImportAccounts(ctx context.Context, arg ImportAccountsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, importAccounts, arg.UserIds, arg.EmailKeys)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const importIdentities = `-- name: ImportIdentities :execrows
+INSERT INTO accounts_go.oidc_identities (issuer, subject, account_id, created_at)
+SELECT issuer, subject, user_id, created_at FROM user_identities WHERE user_id = ANY($1::uuid[])
+`
+
+func (q *Queries) ImportIdentities(ctx context.Context, userIds []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, importIdentities, userIds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const lockAccountOfIdentity = `-- name: LockAccountOfIdentity :one
+SELECT a.id, a.email_key FROM accounts_go.accounts a
+JOIN accounts_go.oidc_identities i ON i.account_id = a.id
+WHERE i.issuer = $1 AND i.subject = $2 AND a.deleted_at IS NULL
+FOR UPDATE OF a
+`
+
+type LockAccountOfIdentityParams struct {
+	Issuer  string
+	Subject string
+}
+
+type LockAccountOfIdentityRow struct {
+	ID       uuid.UUID
+	EmailKey string
+}
+
+func (q *Queries) LockAccountOfIdentity(ctx context.Context, arg LockAccountOfIdentityParams) (LockAccountOfIdentityRow, error) {
+	row := q.db.QueryRow(ctx, lockAccountOfIdentity, arg.Issuer, arg.Subject)
+	var i LockAccountOfIdentityRow
+	err := row.Scan(&i.ID, &i.EmailKey)
+	return i, err
+}
+
+const lockLegacyAccounts = `-- name: LockLegacyAccounts :exec
+LOCK TABLE users, user_identities, web_sessions, login_attempts, accounts_go.accounts, accounts_go.oidc_identities
+    IN SHARE ROW EXCLUSIVE MODE
+`
+
+func (q *Queries) LockLegacyAccounts(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockLegacyAccounts)
 	return err
+}
+
+const lockSoleOwnerships = `-- name: LockSoleOwnerships :many
+SELECT business_id::uuid AS business_id FROM solobill_lock_sole_ownerships($1::uuid)
+`
+
+// The businesses that would have no owner without this person. Every business of the person stays
+// locked until the transaction ends.
+func (q *Queries) LockSoleOwnerships(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockSoleOwnerships, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var business_id uuid.UUID
+		if err := rows.Scan(&business_id); err != nil {
+			return nil, err
+		}
+		items = append(items, business_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockUser = `-- name: LockUser :one
+SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE
+`
+
+// NO KEY UPDATE lets rows that reference the person be inserted meanwhile.
+func (q *Queries) LockUser(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockUser, id)
+	var id_2 uuid.UUID
+	err := row.Scan(&id_2)
+	return id_2, err
 }
 
 const openInvitations = `-- name: OpenInvitations :many
@@ -211,43 +317,91 @@ func (q *Queries) OpenInvitations(ctx context.Context, email string) ([]OpenInvi
 	return items, nil
 }
 
-const takeLoginAttempt = `-- name: TakeLoginAttempt :one
-DELETE FROM login_attempts WHERE state_hash = $1
-RETURNING nonce_hash, cookie_hash, locale, expires_at
+const takenEmailKeys = `-- name: TakenEmailKeys :many
+
+SELECT email_key FROM accounts_go.accounts WHERE email_key = ANY($1::text[]) ORDER BY email_key
 `
 
-type TakeLoginAttemptRow struct {
-	NonceHash  []byte
-	CookieHash []byte
-	Locale     string
-	ExpiresAt  time.Time
+// Every row: the import takes all people or none.
+func (q *Queries) TakenEmailKeys(ctx context.Context, emailKeys []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, takenEmailKeys, emailKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var email_key string
+		if err := rows.Scan(&email_key); err != nil {
+			return nil, err
+		}
+		items = append(items, email_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
-func (q *Queries) TakeLoginAttempt(ctx context.Context, stateHash []byte) (TakeLoginAttemptRow, error) {
-	row := q.db.QueryRow(ctx, takeLoginAttempt, stateHash)
-	var i TakeLoginAttemptRow
-	err := row.Scan(
-		&i.NonceHash,
-		&i.CookieHash,
-		&i.Locale,
-		&i.ExpiresAt,
-	)
-	return i, err
-}
-
-const updateUser = `-- name: UpdateUser :exec
-UPDATE users SET email = $2, name = $3, updated_at = now() WHERE id = $1
+const takenIdentities = `-- name: TakenIdentities :many
+SELECT i.user_id FROM user_identities i
+JOIN accounts_go.oidc_identities o ON o.issuer = i.issuer AND o.subject = i.subject
+WHERE i.user_id = ANY($1::uuid[]) ORDER BY i.user_id
 `
 
-type UpdateUserParams struct {
-	ID    uuid.UUID
-	Email string
-	Name  string
+func (q *Queries) TakenIdentities(ctx context.Context, userIds []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, takenIdentities, userIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
-func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) error {
-	_, err := q.db.Exec(ctx, updateUser, arg.ID, arg.Email, arg.Name)
-	return err
+const unimportedUsers = `-- name: UnimportedUsers :many
+SELECT u.id, u.email,
+    (SELECT count(*) FROM user_identities i WHERE i.user_id = u.id) AS identities
+FROM users u
+WHERE NOT EXISTS (SELECT FROM accounts_go.accounts a WHERE a.id = u.id)
+    AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = u.id)
+ORDER BY u.id
+`
+
+type UnimportedUsersRow struct {
+	ID         uuid.UUID
+	Email      string
+	Identities int64
+}
+
+func (q *Queries) UnimportedUsers(ctx context.Context) ([]UnimportedUsersRow, error) {
+	rows, err := q.db.Query(ctx, unimportedUsers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UnimportedUsersRow{}
+	for rows.Next() {
+		var i UnimportedUsersRow
+		if err := rows.Scan(&i.ID, &i.Email, &i.Identities); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const userBusinesses = `-- name: UserBusinesses :many

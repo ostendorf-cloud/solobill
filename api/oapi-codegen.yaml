@@ -6,5 +6,7 @@ generate:
   std-http-server: true
   strict-server: true
 output-options:
-  # These routes are mounted by hand: cookies and redirects, a stream, raw bodies.
-  exclude-tags: [auth]
+  # accounts-go serves these routes, and the download of the own account is mounted by hand.
+  exclude-tags: [accounts]
+  # A redirect, which is mounted by hand too.
+  exclude-operation-ids: [finishBankConsent]

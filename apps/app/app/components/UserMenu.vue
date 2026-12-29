@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { ChevronsUpDown, LogOut, Monitor, Moon, Settings, Sun } from '@lucide/vue'
+import { ChevronsUpDown, CircleUser, LogOut, Monitor, Moon, Settings, Sun } from '@lucide/vue'
 
-// The menu of the person at the bottom of the sidebar: language, color mode, settings, sign out.
+// The menu of the person at the bottom of the sidebar: language, color mode, account, settings, sign out.
 const { t } = useI18n()
 const { languages, language, mode } = useAppearance()
 const modeIcons = { light: Sun, dark: Moon, system: Monitor }
@@ -12,7 +12,7 @@ const businessId = useBusinessId()
 const appearance = computed(() => localePath(`/businesses/${businessId.value}/settings?tab=appearance`))
 const notify = useNotify()
 
-const name = computed(() => session.me?.name || session.me?.email || '')
+const name = computed(() => session.identity.displayName || session.me?.email || '')
 
 async function signOut() {
   try {
@@ -30,11 +30,13 @@ async function signOut() {
       <UiDropdownMenu>
         <UiDropdownMenuTrigger as-child>
           <UiSidebarMenuButton size="lg">
-            <span
-              class="flex size-8 shrink-0 items-center justify-center rounded-md border uppercase"
-              aria-hidden="true"
-              >{{ name.slice(0, 1) }}</span
-            >
+            <CustomAvatar
+              :account-id="session.me?.id ?? ''"
+              :identity="name"
+              :picture-url="session.identity.pictureUrl"
+              decorative
+              class="size-8 shrink-0"
+            />
             <span class="truncate">{{ name }}</span>
             <span class="sr-only">{{ t('userMenu.label') }}</span>
             <ChevronsUpDown class="ml-auto" />
@@ -68,6 +70,12 @@ async function signOut() {
             </UiDropdownMenuSubContent>
           </UiDropdownMenuSub>
           <UiDropdownMenuSeparator />
+          <UiDropdownMenuItem as-child>
+            <NuxtLink :to="localePath('/account')">
+              <CircleUser />
+              {{ t('userMenu.account') }}
+            </NuxtLink>
+          </UiDropdownMenuItem>
           <UiDropdownMenuItem as-child>
             <NuxtLink :to="appearance">
               <Settings />

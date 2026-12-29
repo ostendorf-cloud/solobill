@@ -4,17 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { loadSettings, parseSettings } from '../app/utils/runtime-settings'
 
 describe('parseSettings', () => {
-  it('reads the address of the API and drops a trailing slash', () => {
-    expect(parseSettings({ api_url: 'https://api.example.com/some/path/' })).toEqual({
-      api_url: 'https://api.example.com/some/path',
-      imprint_url: null,
-      privacy_url: null,
-    })
-  })
-
   it('reads the legal addresses and leaves an empty one out', () => {
     const settings = parseSettings({
-      api_url: 'https://api.example.com',
       imprint_url: 'https://example.com/imprint',
       privacy_url: '',
     })
@@ -25,11 +16,9 @@ describe('parseSettings', () => {
   it.each([
     null,
     'text',
-    {},
-    { api_url: '' },
-    { api_url: 'not a url' },
-    { api_url: 'ftp://x.test' },
-    { api_url: 'https://api.example.com', imprint_url: 'javascript:alert(1)' },
+    { imprint_url: 'not a url' },
+    { privacy_url: 'ftp://x.test' },
+    { imprint_url: 'javascript:alert(1)' },
   ])('refuses %j', (value) => {
     expect(() => parseSettings(value)).toThrow()
   })
@@ -40,9 +29,11 @@ describe('loadSettings', () => {
     const calls: [string, RequestInit | undefined][] = []
     const fetchMock = (async (url: string, init?: RequestInit) => {
       calls.push([url, init])
-      return Response.json({ api_url: 'https://api.example.com' })
+      return Response.json({ imprint_url: 'https://example.com/imprint' })
     }) as unknown as typeof fetch
-    expect(await loadSettings(fetchMock, '/app/')).toMatchObject({ api_url: 'https://api.example.com' })
+    expect(await loadSettings(fetchMock, '/app/')).toMatchObject({
+      imprint_url: 'https://example.com/imprint',
+    })
     expect(calls).toEqual([['/app/config.json', { cache: 'no-store' }]])
   })
 

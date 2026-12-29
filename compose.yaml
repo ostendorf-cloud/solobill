@@ -4,7 +4,7 @@
 # `task dev` starts PostgreSQL, the sign-in stub and the bank stub through Compose and runs the API
 # on the host with reload. The values here are for this machine only.
 #
-# Ports are bound to 127.0.0.1: web app 3000, documentation 3100, landing page 3200, API 8080,
+# Ports are bound to 127.0.0.1: web app with the API below /v1 3000, documentation 3100, landing page 3200, API 8080,
 # metrics 9090, sign-in stub 8090, bank stub 8091, PostgreSQL 5432.
 
 x-api-build: &api-build
@@ -60,9 +60,11 @@ services:
       context: .
       dockerfile: build/oidc-stub/Containerfile
     environment:
-      STUB_ISSUER: ${STUB_ISSUER:-http://oidc-stub:8090}
-      STUB_BROWSER_URL: http://localhost:${STUB_PORT:-8090}
-      STUB_REDIRECT_URLS: http://localhost:${HTTP_PORT:-8080}/v1/auth/callback
+      # The addresses say https because a provider needs it. SOLOBILL_OIDC_PLAIN_HTTP and the web app
+      # reach them over plain HTTP. The browser finds the stub below the address of the web app.
+      STUB_ISSUER: ${STUB_ISSUER:-https://oidc-stub:8090}
+      STUB_BROWSER_URL: https://localhost:${WEB_PORT:-3000}/local-provider
+      STUB_REDIRECT_URLS: http://localhost:${WEB_PORT:-3000}/v1/oidc/oidc/callback
     ports:
       - "127.0.0.1:${STUB_PORT:-8090}:8090"
     healthcheck:
@@ -98,14 +100,17 @@ services:
       SOLOBILL_LISTEN_ADDR: ":8080"
       SOLOBILL_METRICS_ADDR: ":9090"
       SOLOBILL_LOG_LEVEL: info
-      SOLOBILL_PUBLIC_URL: http://localhost:${HTTP_PORT:-8080}
       SOLOBILL_APP_URL: http://localhost:${WEB_PORT:-3000}
       SOLOBILL_ALLOWED_HOSTS: 127.0.0.1
-      # The server reads this address, the browser is sent to STUB_BROWSER_URL.
-      SOLOBILL_OIDC_ISSUER: http://oidc-stub:8090
+      # The server reads this address, the browser is sent to STUB_BROWSER_URL. The stub has no TLS.
+      SOLOBILL_OIDC_ISSUER: https://oidc-stub:8090
+      SOLOBILL_OIDC_PLAIN_HTTP: "true"
+      SOLOBILL_OIDC_NAME: Local Provider
       SOLOBILL_OIDC_CLIENT_ID: solobill-local
       SOLOBILL_OIDC_CLIENT_SECRET: solobill-local-secret
       SOLOBILL_ALLOWED_EMAILS: user@example.com
+      # A key for this machine only.
+      SOLOBILL_ACCOUNT_KEYS: 1:bG9jYWwtb25seS1ub3QtYS1zZWNyZXQtMzJieXRlcyE=
       # Receipts and logos go into a folder, which locks nothing.
       SOLOBILL_FILE_FOLDER: /files
       # A key for this machine only, so that the bank connection is on.
@@ -142,11 +147,8 @@ services:
       dockerfile: build/app/Containerfile
     environment:
       STATIC_SERVER_LISTEN_ADDR: ":8080"
-      STATIC_SERVER_VAR_API_URL: http://localhost:${HTTP_PORT:-8080}
       STATIC_SERVER_VAR_IMPRINT_URL: ${IMPRINT_URL:-http://localhost:${LANDING_PORT:-3200}/imprint}
       STATIC_SERVER_VAR_PRIVACY_URL: ${PRIVACY_URL:-http://localhost:${LANDING_PORT:-3200}/privacy}
-    ports:
-      - "127.0.0.1:${WEB_PORT:-3000}:8080"
     healthcheck:
       test: ["CMD", "/static-server", "healthcheck"]
       interval: 5s
@@ -154,6 +156,33 @@ services:
       retries: 10
     depends_on:
       api:
+        condition: service_healthy
+
+  # One address for the web app, the API below /v1 and the sign-in stub, like the ingress of an
+  # installation.
+  local-proxy:
+    <<: *hardening
+    profiles: [app]
+    image: node:26.15.0-alpine3.25@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3
+    command: ["node", "/local-proxy.mjs"]
+    user: "65532:65532"
+    environment:
+      PROXY_API: http://api:8080
+      PROXY_APP: http://web:8080
+      PROXY_PROVIDER: http://oidc-stub:8090
+    volumes:
+      - ./build/app/local-proxy.mjs:/local-proxy.mjs:ro
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:8080"
+    healthcheck:
+      test: ["CMD", "node", "/local-proxy.mjs", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
         condition: service_healthy
 
   landing:

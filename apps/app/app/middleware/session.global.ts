@@ -8,6 +8,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!nuxtApp.$api) return
   // The first visit of `/` is redirected to a locale by the i18n module.
   if (to.path === '/') return
+  // The way back from the provider: the page redeems the sign-in before anybody asks for the session.
+  if (to.path.replace(/\/$/, '') === returnPath) return
   const session = useSessionStore()
   let signedIn: boolean
   try {

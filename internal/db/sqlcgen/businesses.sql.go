@@ -30,12 +30,19 @@ func (q *Queries) ClaimInvitation(ctx context.Context, arg ClaimInvitationParams
 	return role, err
 }
 
-const countOwners = `-- name: CountOwners :one
-SELECT count(*) FROM memberships WHERE business_id = $1 AND role = 'owner' AND removed_at IS NULL
+const countOtherOwners = `-- name: CountOtherOwners :one
+SELECT count(*) FROM memberships m WHERE m.business_id = $1 AND m.user_id <> $2 AND m.role = 'owner' AND m.removed_at IS NULL
+    AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = m.user_id)
 `
 
-func (q *Queries) CountOwners(ctx context.Context, businessID uuid.UUID) (int64, error) {
-	row := q.db.QueryRow(ctx, countOwners, businessID)
+type CountOtherOwnersParams struct {
+	BusinessID uuid.UUID
+	UserID     uuid.UUID
+}
+
+// An owner whose account is deleted does not count, also while the cleanup still waits.
+func (q *Queries) CountOtherOwners(ctx context.Context, arg CountOtherOwnersParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countOtherOwners, arg.BusinessID, arg.UserID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err

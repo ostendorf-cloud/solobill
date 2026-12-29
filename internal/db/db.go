@@ -54,8 +54,9 @@ func Connect(ctx context.Context, url string, opts ...Option) (*pgxpool.Pool, er
 	return pool, nil
 }
 
-// Migrate applies every migration that is not applied yet. Two processes
-// that migrate at once take turns through an advisory lock.
+// Migrate applies every migration that is not applied yet, then those of the shared
+// accounts, and grants the role of the server what it needs of them. Two processes that migrate at once take turns
+// through an advisory lock.
 func Migrate(ctx context.Context, url string, logger *slog.Logger, opts ...Option) error {
 	var wait dbwait.Wait
 	for _, o := range opts {
@@ -76,7 +77,15 @@ func Migrate(ctx context.Context, url string, logger *slog.Logger, opts ...Optio
 	if err != nil {
 		return fmt.Errorf("open embedded migrations: %w", err)
 	}
-	return applyMigrations(ctx, conn, files, logger)
+	return inTurn(ctx, conn, func() error {
+		if err := applyMigrations(ctx, conn, files, logger); err != nil {
+			return err
+		}
+		if err := migrateAccounts(ctx, url); err != nil {
+			return err
+		}
+		return grantAccounts(ctx, conn)
+	})
 }
 
 // applyMigrations applies every migration in files that conn does not have yet.

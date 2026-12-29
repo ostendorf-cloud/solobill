@@ -5,10 +5,10 @@ info:
   version: "0.0.0"
   description: Solobill is accounting software for sole traders. Amounts are integers in cents of EUR.
   license: { name: Elastic-2.0, identifier: Elastic-2.0 }
-servers: [{ url: "http://localhost:8080" }]
-security: [{ session: [] }]
+servers: [{ url: "http://localhost:3000" }]
+security: [{ session: [], csrf: [] }]
 tags:
-  - { name: auth, description: Sign-in with OpenID Connect. }
+  - { name: accounts, description: "Sign-in, the session and the own account, served by accounts-go. Its errors carry `code` and `detail`." }
   - { name: account, description: The signed-in person. }
   - { name: businesses, description: Businesses. }
   - { name: members, description: Members and invitations. }
@@ -26,54 +26,1212 @@ tags:
   - { name: taxYears, description: "The income surplus statement, closing a year and the export for a tax audit." }
   - { name: dataImports, description: "The import of the books of earlier years." }
 paths:
-  /v1/auth/login:
+  /v1/accounts/current/profile:
     get:
-      operationId: startSignIn
-      tags: [auth]
-      summary: Start the sign-in
-      description: Redirects the browser to the OpenID provider.
-      security: []
-      parameters:
-        - name: locale
-          in: query
-          required: false
-          description: The language of the web app to return to.
-          example: de-DE
-          schema: { type: string, enum: [en-US, de-DE] }
+      operationId: getProfile
+      tags:
+      - accounts
+      summary: Read your profile
+      description: Use the full email when unnamed and render initials locally when there is no picture.
+      security:
+      - session: []
       responses:
-        "302": { description: To the OpenID provider. }
-        "429": { $ref: "#/components/responses/Problem" }
-  /v1/auth/callback:
+        "200":
+          description: Current profile. Do not cache.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+              example:
+                account_id: 01945000-1234-7000-8000-012345678901
+                email: "ada@example.com"
+                display_name: Ada
+                picture_version: null
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+    put:
+      operationId: setDisplayName
+      tags:
+      - accounts
+      summary: Set or clear your name
+      description: Supply display_name. Null clears it. Reject controls and trim outer whitespace before counting 1 to 100 code points.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - display_name
+              properties:
+                display_name:
+                  type:
+                  - string
+                  - "null"
+            example:
+              display_name: Ada
+      responses:
+        "200":
+          description: Current profile. Do not cache.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+              example:
+                account_id: 01945000-1234-7000-8000-012345678901
+                email: "ada@example.com"
+                display_name: Ada
+                picture_version: null
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/profile/picture:
+    put:
+      operationId: putPicture
+      tags:
+      - accounts
+      summary: Replace your picture
+      description: "Send raw JPEG, PNG or static WebP up to 5 MiB, 8192 per side and 16 million pixels. JPEG files may contain up to 32 scans. Store a centered 256 by 256 JPEG up to 256 KiB."
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Current profile. Do not cache.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+              example:
+                account_id: 01945000-1234-7000-8000-012345678901
+                email: "ada@example.com"
+                display_name: Ada
+                picture_version: 01945000-1234-7001-8000-012345678902
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+    delete:
+      operationId: deletePicture
+      tags:
+      - accounts
+      summary: Remove your picture
+      description: Clear the picture and retire its URL.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      responses:
+        "200":
+          description: Current profile. Do not cache.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+              example:
+                account_id: 01945000-1234-7000-8000-012345678901
+                email: "ada@example.com"
+                display_name: Ada
+                picture_version: null
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/{account_id}/pictures/{picture_version}:
     get:
-      operationId: finishSignIn
-      tags: [auth]
-      summary: Finish the sign-in
-      description: The redirect address of the OpenID provider. It sets the session cookie and redirects to the web app.
-      security: []
+      operationId: getPicture
+      tags:
+      - accounts
+      summary: Read a profile picture
+      description: "Use this mount-relative URL with the current version. Check permission even for cached pictures. Return 404 for denied, absent or stale pictures."
+      security:
+      - session: []
       parameters:
-        - name: state
-          in: query
-          required: false
-          description: The value the sign-in start sent.
-          example: k3n9
-          schema: { type: string }
-        - name: code
-          in: query
-          required: false
-          description: The one-time code of the provider.
-          example: "9d1f"
-          schema: { type: string }
+      - name: account_id
+        in: path
+        required: true
+        description: Value returned by the profile.
+        schema:
+          type: string
+          format: uuid
+        example: 01945000-1234-7000-8000-012345678901
+      - name: picture_version
+        in: path
+        required: true
+        description: Value returned by the profile.
+        schema:
+          type: string
+          format: uuid
+        example: 01945000-1234-7000-8000-012345678901
+      - name: If-None-Match
+        in: header
+        description: Revalidate a cached version.
+        schema:
+          type: string
+        example: "\"01945000-1234-7000-8000-012345678901\""
       responses:
-        "302": { description: "To the web app. A refused sign-in carries `error` in the address." }
-        "429": { $ref: "#/components/responses/Problem" }
-  /v1/auth/logout:
+        "200":
+          description: Current JPEG with nosniff.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+          headers:
+            X-Content-Type-Options:
+              schema:
+                type: string
+                example: nosniff
+            ETag:
+              schema:
+                type: string
+              description: Quoted picture version
+            Cache-Control:
+              schema:
+                type: string
+                example: "private, no-cache"
+            Vary:
+              schema:
+                type: string
+                example: Cookie
+        "304":
+          description: Authorized cached version still current.
+          headers:
+            X-Content-Type-Options:
+              schema:
+                type: string
+                example: nosniff
+            ETag:
+              schema:
+                type: string
+              description: Quoted picture version
+            Cache-Control:
+              schema:
+                type: string
+                example: "private, no-cache"
+            Vary:
+              schema:
+                type: string
+                example: Cookie
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/sign-in-methods:
+    get:
+      operationId: listSignInMethods
+      tags:
+      - accounts
+      summary: Show available sign-in methods
+      description: Ignore credentials. List usable providers by ID. Password signup requires both password and signup.
+      security: []
+      responses:
+        "200":
+          description: Show available sign-in methods.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OfferedMethods" }
+              example:
+                password: false
+                passkey: false
+                signup: false
+                signup_mode: closed
+                password_reset: false
+                email_sign_in: false
+                providers:
+                - id: work
+                  display_name: Work
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/sign-in-methods:
+    get:
+      operationId: listAccountSignInMethods
+      tags:
+      - accounts
+      summary: Inspect your sign-in methods
+      description: Page through linked identities in attachment order. Removal still requires fresh authentication.
+      security:
+      - session: []
+      parameters:
+      - name: limit
+        in: query
+        description: Maximum number of identities to return.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 64
+          default: 64
+        example: 10
+      - name: cursor
+        in: query
+        description: Use the nonempty next_cursor from the previous page.
+        schema:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        example: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      responses:
+        "200":
+          description: Inspect your sign-in methods.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountMethods" }
+              example:
+                password_set: false
+                totp_enabled: true
+                recovery_codes_remaining: 8
+                identities:
+                  items:
+                  - provider:
+                      id: work
+                      display_name: Work
+                    subject: person
+                    email: "person@example.com"
+                    linked_at: "2026-01-01T00:00:00Z"
+                    removable: false
+                  next_cursor: ""
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/deletion:
     post:
-      operationId: signOut
-      tags: [auth]
-      summary: Sign out
-      description: Ends the session of the cookie.
+      operationId: deleteAccount
+      tags:
+      - accounts
+      summary: Request account deletion
+      description: "Supply the current password or a deletion challenge and any required second factor. A person who is the only owner of a business gets 409 with the code `last_owner`, and the proof stays valid: make another member an owner first."
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        description: Supply the current password or a deletion challenge and any required second factor.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeletionProof" }
       responses:
-        "204": { description: Signed out. }
+        "202":
+          description: Account disabled and cleanup pending.
+          headers:
+            Set-Cookie:
+              description: Clear both Lax cookies with Max-Age=0 and past Expires.
+              schema:
+                type: string
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+        "409": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/deletion/passkeys/begin:
+    post:
+      operationId: beginDeletionPasskey
+      tags:
+      - accounts
+      summary: Start a passkey assertion for deletion
+      description: Pass publicKey to navigator.credentials.get.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      responses:
+        "200":
+          description: Start a passkey assertion for deletion.
+          headers:
+            Set-Cookie:
+              description: Five-minute Secure HttpOnly SameSite=Strict path / ceremony cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestOptions" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/deletion/passkeys/finish:
+    post:
+      operationId: finishDeletionPasskey
+      tags:
+      - accounts
+      summary: Verify a passkey for deletion
+      description: Send the browser assertion JSON. Enrolled accounts need verified enrollment and current verification to skip the second factor.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: PublicKeyCredential.toJSON() up to 65536 bytes.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Assertion" }
+      responses:
+        "202":
+          description: Submit the challenge to DeleteAccount before expiry.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountChallenge" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/deletion/oidc/start:
+    post:
+      operationId: startDeletionOidc
+      tags:
+      - accounts
+      summary: Reauthenticate for deletion
+      description: 'Choose a linked provider and navigate to the returned authorization URL.
+
+        In direct mode the callback returns 202 with a challenge for DeleteAccount.
+
+        In redirect mode the callback returns 303. POST /v1/oidc/results returns 202 with the challenge.
+
+        '
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: Trusted provider ID.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProviderChoice" }
+      responses:
+        "200":
+          description: Authorization URL and a five-minute browser proof.
+          headers:
+            Set-Cookie:
+              description: "Five-minute Secure HttpOnly host proof at / with Max-Age and Expires, SameSite=Lax or None for Apple."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Authorization" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/credential-changes/passkeys/begin:
+    post:
+      operationId: beginCredentialPasskey
+      tags:
+      - accounts
+      summary: Start a passkey assertion for a credential change
+      description: Pass publicKey to navigator.credentials.get.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: Supply proof for this operation.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CredentialIntent" }
+      responses:
+        "200":
+          description: Start a passkey assertion for a credential change.
+          headers:
+            Set-Cookie:
+              description: Five-minute Secure HttpOnly SameSite=Strict path / ceremony cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestOptions" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/credential-changes/passkeys/finish:
+    post:
+      operationId: finishCredentialPasskey
+      tags:
+      - accounts
+      summary: Verify a passkey for a credential change
+      description: Send the browser assertion JSON. Enrolled accounts need verified enrollment and current verification to skip the second factor.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: PublicKeyCredential.toJSON() up to 65536 bytes.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Assertion" }
+      responses:
+        "202":
+          description: Submit the challenge with the intended change before expiry.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountChallenge" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/credential-changes/oidc/start:
+    post:
+      operationId: startCredentialOidc
+      tags:
+      - accounts
+      summary: Reauthenticate for a credential change
+      description: 'Choose a linked provider and navigate to the returned authorization URL.
+
+        In direct mode the callback returns 202 with a challenge for the chosen operation.
+
+        In redirect mode the callback returns 303. POST /v1/oidc/results returns 202 with the challenge.
+
+        '
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: Trusted provider ID.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CredentialProvider" }
+      responses:
+        "200":
+          description: Authorization URL and a five-minute browser proof.
+          headers:
+            Set-Cookie:
+              description: "Five-minute Secure HttpOnly host proof at / with Max-Age and Expires, SameSite=Lax or None for Apple."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Authorization" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/totp/recovery-codes:
+    post:
+      operationId: regenerateRecoveryCodes
+      tags:
+      - accounts
+      summary: Replace recovery codes
+      description: Replace all codes for an active enrollment.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        description: Replace all codes for an active enrollment.
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CredentialProof" }
+      responses:
+        "200":
+          description: Save these codes now. They appear once.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoveryCodes" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+        "409": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/oidc/unlink:
+    post:
+      operationId: unlinkOidc
+      tags:
+      - accounts
+      summary: Unlink a provider identity
+      description: Keep at least one usable sign-in method. Missing or invalid tenant selectors return 400.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        description: Keep at least one usable sign-in method.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UnlinkInput" }
+      responses:
+        "204":
+          description: Identity removed.
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "409": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/sessions:
+    post:
+      operationId: signInWithPassword
+      tags:
+      - accounts
+      summary: Sign in
+      description: Enrolled accounts must complete a challenge before receiving cookies. Return 403 if password login is disabled.
+      security: []
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        description: Registered email and password.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordSignIn" }
+      responses:
+        "200":
+          description: Signed in with fresh cookies.
+          headers:
+            Set-Cookie:
+              description: Fresh Lax session and CSRF cookies with Max-Age and Expires.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "202":
+          description: Complete within five minutes. No cookies are set.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountChallenge" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/sessions/current:
+    get:
+      operationId: getCurrentAccount
+      tags:
+      - accounts
+      summary: Read the current account
+      description: Return only ID and email.
+      security:
+      - session: []
+      responses:
+        "200":
+          description: Current public identity.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+    delete:
+      operationId: signOut
+      tags:
+      - accounts
+      summary: Sign out
+      description: Revoke this session and clear both cookies. A successful response is empty.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      responses:
+        "204":
+          description: Session revoked.
+          headers:
+            Set-Cookie:
+              description: Clear both Lax cookies with Max-Age=0 and past Expires.
+              schema:
+                type: string
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/password:
+    post:
+      operationId: changePassword
+      tags:
+      - accounts
+      summary: Replace the password
+      description: Set or change the password and revoke every session. Success has no body.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        description: New password and optional proof.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PasswordChange" }
+      responses:
+        "204":
+          description: Password replaced and sessions revoked.
+          headers:
+            Set-Cookie:
+              description: Clear both Lax cookies with Max-Age=0 and past Expires.
+              schema:
+                type: string
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/sessions/complete:
+    post:
+      operationId: completeLogin
+      tags:
+      - accounts
+      summary: Complete sign-in
+      description: Spend one proof and the challenge together. A disabled password login returns 403 even for a pending challenge.
+      security: []
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        description: Spend one proof and the challenge together.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignInCompletion" }
+      responses:
+        "200":
+          description: Signed in with fresh cookies.
+          headers:
+            Set-Cookie:
+              description: Fresh Lax session and CSRF cookies with Max-Age and Expires.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/totp-enrollments:
+    post:
+      operationId: beginTotp
+      tags:
+      - accounts
+      summary: Start TOTP setup
+      description: Replace pending setup. Keep any active factor until confirmation.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: false
+        description: Supply proof for this operation.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CredentialProof" }
+      responses:
+        "201":
+          description: Confirm in this session within ten minutes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TotpProvisioning" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+        "409": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/totp-enrollments/confirm:
+    post:
+      operationId: confirmTotp
+      tags:
+      - accounts
+      summary: Confirm TOTP setup
+      description: Spend the first step and revoke other sessions.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        description: Spend the first step and revoke other sessions.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TotpConfirmation" }
+      responses:
+        "200":
+          description: Save these codes now. They appear once.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecoveryCodes" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+        "409": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/totp/disable:
+    post:
+      operationId: disableTotp
+      tags:
+      - accounts
+      summary: Turn off TOTP
+      description: Retire the current factor.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        description: Retire the current factor.
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CredentialProof" }
+      responses:
+        "204":
+          description: Enrollment retired.
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/passkeys/registration/begin:
+    post:
+      operationId: beginRegistration
+      tags:
+      - accounts
+      summary: Start passkey registration
+      description: Require a resident key and user verification. Pass publicKey to navigator.credentials.create.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: false
+        description: Supply proof for this operation.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CredentialProof" }
+      responses:
+        "200":
+          description: Start passkey registration.
+          headers:
+            Set-Cookie:
+              description: Five-minute Secure HttpOnly SameSite=Strict path / ceremony cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreationOptions" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/passkeys/registration/finish:
+    post:
+      operationId: finishRegistration
+      tags:
+      - accounts
+      summary: Register a passkey
+      description: Send the browser credential JSON in the same session. Duplicate IDs return 409.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: PublicKeyCredential.toJSON() up to 65536 bytes.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Attestation" }
+      responses:
+        "201":
+          description: Register a passkey.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Passkey" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "409": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/sessions/passkeys/begin:
+    post:
+      operationId: beginPasskeyLogin
+      tags:
+      - accounts
+      summary: Start discoverable sign-in
+      description: Pass publicKey to navigator.credentials.get without choosing an account.
+      security: []
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      responses:
+        "200":
+          description: Start discoverable sign-in.
+          headers:
+            Set-Cookie:
+              description: Five-minute Secure HttpOnly SameSite=Strict path / ceremony cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestOptions" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/sessions/passkeys/finish:
+    post:
+      operationId: finishPasskeyLogin
+      tags:
+      - accounts
+      summary: Sign in with a passkey
+      description: Send the browser assertion JSON. Enrolled accounts need verified enrollment and current verification to skip the second factor.
+      security: []
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: PublicKeyCredential.toJSON() up to 65536 bytes.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Assertion" }
+      responses:
+        "200":
+          description: Sign in with a passkey.
+          headers:
+            Set-Cookie:
+              description: Fresh Lax session and CSRF cookies with Max-Age and Expires.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "202":
+          description: Complete the challenge within five minutes. No session cookies.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountChallenge" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/passkeys:
+    get:
+      operationId: listPasskeys
+      tags:
+      - accounts
+      summary: List your passkeys
+      description: Return IDs and creation times in raw credential ID order. Omit cursor for the first page.
+      security:
+      - session: []
+      parameters:
+      - name: limit
+        in: query
+        description: Maximum number of passkeys to return.
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 64
+          default: 64
+        example: 10
+      - name: cursor
+        in: query
+        description: Use the nonempty next_cursor from the previous page.
+        schema: { $ref: "#/components/schemas/CredentialID" }
+        example: AQID
+      responses:
+        "200":
+          description: List your passkeys.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Passkeys" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/passkeys/{credentialId}:
+    delete:
+      operationId: removePasskey
+      tags:
+      - accounts
+      summary: Remove a passkey
+      description: Keep at least one sign-in method. Removing the last returns 409.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      - name: credentialId
+        in: path
+        required: true
+        description: Unpadded base64url credential ID.
+        schema: { $ref: "#/components/schemas/CredentialID" }
+      requestBody:
+        required: false
+        description: Supply proof for this operation.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CredentialProof" }
+      responses:
+        "204":
+          description: Remove a passkey.
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "404": { $ref: "#/components/responses/AccountProblem" }
+        "409": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/sessions/oidc/start:
+    post:
+      operationId: startOidcSignIn
+      tags:
+      - accounts
+      summary: Start provider sign-in
+      description: Choose a configured provider. Navigate to the returned authorization URL.
+      security: []
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: Trusted provider ID.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProviderLogin" }
+      responses:
+        "200":
+          description: Authorization URL and a five-minute browser proof.
+          headers:
+            Set-Cookie:
+              description: "Five-minute Secure HttpOnly host proof at / with Max-Age and Expires, SameSite=Lax or None for Apple."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Authorization" }
+        "410": { $ref: "#/components/responses/AccountProblem" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/oidc/start:
+    post:
+      operationId: startOidcLink
+      tags:
+      - accounts
+      summary: Link a provider to this session
+      description: Choose a configured provider. Navigate to the returned authorization URL.
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: Trusted provider ID.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LinkInput" }
+      responses:
+        "200":
+          description: Authorization URL and a five-minute browser proof.
+          headers:
+            Set-Cookie:
+              description: "Five-minute Secure HttpOnly host proof at / with Max-Age and Expires, SameSite=Lax or None for Apple."
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Authorization" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/oidc/results:
+    post:
+      operationId: takeOidcResult
+      tags:
+      - accounts
+      summary: Redeem a provider result once
+      description: "Send the attempt ID with the browser that started the trip. Linking and a confirmation also need the session of the start. A sign-in needs a verified email address of the provider and somebody who let the person in, else the answer is 403 or 502."
+      security:
+      - {}
+      - session: []
+        csrf: []
+      parameters:
+      - { $ref: "#/components/parameters/origin" }
+      requestBody:
+        required: true
+        description: ID from this tab's start.
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - attempt_id
+              properties:
+                attempt_id:
+                  type: string
+                  format: uuid
+                  example: 01942ae0-65ad-7111-8111-123456789abc
+      responses:
+        "200":
+          description: Signed in or signed up.
+          headers:
+            Set-Cookie:
+              description: Fresh Lax session and CSRF cookies with Max-Age and Expires.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "204":
+          description: Linked identity.
+        "202":
+          description: Second factor required for login or proof for a pending action. Only credential includes operation.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReturnChallenge" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "409": { $ref: "#/components/responses/AccountProblem" }
+        "410": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+        "502": { $ref: "#/components/responses/AccountProblem" }
+  /v1/oidc/{provider}/callback:
+    get:
+      operationId: finishOidc
+      tags:
+      - accounts
+      summary: Receive a provider redirect
+      description: "The redirect address at the provider. It answers with a redirect to `/account/return` of the web app, where `POST /v1/oidc/results` spends the result. The answers with a body are for plain HTTP on a loopback address only."
+      security: []
+      parameters:
+      - name: provider
+        description: Provider selected at start.
+        in: path
+        required: true
+        schema:
+          type: string
+          example: google
+      - name: state
+        in: query
+        description: Authorization response state.
+        required: true
+        schema:
+          type: string
+      - name: code
+        in: query
+        description: Authorization response code of at most 4096 bytes.
+        required: false
+        schema:
+          type: string
+      - name: error
+        in: query
+        description: Authorization response error.
+        required: false
+        schema:
+          type: string
+      responses:
+        "303":
+          description: Redirect mode only. Follow with GET and redeem from the landing page.
+          headers:
+            Location:
+              description: Fixed application path without query or fragment.
+              schema:
+                type: string
+                example: /app/resume
+        "204":
+          description: Linked to the original live session. Only the browser proof is cleared.
+          headers:
+            Set-Cookie:
+              description: Clear the OIDC proof with Max-Age=0 and past Expires.
+              schema:
+                type: string
+        "200":
+          description: Browser proof cleared and session started.
+          headers:
+            Set-Cookie:
+              description: Clear the OIDC proof. Fresh Lax session and CSRF cookies with Max-Age and Expires.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "202":
+          description: Use CompleteLogin for login or DeleteAccount for deletion or submit the challenge for the chosen credential change before expiry. Only the browser proof is cleared.
+          headers:
+            Set-Cookie:
+              description: Clear the OIDC proof with Max-Age=0 and past Expires.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountChallenge" }
+        "410": { $ref: "#/components/responses/AccountProblem" }
+        "400": { $ref: "#/components/responses/AccountProblem" }
+        "401": { $ref: "#/components/responses/AccountProblem" }
+        "403": { $ref: "#/components/responses/AccountProblem" }
+        "413": { $ref: "#/components/responses/AccountProblem" }
+        "415": { $ref: "#/components/responses/AccountProblem" }
+        "429": { $ref: "#/components/responses/AccountProblem" }
+        "500": { $ref: "#/components/responses/AccountProblem" }
+  /v1/accounts/current/export:
+    get:
+      operationId: exportAccount
+      tags: [accounts]
+      summary: Download the own account
+      description: "A ZIP file with `account.json`, which holds the id, the email address and the display name, and with `picture.jpg` when there is a profile picture. Only the signed-in person gets it, and no cache may keep it."
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: The ZIP file.
+          content: { application/zip: { schema: { type: string, format: binary } } }
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
   /v1/me:
@@ -2071,7 +3229,7 @@ paths:
   /v1/bank-callback:
     get:
       operationId: finishBankConsent
-      tags: [auth]
+      tags: [bankConnection]
       summary: Return from the bank
       description: The redirect address of the application at Enable Banking. It needs the session of the person who started the consent and redirects to the page of the business with result connected, refused or failed. With connected, the query also holds connection, the ID of the connection the consent was given for.
       parameters:
@@ -2405,9 +3563,21 @@ components:
     session:
       type: apiKey
       in: cookie
-      name: "__Host-session"
-      description: The session of a signed-in person.
+      name: "__Host-solobill_session"
+      description: "The session of a signed-in person. Over plain HTTP on a loopback address it is `solobill_local_session`."
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: "The value of the cookie `__Host-solobill_csrf`, on every request that is not a GET. Such a request also needs the `Origin` of the web app. Over plain HTTP on a loopback address the cookie is `solobill_local_csrf`."
   parameters:
+    origin:
+      name: Origin
+      in: header
+      required: true
+      description: The address of the web app, which the browser sends.
+      example: "https://app.example.com"
+      schema: { type: string }
     business_id:
       name: business_id
       in: path
@@ -2528,6 +3698,9 @@ components:
       example: ""
       schema: { type: string, maxLength: 100 }
   responses:
+    AccountProblem:
+      description: An error of the account.
+      content: { "application/problem+json": { schema: { $ref: "#/components/schemas/AccountProblem" } } }
     Problem:
       description: An error.
       content: { "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } } }
@@ -2635,6 +3808,702 @@ components:
       properties:
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
       required: [id]
+    Profile:
+      type: object
+      required:
+      - account_id
+      - email
+      - display_name
+      - picture_version
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+        display_name:
+          type:
+          - string
+          - "null"
+          minLength: 1
+          maxLength: 100
+        picture_version:
+          type:
+          - string
+          - "null"
+          format: uuid
+    OfferedMethods:
+      type: object
+      required:
+      - password
+      - passkey
+      - signup
+      - signup_mode
+      - password_reset
+      - email_sign_in
+      - providers
+      properties:
+        password:
+          type: boolean
+          example: true
+        passkey:
+          type: boolean
+          example: true
+        signup_mode:
+          type: string
+          enum:
+          - open
+          - invitation_only
+          - closed
+          example: open
+        signup:
+          type: boolean
+          example: false
+        email_sign_in:
+          type: boolean
+          example: false
+        password_reset:
+          type: boolean
+          example: false
+        providers:
+          type: array
+          items: { $ref: "#/components/schemas/SignInProvider" }
+    AccountMethods:
+      type: object
+      required:
+      - password_set
+      - totp_enabled
+      - recovery_codes_remaining
+      - identities
+      properties:
+        password_set:
+          type: boolean
+          example: true
+        totp_enabled:
+          type: boolean
+          example: false
+        recovery_codes_remaining:
+          type: integer
+          format: int64
+          minimum: 0
+          example: 0
+        identities:
+          type: object
+          required:
+          - items
+          - next_cursor
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/LinkedIdentity" }
+            next_cursor:
+              type: string
+              example: ""
+    DeletionProof:
+      description: Use one first factor and at most one code.
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      maxProperties: 2
+      example:
+        current_password: synthetic example
+      properties:
+        challenge: { $ref: "#/components/schemas/ChallengeValue" }
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: synthetic example
+        totp_code: { $ref: "#/components/schemas/AuthenticatorCode" }
+        recovery_code:
+          type: string
+          description: Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+          minLength: 10
+          maxLength: 64
+          example: abcde-23456
+    RequestOptions:
+      description: Discoverable sign-in has no allowCredentials list.
+      example:
+        publicKey:
+          challenge: AQID
+          rpId: example.com
+          userVerification: preferred
+      type: object
+      required:
+      - publicKey
+      properties:
+        publicKey:
+          type: object
+          description: WebAuthn options with binary fields encoded as unpadded base64url.
+          required:
+          - challenge
+          - rpId
+          - userVerification
+          properties:
+            challenge:
+              type: string
+            rpId:
+              type: string
+            userVerification:
+              type: string
+    Assertion:
+      description: Browser assertion with a 16-byte account UUID handle.
+      example:
+        id: AQID
+        rawId: AQID
+        type: public-key
+        response:
+          clientDataJSON: e30
+          authenticatorData: AQID
+          signature: AQID
+          userHandle: AAAAAAAAAAAAAAAAAAAAAA
+      type: object
+      required:
+      - id
+      - rawId
+      - type
+      - response
+      properties:
+        id: { $ref: "#/components/schemas/CredentialID" }
+        rawId: { $ref: "#/components/schemas/CredentialID" }
+        type:
+          type: string
+          enum:
+          - public-key
+        response:
+          type: object
+          description: Authenticator response with unpadded base64url binary fields.
+          required:
+          - clientDataJSON
+          - authenticatorData
+          - signature
+          - userHandle
+          properties:
+            clientDataJSON:
+              type: string
+            authenticatorData:
+              type: string
+            signature:
+              type: string
+            userHandle:
+              type: string
+    AccountChallenge:
+      description: First factor accepted. Complete sign-in or submit the credential or deletion proof for the initiating session.
+      type: object
+      additionalProperties: false
+      required:
+      - challenge
+      - expires_at
+      properties:
+        challenge: { $ref: "#/components/schemas/ChallengeValue" }
+        expires_at:
+          type: string
+          format: date-time
+          example: "2027-01-01T10:05:00Z"
+    ProviderChoice:
+      type: object
+      additionalProperties: false
+      required:
+      - provider
+      properties:
+        redirect:
+          type: boolean
+          default: false
+          example: true
+          description: Request a fixed application landing page and redeem the result within one minute of verification.
+        provider:
+          type: string
+          example: google
+    Authorization:
+      type: object
+      required:
+      - authorization_url
+      properties:
+        attempt_id:
+          description: Nonsecret UUIDv7 returned only for redirect mode. Keep in this tab until redemption.
+          type: string
+          format: uuid
+          example: 01942ae0-65ad-7111-8111-123456789abc
+        authorization_url:
+          type: string
+          format: uri
+          example: "https://accounts.google.com/o/oauth2/v2/auth"
+    CredentialIntent:
+      type: object
+      additionalProperties: false
+      required:
+      - operation
+      properties:
+        operation: { $ref: "#/components/schemas/CredentialOperation" }
+    CredentialProvider:
+      type: object
+      additionalProperties: false
+      required:
+      - provider
+      - operation
+      properties:
+        redirect:
+          type: boolean
+          default: false
+          example: true
+          description: Request a fixed application landing page and redeem the result within one minute of verification.
+        operation: { $ref: "#/components/schemas/CredentialOperation" }
+        provider:
+          type: string
+          example: google
+    CredentialProof:
+      type: object
+      additionalProperties: false
+      maxProperties: 2
+      properties:
+        challenge: { $ref: "#/components/schemas/ChallengeValue" }
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: synthetic example
+        totp_code: { $ref: "#/components/schemas/AuthenticatorCode" }
+        recovery_code:
+          type: string
+          description: Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+          minLength: 10
+          maxLength: 64
+          example: abcde-23456
+    RecoveryCodes:
+      description: Single-use codes shown once on confirmation.
+      type: object
+      required:
+      - recovery_codes
+      properties:
+        recovery_codes:
+          type: array
+          example:
+          - abcde-23456-789ab-cdef0
+          - abcde-23456-789ab-cdef1
+          - abcde-23456-789ab-cdef2
+          - abcde-23456-789ab-cdef3
+          - abcde-23456-789ab-cdef4
+          - abcde-23456-789ab-cdef5
+          - abcde-23456-789ab-cdef6
+          - abcde-23456-789ab-cdef7
+          - abcde-23456-789ab-cdef8
+          - abcde-23456-789ab-cdef9
+          minItems: 10
+          maxItems: 10
+          uniqueItems: true
+          items:
+            type: string
+            example: abcde-23456-789ab-cdefg
+    UnlinkInput:
+      type: object
+      additionalProperties: false
+      required:
+      - provider
+      - subject
+      properties:
+        provider:
+          type: string
+          example: google
+        issuer:
+          type: string
+          minLength: 1
+          description: Concrete issuer for Microsoft aliases. Required with the exact subject when unlinking an alias.
+          example: "https://login.microsoftonline.com/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/v2.0"
+        subject:
+          type: string
+          minLength: 1
+          example: member
+        challenge: { $ref: "#/components/schemas/ChallengeValue" }
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: synthetic example
+        totp_code: { $ref: "#/components/schemas/AuthenticatorCode" }
+        recovery_code:
+          type: string
+          description: Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+          minLength: 10
+          maxLength: 64
+          example: abcde-23456
+    PasswordSignIn:
+      description: Password login input.
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - password
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+        password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: synthetic example
+    Account:
+      description: Public account fields. The email may be unverified.
+      type: object
+      required:
+      - id
+      - email
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 01942af0-2450-7011-8802-818191919191
+        email:
+          type: string
+          example: "reader@example.com"
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      required:
+      - new_password
+      properties:
+        challenge: { $ref: "#/components/schemas/ChallengeValue" }
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: synthetic example
+        totp_code: { $ref: "#/components/schemas/AuthenticatorCode" }
+        recovery_code:
+          type: string
+          description: Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+          minLength: 10
+          maxLength: 64
+          example: abcde-23456
+        new_password:
+          type: string
+          minLength: 10
+          maxLength: 200
+          example: different example
+    SignInCompletion:
+      description: Supply exactly one authenticator or recovery code.
+      type: object
+      additionalProperties: false
+      required:
+      - challenge
+      minProperties: 2
+      maxProperties: 2
+      properties:
+        challenge: { $ref: "#/components/schemas/ChallengeValue" }
+        totp_code: { $ref: "#/components/schemas/AuthenticatorCode" }
+        recovery_code:
+          type: string
+          description: Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+          minLength: 10
+          maxLength: 64
+          example: abcde-23456
+    TotpProvisioning:
+      description: Private setup material for the authenticator.
+      type: object
+      additionalProperties: false
+      required:
+      - provisioning_uri
+      - expires_at
+      properties:
+        provisioning_uri:
+          type: string
+          format: uri
+          example: "otpauth://totp/Example:reader?secret=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        expires_at:
+          type: string
+          format: date-time
+          example: "2027-01-01T10:05:00Z"
+    TotpConfirmation:
+      description: First proof for the pending secret.
+      type: object
+      additionalProperties: false
+      required:
+      - totp_code
+      properties:
+        totp_code: { $ref: "#/components/schemas/AuthenticatorCode" }
+    CreationOptions:
+      description: Pass the decoded options to navigator.credentials.create.
+      example:
+        publicKey:
+          challenge: AQID
+          rp:
+            id: example.com
+            name: Example
+          user:
+            id: AAAAAAAAAAAAAAAAAAAAAA
+            name: "reader@example.com"
+            displayName: Reader
+          pubKeyCredParams:
+          - type: public-key
+            alg: -7
+          authenticatorSelection:
+            residentKey: required
+            userVerification: required
+          attestation: none
+      type: object
+      required:
+      - publicKey
+      properties:
+        publicKey:
+          type: object
+          description: WebAuthn options with binary fields encoded as unpadded base64url.
+          required:
+          - challenge
+          - rp
+          - user
+          - pubKeyCredParams
+          - authenticatorSelection
+          - attestation
+          properties:
+            challenge:
+              type: string
+            rp:
+              type: object
+            user:
+              type: object
+            pubKeyCredParams:
+              type: array
+              items:
+                type: object
+            authenticatorSelection:
+              type: object
+            attestation:
+              type: string
+    Attestation:
+      description: Browser response to credential creation.
+      example:
+        id: AQID
+        rawId: AQID
+        type: public-key
+        response:
+          clientDataJSON: e30
+          attestationObject: AQID
+          transports:
+          - internal
+      type: object
+      required:
+      - id
+      - rawId
+      - type
+      - response
+      properties:
+        id: { $ref: "#/components/schemas/CredentialID" }
+        rawId: { $ref: "#/components/schemas/CredentialID" }
+        type:
+          type: string
+          enum:
+          - public-key
+        response:
+          type: object
+          description: Authenticator response with unpadded base64url binary fields.
+          required:
+          - clientDataJSON
+          - attestationObject
+          properties:
+            clientDataJSON:
+              type: string
+            transports:
+              type: array
+              items:
+                type: string
+            attestationObject:
+              type: string
+    Passkey:
+      description: Public credential metadata for the current account.
+      type: object
+      required:
+      - id
+      - created_at
+      properties:
+        id: { $ref: "#/components/schemas/CredentialID" }
+        created_at:
+          type: string
+          format: date-time
+          example: "2030-01-01T00:00:00Z"
+    CredentialID:
+      type: string
+      pattern: "^[A-Za-z0-9_-]+$"
+      description: Unpadded base64url credential ID.
+      example: AQID
+    Passkeys:
+      description: One page of credentials for the current account.
+      type: object
+      required:
+      - items
+      - next_cursor
+      properties:
+        next_cursor:
+          type: string
+          description: The last returned credential ID if more items remain. Empty on the final page.
+          example: AQID
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Passkey" }
+    ProviderLogin:
+      type: object
+      additionalProperties: false
+      required:
+      - provider
+      properties:
+        redirect:
+          type: boolean
+          default: false
+          example: true
+          description: Request a fixed application landing page and redeem the result within one minute of verification.
+        provider:
+          type: string
+          example: google
+    LinkInput:
+      type: object
+      additionalProperties: false
+      required:
+      - provider
+      properties:
+        redirect:
+          type: boolean
+          default: false
+          example: true
+          description: Request a fixed application landing page and redeem the result within one minute of verification.
+        provider:
+          type: string
+          example: google
+        challenge: { $ref: "#/components/schemas/ChallengeValue" }
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: synthetic example
+        totp_code: { $ref: "#/components/schemas/AuthenticatorCode" }
+        recovery_code:
+          type: string
+          description: Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+          minLength: 10
+          maxLength: 64
+          example: abcde-23456
+    ReturnChallenge:
+      type: object
+      required:
+      - kind
+      - challenge
+      - expires_at
+      properties:
+        kind:
+          type: string
+          enum:
+          - login
+          - credential
+          - deletion
+          example: credential
+        operation: { $ref: "#/components/schemas/CredentialOperation" }
+        challenge: { $ref: "#/components/schemas/ChallengeValue" }
+        expires_at:
+          type: string
+          format: date-time
+          example: "2026-01-01T12:05:00Z"
+    SignInProvider:
+      type: object
+      required:
+      - id
+      - display_name
+      properties:
+        id:
+          type: string
+          example: work
+        display_name:
+          type: string
+          example: Work
+    LinkedIdentity:
+      type: object
+      required:
+      - provider
+      - subject
+      - email
+      - linked_at
+      - removable
+      properties:
+        provider:
+          oneOf:
+          - { $ref: "#/components/schemas/SignInProvider" }
+          - type: "null"
+        issuer:
+          type: string
+          minLength: 1
+          description: Concrete issuer for Microsoft aliases. Required with the exact subject when unlinking an alias.
+          example: "https://login.microsoftonline.com/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/v2.0"
+        subject:
+          type: string
+          description: Supply this exact value and the configured provider ID to unlink.
+          example: person
+        email:
+          type:
+          - string
+          - "null"
+          example: "person@example.com"
+        linked_at:
+          type: string
+          format: date-time
+          example: "2026-01-01T00:00:00Z"
+        removable:
+          type: boolean
+          example: true
+    ChallengeValue:
+      description: Opaque proof bound to the first credential and operation.
+      type: string
+      pattern: "^[A-Za-z0-9_-]{43}$"
+      example: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+    AuthenticatorCode:
+      description: Six decimal digits from an authenticator.
+      type: string
+      pattern: "^[0-9]{6}$"
+      example: "123456"
+    CredentialOperation:
+      type: string
+      enum:
+      - register_passkey
+      - remove_passkey
+      - link_oidc
+      - unlink_oidc
+      - change_password
+      - setup_totp
+      - disable_totp
+      - regenerate_codes
+      example: register_passkey
+    Email:
+      type: string
+      description: At most 254 UTF-8 bytes before trimming whitespace.
+      maxLength: 254
+      example: "reader@example.com"
+    AccountProblem:
+      description: Clients branch on code. Detail is for display.
+      type: object
+      required:
+      - status
+      - code
+      - detail
+      properties:
+        status:
+          type: integer
+          example: 401
+        code:
+          type: string
+          enum:
+          - invalid
+          - unauthorized
+          - forbidden
+          - fresh_authentication_required
+          - missing
+          - method
+          - conflict
+          - large
+          - media
+          - limited
+          - internal
+          - oidc_stale
+          - oidc_failed
+          - oidc_refused
+          - last_owner
+          example: unauthorized
+        detail:
+          type: string
+          example: Authentication required.
     Problem:
       type: object
       description: An error as in RFC 9457.
@@ -2830,7 +4699,7 @@ components:
       description: "Whether the connection is on and what the business has set up."
       properties:
         enabled: { type: boolean, example: true, description: False while the operator has set no encryption key. }
-        redirect_url: { type: string, example: "https://api.example.com/v1/bank-callback", description: The redirect address to register for the application. }
+        redirect_url: { type: string, example: "https://app.example.com/v1/bank-callback", description: The redirect address to register for the application. }
         application: { $ref: "#/components/schemas/BankApplication" }
       required: [enabled, redirect_url]
     BankApplication:

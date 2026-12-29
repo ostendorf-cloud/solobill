@@ -70,7 +70,7 @@ type Options struct {
 	// Now is the clock, time.Now when nil.
 	Now func() time.Time
 
-	// AppURL is the address of the web app, which is also the allowed origin.
+	// AppURL is the one origin of the web app and the API.
 	AppURL string
 	// AllowedHosts are the values of the Host header that are answered, besides the probes.
 	AllowedHosts       []string
@@ -105,7 +105,7 @@ type server struct {
 }
 
 // New builds the handler of the API with its middleware: telemetry, request ID, request log,
-// recovery from a panic, security headers, the check of the host, CORS and a limit on the body.
+// recovery from a panic, security headers, the check of the host and a limit on the body.
 // Every route needs a session unless access.go says otherwise.
 func New(opts Options) http.Handler {
 	if opts.Logger == nil {
@@ -169,9 +169,14 @@ func New(opts Options) http.Handler {
 	guarded.HandleFunc("GET /healthz", healthz)
 	guarded.HandleFunc("GET /readyz", readyz(opts.Lifecycle, ping))
 	// Redirects and cookies are written by hand: the generator leaves them out.
-	guarded.HandleFunc("GET /v1/auth/login", s.startSignIn)
-	guarded.HandleFunc("GET "+auth.CallbackPath, s.finishSignIn)
-	guarded.HandleFunc("POST /v1/auth/logout", s.signOut)
+	// The routes of accounts-go check the session, the origin and the token themselves. /v1/accounts,
+	// where a password account would start, is not among them: a first sign-in uses the provider.
+	accounts := s.Auth.Handler(s.clientKey)
+	for _, pattern := range accountRoutes {
+		mux.Handle(pattern, accounts)
+	}
+	mux.HandleFunc("/v1/accounts", func(w http.ResponseWriter, _ *http.Request) { writeNotFound(w) })
+	guarded.HandleFunc(accountExportRoute, s.exportAccount)
 	guarded.HandleFunc("GET "+connection.CallbackPath, s.finishBankConsent)
 
 	strict := gen.NewStrictHandlerWithOptions(&api{s}, nil, gen.StrictHTTPServerOptions{
@@ -203,7 +208,6 @@ func New(opts Options) http.Handler {
 		recoverMiddleware(),
 		securityHeadersMiddleware(),
 		hostMiddleware(opts.AllowedHosts),
-		corsMiddleware(opts.AppURL),
 		bodyLimitMiddleware(route),
 	)
 }

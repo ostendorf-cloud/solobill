@@ -141,11 +141,13 @@ class ComposeTest(unittest.TestCase):
     def setUp(self) -> None:
         self.rows = [
             {"Service": name, "State": "running", "Health": "healthy"}
-            for name in ("postgres", "oidc-stub", "bank-stub", "api", "web", "docs", "landing")
+            for name in sorted(image_run.SERVICES)
         ]
         self.rows.append({"Service": "migrate", "State": "exited", "ExitCode": 0})
         self.run = self.enterContext(patch("image_run.subprocess.run"))
-        self.fetch = self.enterContext(patch("image_run.fetch", return_value=(200, {}, "")))
+        self.fetch = self.enterContext(
+            patch("image_run.fetch", return_value=(200, {}, '{"id":"oidc"}'))
+        )
         self.command = ["docker", "compose", "--profile", "app"]
 
     def output(self) -> str:
@@ -177,6 +179,7 @@ class ComposeTest(unittest.TestCase):
                 call("http://localhost:3000/"),
                 call("http://localhost:3100/"),
                 call("http://localhost:3200/"),
+                call("http://localhost:3000/v1/sign-in-methods"),
             ],
         )
 
@@ -195,8 +198,8 @@ class ComposeTest(unittest.TestCase):
         self.fetch.assert_not_called()
 
     def test_unhealthy_service(self) -> None:
-        self.rows[1]["Health"] = "unhealthy"
-        self.assertIn("oidc-stub", self.smoke(1))
+        self.rows[0]["Health"] = "unhealthy"
+        self.assertIn(self.rows[0]["Service"], self.smoke(1))
         self.fetch.assert_not_called()
 
     def test_wait_requires_every_service_and_completed_migration(self) -> None:
@@ -222,6 +225,10 @@ class ComposeTest(unittest.TestCase):
     def test_failed_probe(self) -> None:
         self.fetch.return_value = (503, {}, "")
         self.assertIn("http://localhost:3000/ returned HTTP 503", self.smoke(1))
+
+    def test_a_web_app_without_the_provider_fails(self) -> None:
+        self.fetch.return_value = (200, {}, "{}")
+        self.assertIn("offers no provider", self.smoke(1))
 
 
 class MainTest(unittest.TestCase):

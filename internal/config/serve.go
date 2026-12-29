@@ -3,6 +3,7 @@
 package config
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net"
@@ -20,6 +21,8 @@ import (
 const (
 	DefaultSessionTTL = 7 * 24 * time.Hour
 	DefaultDBWait     = time.Minute
+	// DefaultOIDCName is what the sign-in button calls the provider.
+	DefaultOIDCName = "OpenID Connect"
 	// DefaultEnableBankingURL is the API of Enable Banking.
 	DefaultEnableBankingURL = "https://api.enablebanking.com"
 )
@@ -34,17 +37,23 @@ type Database struct {
 // Service holds the settings that only the server needs.
 type Service struct {
 	Database Database
-	// PublicURL is the address of the API, without a path or a final slash.
-	PublicURL string
-	// AppURL is the address of the web app, which is also the allowed origin.
+	// AppURL is the address of the web app and of the API below /v1, without a path or a final slash.
+	// It is also the one allowed origin.
 	AppURL string
 	// AllowedHosts are the values of the Host header that are answered.
-	AllowedHosts []string
-	// InsecureCookies is set for plain HTTP on a loopback address.
-	InsecureCookies  bool
+	AllowedHosts     []string
 	OIDCIssuer       string
 	OIDCClientID     string
 	OIDCClientSecret secret.String
+	// OIDCName is the name of the provider that people read.
+	OIDCName string
+	// OIDCAuthMethod is how the server names itself to the provider.
+	OIDCAuthMethod string
+	// OIDCPlainHTTP reaches the provider over plain HTTP. It is for a local stand-in only.
+	OIDCPlainHTTP bool
+	// AccountKeys encrypt the secrets of the second factors, AccountKey names the one in use.
+	AccountKeys map[string]secret.String
+	AccountKey  string
 	// AllowedEmails may sign in without an invitation and may create businesses.
 	AllowedEmails []string
 	SessionTTL    time.Duration
@@ -126,6 +135,29 @@ func (r *reader) sealer(name string) *seal.Cipher {
 	return c
 }
 
+// accountKeys reads the keys of the second factors: version:base64, separated by commas. New secrets
+// use the first one, the others keep old secrets readable. No error holds a key.
+func (r *reader) accountKeys(name string) (current string, keys map[string]secret.String) {
+	value := r.secret(name)
+	if value == "" {
+		return "", nil
+	}
+	keys = map[string]secret.String{}
+	for entry := range strings.SplitSeq(value.Reveal(), ",") {
+		version, encoded, _ := strings.Cut(strings.TrimSpace(entry), ":")
+		key, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil || len(key) != 32 || version == "" || len(version) > 64 || keys[version] != "" {
+			r.fail(name, "want entries such as 1:<32 bytes in base64>, separated by commas, each version once")
+			return "", nil
+		}
+		if current == "" {
+			current = version
+		}
+		keys[version] = secret.String(key)
+	}
+	return current, keys
+}
+
 func (r *reader) duration(name string, fallback, minimum, maximum time.Duration) time.Duration {
 	v := r.value(name)
 	if v == "" {
@@ -180,29 +212,52 @@ func LoadService(getenv Getenv) (Service, error) {
 		OIDCClientID:       r.required("OIDC_CLIENT_ID"),
 		OIDCClientSecret:   r.secret("OIDC_CLIENT_SECRET"),
 		OIDCIssuer:         r.required("OIDC_ISSUER"),
+		OIDCName:           r.value("OIDC_NAME"),
+		OIDCAuthMethod:     r.value("OIDC_AUTH_METHOD"),
 		SessionTTL:         r.duration("SESSION_TTL", DefaultSessionTTL, time.Minute, 90*24*time.Hour),
 		TrustedProxyHeader: r.value("TRUSTED_PROXY_HEADER"),
 	}
-	public, app := r.web("PUBLIC_URL"), r.web("APP_URL")
-	s.PublicURL, s.AppURL = public.String(), app.String()
+	app := r.web("APP_URL")
+	s.AppURL = app.String()
 	// Plain HTTP sends the session in the clear, so it is for this machine only.
-	local := public.Scheme == "http" && loopback(public.Hostname())
-	s.InsecureCookies = local
-	for name, u := range map[string]*url.URL{"PUBLIC_URL": public, "APP_URL": app} {
-		if u.Scheme == "http" && !loopback(u.Hostname()) {
-			r.fail(name, "needs https, except on a loopback address")
+	local := app.Scheme == "http" && loopback(app.Hostname())
+	if app.Scheme == "http" && !local {
+		r.fail("APP_URL", "needs https, except on a loopback address")
+	}
+	// The browser sends the cookies of the session to one origin.
+	if v := strings.TrimSuffix(r.value("PUBLIC_URL"), "/"); v != "" && v != s.AppURL {
+		r.fail("PUBLIC_URL", "the API is served below /v1 of the web app now: remove it, or set it to the value of %sAPP_URL", Prefix)
+	}
+	if issuer, err := url.Parse(s.OIDCIssuer); s.OIDCIssuer != "" && (err != nil || issuer.Host == "" || issuer.Scheme != "https") {
+		r.fail("OIDC_ISSUER", "needs https")
+	}
+	switch r.value("OIDC_PLAIN_HTTP") {
+	case "", "false":
+	case "true":
+		if s.OIDCPlainHTTP = local; !local {
+			r.fail("OIDC_PLAIN_HTTP", "needs a loopback address in %sAPP_URL", Prefix)
 		}
+	default:
+		r.fail("OIDC_PLAIN_HTTP", "want true or false")
 	}
-	if issuer, err := url.Parse(s.OIDCIssuer); s.OIDCIssuer != "" && (err != nil || issuer.Host == "" || (issuer.Scheme != "https" && (issuer.Scheme != "http" || !local))) {
-		r.fail("OIDC_ISSUER", "needs https, except while %sPUBLIC_URL is a loopback address", Prefix)
+	if s.OIDCName == "" {
+		s.OIDCName = DefaultOIDCName
 	}
+	switch s.OIDCAuthMethod {
+	case "":
+		s.OIDCAuthMethod = "client_secret_basic"
+	case "client_secret_basic", "client_secret_post":
+	default:
+		r.fail("OIDC_AUTH_METHOD", "want client_secret_basic or client_secret_post")
+	}
+	s.AccountKey, s.AccountKeys = r.accountKeys("ACCOUNT_KEYS")
 	s.Secrets = r.sealer("SECRETS_ENCRYPTION_KEY")
 	if s.EnableBankingURL = r.value("ENABLEBANKING_URL"); s.EnableBankingURL == "" {
 		s.EnableBankingURL = DefaultEnableBankingURL
 	}
 	if api, err := url.Parse(s.EnableBankingURL); err != nil || api.Host == "" || api.User != nil || api.RawQuery != "" || api.Fragment != "" ||
 		(api.Scheme != "https" && (api.Scheme != "http" || !local)) {
-		r.fail("ENABLEBANKING_URL", "needs https, except while %sPUBLIC_URL is a loopback address", Prefix)
+		r.fail("ENABLEBANKING_URL", "needs https, except while %sAPP_URL is a loopback address", Prefix)
 	}
 	s.VAPID = r.vapid()
 	for e := range strings.SplitSeq(r.value("ALLOWED_EMAILS"), ",") {
@@ -213,8 +268,8 @@ func LoadService(getenv Getenv) (Service, error) {
 	if len(s.AllowedEmails) == 0 {
 		r.fail("ALLOWED_EMAILS", "is required: nobody could sign in")
 	}
-	if public.Host != "" {
-		s.AllowedHosts = []string{public.Host}
+	if app.Host != "" {
+		s.AllowedHosts = []string{app.Host}
 	}
 	for h := range strings.SplitSeq(r.value("ALLOWED_HOSTS"), ",") {
 		if h = strings.TrimSpace(h); h != "" {

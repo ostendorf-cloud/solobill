@@ -6,7 +6,10 @@ import { expect, test as base, type BrowserContext, type Page } from '@playwrigh
 export const apiOrigin = `http://127.0.0.1:${process.env.E2E_API_PORT}`
 
 export function signIn(context: BrowserContext) {
-  return context.addCookies([{ name: 'mock_session', value: '1', url: apiOrigin }])
+  return context.addCookies([
+    { name: 'mock_session', value: '1', url: apiOrigin },
+    { name: 'solobill_local_csrf', value: 'mock-csrf', url: apiOrigin },
+  ])
 }
 
 // Every test starts without data, and fails on a console error or an error of the page. A

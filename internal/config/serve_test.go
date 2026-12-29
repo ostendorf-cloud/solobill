@@ -17,10 +17,13 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/config"
 )
 
+// accountKey is made up: 32 times the letter k.
+var accountKey = base64.StdEncoding.EncodeToString(bytes.Repeat([]byte("k"), 32))
+
 func complete() map[string]string {
 	return map[string]string{ //nolint:gosec // Made up values.
-		"SOLOBILL_DATABASE_URL": "postgres://u:hunter2@db/x", "SOLOBILL_PUBLIC_URL": "https://api.example.com/",
-		"SOLOBILL_APP_URL": "https://app.example.com", "SOLOBILL_OIDC_ISSUER": "https://id.example.com/realms/x",
+		"SOLOBILL_DATABASE_URL": "postgres://u:hunter2@db/x", "SOLOBILL_APP_URL": "https://app.example.com/",
+		"SOLOBILL_ACCOUNT_KEYS": "2:" + accountKey + ", 1:" + accountKey, "SOLOBILL_OIDC_ISSUER": "https://id.example.com/realms/x",
 		"SOLOBILL_OIDC_CLIENT_ID": "solobill", "SOLOBILL_OIDC_CLIENT_SECRET": "s3cret",
 		"SOLOBILL_ALLOWED_EMAILS": " a@example.com, b@example.com ",
 	}
@@ -36,16 +39,20 @@ func TestLoadService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.PublicURL != "https://api.example.com" || got.InsecureCookies {
-		t.Errorf("public URL = %q, insecure %v", got.PublicURL, got.InsecureCookies)
+	if got.AppURL != "https://app.example.com" || got.OIDCName != "OpenID Connect" || got.OIDCAuthMethod != "client_secret_basic" || got.OIDCPlainHTTP {
+		t.Errorf("service = %+v", got)
+	}
+	if got.AccountKey != "2" || len(got.AccountKeys) != 2 || len(got.AccountKeys["1"].Reveal()) != 32 {
+		t.Errorf("%d account keys, %q in use", len(got.AccountKeys), got.AccountKey)
 	}
 	if diff := cmp.Diff([]string{"a@example.com", "b@example.com"}, got.AllowedEmails); diff != "" {
 		t.Errorf("emails:\n%s", diff)
 	}
-	if diff := cmp.Diff([]string{"api.example.com"}, got.AllowedHosts); diff != "" {
+	if diff := cmp.Diff([]string{"app.example.com"}, got.AllowedHosts); diff != "" {
 		t.Errorf("hosts:\n%s", diff)
 	}
-	if printed := fmt.Sprintf("%v %+v", got, got.Database); strings.Contains(printed, "hunter2") || strings.Contains(printed, "s3cret") {
+	if printed := fmt.Sprintf("%v %+v", got, got.Database); strings.Contains(printed, "hunter2") || strings.Contains(printed, "s3cret") ||
+		strings.Contains(printed, "kkkk") || strings.Contains(printed, "107 107") {
 		t.Errorf("a secret is printed: %s", printed)
 	}
 }
@@ -69,7 +76,10 @@ func TestLoadServiceRefuses(t *testing.T) {
 	t.Parallel()
 	for name, change := range map[string]map[string]string{
 		"SOLOBILL_DATABASE_URL":       {"SOLOBILL_DATABASE_URL": ""},
-		"SOLOBILL_PUBLIC_URL":         {"SOLOBILL_PUBLIC_URL": "http://api.example.com"},
+		"SOLOBILL_PUBLIC_URL":         {"SOLOBILL_PUBLIC_URL": "https://api.example.com"},
+		"SOLOBILL_OIDC_AUTH_METHOD":   {"SOLOBILL_OIDC_AUTH_METHOD": "none"},
+		"SOLOBILL_OIDC_PLAIN_HTTP":    {"SOLOBILL_OIDC_PLAIN_HTTP": "true"},
+		"SOLOBILL_ACCOUNT_KEYS":       {"SOLOBILL_ACCOUNT_KEYS": "1:c2hvcnQ="},
 		"SOLOBILL_APP_URL":            {"SOLOBILL_APP_URL": "https://app.example.com/board"},
 		"SOLOBILL_OIDC_ISSUER":        {"SOLOBILL_OIDC_ISSUER": "http://id.example.com"},
 		"SOLOBILL_ALLOWED_EMAILS":     {"SOLOBILL_ALLOWED_EMAILS": " , "},
@@ -84,10 +94,19 @@ func TestLoadServiceRefuses(t *testing.T) {
 		}
 	}
 	local := complete()
-	local["SOLOBILL_PUBLIC_URL"], local["SOLOBILL_APP_URL"] = "http://localhost:8080", "http://127.0.0.1:3000"
-	local["SOLOBILL_OIDC_ISSUER"] = "http://oidc-stub:8090"
-	if got, err := load(local); err != nil || !got.InsecureCookies {
+	local["SOLOBILL_APP_URL"], local["SOLOBILL_PUBLIC_URL"] = "http://127.0.0.1:3000", "http://127.0.0.1:3000"
+	local["SOLOBILL_OIDC_ISSUER"], local["SOLOBILL_OIDC_PLAIN_HTTP"] = "https://oidc-stub:8090", "true"
+	if got, err := load(local); err != nil || !got.OIDCPlainHTTP {
 		t.Errorf("loopback: %v", err)
+	}
+	for name, keys := range map[string]string{
+		"a version twice": "1:" + accountKey + ",1:" + accountKey, "no version": accountKey, "nothing": "",
+	} {
+		env := complete()
+		env["SOLOBILL_ACCOUNT_KEYS"] = keys
+		if _, err := load(env); err == nil || strings.Contains(err.Error(), accountKey) {
+			t.Errorf("%s: error = %v", name, err)
+		}
 	}
 }
 
@@ -134,8 +153,7 @@ func TestLoadServiceChecksTheAddressOfTheBank(t *testing.T) {
 	if _, err := load(env); err == nil || !strings.Contains(err.Error(), "SOLOBILL_ENABLEBANKING_URL") {
 		t.Errorf("plain HTTP behind a public address: %v", err)
 	}
-	env["SOLOBILL_PUBLIC_URL"], env["SOLOBILL_APP_URL"] = "http://localhost:8080", "http://localhost:3000"
-	env["SOLOBILL_OIDC_ISSUER"] = "http://localhost:8090"
+	env["SOLOBILL_APP_URL"] = "http://localhost:3000"
 	if got, err := load(env); err != nil || got.EnableBankingURL != "http://bank-stub:8091" {
 		t.Errorf("plain HTTP on this machine: %v", err)
 	}

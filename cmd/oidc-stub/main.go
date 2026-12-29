@@ -33,11 +33,11 @@ func main() {
 		return
 	}
 	stub, err := oidcstub.New(oidcstub.Options{
-		Issuer:       env("STUB_ISSUER", "http://127.0.0.1:8090"),
+		Issuer:       env("STUB_ISSUER", "https://127.0.0.1:8090"),
 		BrowserURL:   env("STUB_BROWSER_URL", ""),
 		ClientID:     env("STUB_CLIENT_ID", "solobill-local"),
 		ClientSecret: env("STUB_CLIENT_SECRET", "solobill-local-secret"),
-		RedirectURLs: strings.Split(env("STUB_REDIRECT_URLS", "http://localhost:8080/v1/auth/callback"), ","),
+		RedirectURLs: strings.Split(env("STUB_REDIRECT_URLS", "http://localhost:3000/v1/oidc/oidc/callback"), ","),
 		Claims: map[string]any{
 			"sub": "local-user", "email": env("STUB_EMAIL", "user@example.com"),
 			"email_verified": true, "name": env("STUB_NAME", "Local User"),

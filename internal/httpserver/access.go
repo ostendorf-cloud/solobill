@@ -22,12 +22,14 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
 
-// publicRoutes need no session. Every route that is not listed here needs one.
+// accountRoutes belong to accounts-go.
+var accountRoutes = []string{"/v1/accounts/", "/v1/sessions", "/v1/sessions/", "/v1/oidc/", "/v1/sign-in-methods"}
+
+// publicRoutes need no session. Every other route needs one, and the
+// routes of accounts-go decide for themselves.
 var publicRoutes = []string{
 	"GET /healthz",
 	"GET /readyz",
-	"GET /v1/auth/login",
-	"GET " + auth.CallbackPath,
 	// The return from a bank checks the session itself, so that it can answer with a redirect.
 	"GET " + connection.CallbackPath,
 }
@@ -69,12 +71,7 @@ func (s *server) guard(pattern string, next http.HandlerFunc) http.HandlerFunc {
 			writeForbidden(w, "This origin is not allowed.")
 			return
 		}
-		cookie, err := r.Cookie(s.Auth.SessionCookieName())
-		if err != nil {
-			writeUnauthenticated(w)
-			return
-		}
-		user, err := s.Auth.Authenticate(r.Context(), cookie.Value)
+		user, err := s.Auth.Authenticate(r)
 		if errors.Is(err, auth.ErrUnauthenticated) {
 			writeUnauthenticated(w)
 			return
@@ -86,6 +83,10 @@ func (s *server) guard(pattern string, next http.HandlerFunc) http.HandlerFunc {
 		// A browser names the origin of every writing request, so one without it is not the app.
 		if writing(r.Method) && origin == "" {
 			writeForbidden(w, "The Origin header is missing.")
+			return
+		}
+		if writing(r.Method) && !s.Auth.ProvesOrigin(r, user) {
+			writeForbidden(w, "The X-CSRF-Token header does not match the session.")
 			return
 		}
 		if raw := r.PathValue("business_id"); raw != "" && !s.belongs(w, r, raw, user.ID) {
@@ -124,11 +125,11 @@ func writeRateLimited(w http.ResponseWriter, retry time.Duration) {
 
 // limits are the rate limits of the process.
 type limits struct {
-	signIn, bankReturn *auth.Limiter
+	bankReturn *auth.Limiter
 }
 
 func newLimits(now func() time.Time) limits {
-	return limits{signIn: auth.NewLimiter(20, time.Minute, now), bankReturn: auth.NewLimiter(20, time.Minute, now)}
+	return limits{bankReturn: auth.NewLimiter(20, time.Minute, now)}
 }
 
 func securityHeadersMiddleware() Middleware {
@@ -169,29 +170,4 @@ func hostAllowed(allowed []string, host string) bool {
 	return slices.ContainsFunc(allowed, func(a string) bool {
 		return strings.EqualFold(a, host) || strings.EqualFold(a, name)
 	})
-}
-
-// corsMiddleware lets the web app, which has an origin of its own, call the API with the session.
-func corsMiddleware(origin string) Middleware {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if origin == "" || r.Header.Get("Origin") != origin {
-				next.ServeHTTP(w, r)
-				return
-			}
-			h := w.Header()
-			h.Add("Vary", "Origin")
-			h.Set("Access-Control-Allow-Origin", origin)
-			h.Set("Access-Control-Allow-Credentials", "true")
-			h.Set("Access-Control-Expose-Headers", "Content-Disposition")
-			if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
-				h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE")
-				h.Set("Access-Control-Allow-Headers", "Content-Type")
-				h.Set("Access-Control-Max-Age", "600")
-				w.WriteHeader(http.StatusNoContent)
-				return
-			}
-			next.ServeHTTP(w, r)
-		})
-	}
 }

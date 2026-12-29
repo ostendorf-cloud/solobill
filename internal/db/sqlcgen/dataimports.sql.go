@@ -219,7 +219,7 @@ func (q *Queries) ListClosedYears(ctx context.Context, businessID uuid.UUID) ([]
 }
 
 const listDataImports = `-- name: ListDataImports :many
-SELECT i.id, i.original_name, i.added_count, i.known_count, i.created_at, u.name AS created_by_name
+SELECT i.id, i.original_name, i.added_count, i.known_count, i.created_at, COALESCE(NULLIF(u.name, ''), u.email)::text AS created_by_name
 FROM data_imports i JOIN users u ON u.id = i.created_by
 WHERE i.business_id = $1 AND i.id < $2::uuid
 ORDER BY i.id DESC
