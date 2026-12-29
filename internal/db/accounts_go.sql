@@ -54,3 +54,13 @@ CREATE TABLE accounts_go.totp_challenges (
     created_at timestamptz NOT NULL,
     updated_at timestamptz NOT NULL
 );
+
+CREATE TABLE accounts_go.account_mail_tokens (
+    account_id uuid NOT NULL,
+    purpose text NOT NULL,
+    email_key text NOT NULL,
+    token_hash bytea NOT NULL,
+    created_at timestamptz NOT NULL,
+    expires_at timestamptz NOT NULL,
+    PRIMARY KEY (account_id, purpose)
+);

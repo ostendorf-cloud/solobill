@@ -5,6 +5,7 @@ package httpserver
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"mime"
 	"net/http"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/auth"
 	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/customer"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
@@ -90,7 +92,23 @@ func may(ctx context.Context, businessID uuid.UUID, need business.Role) business
 // GetMe implements gen.StrictServerInterface.
 func (a *api) GetMe(ctx context.Context, _ gen.GetMeRequestObject) (gen.GetMeResponseObject, error) {
 	u := userFrom(ctx)
-	return gen.GetMe200JSONResponse{Id: u.ID, Email: u.Email, Name: u.Name, CanCreateBusinesses: a.Auth.Allowed(u.Email)}, nil
+	needs, err := a.Auth.DeletionNeedsConfirmedEmail(ctx, u.ID)
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetMe200JSONResponse{DeletionNeedsConfirmedEmail: needs, Id: u.ID, Email: u.Email, Name: u.Name, CanCreateBusinesses: a.Auth.Allowed(u.Email)}, nil
+}
+
+func (a *api) GetDeletionImpact(ctx context.Context, _ gen.GetDeletionImpactRequestObject) (gen.GetDeletionImpactResponseObject, error) {
+	rows, err := auth.DeletionImpact(ctx, sqlcgen.New(a.Pool), userFrom(ctx).ID)
+	if err != nil {
+		return nil, fmt.Errorf("read the deletion impact: %w", err)
+	}
+	items := make([]gen.DeletionBusiness, len(rows))
+	for i, b := range rows {
+		items[i] = gen.DeletionBusiness{Id: b.BusinessID, Name: b.Name, Effect: gen.DeletionBusinessEffect(b.Effect)}
+	}
+	return gen.GetDeletionImpact200JSONResponse{Businesses: items}, nil
 }
 
 func businessOf(v business.View) gen.Business {

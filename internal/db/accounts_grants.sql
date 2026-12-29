@@ -17,3 +17,4 @@ GRANT SELECT, INSERT, UPDATE ON accounts_go.account_deletions,
     accounts_go.account_profiles TO solobill_app;
 GRANT SELECT, INSERT ON accounts_go.oidc_identity_emails TO solobill_app;
 GRANT SELECT, UPDATE, DELETE ON accounts_go.microsoft_identity_imports TO solobill_app;
+GRANT SELECT, DELETE ON accounts_go.apple_refresh_tokens TO solobill_app;

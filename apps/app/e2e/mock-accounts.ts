@@ -32,6 +32,12 @@ const blank = () => ({
   linked: true,
   passkeys: [] as string[],
   deleted: false,
+  otherPending: false,
+  mail: false,
+  unconfirmed: false,
+  pending: false,
+  solo: false,
+  changed: false,
   /** What the provider makes of a sign-in. */
   provider: 'ok' as 'ok' | 'refused' | 'uninvited',
   /** The person is the only owner of a business. */
@@ -43,6 +49,11 @@ let state = blank()
 export const resetAccount = () => void (state = blank())
 
 export function setAccount(query: URLSearchParams) {
+  if (query.has('otherPending')) state.otherPending = true
+  if (query.has('mail')) state.mail = true
+  if (query.has('unconfirmed')) state.unconfirmed = true
+  if (query.has('changed')) state.changed = true
+  if (query.has('solo')) state.solo = true
   if (query.has('password')) state.password = true
   if (query.has('totp')) {
     state.totp = true
@@ -176,6 +187,30 @@ export async function accounts(
     return (json(response, 200, identity, begin), true)
   }
 
+  me.deletion_needs_confirmed_email = state.unconfirmed
+  if (call === 'POST /v1/email-confirmations/confirm') {
+    state.unconfirmed = false
+    return (json(response, 204), true)
+  }
+  if (path.startsWith('/v1/account-deletions/')) {
+    const input = JSON.parse((await body(request)).toString()) as { token: string }
+    if ((!state.pending && !state.otherPending) || input.token !== challenge())
+      return (refuse(response, 400, 'invalid'), true)
+    if (path.endsWith('/preview'))
+      return (
+        json(response, 200, {
+          email: state.otherPending ? 'other@example.com' : me.email,
+          expires_at: inMinutes(30),
+        }),
+        true
+      )
+    if (state.otherPending) state.otherPending = false
+    else {
+      state.pending = false
+      state.deleted = true
+    }
+    return (json(response, 202, { status: 'accepted' }), true)
+  }
   const own = path.startsWith('/v1/accounts/') || path === '/v1/sessions/current'
   if (!own) return false
   if (!hasSession(request)) return (refuse(response, 401, 'unauthorized'), true)
@@ -267,10 +302,46 @@ export async function accounts(
     case 'DELETE /v1/accounts/current/passkeys/AQID':
       state.passkeys = []
       return (json(response, 204), true)
+    case 'GET /v1/accounts/current/deletion-impact':
+      return (
+        json(response, 200, {
+          businesses:
+            state.soleOwner || state.solo
+              ? [
+                  {
+                    id: me.id,
+                    name: state.changed ? 'New Studio' : 'Example Studio',
+                    effect: state.soleOwner ? 'blocked' : 'delete',
+                  },
+                ]
+              : [],
+        }),
+        true
+      )
+    case 'GET /v1/accounts/current/deletion':
+      return (
+        json(response, 200, {
+          pending: state.pending,
+          email_confirmation_required: state.mail && !state.unconfirmed,
+        }),
+        true
+      )
+    case 'DELETE /v1/accounts/current/deletion':
+      state.pending = false
+      return (json(response, 204), true)
+    case 'POST /v1/accounts/current/email-confirmation':
+      return (json(response, 202), true)
     case 'POST /v1/accounts/current/deletion':
-      if (state.soleOwner) return (refuse(response, 409, 'last_owner'), true)
+      if (state.changed && input.business_ids)
+        return (json(response, 409, { code: 'deletion_refused', reason: 'businesses_changed' }), true)
+      if (state.solo && !input.business_ids)
+        return (json(response, 409, { code: 'deletion_refused', reason: 'businesses_unconfirmed' }), true)
+      if (state.mail) {
+        state.pending = true
+        return (json(response, 202, { status: 'confirmation_pending' }), true)
+      }
       state.deleted = true
-      return (json(response, 202, undefined, end), true)
+      return (json(response, 202, { status: 'accepted' }, end), true)
   }
   return (refuse(response, 404, 'missing'), true)
 }

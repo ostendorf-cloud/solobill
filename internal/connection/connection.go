@@ -576,12 +576,16 @@ func (s *Service) Finish(ctx context.Context, businessID, user uuid.UUID, state,
 		return err
 	})
 	if err != nil {
-		s.end(ctx, client, session.ID)
+		if err := s.end(ctx, client, session.ID); err != nil {
+			s.logger().WarnContext(ctx, "ending a consent failed", "error", err)
+		}
 		return Failed, uuid.Nil, err
 	}
 	s.count(ctx, ended, CodeRenewed)
 	if old != "" && old != session.ID {
-		s.end(ctx, client, old)
+		if err := s.end(ctx, client, old); err != nil {
+			s.logger().WarnContext(ctx, "ending a consent failed", "error", err)
+		}
 	}
 	return Connected, id, nil
 }
@@ -915,12 +919,99 @@ func (s *Service) openSession(id uuid.UUID, sealed []byte, keyID *string) secret
 	return session
 }
 
-// end ends a consent at the provider as far as it answers.
-func (s *Service) end(ctx context.Context, client *enablebanking.Client, session secret.String) {
+// end treats an expired or revoked session as already ended.
+func (s *Service) end(ctx context.Context, client *enablebanking.Client, session secret.String) error {
 	err := client.EndSession(context.WithoutCancel(ctx), session)
-	if err != nil && !errors.Is(err, enablebanking.ErrConsentExpired) && !errors.Is(err, enablebanking.ErrConsentRevoked) {
-		s.logger().WarnContext(ctx, "ending a consent failed", "error", err)
+	if errors.Is(err, enablebanking.ErrConsentExpired) || errors.Is(err, enablebanking.ErrConsentRevoked) {
+		return nil
 	}
+	if err != nil {
+		return fmt.Errorf("end the consent: %w", err)
+	}
+	return nil
+}
+
+// EndConsents also finds the consent of a former member. For a business that
+// goes with the account, every session must be ended before its keys go.
+func (s *Service) EndConsents(ctx context.Context, businessID, user uuid.UUID, whole bool, accepted time.Time) error {
+	var rows []sqlcgen.ListBankConnectionsRow
+	err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) (err error) {
+		rows, err = q.ListBankConnections(ctx, sqlcgen.ListBankConnectionsParams{BusinessID: businessID})
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("list the bank connections: %w", err)
+	}
+	var failures []error
+	for _, row := range rows {
+		if err := s.endConsent(ctx, businessID, user, whole, accepted, row); err != nil {
+			failures = append(failures, err)
+		}
+	}
+	return errors.Join(failures...)
+}
+
+func (s *Service) endConsent(ctx context.Context, businessID, user uuid.UUID, whole bool, accepted time.Time, row sqlcgen.ListBankConnectionsRow) error {
+	revoke := len(row.SessionID) != 0 && (whole || row.ConsentBy != nil && *row.ConsentBy == user)
+	if revoke {
+		if err := s.revokeRemote(ctx, businessID, row); err != nil {
+			if s.now().Before(accepted.Add(24 * time.Hour)) {
+				return err
+			}
+			s.logger().WarnContext(ctx, "bank consent could not be ended after 24 hours", "connection_id", row.ID)
+		}
+	}
+	var ended int64
+	err := s.locked(ctx, businessID, func(q *sqlcgen.Queries) error {
+		if err := q.ClearBankAuthorization(ctx, sqlcgen.ClearBankAuthorizationParams{BusinessID: businessID, ID: row.ID, AuthStateUserID: &user}); err != nil {
+			return fmt.Errorf("clear the authorization: %w", err)
+		}
+		if !revoke {
+			return nil
+		}
+		n, err := q.RevokeBankConsent(ctx, sqlcgen.RevokeBankConsentParams{BusinessID: businessID, ID: row.ID, ConsentBy: row.ConsentBy, SessionID: row.SessionID})
+		if err != nil {
+			return fmt.Errorf("revoke the consent: %w", err)
+		}
+		if n == 0 {
+			return nil
+		}
+		code := CodeRevoked
+		if err := q.EndQueuedBankSync(ctx, sqlcgen.EndQueuedBankSyncParams{BusinessID: businessID, BankConnectionID: row.ID, ErrorCode: &code}); err != nil {
+			return fmt.Errorf("end the queued sync: %w", err)
+		}
+		ended, err = endRunning(ctx, q, businessID, row.ID, code)
+		if err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, audit.Event{Business: businessID, Actor: user, Action: "bank_connection.consent_ended", Entity: "bank_connection", EntityID: row.ID, Changes: map[string]any{}})
+	})
+	if db.IsNoRows(err) {
+		return nil
+	}
+	if err == nil {
+		s.count(ctx, ended, CodeRevoked)
+	}
+	return err
+}
+
+func (s *Service) revokeRemote(ctx context.Context, businessID uuid.UUID, row sqlcgen.ListBankConnectionsRow) error {
+	var session secret.String
+	if s.Enabled() {
+		session = s.openSession(row.ID, row.SessionID, row.KeyID)
+	}
+	if session != "" {
+		client, _, err := s.Client(ctx, businessID)
+		if err == nil {
+			return s.end(ctx, client, session)
+		}
+		var refused *problem.Error
+		if !errors.As(err, &refused) || refused.Code != problem.BankApplicationMissing && refused.Code != problem.BankApplicationUnreadable {
+			return err
+		}
+	}
+	s.logger().WarnContext(ctx, "bank consent cannot be opened", "connection_id", row.ID)
+	return nil
 }
 
 // Remove ends the consent and removes the connection with its session and accounts. Imports and
@@ -941,7 +1032,9 @@ func (s *Service) Remove(ctx context.Context, businessID, user, id uuid.UUID) er
 		if err != nil {
 			s.logger().WarnContext(ctx, "ending a consent failed", "error", err)
 		} else {
-			s.end(ctx, client, session)
+			if err := s.end(ctx, client, session); err != nil {
+				s.logger().WarnContext(ctx, "ending a consent failed", "error", err)
+			}
 		}
 	}
 	var ended int64

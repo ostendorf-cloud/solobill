@@ -6,9 +6,27 @@ import type { ProviderReturn } from '#ui/accounts'
 // The shared account controls on one page: the ways to sign in, the account of the person, or what
 // is left to do after the provider.
 const props = defineProps<{ mode: AccountMode; handoff?: ProviderReturn }>()
-const { t } = useI18n()
-const { labels, state, signIn, signInWithoutName, fallback, security, deletion, codes, choose, submit } =
-  useAccountPanel(props.mode, props.handoff)
+const { t, locale } = useI18n()
+const {
+  labels,
+  state,
+  signIn,
+  signInWithoutName,
+  fallback,
+  security,
+  deleting,
+  codes,
+  choose,
+  submit,
+  blocked,
+  businesses,
+  confirmed,
+  needsEmail,
+  ready,
+  impact,
+  refreshImpact,
+  sendMail,
+} = useAccountPanel(props.mode, props.handoff)
 const download = useAccountDownload()
 const { busy, failure, run } = useAction()
 const account = computed(() => state.snapshot?.account)
@@ -24,7 +42,10 @@ function keepCodes(event: Event) {
   if (codes.value && !state.selected) event.preventDefault()
 }
 const dialogOpen = computed(() =>
-  Boolean((state.selected && state.selected.action !== 'logout' && !isDirect(state.selected)) || codes.value),
+  Boolean(
+    (state.selected && !deleting.value && state.selected.action !== 'logout' && !isDirect(state.selected)) ||
+    codes.value,
+  ),
 )
 </script>
 
@@ -101,22 +122,39 @@ const dialogOpen = computed(() =>
           {{ t('account.download.button') }}
         </UiButton>
       </section>
+    </template>
 
-      <section class="flex min-w-0 flex-col gap-3" aria-labelledby="deletion">
-        <h2 id="deletion" class="font-semibold">{{ t('account.deletion.title') }}</h2>
-        <p class="text-sm">{{ t('account.deletion.text') }}</p>
-        <p class="text-sm">{{ t('account.deletion.owner') }}</p>
-        <CustomAccountActions
-          :commands="deletion"
-          :labels="labels"
-          :pending="state.pending"
-          @choose="choose"
-        />
-      </section>
+    <template v-if="account && (mode === 'account' || deleting)">
+      <ProblemAlert :error="impact.failure.value" />
+      <UiButton v-if="impact.failure.value" @click="refreshImpact">{{ labels.retry }}</UiButton>
+      <CustomAccountDeletion
+        v-if="ready"
+        :state="state"
+        :labels="labels"
+        :locale="locale"
+        :blocked="blocked"
+        :consequences="t('account.deletion.consequences')"
+      >
+        <template #export>
+          <AccountDeletionBusinesses v-model="confirmed" :businesses="businesses" />
+          <UiButton variant="outline" :disabled="busy" @click="run(download)">{{
+            t('account.download.button')
+          }}</UiButton>
+          <ProblemAlert :error="failure" />
+        </template>
+      </CustomAccountDeletion>
+      <UiButton
+        v-if="ready && needsEmail && blocked === t('account.deletion.email')"
+        :disabled="busy"
+        @click="run(sendMail)"
+        >{{ labels.sendMail }}</UiButton
+      >
     </template>
 
     <UiButton
-      v-if="state.returning && !dialogOpen && !state.pending"
+      v-if="
+        state.returning && (!deleting || blocked || impact.failure.value) && !dialogOpen && !state.pending
+      "
       class="self-start max-md:h-11"
       @click="state.dismiss"
       >{{ labels.dismiss }}</UiButton

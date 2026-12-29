@@ -298,8 +298,8 @@ func TestSchemaRules(t *testing.T) {
 	})
 }
 
-func TestRowLevelSecurity(t *testing.T) {
-	t.Parallel()
+func seededBusinesses(t *testing.T) dbtest.Database {
+	t.Helper()
 	database := seededConnections(t)
 	exec(t, connect(t, database.Owner), seedImports(bizA)+seedImports(bizB))
 	for _, biz := range []string{bizA, bizB} {
@@ -311,6 +311,12 @@ VALUES ('`+biz+`','`+biz+`','invoice','de-DE','Test','Text');
 INSERT INTO mail_attempts (id,business_id,document_id,actor_id,recipient,bcc,subject,body,confirm_copy,state,deadline)
 SELECT id,business_id,id,issued_by,'u@example.org','','Test','Text',false,'sending',now() FROM documents WHERE business_id='`+biz+`' AND state='issued';`)
 	}
+	return database
+}
+
+func TestRowLevelSecurity(t *testing.T) {
+	t.Parallel()
+	database := seededBusinesses(t)
 	conn := connect(t, database.App)
 
 	for _, table := range tenantTables {
@@ -434,10 +440,13 @@ func TestWhatNeverChanges(t *testing.T) {
 		"DELETE FROM bank_transaction_marks WHERE business_id = '" + bizA + "'",
 		"TRUNCATE bank_transaction_marks",
 	}
-	for name, url := range map[string]string{"app": database.App, "owner": database.Owner} {
+	for name, url := range map[string]string{"app": database.App, "owner": database.Owner, "app with deletion setting": database.App} {
 		t.Run(name, func(t *testing.T) {
 			conn := connect(t, url)
 			exec(t, conn, "SELECT set_config('app.business_id', '"+bizA+"', false)")
+			if name == "app with deletion setting" {
+				exec(t, conn, "SELECT set_config('app.deleted_business', '"+bizA+"', false)")
+			}
 			for _, stmt := range statements {
 				if _, err := conn.Exec(t.Context(), stmt); err == nil {
 					t.Errorf("no error: %s", stmt)
@@ -493,5 +502,64 @@ func TestMigrateNeedsBypassRLS(t *testing.T) {
 	err := db.Migrate(t.Context(), database.App, slog.New(slog.DiscardHandler))
 	if err == nil || !strings.Contains(err.Error(), "BYPASSRLS") {
 		t.Errorf("Migrate = %v, want a refusal that names BYPASSRLS", err)
+	}
+}
+
+func TestDeleteOnlyConfirmedBusiness(t *testing.T) {
+	t.Parallel()
+	database := seededBusinesses(t)
+	owner := connect(t, database.Owner)
+	app := connect(t, database.App)
+	exec(t, app, "SELECT set_config('app.business_id', '"+bizA+"', false)")
+	exec(t, owner, "INSERT INTO account_deletion_confirmations (id,user_id,business_ids) VALUES (uuidv7(),'"+userID+"',ARRAY['"+bizA+"'::uuid])")
+	const remove = "SELECT solobill_delete_business($1,$2)"
+	if _, err := app.Exec(t.Context(), remove, bizA, userID); err == nil {
+		t.Fatal("deleted before acceptance")
+	}
+	exec(t, owner, "INSERT INTO accounts_go.account_deletions (account_id,requested_at) VALUES ('"+userID+"',now())")
+	if _, err := app.Exec(t.Context(), remove, bizB, userID); err == nil {
+		t.Fatal("deleted without confirmation")
+	}
+	exec(t, owner, "INSERT INTO users (id,email,name) VALUES ('00000000-0000-7000-8000-000000000002','reader@example.org','Reader')")
+	exec(t, owner, "INSERT INTO memberships (id,business_id,user_id,role) VALUES (uuidv7(),'"+bizA+"','00000000-0000-7000-8000-000000000002','read_only')")
+	var deleted bool
+	if err := app.QueryRow(t.Context(), remove, bizA, userID).Scan(&deleted); err != nil || deleted {
+		t.Fatalf("with a reader = %v, %v", deleted, err)
+	}
+	exec(t, owner, "UPDATE memberships SET removed_at = now() WHERE business_id = '"+bizA+"' AND role = 'read_only'")
+	tables := column(t, owner, "SELECT table_name::text FROM information_schema.columns WHERE table_schema='public' AND column_name='business_id'")
+	snapshot := func() map[string][]string {
+		t.Helper()
+		rows := make(map[string][]string)
+		for _, table := range tables {
+			rows[table] = column(t, owner, "SELECT to_jsonb(b)::text FROM "+pgx.Identifier{table}.Sanitize()+" b WHERE business_id = '"+bizB+"' ORDER BY 1")
+			if len(rows[table]) == 0 {
+				t.Errorf("missing test rows for %s", table)
+			}
+		}
+		return rows
+	}
+	before := snapshot()
+	exec(t, app, "BEGIN")
+	if err := app.QueryRow(t.Context(), remove, bizA, userID).Scan(&deleted); err != nil || !deleted {
+		t.Fatalf("with no other member = %v, %v", deleted, err)
+	}
+	exec(t, app, "SELECT set_config('app.business_id', '"+bizB+"', true)")
+	exec(t, app, "SAVEPOINT second_business")
+	if _, err := app.Exec(t.Context(), "DELETE FROM document_pdfs WHERE business_id = '"+bizB+"'"); err == nil {
+		t.Fatal("the deletion allowed deleting another business's PDF")
+	}
+	exec(t, app, "ROLLBACK TO second_business")
+	exec(t, app, "COMMIT")
+	if !cmp.Equal(before, snapshot()) {
+		t.Error("the second business changed")
+	}
+	for _, table := range tables {
+		if left := column(t, owner, "SELECT business_id::text FROM "+pgx.Identifier{table}.Sanitize()+" WHERE business_id = '"+bizA+"'"); len(left) != 0 {
+			t.Errorf("%s still has rows", table)
+		}
+	}
+	if got := column(t, owner, "SELECT id::text FROM businesses"); len(got) != 1 || got[0] != bizB {
+		t.Errorf("businesses left = %v", got)
 	}
 }

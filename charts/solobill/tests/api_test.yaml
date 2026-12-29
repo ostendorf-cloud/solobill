@@ -196,3 +196,20 @@ tests:
     set: { migrate.databaseUrlSecretName: "" }
     asserts:
       - failedTemplate: { errorMessage: "set migrate.databaseUrlSecretName" }
+
+  - it: mounts the password of the account relay
+    template: templates/deployment-api.yaml
+    set:
+      api.smtpHost: relay.example.org
+      api.smtpFrom: mail@example.org
+      api.smtpUsername: solobill
+      api.smtpPasswordSecretName: relay
+      api.smtpPasswordSecretKey: login
+    asserts:
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_SMTP_PORT, value: "587" } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_SMTP_TLS, value: starttls } }
+      - contains: { path: "spec.template.spec.containers[0].env", content: { name: SOLOBILL_SMTP_PASSWORD_FILE, value: /run/secrets/solobill/smtp/password } }
+      - contains: { path: "spec.template.spec.containers[0].volumeMounts", content: { name: smtp, mountPath: /run/secrets/solobill/smtp, readOnly: true } }
+      - contains:
+          path: spec.template.spec.volumes
+          content: { name: smtp, secret: { secretName: relay, items: [{ key: login, path: password }] } }

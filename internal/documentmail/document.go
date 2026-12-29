@@ -5,6 +5,7 @@ package documentmail
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -215,6 +216,11 @@ func (s Service) Submit(ctx context.Context, d Document, in gen.MailSubmission) 
 		params.Failure = &failure
 	}
 	err = db.InBusinessTx(finish, s.Pool, d.Business, func(q *sqlcgen.Queries) error {
+		if _, e := q.LockBusiness(finish, d.Business); db.IsNoRows(e) {
+			return nil
+		} else if e != nil {
+			return fmt.Errorf("lock the business: %w", e)
+		}
 		var e error
 		row, e = q.FinishMail(finish, params)
 		return e

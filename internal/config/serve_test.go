@@ -193,3 +193,33 @@ func TestProviderPresentation(t *testing.T) {
 		})
 	}
 }
+
+func TestAccountSMTP(t *testing.T) {
+	env := complete()
+	env["SOLOBILL_SMTP_HOST"] = "relay.example.org"
+	env["SOLOBILL_SMTP_USERNAME"] = "user"
+	env["SOLOBILL_SMTP_FROM"] = "mail@example.org"
+	file := filepath.Join(t.TempDir(), "password")
+	if err := os.WriteFile(file, []byte("example-value\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	env["SOLOBILL_SMTP_PASSWORD_FILE"] = file
+	s, err := load(env)
+	if err != nil || !s.SMTP.Enabled() || s.SMTP.Relay.Name != "Solobill" || s.SMTP.Relay.Port != 587 || s.SMTP.Relay.Implicit || s.SMTP.Relay.Password.Reveal() != "example-value" {
+		t.Fatal("wrong defaults or password file")
+	}
+	for _, key := range []string{"HOST", "USERNAME", "FROM", "PASSWORD_FILE"} {
+		bad := maps.Clone(env)
+		delete(bad, "SOLOBILL_SMTP_"+key)
+		if _, err := load(bad); err == nil || strings.Contains(err.Error(), "example-value") {
+			t.Error(key)
+		}
+	}
+	for key, value := range map[string]string{"PORT": "65536", "TLS": "plain", "FROM": "a@example.org\nBcc: b@example.org", "PASSWORD": "example-value"} {
+		bad := maps.Clone(env)
+		bad["SOLOBILL_SMTP_"+key] = value
+		if _, err := load(bad); err == nil || strings.Contains(err.Error(), "example-value") {
+			t.Error(key)
+		}
+	}
+}

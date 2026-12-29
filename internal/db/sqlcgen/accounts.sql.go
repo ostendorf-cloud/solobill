@@ -66,6 +66,28 @@ func (q *Queries) ChangeUserEmail(ctx context.Context, arg ChangeUserEmailParams
 	return err
 }
 
+const confirmedBusinesses = `-- name: ConfirmedBusinesses :one
+SELECT business_ids FROM account_deletion_confirmations WHERE user_id = $1
+`
+
+func (q *Queries) ConfirmedBusinesses(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, confirmedBusinesses, userID)
+	var business_ids []uuid.UUID
+	err := row.Scan(&business_ids)
+	return business_ids, err
+}
+
+const countBusinessFiles = `-- name: CountBusinessFiles :one
+SELECT count(*) FROM files WHERE business_id = $1
+`
+
+func (q *Queries) CountBusinessFiles(ctx context.Context, businessID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countBusinessFiles, businessID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countImportDifferences = `-- name: CountImportDifferences :one
 SELECT (
     (SELECT count(*) FROM users u
@@ -115,6 +137,31 @@ func (q *Queries) CountUserBusinesses(ctx context.Context, userID uuid.UUID) (in
 	return count, err
 }
 
+const deleteAccountMailTokens = `-- name: DeleteAccountMailTokens :exec
+DELETE FROM accounts_go.account_mail_tokens WHERE account_id = $1
+`
+
+func (q *Queries) DeleteAccountMailTokens(ctx context.Context, accountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteAccountMailTokens, accountID)
+	return err
+}
+
+const deleteBusiness = `-- name: DeleteBusiness :one
+SELECT solobill_delete_business($1::uuid, $2::uuid)::boolean AS deleted
+`
+
+type DeleteBusinessParams struct {
+	BusinessID uuid.UUID
+	UserID     uuid.UUID
+}
+
+func (q *Queries) DeleteBusiness(ctx context.Context, arg DeleteBusinessParams) (bool, error) {
+	row := q.db.QueryRow(ctx, deleteBusiness, arg.BusinessID, arg.UserID)
+	var deleted bool
+	err := row.Scan(&deleted)
+	return deleted, err
+}
+
 const deleteUserIdentities = `-- name: DeleteUserIdentities :exec
 DELETE FROM user_identities WHERE user_id = $1
 `
@@ -142,6 +189,57 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) erro
 	return err
 }
 
+const deletionImpact = `-- name: DeletionImpact :many
+SELECT business_id::uuid AS business_id, name::text AS name, effect::text AS effect
+FROM solobill_deletion_impact($1::uuid)
+WHERE business_id > $2::uuid
+ORDER BY business_id
+LIMIT $3
+`
+
+type DeletionImpactParams struct {
+	UserID  uuid.UUID
+	After   uuid.UUID
+	MaxRows int32
+}
+
+type DeletionImpactRow struct {
+	BusinessID uuid.UUID
+	Name       string
+	Effect     string
+}
+
+func (q *Queries) DeletionImpact(ctx context.Context, arg DeletionImpactParams) ([]DeletionImpactRow, error) {
+	rows, err := q.db.Query(ctx, deletionImpact, arg.UserID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeletionImpactRow{}
+	for rows.Next() {
+		var i DeletionImpactRow
+		if err := rows.Scan(&i.BusinessID, &i.Name, &i.Effect); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const emailConfirmed = `-- name: EmailConfirmed :one
+SELECT (email_verified_at IS NOT NULL)::boolean AS verified FROM accounts_go.accounts WHERE id = $1
+`
+
+func (q *Queries) EmailConfirmed(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, emailConfirmed, id)
+	var verified bool
+	err := row.Scan(&verified)
+	return verified, err
+}
+
 const ensureUser = `-- name: EnsureUser :exec
 INSERT INTO users (id, email, name) VALUES ($1, $2, '')
 ON CONFLICT (id) DO UPDATE SET email = excluded.email, updated_at = now() WHERE users.email <> excluded.email
@@ -155,6 +253,16 @@ type EnsureUserParams struct {
 // The account and the person of the records share their id.
 func (q *Queries) EnsureUser(ctx context.Context, arg EnsureUserParams) error {
 	_, err := q.db.Exec(ctx, ensureUser, arg.ID, arg.Email)
+	return err
+}
+
+const expireDeletionConfirmations = `-- name: ExpireDeletionConfirmations :exec
+DELETE FROM account_deletion_confirmations c WHERE c.updated_at < $1
+AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = c.user_id)
+`
+
+func (q *Queries) ExpireDeletionConfirmations(ctx context.Context, cutoff time.Time) error {
+	_, err := q.db.Exec(ctx, expireDeletionConfirmations, cutoff)
 	return err
 }
 
@@ -175,6 +283,18 @@ func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (GetUserRow, error)
 	var i GetUserRow
 	err := row.Scan(&i.ID, &i.Email, &i.Name)
 	return i, err
+}
+
+const hasWorkingOwner = `-- name: HasWorkingOwner :one
+SELECT EXISTS (SELECT FROM memberships m WHERE m.business_id = $1 AND m.role = 'owner' AND m.removed_at IS NULL
+AND NOT EXISTS (SELECT FROM accounts_go.account_deletions d WHERE d.account_id = m.user_id))
+`
+
+func (q *Queries) HasWorkingOwner(ctx context.Context, businessID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasWorkingOwner, businessID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const importAccounts = `-- name: ImportAccounts :execrows
@@ -282,23 +402,6 @@ func (q *Queries) LockUser(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	return id_2, err
 }
 
-const lockUserOfIdentity = `-- name: LockUserOfIdentity :exec
-SELECT u.id FROM users u
-JOIN accounts_go.oidc_identities i ON i.account_id = u.id
-WHERE i.issuer = $1 AND i.subject = $2
-FOR NO KEY UPDATE OF u
-`
-
-type LockUserOfIdentityParams struct {
-	Issuer  string
-	Subject string
-}
-
-func (q *Queries) LockUserOfIdentity(ctx context.Context, arg LockUserOfIdentityParams) error {
-	_, err := q.db.Exec(ctx, lockUserOfIdentity, arg.Issuer, arg.Subject)
-	return err
-}
-
 const openInvitations = `-- name: OpenInvitations :many
 SELECT business_id::uuid AS business_id, invitation_id::uuid AS invitation_id, role::text AS role
 FROM solobill_open_invitations($1::text)
@@ -381,6 +484,31 @@ func (q *Queries) ProviderChallenge(ctx context.Context, arg ProviderChallengePa
 	return exists, err
 }
 
+const removeDeletionConfirmation = `-- name: RemoveDeletionConfirmation :exec
+DELETE FROM account_deletion_confirmations WHERE user_id = $1
+`
+
+func (q *Queries) RemoveDeletionConfirmation(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, removeDeletionConfirmation, userID)
+	return err
+}
+
+const saveDeletionConfirmation = `-- name: SaveDeletionConfirmation :exec
+INSERT INTO account_deletion_confirmations (id, user_id, business_ids) VALUES ($1, $2, $3)
+ON CONFLICT (user_id) DO UPDATE SET business_ids = excluded.business_ids, updated_at = now()
+`
+
+type SaveDeletionConfirmationParams struct {
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	BusinessIds []uuid.UUID
+}
+
+func (q *Queries) SaveDeletionConfirmation(ctx context.Context, arg SaveDeletionConfirmationParams) error {
+	_, err := q.db.Exec(ctx, saveDeletionConfirmation, arg.ID, arg.UserID, arg.BusinessIds)
+	return err
+}
+
 const takenEmailKeys = `-- name: TakenEmailKeys :many
 
 SELECT email_key FROM accounts_go.accounts WHERE email_key = ANY($1::text[]) ORDER BY email_key
@@ -461,6 +589,39 @@ func (q *Queries) UnimportedUsers(ctx context.Context) ([]UnimportedUsersRow, er
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const userBankConsents = `-- name: UserBankConsents :many
+SELECT DISTINCT business_id::uuid AS business_id FROM solobill_user_bank_consents($1::uuid)
+WHERE business_id > $2::uuid
+ORDER BY business_id
+LIMIT $3
+`
+
+type UserBankConsentsParams struct {
+	UserID  uuid.UUID
+	After   uuid.UUID
+	MaxRows int32
+}
+
+func (q *Queries) UserBankConsents(ctx context.Context, arg UserBankConsentsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, userBankConsents, arg.UserID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var business_id uuid.UUID
+		if err := rows.Scan(&business_id); err != nil {
+			return nil, err
+		}
+		items = append(items, business_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

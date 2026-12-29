@@ -71,6 +71,22 @@ func (q *Queries) ClaimBankSync(ctx context.Context, leaseSeconds int32) (ClaimB
 	return i, err
 }
 
+const clearBankAuthorization = `-- name: ClearBankAuthorization :exec
+UPDATE bank_connections SET auth_state_hash = NULL, auth_state_user_id = NULL, auth_state_expires_at = NULL, updated_at = now()
+WHERE business_id = $1 AND id = $2 AND auth_state_user_id = $3
+`
+
+type ClearBankAuthorizationParams struct {
+	BusinessID      uuid.UUID
+	ID              uuid.UUID
+	AuthStateUserID *uuid.UUID
+}
+
+func (q *Queries) ClearBankAuthorization(ctx context.Context, arg ClearBankAuthorizationParams) error {
+	_, err := q.db.Exec(ctx, clearBankAuthorization, arg.BusinessID, arg.ID, arg.AuthStateUserID)
+	return err
+}
+
 const countBankConnections = `-- name: CountBankConnections :one
 SELECT count(*) FROM bank_connections WHERE business_id = $1 AND deleted_at IS NULL
 `
@@ -108,6 +124,22 @@ type DeleteBankConnectionAccountsParams struct {
 // The accounts of a connection that are not kept.
 func (q *Queries) DeleteBankConnectionAccounts(ctx context.Context, arg DeleteBankConnectionAccountsParams) error {
 	_, err := q.db.Exec(ctx, deleteBankConnectionAccounts, arg.BusinessID, arg.BankConnectionID, arg.Kept)
+	return err
+}
+
+const endQueuedBankSync = `-- name: EndQueuedBankSync :exec
+UPDATE bank_sync_runs SET state = 'failed', error_code = $3, finished_at = now(), updated_at = now()
+WHERE business_id = $1 AND bank_connection_id = $2 AND state = 'queued'
+`
+
+type EndQueuedBankSyncParams struct {
+	BusinessID       uuid.UUID
+	BankConnectionID uuid.UUID
+	ErrorCode        *string
+}
+
+func (q *Queries) EndQueuedBankSync(ctx context.Context, arg EndQueuedBankSyncParams) error {
+	_, err := q.db.Exec(ctx, endQueuedBankSync, arg.BusinessID, arg.BankConnectionID, arg.ErrorCode)
 	return err
 }
 
@@ -599,6 +631,31 @@ type RemoveBankConnectionParams struct {
 func (q *Queries) RemoveBankConnection(ctx context.Context, arg RemoveBankConnectionParams) error {
 	_, err := q.db.Exec(ctx, removeBankConnection, arg.BusinessID, arg.ID)
 	return err
+}
+
+const revokeBankConsent = `-- name: RevokeBankConsent :execrows
+UPDATE bank_connections SET state = 'revoked', session_id = NULL, key_id = NULL, updated_at = now()
+WHERE business_id = $1 AND id = $2 AND consent_by = $3 AND session_id = $4 AND deleted_at IS NULL
+`
+
+type RevokeBankConsentParams struct {
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	ConsentBy  *uuid.UUID
+	SessionID  []byte
+}
+
+func (q *Queries) RevokeBankConsent(ctx context.Context, arg RevokeBankConsentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeBankConsent,
+		arg.BusinessID,
+		arg.ID,
+		arg.ConsentBy,
+		arg.SessionID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const setBankAuthState = `-- name: SetBankAuthState :exec

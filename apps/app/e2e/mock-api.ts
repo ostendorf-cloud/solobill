@@ -28,6 +28,7 @@ const me: Schemas['Me'] = {
   email: 'erika@example.com',
   name: 'Erika Muster',
   can_create_businesses: true,
+  deletion_needs_confirmed_email: false,
 }
 
 interface State {

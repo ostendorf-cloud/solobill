@@ -4,13 +4,13 @@ The skills apply and are not repeated here.
 
 Ask the user by the skill `ask-user`: through the question tool, not as text at the end of a message. A run without a person returns the question and does not guess.
 
-solobill writes invoices for sole traders in Germany: a Go API and a Nuxt web app. `CONCEPT.md` says what it does and what it leaves out.
+solobill writes invoices for sole traders in Germany: a Go API and a Nuxt web app. See `CONCEPT.md` for scope.
 
 ## Commands
 
-- `task setup`: install the pinned tools and switch on the git hooks.
+- `task setup`: install pinned tools and enable git hooks.
 - `task check`: every check, in parallel. `task --list` names them.
-- `task generate`: the server code, the queries and the web client.
+- `task generate`: server code, queries and web client.
 - `task dev`: PostgreSQL and the stubs from Compose, the API with reload. `task dev:web` starts the web app.
 - `task up`: the whole application from its images.
 
@@ -29,7 +29,7 @@ A feature changes what it needs of:
 
 ## Constraints
 
-- An issued document never changes, and neither does its PDF.
+- An issued document and its PDF never change. Only deleting the whole business with the account of its last member removes them.
 - A stored file never changes, and the storage interface has no delete.
 - Frozen payload versions 1 and 2, `euer.FiguresV1` and `euer.AssetScheduleV1` never change shape, and a stored XRechnung never changes.
 - Every table with `business_id` has a row-level policy. Only `db.InBusinessTx` sets the business.

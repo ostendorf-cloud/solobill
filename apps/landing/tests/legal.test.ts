@@ -67,10 +67,31 @@ describe('the own text of the privacy page', () => {
 
   it('explains the profile, the download, the deletion and what stays', () => {
     for (const [sections, words] of [
-      [german, ['Anzeigenamen', 'Bild', 'ZIP-Datei', 'Konto auch löschen', 'zufällige Kennung', '7 Tagen']],
+      [
+        german,
+        [
+          'Anzeigenamen',
+          'Bild',
+          'ZIP-Datei',
+          'Konto löschen',
+          'Kennung',
+          'Mailserver des Betreibers',
+          'Sicherungen',
+          '7 Tagen',
+        ],
+      ],
       [
         english,
-        ['display name', 'picture', 'ZIP file', 'delete your account', 'random identifier', '7 days'],
+        [
+          'display name',
+          'picture',
+          'ZIP file',
+          'delete your account',
+          'account ID',
+          'mail server',
+          'Backups',
+          '7 days',
+        ],
       ],
     ] as const) {
       const text = sections.find((section) => section.id === 'account')!.paragraphs.join(' ')

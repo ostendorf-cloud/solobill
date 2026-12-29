@@ -309,6 +309,25 @@ test.describe('notifications', () => {
     expect(await device(page)).toBeNull()
   })
 
+  test('keeps this device when a link deletes another account', async ({ page, request }) => {
+    await request.post(`${apiOrigin}/__mock/push`)
+    await request.post(`${apiOrigin}/__mock/account?otherPending`)
+    await page.goto(settings())
+    const toggle = page.getByRole('switch', { name: 'Notify me on this device' })
+    await toggle.click()
+    await expect(toggle).toBeChecked()
+    const before = await device(page)
+    expect(before).toBeTruthy()
+    await page.goto('/account/delete#' + 'A'.repeat(43))
+    await expect(page.getByText('other@example.com', { exact: false })).toBeVisible()
+    const session = page.waitForResponse('**/v1/sessions/current')
+    await page.getByRole('button', { name: 'Delete account for good' }).click()
+    expect((await session).status()).toBe(200)
+    await page.goto(settings())
+    await expect(toggle).toBeChecked()
+    expect(await device(page)).toBe(before)
+  })
+
   test('ends on the device with the sign-out', async ({ page, request }) => {
     await request.post(`${apiOrigin}/__mock/push`)
     await page.goto(settings())

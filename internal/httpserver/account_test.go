@@ -28,6 +28,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	accounts "github.com/ostendorf-cloud/accounts-go"
+
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
 )
@@ -619,7 +621,7 @@ func TestDeletingAnAccount(t *testing.T) {
 		t.Fatal("deleted without a proof")
 	}
 	w := owner.do(http.MethodPost, deletePath, proof)
-	if w.Code != http.StatusConflict || problemCode(w) != "last_owner" {
+	if w.Code != http.StatusConflict || problemCode(w) != "deletion_refused" {
 		t.Fatalf("the only owner = %d %s", w.Code, w.Body)
 	}
 	// Nothing is lost: the session works and so does the same proof after the transfer.
@@ -632,7 +634,7 @@ func TestDeletingAnAccount(t *testing.T) {
 	// Before any cleanup the deleted owner counts no more.
 	refused(member, http.MethodPut, owner.base+"/members/"+memberID, object{"role": "member"}, http.StatusConflict, gen.LastOwner)
 	w = member.do(http.MethodPost, deletePath, object{"challenge": member.proveDeletion(guest)})
-	if w.Code != http.StatusConflict || problemCode(w) != "last_owner" {
+	if w.Code != http.StatusConflict || problemCode(w) != "deletion_refused" {
 		t.Errorf("the owner that is left = %d %s", w.Code, w.Body)
 	}
 
@@ -756,7 +758,7 @@ func TestANewAddressDuringTheDeletion(t *testing.T) {
 	if w := f.do(request{method: http.MethodGet, path: back, cookies: cookies}); w.Code != http.StatusSeeOther {
 		t.Fatalf("callback = %d", w.Code)
 	}
-	// The deletion has the person and is about to lock the account when the sign-in starts.
+	// The deletion has the account and the person when the sign-in starts.
 	signedIn := make(chan int, 1)
 	f.queries.set(func(ctx context.Context, sql string) context.Context {
 		if !strings.Contains(sql, "name: LockSoleOwnerships ") {
@@ -863,5 +865,359 @@ func TestTheAccountRoutesOfTheContract(t *testing.T) {
 	}
 	if routes < 30 {
 		t.Errorf("found %d routes", routes)
+	}
+}
+
+type accountMailbox struct {
+	messages   []accounts.Message
+	full, fail bool
+}
+
+func (m *accountMailbox) Send(_ context.Context, msg accounts.Message) error {
+	m.messages = append(m.messages, msg)
+	if m.fail {
+		return fmt.Errorf("delivery failed")
+	}
+	return nil
+}
+
+func (m *accountMailbox) submit(job func(context.Context)) bool {
+	if m.full {
+		return false
+	}
+	job(context.Background())
+	return true
+}
+
+func (m *accountMailbox) token(t *testing.T, purpose accounts.MailPurpose) object {
+	t.Helper()
+	if len(m.messages) == 0 || m.messages[len(m.messages)-1].Purpose != purpose {
+		t.Fatalf("missing message for %s", purpose)
+	}
+	return object{"token": m.messages[len(m.messages)-1].Token}
+}
+
+func (m *accountMailbox) fixture(t *testing.T) *fixture {
+	t.Helper()
+	return accountFixture(t, 0, &accounts.MailConfig{Mail: m, Submit: m.submit})
+}
+
+func TestDeletionByMail(t *testing.T) {
+	t.Parallel()
+	m := &accountMailbox{}
+	f := m.fixture(t)
+	p := f.person(ada)
+	other := f.person(bob)
+	second := f.person(ada)
+	me := call[gen.Me](p, http.MethodGet, "/v1/me", nil, http.StatusOK)
+	if !me.DeletionNeedsConfirmedEmail || len(m.messages) != 0 {
+		t.Fatal("the provider claim confirmed the mailbox or sign-in sent mail")
+	}
+	proof := object{"challenge": p.proveDeletion(ada)}
+	refusal := call[object](p, http.MethodPost, deletePath, proof, http.StatusConflict)
+	if refusal["reason"] != "email_unconfirmed" || len(m.messages) != 0 {
+		t.Fatal("an unconfirmed address could request deletion")
+	}
+	if w := p.do(http.MethodPost, "/v1/accounts/current/email-confirmation", nil); w.Code != http.StatusAccepted {
+		t.Fatalf("confirmation = %d", w.Code)
+	}
+	if w := other.do(http.MethodPost, "/v1/email-confirmations/confirm", m.token(t, accounts.Confirmation)); w.Code != http.StatusNoContent {
+		t.Fatalf("verify = %d", w.Code)
+	}
+	requestLink := func() object {
+		t.Helper()
+		proof["challenge"] = p.proveDeletion(ada)
+		if got := call[object](p, http.MethodPost, deletePath, proof, http.StatusAccepted); got["status"] != "confirmation_pending" {
+			t.Fatal(got)
+		}
+		return m.token(t, accounts.DeletionConfirmation)
+	}
+	first := requestLink()
+	if got := call[object](p, http.MethodGet, deletePath, nil, http.StatusOK); got["pending"] != true {
+		t.Fatal(got)
+	}
+	for _, person := range []person{p, second} {
+		person.userID()
+	}
+	const confirm = "/v1/account-deletions/confirm"
+	const preview = "/v1/account-deletions/preview"
+	call[object](other, http.MethodPost, preview, first, http.StatusOK)
+	if w := p.do(http.MethodDelete, deletePath, nil); w.Code != http.StatusNoContent {
+		t.Fatal(w.Code)
+	}
+	call[object](other, http.MethodPost, confirm, first, http.StatusBadRequest)
+	link := requestLink()
+	proof["challenge"] = p.proveDeletion(ada)
+	proof["business_ids"] = []string{uuid.NewString()}
+	if got := call[object](p, http.MethodPost, deletePath, proof, http.StatusConflict); got["reason"] != "businesses_changed" {
+		t.Fatal(got)
+	}
+	call[object](other, http.MethodPost, preview, link, http.StatusOK)
+	delete(proof, "business_ids")
+	link = requestLink()
+	p.shop()
+	if got := call[object](other, http.MethodPost, confirm, link, http.StatusConflict); got["reason"] != "businesses_changed" {
+		t.Fatal(got)
+	}
+	p.userID()
+}
+
+func TestConfirmDeletionOfAnotherSession(t *testing.T) {
+	t.Parallel()
+	m := &accountMailbox{}
+	f := m.fixture(t)
+	p := f.person(ada)
+	other := f.person(bob)
+	f.rows("UPDATE accounts_go.accounts SET email_verified_at=now() WHERE id=$1 RETURNING id::text", p.userID())
+	proof := object{"challenge": p.proveDeletion(ada)}
+	call[object](p, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	link := m.token(t, accounts.DeletionConfirmation)
+	if got := call[object](other, http.MethodPost, "/v1/account-deletions/confirm", link, http.StatusAccepted); got["status"] != "accepted" {
+		t.Fatal(got)
+	}
+	call[object](other, http.MethodPost, "/v1/account-deletions/confirm", link, http.StatusBadRequest)
+	other.userID()
+	refused(p, http.MethodGet, "/v1/me", nil, http.StatusUnauthorized, gen.Unauthenticated)
+}
+
+func TestDeleteSoleBusiness(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	owner := f.person(ada).taxed()
+	invoice := owner.issue(owner.draft(1900))
+	owner.pay(invoice, invoice.Totals.GrossCents)
+	owner.pdf(invoice)
+	owner.spent("2025-03-02", "goods", 1900, 1190)
+	owner.record(older("linear", "2024-07-01", 36, 360000, 2025, 300000))
+	owner.closeYear(2025)
+	owner.reopen(2025)
+	owner.closeYear(2025)
+	call[gen.Business](owner.person, http.MethodPut, owner.base+"/logo", upload{name: "l.png", content: picture(t, 3)}, http.StatusOK)
+	files := map[string][]byte{}
+	for _, id := range f.rows("SELECT id::text FROM files WHERE business_id=$1", owner.id) {
+		content, err := os.ReadFile(owner.stored(id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[id] = content
+	}
+	if len(files) < 2 {
+		t.Fatal("expected a stored receipt and logo")
+	}
+	other := f.person(bob).shop()
+	impact := call[gen.DeletionImpact](owner.person, http.MethodGet, "/v1/accounts/current/deletion-impact", nil, http.StatusOK)
+	if len(impact.Businesses) != 1 || impact.Businesses[0].Id.String() != owner.id || impact.Businesses[0].Effect != gen.Delete {
+		t.Fatal(impact)
+	}
+	proof := object{"challenge": owner.proveDeletion(ada)}
+	for _, tc := range []struct {
+		ids    any
+		status int
+		reason string
+	}{
+		{nil, 409, "businesses_unconfirmed"},
+		{[]string{}, 409, "businesses_changed"},
+		{[]string{other.id}, 409, "businesses_changed"},
+		{[]string{owner.id, other.id}, 409, "businesses_changed"},
+		{[]string{owner.id, owner.id}, 400, ""},
+	} {
+		if tc.ids != nil {
+			proof["business_ids"] = tc.ids
+		}
+		got := call[object](owner.person, http.MethodPost, deletePath, proof, tc.status)
+		if tc.reason != "" && got["reason"] != tc.reason {
+			t.Fatal(got)
+		}
+	}
+	proof["business_ids"] = []string{owner.id}
+	call[object](owner.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	for range 2 {
+		if err := f.auth.CleanUp(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := f.rows("SELECT id::text FROM businesses"); len(got) != 1 || got[0] != other.id {
+		t.Fatal(got)
+	}
+	for id, before := range files {
+		after, err := os.ReadFile(owner.stored(id))
+		if err != nil || !bytes.Equal(before, after) {
+			t.Fatalf("stored object %s changed: %v", id, err)
+		}
+	}
+	other.userID()
+}
+
+func TestDeletionDeliveryFailures(t *testing.T) {
+	t.Parallel()
+	m := &accountMailbox{}
+	f := m.fixture(t)
+	p := f.person(ada)
+	f.rows("UPDATE accounts_go.accounts SET email_verified_at=now() WHERE id=$1 RETURNING id::text", p.userID())
+	requestLink := func(status int) {
+		t.Helper()
+		call[object](p, http.MethodPost, deletePath, object{"challenge": p.proveDeletion(ada)}, status)
+	}
+	const preview = "/v1/account-deletions/preview"
+	requestLink(http.StatusAccepted)
+	old := m.token(t, accounts.DeletionConfirmation)
+	m.full = true
+	requestLink(http.StatusTooManyRequests)
+	call[object](p, http.MethodPost, preview, old, http.StatusBadRequest)
+	m.full, m.fail = false, true
+	requestLink(http.StatusAccepted)
+	call[object](p, http.MethodPost, preview, m.token(t, accounts.DeletionConfirmation), http.StatusBadRequest)
+	m.fail = false
+	requestLink(http.StatusAccepted)
+	f.clock.Advance(31 * time.Minute)
+	call[object](p, http.MethodPost, preview, m.token(t, accounts.DeletionConfirmation), http.StatusBadRequest)
+	p.userID()
+}
+
+func TestTwoOwnersConfirmDeletion(t *testing.T) {
+	t.Parallel()
+	m := &accountMailbox{}
+	f := m.fixture(t)
+	first := f.person(ada).shop()
+	second := first.join(bob, "owner")
+	var links []object
+	for _, person := range []struct {
+		person
+		address string
+	}{{first.person, ada}, {second, bob}} {
+		f.rows("UPDATE accounts_go.accounts SET email_verified_at=now() WHERE id=$1 RETURNING id::text", person.userID())
+		call[object](person.person, http.MethodPost, deletePath, object{"challenge": person.proveDeletion(person.address)}, http.StatusAccepted)
+		links = append(links, m.token(t, accounts.DeletionConfirmation))
+	}
+	var done sync.WaitGroup
+	results := make([]int, 2)
+	for i, link := range links {
+		done.Go(func() {
+			results[i] = f.do(request{method: http.MethodPost, path: "/v1/account-deletions/confirm", origin: appURL, body: link}).Code
+		})
+	}
+	done.Wait()
+	slices.Sort(results)
+	if !slices.Equal(results, []int{http.StatusAccepted, http.StatusConflict}) {
+		t.Fatal(results)
+	}
+}
+
+func TestNewAddressInvalidatesDeletionLink(t *testing.T) {
+	t.Parallel()
+	m := &accountMailbox{}
+	f := m.fixture(t)
+	owner := f.person(ada).shop()
+	f.rows("UPDATE accounts_go.accounts SET email_verified_at=now() WHERE id=$1 RETURNING id::text", owner.userID())
+	proof := object{"challenge": owner.proveDeletion(ada), "business_ids": []string{owner.id}}
+	call[object](owner.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	link := m.token(t, accounts.DeletionConfirmation)
+	cookies, w := f.signIn("ada.new@example.com", map[string]any{"sub": "sub-" + ada})
+	if cookies == nil {
+		t.Fatalf("new address = %d", w.Code)
+	}
+	p := person{f, cookies}
+	call[object](p, http.MethodPost, "/v1/account-deletions/preview", link, http.StatusBadRequest)
+	if !call[gen.Me](p, http.MethodGet, "/v1/me", nil, http.StatusOK).DeletionNeedsConfirmedEmail {
+		t.Fatal("new address has old confirmation")
+	}
+}
+
+func TestInvitationCannotReopenDeletedBusiness(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	owner := f.person(ada).shop()
+	call[gen.Invitation](owner.person, http.MethodPost, owner.base+"/invitations", object{"email": bob, "role": "owner"}, http.StatusCreated)
+	proof := object{"challenge": owner.proveDeletion(ada), "business_ids": []string{owner.id}}
+	call[object](owner.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	other := f.person(bob)
+	if got := f.rows("SELECT user_id::text FROM memberships WHERE business_id=$1 AND user_id=$2", owner.id, other.userID()); len(got) != 0 {
+		t.Fatal("invitation reopened the business")
+	}
+	if err := f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestConcurrentCleanupOfTwoBusinesses(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	p := f.person(ada)
+	first, second := p.shop(), p.shop()
+	shared := p.shop()
+	other := shared.join(bob, "owner")
+	issued := shared.issue(shared.draft(0))
+	before := shared.pdf(issued)
+	proof := object{"challenge": p.proveDeletion(ada), "business_ids": []string{second.id, first.id}}
+	call[object](p, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	var done sync.WaitGroup
+	for range 2 {
+		done.Go(func() {
+			if err := f.auth.CleanUp(t.Context()); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	done.Wait()
+	if got := f.rows("SELECT id::text FROM businesses"); !slices.Equal(got, []string{shared.id}) {
+		t.Fatal(got)
+	}
+	shared.person = other
+	if !bytes.Equal(before, shared.pdf(issued)) {
+		t.Fatal("the shared invoice changed")
+	}
+}
+
+func TestCleanupRetriesOnlyFailedBusiness(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	p := f.person(ada)
+	var ids []string
+	for range 11 {
+		ids = append(ids, p.shop().id)
+	}
+	slices.Sort(ids)
+	impact := call[gen.DeletionImpact](p, http.MethodGet, deletePath+"-impact", nil, http.StatusOK)
+	if len(impact.Businesses) != len(ids) {
+		t.Fatal("incomplete impact")
+	}
+	call[object](p, http.MethodPost, deletePath, object{"challenge": p.proveDeletion(ada), "business_ids": ids}, http.StatusAccepted)
+	f.rows("ALTER TABLE memberships ADD CONSTRAINT fail_leave CHECK (removed_at IS NULL OR business_id <> '" + ids[0] + "')")
+	if err := f.auth.CleanUp(t.Context()); err == nil {
+		t.Fatal("cleanup did not report the failed membership")
+	}
+	if got := f.rows("SELECT id::text FROM businesses"); !slices.Equal(got, ids[:1]) {
+		t.Fatal(got)
+	}
+	f.rows("ALTER TABLE memberships DROP CONSTRAINT fail_leave")
+	if err := f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.rows("SELECT id::text FROM businesses"); len(got) != 0 {
+		t.Fatal(got)
+	}
+}
+
+func TestInvitationDuringAccountDeletion(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	owner := f.person(ada).shop()
+	call[gen.Invitation](owner.person, http.MethodPost, owner.base+"/invitations", object{"email": bob, "role": "owner"}, http.StatusCreated)
+	proof := object{"challenge": owner.proveDeletion(ada), "business_ids": []string{owner.id}}
+	var status int
+	var other person
+	var done sync.WaitGroup
+	done.Go(func() { status = owner.do(http.MethodPost, deletePath, proof).Code })
+	done.Go(func() { other = f.person(bob) })
+	done.Wait()
+	joined := len(f.rows("SELECT user_id::text FROM memberships WHERE business_id=$1 AND user_id=$2", owner.id, other.userID())) != 0
+	if joined && status != http.StatusConflict || !joined && status != http.StatusAccepted {
+		t.Fatalf("joined = %v, deletion = %d", joined, status)
+	}
+	if err := f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if exists := len(f.rows("SELECT id::text FROM businesses WHERE id=$1", owner.id)) != 0; exists != joined {
+		t.Fatal("unexpected business after cleanup")
 	}
 }

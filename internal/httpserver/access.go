@@ -23,7 +23,7 @@ import (
 )
 
 // accountRoutes belong to accounts-go.
-var accountRoutes = []string{"/v1/accounts/", "/v1/sessions", "/v1/sessions/", "/v1/oidc/", "/v1/sign-in-methods"}
+var accountRoutes = []string{"/v1/account-deletions/", "/v1/email-confirmations/", "/v1/accounts/", "/v1/sessions", "/v1/sessions/", "/v1/oidc/", "/v1/sign-in-methods"}
 
 // publicRoutes need no session. Every other route needs one, and the
 // routes of accounts-go decide for themselves.

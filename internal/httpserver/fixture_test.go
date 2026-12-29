@@ -21,11 +21,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	accounts "github.com/ostendorf-cloud/accounts-go"
+
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/auth"
+	"github.com/ostendorf-cloud/solobill/internal/connection"
 	"github.com/ostendorf-cloud/solobill/internal/db/dbtest"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
@@ -209,6 +214,10 @@ func newFixture(t *testing.T, change ...func(*httpserver.Options)) *fixture {
 
 // newFixtureWithPool is newFixture with a number of connections, 0 for the default of pgx.
 func newFixtureWithPool(t *testing.T, conns int32, change ...func(*httpserver.Options)) *fixture {
+	return accountFixture(t, conns, nil, change...)
+}
+
+func accountFixture(t *testing.T, conns int32, mail *accounts.MailConfig, change ...func(*httpserver.Options)) *fixture {
 	t.Helper()
 	database := dbtest.NewMigrated(t)
 	config, err := pgxpool.ParseConfig(database.App)
@@ -238,7 +247,11 @@ func newFixtureWithPool(t *testing.T, conns int32, change ...func(*httpserver.Op
 	f.stub, f.issuer, f.provider = stub, server.URL, server.Client()
 	f.provider.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	logger := slog.New(slog.NewJSONHandler(f.logs, nil))
+	connections := &connection.Service{Pool: pool, Logger: logger, Now: f.clock.Now}
 	f.auth, err = auth.New(auth.Options{
+		Mail: mail, EndConsents: func(ctx context.Context, b, user uuid.UUID, whole bool, accepted time.Time) error {
+			return connections.EndConsents(ctx, b, user, whole, accepted)
+		},
 		Pool: pool, Logger: logger, Issuer: server.URL, ClientID: "solobill", ClientSecret: "stub-secret", ProviderName: "Stub", ProviderKind: "keycloak",
 		AllowedEmails: []string{ada, bob}, AppURL: appURL, SessionTTL: 800 * 24 * time.Hour, Now: f.clock.Now,
 		Keys: auth.Keys{Current: "1", ByName: map[string][]byte{"1": bytes.Repeat([]byte("k"), 32)}}, Transport: f.provider.Transport,
@@ -258,6 +271,9 @@ func newFixtureWithPool(t *testing.T, conns int32, change ...func(*httpserver.Op
 	}
 	for _, c := range change {
 		c(&options)
+	}
+	if options.Connections != nil {
+		connections = options.Connections
 	}
 	f.handler = httpserver.New(options)
 	return f

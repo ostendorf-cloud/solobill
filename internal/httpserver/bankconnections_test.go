@@ -766,3 +766,221 @@ func TestTheConnectionIsOffWithoutAKey(t *testing.T) {
 		refused(s.person, o.method, s.base+o.path, o.body, http.StatusConflict, gen.BankConnectionOff)
 	}
 }
+
+func TestDeletionEndsBankConsent(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	c := b.assign(b.connect())
+	other := b.join(bob, "owner")
+	b.consent(c)
+	b.sync(c)
+	proof := object{"challenge": b.proveDeletion(ada)}
+	call[object](b.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	b.person = other
+	got := b.connection(c)
+	if got.State != "revoked" || current(got).MoneyAccountId == nil || b.stub.EndedSessions() != 1 {
+		t.Fatalf("after deletion: %v, %d sessions ended", got.State, b.stub.EndedSessions())
+	}
+	b.work()
+	if got := b.f.rows("SELECT state || ':' || error_code FROM bank_sync_runs WHERE bank_connection_id=$1", c.Id); !slices.Equal(got, []string{"failed:" + connection.CodeRevoked}) {
+		t.Fatal(got)
+	}
+	if got := b.f.rows("SELECT id::text FROM bank_connections WHERE id=$1 AND auth_state_user_id IS NOT NULL", c.Id); len(got) != 0 {
+		t.Fatal("the pending authorization survived")
+	}
+	if got := b.back(b.consent(c), b.cookies); got != connection.Connected {
+		t.Fatal(got)
+	}
+	if current(b.connection(c)).MoneyAccountId == nil {
+		t.Fatal("lost the assignment after renewal")
+	}
+}
+
+func TestDeletionEndsAllBusinessConsents(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	b.connect()
+	owner := b.person
+	b.person = b.join(bob, "owner")
+	b.connect()
+	call[struct{}](owner, http.MethodDelete, b.base+"/members/"+b.userID(), nil, http.StatusNoContent)
+	b.person = owner
+	proof := object{"challenge": b.proveDeletion(ada), "business_ids": []string{b.id}}
+	call[object](b.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if b.stub.EndedSessions() != 2 || len(b.f.rows("SELECT id::text FROM businesses WHERE id=$1", b.id)) != 0 {
+		t.Fatal("business or consent left")
+	}
+}
+
+func TestDeletionRetriesBankFailure(t *testing.T) {
+	t.Parallel()
+	for _, expired := range []bool{false, true} {
+		b := newBanking(t)
+		b.addApplication()
+		c := b.connect()
+		original := b.connections.Provider
+		unavailable := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}))
+		t.Cleanup(unavailable.Close)
+		b.connections.Provider = enablebanking.New(unavailable.URL, nil)
+		proof := object{"challenge": b.proveDeletion(ada), "business_ids": []string{b.id}}
+		call[object](b.person, http.MethodPost, deletePath, proof, http.StatusAccepted)
+		if err := b.f.auth.CleanUp(t.Context()); err == nil {
+			t.Fatal("cleanup finished despite the bank failure")
+		}
+		if got := b.f.rows("SELECT id::text FROM bank_connections WHERE id=$1 AND session_id IS NOT NULL", c.Id); len(got) != 1 {
+			t.Fatal("the session was lost before retry")
+		}
+		if expired {
+			b.f.clock.Advance(24 * time.Hour)
+		} else {
+			b.connections.Provider = original
+		}
+		if err := b.f.auth.CleanUp(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if got := b.f.rows("SELECT id::text FROM businesses WHERE id=$1", b.id); len(got) != 0 {
+			t.Fatal("the business was left behind")
+		}
+		if (b.stub.EndedSessions() == 0) != expired {
+			t.Fatal("unexpected remote revocation")
+		}
+	}
+}
+
+func TestDeletionEndsFormerMembersConsent(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	// More businesses than one page of consents, none with a current membership.
+	id := b.userID()
+	const count = 11
+	for i := range count {
+		if i > 0 {
+			b.books = b.taxed()
+		}
+		b.addApplication()
+		b.connect()
+		other := b.join(bob, "owner")
+		call[struct{}](other, http.MethodDelete, b.base+"/members/"+id, nil, http.StatusNoContent)
+	}
+	call[object](b.person, http.MethodPost, deletePath, object{"challenge": b.proveDeletion(ada)}, http.StatusAccepted)
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if b.stub.EndedSessions() != count || len(b.f.rows("SELECT id::text FROM bank_connections WHERE state='revoked' AND session_id IS NULL")) != count {
+		t.Fatal("former member's consent survived")
+	}
+}
+
+func TestRenewalDuringDeletion(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	c := b.connect()
+	other := b.join(bob, "owner")
+	call[object](b.person, http.MethodPost, deletePath, object{"challenge": b.proveDeletion(ada)}, http.StatusAccepted)
+	b.person = other
+	back := b.consent(c)
+	original := b.connections.Provider
+	// Renew when the old session is being ended, before the cleanup takes the business lock.
+	ending := make(chan struct{})
+	renewed := make(chan struct{})
+	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		close(ending)
+		<-renewed
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(relay.Close)
+	b.connections.Provider = enablebanking.New(relay.URL, nil)
+	finished := make(chan error, 1)
+	go func() { finished <- b.f.auth.CleanUp(t.Context()) }()
+	select {
+	case err := <-finished:
+		t.Fatalf("cleanup returned before ending the session: %v", err)
+	case <-ending:
+	}
+	func() {
+		defer close(renewed)
+		b.connections.Provider = original
+		if b.back(back, other.cookies) != connection.Connected {
+			t.Fatal("renewal failed")
+		}
+	}()
+	if err := <-finished; err != nil {
+		t.Fatal(err)
+	}
+	if got := b.connection(c); got.State != "active" {
+		t.Fatal("renewal was revoked")
+	}
+}
+
+func TestDeletionWithUnreadableSession(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	c := b.connect()
+	other := b.join(bob, "owner")
+	b.owner("UPDATE bank_connections SET session_id = 'broken' WHERE id=$1", c.Id)
+	call[object](b.person, http.MethodPost, deletePath, object{"challenge": b.proveDeletion(ada)}, http.StatusAccepted)
+	if err := b.f.auth.CleanUp(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	b.person = other
+	if b.stub.EndedSessions() != 0 || b.connection(c).State != "revoked" {
+		t.Fatal("unreadable session was not retired locally")
+	}
+}
+
+func TestRunningSyncDuringDeletion(t *testing.T) {
+	t.Parallel()
+	b := newBanking(t)
+	b.addApplication()
+	c := b.assign(b.connect())
+	other := b.join(bob, "owner")
+	b.sync(c)
+	reading, resume := make(chan struct{}), make(chan struct{})
+	var once sync.Once
+	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodDelete {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		once.Do(func() { close(reading); <-resume })
+		b.stub.ServeHTTP(w, r)
+	}))
+	t.Cleanup(relay.Close)
+	b.connections.Provider = enablebanking.New(relay.URL, nil)
+	done := make(chan error, 1)
+	go func() { _, err := b.worker.Once(t.Context()); done <- err }()
+	func() {
+		defer close(resume)
+		select {
+		case <-reading:
+		case err := <-done:
+			t.Fatalf("sync returned before reading: %v", err)
+		}
+		call[object](b.person, http.MethodPost, deletePath, object{"challenge": b.proveDeletion(ada)}, http.StatusAccepted)
+		if err := b.f.auth.CleanUp(t.Context()); err == nil {
+			t.Fatal("expected a retry")
+		}
+	}()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	b.person = other
+	if len(b.transactions()) != 0 || len(b.imports()) != 0 {
+		t.Fatal("imported after membership ended")
+	}
+}

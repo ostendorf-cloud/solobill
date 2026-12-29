@@ -193,3 +193,19 @@ func TestLongHeaders(t *testing.T) {
 		t.Fatal("wrong decoded sender")
 	}
 }
+
+func TestPrivateOperatorRelay(t *testing.T) {
+	tr := Transport{
+		Lookup: func(context.Context, string, string) ([]netip.Addr, error) {
+			return []netip.Addr{netip.MustParseAddr("10.0.0.1")}, nil
+		},
+		Dial: func(context.Context, string, string) (net.Conn, error) { return nil, io.EOF },
+	}
+	if _, reason := tr.connect(t.Context(), Relay{}); reason != "dns" {
+		t.Fatal(reason)
+	}
+	tr.OperatorRelay = true
+	if _, reason := tr.connect(t.Context(), Relay{}); reason != "connection" {
+		t.Fatal(reason)
+	}
+}

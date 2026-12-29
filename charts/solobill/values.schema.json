@@ -295,6 +295,13 @@
           "type": "string",
           "minLength": 1
         },
+        "smtpHost": { "type": "string" },
+        "smtpPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "smtpTls": { "type": "string", "enum": ["starttls", "tls"] },
+        "smtpFrom": { "type": "string" },
+        "smtpUsername": { "type": "string" },
+        "smtpPasswordSecretName": { "type": "string" },
+        "smtpPasswordSecretKey": { "type": "string", "minLength": 1 },
         "vapidPublicKey": {
           "type": "string"
         },

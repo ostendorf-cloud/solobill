@@ -123,7 +123,7 @@ func (w *Worker) Once(ctx context.Context) (bool, error) {
 		return true, ctx.Err()
 	}
 	code, state := classify(err)
-	if code != "" {
+	if code != "" && !errors.Is(err, errGone) {
 		w.logger().WarnContext(ctx, "a sync ended with an error", "sync_run_id", r.id, "code", code)
 	}
 	return true, w.finish(ctx, r, code, state)
@@ -170,7 +170,9 @@ func (w *Worker) finish(ctx context.Context, r *run, code, connectionState strin
 	finished := false
 	err := db.InBusinessTx(ctx, w.Pool, r.business, func(q *sqlcgen.Queries) error {
 		// The lock orders this with a renewal, which ends a running sync as it stores the new session.
-		if _, err := q.LockBusiness(ctx, r.business); err != nil {
+		if _, err := q.LockBusiness(ctx, r.business); db.IsNoRows(err) {
+			return nil
+		} else if err != nil {
 			return fmt.Errorf("lock the business: %w", err)
 		}
 		n, err := q.FinishBankSync(ctx, sqlcgen.FinishBankSyncParams{BusinessID: r.business, ID: r.id, State: state, ErrorCode: errorCode})
@@ -300,11 +302,21 @@ func (w *Worker) account(ctx context.Context, client *enablebanking.Client, r *r
 	}
 	today := time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)
 	return db.InBusinessTx(ctx, w.Pool, r.business, func(q *sqlcgen.Queries) error {
-		if _, err := q.LockBusiness(ctx, r.business); err != nil {
+		if _, err := q.LockBusiness(ctx, r.business); db.IsNoRows(err) {
+			return errGone
+		} else if err != nil {
 			return fmt.Errorf("lock the business: %w", err)
 		}
 		if err := w.extend(ctx, q, r, 0); err != nil {
 			return err
+		}
+		// The membership may have ended while the bank was sending the pages.
+		member, err := q.GetMembership(ctx, sqlcgen.GetMembershipParams{BusinessID: r.business, UserID: r.consentBy})
+		if db.IsNoRows(err) || err == nil && member.RemovedAt != nil {
+			return errGone
+		}
+		if err != nil {
+			return fmt.Errorf("check the consent holder: %w", err)
 		}
 		now, err := q.ListBankConnectionAccounts(ctx, sqlcgen.ListBankConnectionAccountsParams{BusinessID: r.business, BankConnectionID: &r.connection})
 		if err != nil {
