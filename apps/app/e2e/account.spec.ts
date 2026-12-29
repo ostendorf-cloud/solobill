@@ -214,7 +214,7 @@ for (const locale of ['en-US', 'de-DE'] as const) {
         await confirm.click()
         await expect(page.getByText(text.done, { exact: false })).toBeVisible()
         expect(calls).toBe(1)
-        await page.goto('/account/delete')
+        await page.goto('about:blank')
         const replay = page.waitForResponse('**/v1/account-deletions/preview')
         await page.goto(link)
         expect((await replay).status()).toBe(400)
