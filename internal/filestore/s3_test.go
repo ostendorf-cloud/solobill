@@ -44,6 +44,8 @@ type fakeS3 struct {
 	// NoSuchVersion.
 	missingStatus int
 	missingCode   string
+	// late is how many reads miss an object that was just stored, as on a server that has no copy yet.
+	late int
 	// broken answers every read with 500.
 	broken bool
 }
@@ -123,6 +125,11 @@ func (f *fakeS3) putRetention(w http.ResponseWriter, r *http.Request, key string
 func (f *fakeS3) read(w http.ResponseWriter, r *http.Request, key string) {
 	if f.broken {
 		f.fail(w, http.StatusInternalServerError, "InternalError")
+		return
+	}
+	if f.late > 0 {
+		f.late--
+		f.fail(w, http.StatusNotFound, "NoSuchKey")
 		return
 	}
 	n, err := strconv.Atoi(r.URL.Query().Get("versionId"))
@@ -213,6 +220,18 @@ func TestS3Put(t *testing.T) {
 				t.Errorf("requests %v", fake.requests)
 			}
 		})
+	}
+}
+
+func TestS3PutWaitsForTheCopyOfAnotherServer(t *testing.T) {
+	t.Parallel()
+	fake := &fakeS3{late: 3}
+	got, err := s3(t, fake, filestore.LockGovernance).Put(t.Context(), object("business/file", []byte("x")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Version != "1" || len(fake.objects["business/file"]) != 1 || len(fake.requests) != 5 {
+		t.Errorf("stored %+v with %v", got, fake.requests)
 	}
 }
 
