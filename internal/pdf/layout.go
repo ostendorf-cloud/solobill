@@ -448,6 +448,12 @@ func tooWideReason(w string, c cell) string {
 	return fmt.Sprintf("word too wide for the cell: %q needs more than %.0f mm", shortWord(w), math.Floor(c.widthMM))
 }
 
+// Cells of document-v5, with the position column's insets taken off.
+var (
+	cellPositionV5   = cell{9 - 2*1, 9.6, bold}
+	cellSenderCityV5 = cell{85, 6.5, regular}
+)
+
 // descriptionV5 subtracts fixed columns and both horizontal insets.
 func descriptionV5(vat bool) cell {
 	width := 170.0 - 9 - 17 - 24 - 26 - 22 - 2

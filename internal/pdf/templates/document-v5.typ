@@ -115,35 +115,50 @@
 })
 #place(top + left, dy: 26mm, block(width: 170mm, fit(flush-right: true, mark => text(size: 17pt, mark("title", d.title)))))
 #v(37mm, weak: false)
-#let address = block(width: 85mm, {
-  fit(mark => text(size: 7.4pt, {
-    for (i, part) in d.at("sender", default: ()).enumerate() {
-      if i > 0 {h(1.2mm); text(fill: rule, "|"); h(1.2mm)}
-      text(weight: if i == 0 {"bold"} else {"regular"}, mark("seller.address",part))
-    }
-  }))
+#let address-width = 85mm
+#let sender(mark, size) = text(size: size, {
+  for (i, part) in d.at("sender", default: ()).enumerate() {
+    if i > 0 {h(1.2mm); text(fill: rule, "|"); h(1.2mm)}
+    text(weight: if i == 0 {"bold"} else {"regular"}, mark("seller.address", part))
+  }
+})
+#let address = block(width: address-width, {
+  fit(mark => context {
+    let size = (7.4pt, 7.1pt, 6.8pt).find(size =>
+      measure(sender((_, s) => s, size)).width <= address-width
+    )
+    sender(mark, if size == none { 6.5pt } else { size })
+  })
   v(1mm)
   fit(mark => lines-of(mark, d.recipient_paths, d.recipient_lines))
 })
 #context {
   block(height: calc.max(48mm, measure(address).height), address)
 }
+#let meta-label(m, mark) = text(size: 8.6pt, weight: "bold", mark("template.meta", m.label))
+#let meta-value(m, mark) = text(size: 8.6pt, mark(m.path, m.value))
 #let data-row(pairs) = if pairs.len() > 0 {
-  // Give the first field the space left by any omitted fields.
-  let widths = pairs.enumerate().map(((i, m)) => {
-    if i == 0 { 1fr }
-    else if m.path == "number" { 38mm }
-    else if m.path == "customer.number" { 30mm }
-    else if m.path == "issue_date" { 32mm }
-    else if m.path.starts-with("service_period") or m.path == "valid_until" { 39mm }
-    else { 1fr }
-  })
-  grid(columns: widths, column-gutter: 2mm,
-    ..pairs.enumerate().map(((i,m)) => fit(flush-right: i == pairs.len()-1 and i != 0, mark => {
-      text(size: 8.6pt, weight: "bold", mark("template.meta",m.label))
-      linebreak()
-      text(size: 8.6pt, mark(m.path,m.value))
-    })))
+  context {
+    let has-subject = pairs.first().path == "subject"
+    let widths = pairs.enumerate().map(((i, m)) => {
+      if i == 0 { return 1fr }
+      let limit = if m.path == "number" { 38mm }
+        else if m.path == "customer.number" { 30mm }
+        else if m.path == "issue_date" { 32mm }
+        else if m.path.starts-with("service_period") or m.path == "valid_until" { 39mm }
+        else { return 1fr }
+      if not has-subject { return limit }
+      // Give the subject what the other columns do not need.
+      let plain = (_, s) => s
+      calc.min(limit, calc.max(measure(meta-label(m, plain)).width, measure(meta-value(m, plain)).width) + 1mm)
+    })
+    grid(columns: widths, column-gutter: 2mm,
+      ..pairs.enumerate().map(((i, m)) => fit(flush-right: i == pairs.len()-1 and i != 0, mark => {
+        meta-label(m, mark)
+        linebreak()
+        meta-value(m, mark)
+      })))
+  }
 }
 #data-row(d.meta)
 #data-row(d.at("references", default: ()))
@@ -164,7 +179,7 @@
     + vat-col(d.columns.vat_rate)
     + (d.columns.amount,)
 )
-#let aligns = (right, left, right, left, right) + vat-col(right) + (right,)
+#let aligns = (left, left, right, left, right) + vat-col(right) + (right,)
 #let fields = ("position", "description", "quantity_thousandths", "unit", "unit_price_cents") + vat-col(
   "vat_rate_permyriad",
 ) + ("net_after_line_discount_cents",)
@@ -192,7 +207,7 @@
           .enumerate()
           .map(((i, v)) => table.cell(breakable: false, fit(flush-right:aligns.at(i) == right, mark => {
             if i == 0 {
-              text(size: 8pt, fill: muted, weight: "bold", mark(path("position"),v+"."))
+              text(fill: muted, weight: "bold", mark(path("position"), v + "."))
             } else if i == 1 {
               l.description.enumerate().map(((j,s)) => text(size: if j == 0 {9.6pt} else {8.6pt}, fill: if j == 0 {black} else {muted}, mark(path("description"),s))).join(linebreak())
               if l.discount != "" {
