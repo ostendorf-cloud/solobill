@@ -23,6 +23,10 @@ import (
 const (
 	transferTimeout = 60 * time.Second
 	checkTimeout    = 10 * time.Second
+	// A store of several servers copies a new object to the others with a delay, and the next request
+	// may reach one that does not have it yet.
+	settleTimeout  = 15 * time.Second
+	settleInterval = 50 * time.Millisecond
 )
 
 // S3Options name a bucket with versioning and object lock.
@@ -104,9 +108,18 @@ func (s *S3) Put(ctx context.Context, o Object) (Stored, error) {
 	return Stored{Version: info.VersionID, Lock: s.mode}, nil
 }
 
-// confirmLock reads the lock of a version back.
+// confirmLock reads the lock of a version back. It waits for a version the store does not show yet.
 func (s *S3) confirmLock(ctx context.Context, key, version string, want minio.RetentionMode, atLeast time.Time) error {
 	mode, until, err := s.client.GetObjectRetention(ctx, s.bucket, key, version)
+	end := time.Now().Add(settleTimeout)
+	for wait := settleInterval; versionMissing(err) && time.Now().Before(end); wait = min(2*wait, time.Second) {
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("read the lock back: %w", ctx.Err())
+		case <-time.After(wait):
+		}
+		mode, until, err = s.client.GetObjectRetention(ctx, s.bucket, key, version)
+	}
 	if err != nil {
 		return fmt.Errorf("read the lock back: %w", err)
 	}
@@ -114,6 +127,15 @@ func (s *S3) confirmLock(ctx context.Context, key, version string, want minio.Re
 		return errors.New("the file store did not confirm the lock")
 	}
 	return nil
+}
+
+// versionMissing reports whether the store answered that it does not know the object or its version.
+func versionMissing(err error) bool {
+	switch minio.ToErrorResponse(err).Code {
+	case minio.NoSuchKey, minio.NoSuchVersion:
+		return true
+	}
+	return false
 }
 
 // Retain implements Store. It does not ask to bypass governance, so the store refuses whatever
@@ -215,8 +237,7 @@ func mayBeGone(err error) bool {
 }
 
 func readError(err error) error {
-	switch minio.ToErrorResponse(err).Code {
-	case minio.NoSuchKey, minio.NoSuchVersion:
+	if versionMissing(err) {
 		return ErrNotFound
 	}
 	return fmt.Errorf("read from the file store: %w", err)
