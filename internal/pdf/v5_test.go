@@ -17,7 +17,7 @@ import (
 
 func TestDocumentV5(t *testing.T) {
 	r := renderer(t)
-	for _, name := range []string{"invoice-standard-de", "invoice-kleinunternehmer-en", "quote-standard-de", "correction-kleinunternehmer-en", "cancellation-standard-en", "cash", "long"} {
+	for _, name := range []string{"invoice-kleinunternehmer-de", "invoice-standard-de", "invoice-kleinunternehmer-en", "quote-standard-de", "correction-kleinunternehmer-en", "cancellation-standard-en", "cash", "long"} {
 		t.Run(name, func(t *testing.T) {
 			var p docpayload.FrozenPayloadV3
 			var logo []byte
@@ -38,12 +38,22 @@ func TestDocumentV5(t *testing.T) {
 			}
 			p.Version = docpayload.Version3
 			p.TemplateVersion = templateV5
-			p.Subject = "Workshop #1 [Berlin]"
+			p.Subject = "Workshop Berlin"
+			if name == "invoice-kleinunternehmer-de" || name == "cash" {
+				p.Subject = "Gig 21.11. Musterstadt"
+			}
+			if name == "cash" {
+				p.Customer.Number = "K-1001"
+			}
 			p.SellerOwner = "Alex Beispiel"
 			p.Seller.VATID = "DE123456789"
 			got, err := r.RenderPayload(t.Context(), p, false, logo)
 			if err != nil {
 				t.Fatal(err)
+			}
+			switch name {
+			case "invoice-kleinunternehmer-de", "invoice-standard-de", "cash":
+				checkV5Layout(t, r, p, logo)
 			}
 			if name == "cash" {
 				again, err := r.RenderPayload(t.Context(), p, false, logo)
@@ -66,6 +76,32 @@ func TestDocumentV5(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func checkV5Layout(t *testing.T, r *Renderer, p docpayload.FrozenPayloadV3, logo []byte) {
+	t.Helper()
+	src, err := BuildSource(p, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src.Logo = logo
+	// Read character positions from the template's overflow markers.
+	src.Template = append(src.Template, []byte(`
+#context {
+  let marks = query(<fit-char>)
+  let points(path) = marks.filter(m => m.value.path == path).map(m => m.location().position())
+  let single-line(path) = {
+    let ys = points(path).map(p => p.y)
+    assert(ys.all(y => y == ys.first()), message: path + " wraps")
+  }
+  single-line("subject")
+  single-line("seller.address")
+  assert.eq(points("lines[0].position").first().y, points("lines[0].description").first().y)
+}
+`)...)
+	if _, err := r.compile(t.Context(), src); err != nil {
+		t.Fatal(err)
 	}
 }
 

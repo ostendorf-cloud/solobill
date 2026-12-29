@@ -436,8 +436,14 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 	// figures never wrap: each must fit its fixed column on one line.
 	for i, line := range p.Lines {
 		path := fmt.Sprintf("lines[%d].", i)
+		position := fmt.Sprint(line.Position)
+		if modern {
+			pr.fitWhole(path+"position", position+".", cellPositionV5)
+		} else {
+			pr.fitWhole(path+"position", position, cellPosition)
+		}
 		row := LineRow{
-			Position:    pr.fitWhole(path+"position", fmt.Sprint(line.Position), cellPosition),
+			Position:    position,
 			Description: pr.description(path+"description", line.Description),
 			Quantity:    pr.fitWhole(path+"quantity_thousandths", quantity(line.QuantityThousandths), cellQuantity),
 			Unit:        pr.unit(path+"unit", l.unit(line.Unit)),
@@ -480,7 +486,9 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 	}
 
 	if modern {
-		in.Sender = nonEmpty([]string{seller.LegalName, seller.Address.Street, cityLine(seller.Address)})
+		city := strings.ReplaceAll(cityLine(seller.Address), " ", "\u00a0")
+		pr.fitWhole("seller.address.city", city, cellSenderCityV5)
+		in.Sender = nonEmpty([]string{seller.LegalName, seller.Address.Street, city})
 		label := "Subject"
 		in.Columns.Amount = "Total"
 		if lang == docpayload.LanguageGerman {
