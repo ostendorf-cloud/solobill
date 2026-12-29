@@ -85,7 +85,17 @@ watchEffect(() => {
   }
 })
 // The accounts may arrive after the form opened.
-watch(usable, (items) => (account.value ||= items[0]?.id ?? ''), { immediate: true })
+const initialAccount = ref(account.value)
+watch(
+  usable,
+  (items) => {
+    if (!account.value && items[0]) {
+      account.value = items[0].id
+      initialAccount.value = account.value
+    }
+  },
+  { immediate: true },
+)
 
 const grossOf = (entry: Line) => parseDecimal(entry.gross, locale.value, 2)
 function computedTax(entry: Line): string {
@@ -105,9 +115,17 @@ const registerPath = (entry: { booking: string; position: number }) => ({
 })
 // Leaving asks only about what the person typed, not about what a proposal filled in.
 const typed = () =>
-  JSON.stringify([description.value, lines.value.map((entry) => [entry.category, entry.gross])])
+  JSON.stringify([
+    description.value,
+    date.value,
+    from.value,
+    to.value,
+    lines.value.map(({ category, rate, gross, tax }) => [category, rate, gross, tax]),
+  ])
 const untouched = typed()
-const dirty = computed(() => !saved.value && typed() !== untouched)
+const dirty = computed(
+  () => !saved.value && (account.value !== initialAccount.value || typed() !== untouched),
+)
 const { open: leaving, leave } = useUnsavedGuard(dirty)
 
 function check() {

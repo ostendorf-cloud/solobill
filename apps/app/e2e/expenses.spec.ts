@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import type { Page, APIRequestContext } from '@playwright/test'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 
 const receipt = { name: 'paper.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\n') }
@@ -11,7 +12,7 @@ test.beforeEach(async ({ page, context, request }) => {
   await signIn(context)
 })
 
-test('a receipt is uploaded, booked and reversed', async ({ page, request }) => {
+async function upload(page: Page, request: APIRequestContext) {
   await request.post(`${apiOrigin}/v1/businesses/${business}/money-accounts`, {
     headers: { cookie: 'mock_session=1' },
     data: { name: 'Business account', type: 'bank' },
@@ -31,6 +32,52 @@ test('a receipt is uploaded, booked and reversed', async ({ page, request }) => 
   await dialog.getByRole('button', { name: 'Upload receipt' }).click()
 
   await expect(page).toHaveURL(/expenses\/new\?receipt=/)
+}
+
+test('guard isolated expense edits and allow reverted defaults', async ({ page, request }) => {
+  await upload(page, request)
+  const back = page.getByRole('main').getByRole('link', { name: 'Expenses' })
+  const dialog = page.getByRole('alertdialog')
+  const date = page.getByLabel('Payment date')
+  const original = await date.inputValue()
+  const changed = original === '2026-03-01' ? '2026-03-02' : '2026-03-01'
+  for (const field of [date, page.getByLabel('Service date from'), page.getByLabel('Service date to')]) {
+    const initial = await field.inputValue()
+    await field.fill(changed)
+    await back.click()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(field).toHaveValue(changed)
+    await field.fill(initial)
+  }
+  await page.getByRole('button', { name: 'Add line' }).click()
+  await back.click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await page
+    .getByRole('button', { name: /Remove line/ })
+    .first()
+    .click()
+  const path = page.url()
+  await back.click()
+  await expect(page).toHaveURL(/expenses$/)
+  await request.post(`${apiOrigin}/v1/businesses/${business}/money-accounts`, {
+    headers: { cookie: 'mock_session=1' },
+    data: { name: 'Other account', type: 'bank' },
+  })
+  await page.goto(path)
+  const account = page.getByRole('combobox', { name: 'Money account' })
+  await expect(account).not.toHaveValue('')
+  await account.selectOption({ index: 1 })
+  await back.click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await account.selectOption({ index: 0 })
+  await date.fill(changed)
+  await back.click()
+  await dialog.getByRole('button', { name: 'Discard changes' }).click()
+  await expect(page).toHaveURL(/expenses$/)
+})
+
+test('a receipt is uploaded, booked and reversed', async ({ page, request }) => {
+  await upload(page, request)
   await page.reload()
   await expect(page.getByRole('main')).toContainText('paper.pdf')
   await page.getByRole('textbox', { name: 'Description' }).fill('Printer paper')
