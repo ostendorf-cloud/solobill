@@ -9,7 +9,7 @@ const names = (paragraphs: readonly string[]) =>
   paragraphs.map((text) =>
     [
       ...text.matchAll(
-        /[„"]((?:__Host-|solobill-|solobill_|sidebar_|duxt|nuxt|content_|ui-)[A-Za-z0-9_:-]*)[“"]/g,
+        /[„"]((?:__Host-|solobill-|solobill_|sidebar_|duxt|nuxt|content_|ui-|accounts:)[A-Za-z0-9_:/-]*)[“"]/g,
       ),
     ]
       .map((match) => match[1])
@@ -45,8 +45,11 @@ describe('the own text of the privacy page', () => {
     const all = [...german.flatMap((section) => section.paragraphs), ...browserStorage['de-DE']]
     expect(new Set(names(all).flat())).toEqual(
       new Set([
-        '__Host-session',
-        '__Host-login_',
+        '__Host-solobill_session',
+        '__Host-solobill_csrf',
+        '__Host-solobill_oidc',
+        '__Host-solobill_passkey',
+        'accounts:provider:/v1',
         'solobill_locale',
         'sidebar_state',
         'duxt_locale',
@@ -60,6 +63,19 @@ describe('the own text of the privacy page', () => {
         'content_',
       ]),
     )
+  })
+
+  it('explains the profile, the download, the deletion and what stays', () => {
+    for (const [sections, words] of [
+      [german, ['Anzeigenamen', 'Bild', 'ZIP-Datei', 'Konto auch löschen', 'zufällige Kennung', '7 Tagen']],
+      [
+        english,
+        ['display name', 'picture', 'ZIP file', 'delete your account', 'random identifier', '7 days'],
+      ],
+    ] as const) {
+      const text = sections.find((section) => section.id === 'account')!.paragraphs.join(' ')
+      for (const word of words) expect(text).toContain(word)
+    }
   })
 
   it('names the section on the first lock in the own text on the copies', () => {
