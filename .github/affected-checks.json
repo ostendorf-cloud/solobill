@@ -134,6 +134,7 @@
     "compose.yaml",
     ".dockerignore",
     "internal/**",
+    "scripts/compose_images.py",
     "scripts/image_run.py"
   ],
   "docs-build": [
@@ -379,6 +380,7 @@
     "pnpm-workspace.yaml",
     "compose.yaml",
     ".dockerignore",
+    "scripts/compose_images.py",
     "scripts/chart_install.py",
     "docs/05.operations/1.database-roles.md"
   ]

@@ -32,6 +32,8 @@ import uuid
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
+from compose_images import postgres_image
+
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAM = "solobill"
 IMAGE = f"localhost/{PROGRAM}-api:check"
@@ -51,11 +53,6 @@ SERVICES = {
 SMOKE_ERRORS = (RuntimeError, OSError, subprocess.SubprocessError, ValueError, KeyError)
 NETWORK = f"{PROGRAM}-check"
 DATABASE = f"{PROGRAM}-check-postgres"
-# The image of compose.yaml.
-DATABASE_IMAGE = (
-    "docker.io/library/postgres:18.7-alpine3.25@sha256:"
-    "5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d"
-)
 # The role solobill_app, which PostgreSQL creates from this file when it starts.
 ROLES = ROOT / "build" / "postgres" / "roles.sql"
 # The migration runs as the owner of the schema, the server as a role of its own.
@@ -112,12 +109,12 @@ def hardened_run_command(
     return [*command, image, *arguments]
 
 
-def database_command(engine: str) -> list[str]:
+def database_command(engine: str, source: str) -> list[str]:
     return [
         engine, "run", "--detach", "--name", DATABASE, "--network", NETWORK,
         "--env", "POSTGRES_USER=solobill", "--env", "POSTGRES_PASSWORD=solobill",
         "--env", "POSTGRES_DB=solobill",
-        "--volume", f"{ROLES}:/docker-entrypoint-initdb.d/roles.sql:ro", DATABASE_IMAGE,
+        "--volume", f"{ROLES}:/docker-entrypoint-initdb.d/roles.sql:ro", source,
     ]  # fmt: skip
 
 
@@ -246,8 +243,8 @@ def check_published(engine: str, container: str) -> list[str]:
     )
 
 
-def check_image(engine: str, image: str) -> list[str]:
-    """Runs the image against a database of its own."""
+def check_image(engine: str, image: str, source: str) -> list[str]:
+    """Runs the image against a private database using the Compose pin."""
     findings = image_findings(_config(inspect_json(engine, "image", image)))
     shell = run(
         [engine, "run", "--rm", "--entrypoint", "/bin/sh", image, "-c", "true"], check=False
@@ -264,7 +261,7 @@ def check_image(engine: str, image: str) -> list[str]:
         run(command, check=False)
     try:
         run([engine, "network", "create", NETWORK])
-        run(database_command(engine))
+        run(database_command(engine, source))
         # The migration waits for the database itself.
         owner = {"SOLOBILL_DATABASE_URL": OWNER_URL}
         run(hardened_run_command(engine, migration, image, ["migrate"], owner))
@@ -364,8 +361,13 @@ def main(argv: Sequence[str]) -> int:
         print("usage: image_run.py [--compose-smoke] <compose command>", file=sys.stderr)
         return 2
     engine = engine_of(argv[0])
+    try:
+        source = postgres_image(ROOT / "compose.yaml")
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 1
     run(build_command(engine))
-    findings = check_image(engine, IMAGE)
+    findings = check_image(engine, IMAGE, source)
     for finding in findings:
         print(f"image run: {finding}", file=sys.stderr)
     print("image run:", "failed" if findings else "ok")
