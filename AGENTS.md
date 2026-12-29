@@ -29,7 +29,7 @@ A feature changes what it needs of:
 
 ## Constraints
 
-- An issued document never changes, and neither does its PDF.
+- An issued document and its PDF never change. Only deleting the whole business with the account of its last member removes them.
 - A stored file never changes, and the storage interface has no delete.
 - Frozen payload versions 1 and 2, `euer.FiguresV1` and `euer.AssetScheduleV1` never change shape, and a stored XRechnung never changes.
 - Every table with `business_id` has a row-level policy. Only `db.InBusinessTx` sets the business.

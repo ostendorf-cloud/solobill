@@ -10,7 +10,7 @@ Sole traders in Germany, with or without VAT, and the people who help them with 
 
 ## What it does
 
-A person signs in through an OpenID provider, or afterwards with a password or a passkey, and manages their own account: name, picture, sign-in, download and deletion. They set up a business, with its tax numbers, VAT periods and number format. Others join by invitation as owner, member or reader. They keep customers, write a draft invoice in German or English, and issue it. Issuing gives the next number of the year and freezes what the invoice prints. The PDF is rendered once and stored. An owner can set a logo, which documents issued afterwards print.
+A person signs in through an OpenID provider, or afterwards with a password or a passkey, and manages their own account: name, picture, sign-in, download and deletion. With operator mail, deletion needs confirmation by email. Account mail uses only the operator’s relay. A business without another member is deleted with the last member’s account. They set up a business, with its tax numbers, VAT periods and number format. Others join by invitation as owner, member or reader. They keep customers, write a draft invoice in German or English, and issue it. Issuing gives the next number of the year and freezes what the invoice prints. The PDF is rendered once and stored. An owner can set a logo, which documents issued afterwards print.
 
 An owner imports the books of 2024 and later from one ZIP file with CSV tables and the original files. A person enters the figures of a filed statement, and solobill compares them.
 
@@ -53,7 +53,7 @@ An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers a
 - An e-invoice is made at most once, and solobill writes it itself. See [decisions/0006](decisions/0006-e-invoices-are-written-by-solobill.md).
 - A transaction of a bank file is recognized when it is imported again. See [decisions/0008](decisions/0008-how-a-bank-transaction-is-recognized-again.md).
 - A business is the unit of separation. Row-level security in the database enforces it.
-- A stored file never changes, and solobill cannot delete it. See [decisions/0012](decisions/0012-a-restored-receipt-is-found-by-its-key.md).
+- A stored file never changes, and solobill cannot delete it. The locked objects stay even when the last member deletes the business with their account. See [decisions/0012](decisions/0012-a-restored-receipt-is-found-by-its-key.md).
 - A draft can change, an issued document never does. See [decisions/0001](decisions/0001-issued-documents-are-frozen.md).
 - A correction replaces the invoice in full. See [decisions/0002](decisions/0002-a-correction-replaces-the-invoice.md).
 - A number is taken in the transaction that issues, so no number is lost or given twice.
