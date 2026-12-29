@@ -61,6 +61,7 @@ COPY --from=build /usr/share/zoneinfo /usr/share/zoneinfo
 COPY --from=typst /out/typst /usr/local/bin/typst
 COPY --from=typst /out/licenses /licenses/typst
 # The fonts are part of the binary. Their license goes with the image.
+COPY internal/pdf/fonts/OFL.txt /licenses/fonts/OFL.txt
 COPY internal/pdf/fonts/LICENSE /licenses/fonts/LICENSE
 COPY LICENSE NOTICE /licenses/solobill/
 COPY --from=build /out/solobill /solobill

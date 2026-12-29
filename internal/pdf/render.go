@@ -73,6 +73,7 @@ var templates = map[string]string{
 	"document-v1": "templates/document-v1.typ",
 	"document-v2": "templates/document-v2.typ",
 	"document-v3": "templates/document-v3.typ",
+	templateV5:    "templates/document-v5.typ",
 	"document-v4": "templates/document-v4.typ",
 }
 
@@ -259,6 +260,7 @@ func checkDetails(err error) (map[string]string, error) {
 
 // Source is everything one typst compile reads besides the fonts.
 type Source struct {
+	fontFamily string
 	// Template is the Typst file of the payload's template version.
 	Template []byte
 	// Data is data.json, the formatted payload.
@@ -297,7 +299,7 @@ func BuildSource(p docpayload.FrozenPayloadV3, draft bool) (Source, error) {
 	}
 
 	return Source{
-		Template: tmpl, Data: data, XML: xml, CreationTime: created,
+		fontFamily: fontFamily(in.TemplateVersion), Template: tmpl, Data: data, XML: xml, CreationTime: created,
 		MaxPages: limitsByTemplate[in.TemplateVersion].Pages,
 	}, nil
 }
@@ -533,6 +535,9 @@ func writeProject(dir string, src Source) error {
 		return fmt.Errorf("pdf: list fonts: %w", err)
 	}
 	for _, f := range fonts {
+		if src.fontFamily != "" && !strings.HasPrefix(f, "fonts/"+src.fontFamily+"-") {
+			continue
+		}
 		b, err := assets.ReadFile(f)
 		if err != nil {
 			return fmt.Errorf("pdf: read font %s: %w", f, err)

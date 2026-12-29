@@ -102,6 +102,7 @@ var limitsByTemplate = map[string]Limits{
 	"document-v3": documentV1Limits,
 	// document-v4 adds the attachment of an e-invoice, which prints nothing.
 	"document-v4": documentV1Limits,
+	templateV5:    documentV1Limits,
 }
 
 // TemplateLimits returns the limits of a template version.
@@ -116,9 +117,21 @@ type fontCoverage struct {
 	fonts []*sfnt.Font
 }
 
-var loadCoverage = sync.OnceValues(func() (*fontCoverage, error) {
+func fontFamily(version string) string {
+	if version == templateV5 {
+		return "OpenSans"
+	}
+	return "Go"
+}
+
+var (
+	loadCoverage = sync.OnceValues(func() (*fontCoverage, error) { return coverage("Go") })
+	openCoverage = sync.OnceValues(func() (*fontCoverage, error) { return coverage("OpenSans") })
+)
+
+func coverage(family string) (*fontCoverage, error) {
 	c := &fontCoverage{}
-	for _, name := range []string{"fonts/Go-Regular.ttf", "fonts/Go-Bold.ttf"} {
+	for _, name := range []string{"fonts/" + family + "-Regular.ttf", "fonts/" + family + "-Bold.ttf"} {
 		b, err := assets.ReadFile(name)
 		if err != nil {
 			return nil, fmt.Errorf("pdf: read %s: %w", name, err)
@@ -131,7 +144,7 @@ var loadCoverage = sync.OnceValues(func() (*fontCoverage, error) {
 	}
 
 	return c, nil
-})
+}
 
 // covers reports whether every bundled font has a glyph for r.
 func (c *fontCoverage) covers(buf *sfnt.Buffer, r rune) bool {
@@ -161,7 +174,14 @@ type printer struct {
 	showVAT bool
 }
 
-func newPrinter(lim Limits) (*printer, error) {
+func newPrinter(lim Limits, version string) (*printer, error) {
+	if version == templateV5 {
+		cov, err := openCoverage()
+		if err != nil {
+			return nil, err
+		}
+		return &printer{cov: cov, m: metricsFor(cov, true), lim: lim, problems: map[string]string{}}, nil
+	}
 	cov, err := loadCoverage()
 	if err != nil {
 		return nil, err
@@ -274,7 +294,11 @@ func (pr *printer) seller(path, s string, cells ...cell) string {
 // description checks a line's description.
 func (pr *printer) description(path, s string) []string {
 	lines := pr.freeText(path, s, pr.lim.TextChars, pr.lim.TextLines)
-	pr.fit(path, strings.Join(lines, "\n"), cellDescription(pr.showVAT))
+	c := cellDescription(pr.showVAT)
+	if pr.m.modern {
+		c = descriptionV5(pr.showVAT)
+	}
+	pr.fit(path, strings.Join(lines, "\n"), c)
 
 	return lines
 }

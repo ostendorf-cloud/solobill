@@ -20,9 +20,11 @@ import (
 // and never executes. Every figure is already formatted here, the
 // template only lays it out.
 type Input struct {
-	TemplateVersion string `json:"template_version"`
-	Lang            string `json:"lang"`
-	Draft           bool   `json:"draft"`
+	Sender          []string `json:"sender,omitempty"`
+	References      []Pair   `json:"references,omitempty"`
+	TemplateVersion string   `json:"template_version"`
+	Lang            string   `json:"lang"`
+	Draft           bool     `json:"draft"`
 	// Logo is the name of the image file next to the template, empty without one. document-v1
 	// and document-v2 have none.
 	Logo string `json:"logo,omitempty"`
@@ -172,7 +174,7 @@ func CheckPrintable(p docpayload.FrozenPayloadV3) error {
 	if !ok {
 		return fmt.Errorf("%w: %q", ErrUnknownTemplate, version)
 	}
-	pr, err := newPrinter(lim)
+	pr, err := newPrinter(lim, version)
 	if err != nil {
 		return err
 	}
@@ -206,7 +208,7 @@ func buildData(p docpayload.FrozenPayloadV3, draft bool) (Input, []byte, error) 
 	if !ok {
 		return Input{}, nil, fmt.Errorf("%w: %q has no limits", ErrUnknownTemplate, version)
 	}
-	pr, err := newPrinter(lim)
+	pr, err := newPrinter(lim, version)
 	if err != nil {
 		return Input{}, nil, err
 	}
@@ -225,6 +227,7 @@ func buildData(p docpayload.FrozenPayloadV3, draft bool) (Input, []byte, error) 
 const (
 	templateV1 = "document-v1"
 	templateV2 = "document-v2"
+	templateV5 = "document-v5"
 	templateV4 = "document-v4"
 )
 
@@ -305,7 +308,19 @@ func finish(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, 
 // returns early, so every field is checked.
 func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, pr *printer) Input {
 	lang := p.Language
-	money := func(c int64) string { return FormatCents(c, p.Currency, lang) }
+	modern := version == templateV5
+	money := func(c int64) string {
+		if modern {
+			return strings.TrimSpace(FormatCents(c, "", lang))
+		}
+		return FormatCents(c, p.Currency, lang)
+	}
+	quantity := func(n int64) string {
+		if modern && n%10 == 0 {
+			return money(n / 10)
+		}
+		return formatQuantity(n, lang)
+	}
 	// A date is checked as entered and fitted as printed.
 	date := func(path, s string, c cell) string {
 		v := formatDate(pr.line(path, s), lang)
@@ -367,7 +382,7 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		in.Attachment = attachmentFile
 	}
 	in.RecipientLines, in.RecipientPaths = recipientLines(customer, seller.Address.CountryCode, l, pr)
-	in.Footer, in.FooterPaths = footerColumns(seller, l, pr)
+	in.Footer, in.FooterPaths = footerColumns(seller, l, pr, modern, p.SellerOwner, lang)
 	if draft {
 		in.DocumentTitle = title + " (" + l.Watermark + ")"
 	} else {
@@ -413,7 +428,7 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 	if customer.VATID != "" {
 		in.Meta = append(in.Meta, Pair{l.CustomerVATID, customer.VATID, "customer.vat_id"})
 	}
-	if p.DueDate != "" {
+	if !modern && p.DueDate != "" {
 		in.Meta = append(in.Meta, Pair{l.DueDate, date("due_date", p.DueDate, cellMetaValue), "due_date"})
 	}
 
@@ -424,7 +439,7 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		row := LineRow{
 			Position:    pr.fitWhole(path+"position", fmt.Sprint(line.Position), cellPosition),
 			Description: pr.description(path+"description", line.Description),
-			Quantity:    pr.fitWhole(path+"quantity_thousandths", formatQuantity(line.QuantityThousandths, lang), cellQuantity),
+			Quantity:    pr.fitWhole(path+"quantity_thousandths", quantity(line.QuantityThousandths), cellQuantity),
 			Unit:        pr.unit(path+"unit", l.unit(line.Unit)),
 			UnitPrice:   pr.fitWhole(path+"unit_price_cents", money(line.UnitPriceCents), cellUnitPrice),
 			Amount:      pr.fitWhole(path+"net_after_line_discount_cents", money(line.NetAfterLineDiscountCents), cellAmount),
@@ -454,6 +469,9 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 	if lines := pr.note("tax_note", p.TaxNote); len(lines) > 0 {
 		in.Sections = append(in.Sections, Section{Lines: lines, Path: "tax_note"})
 	}
+	if modern && p.PaymentTerms == "" && p.DueDate != "" {
+		p.PaymentTerms = l.DueDate + " " + date("due_date", p.DueDate, cellFullText)
+	}
 	if lines := pr.note("payment_terms", p.PaymentTerms); len(lines) > 0 {
 		in.Sections = append(in.Sections, Section{Title: l.PaymentTerms, Lines: lines, Path: "payment_terms"})
 	}
@@ -461,6 +479,34 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		in.Sections = append(in.Sections, Section{Title: l.Notes, Lines: lines, Path: "notes"})
 	}
 
+	if modern {
+		in.Sender = nonEmpty([]string{seller.LegalName, seller.Address.Street, cityLine(seller.Address)})
+		label := "Subject"
+		in.Columns.Amount = "Total"
+		if lang == docpayload.LanguageGerman {
+			label = "Betreff"
+			in.Columns.Amount = "Gesamt"
+		}
+		for i := range in.Sections {
+			in.Sections[i].Title = ""
+		}
+		pairs := in.Meta
+		in.Meta = []Pair{}
+		if p.Subject != "" {
+			in.Meta = append(in.Meta, Pair{label, pr.line("subject", p.Subject, cellMetaValue), "subject"})
+		}
+		for _, path := range []string{"number", "customer.number", "service_period.from", "service_period", "valid_until", "issue_date", "customer_reference", "customer.vat_id"} {
+			for _, pair := range pairs {
+				if pair.Path == path {
+					if path == "customer_reference" || path == "customer.vat_id" {
+						in.References = append(in.References, pair)
+					} else {
+						in.Meta = append(in.Meta, pair)
+					}
+				}
+			}
+		}
+	}
 	return in
 }
 
@@ -632,7 +678,7 @@ func recipientLines(c docpayload.CustomerSnapshot, sellerCountry string, l label
 // footerColumns are the seller's data printed on every page: address,
 // contact, tax identity (section 14 Abs. 4 Nr. 2) and bank, each line
 // with its field path and checked as printed, label and value together.
-func footerColumns(s docpayload.SellerSnapshot, l labels, pr *printer) ([][]string, [][]string) {
+func footerColumns(s docpayload.SellerSnapshot, l labels, pr *printer, modern bool, owner, lang string) ([][]string, [][]string) {
 	labeled := func(path, label, value string) printedLine {
 		if value == "" {
 			return printedLine{path, ""}
@@ -662,6 +708,15 @@ func footerColumns(s docpayload.SellerSnapshot, l labels, pr *printer) ([][]stri
 			labeled("seller.iban", l.IBAN, s.IBAN),
 			labeled("seller.bic", l.BIC, s.BIC),
 		},
+	}
+	if modern {
+		contact, bank, label := "Contact", "Bank details", "Owner:"
+		if lang == docpayload.LanguageGerman {
+			contact, bank, label = "Kontakt", "Bankverbindung", "Inhaber:"
+		}
+		identity := append(cols[0], cols[2]...)
+		identity = append(identity, labeled("seller.owner", label, pr.line("seller.owner", owner, cellFooter)))
+		cols = [][]printedLine{identity, append([]printedLine{{"template.contact", contact}}, cols[1]...), append([]printedLine{{"template.bank", bank}}, cols[3]...)}
 	}
 	texts, paths := make([][]string, 0, len(cols)), make([][]string, 0, len(cols))
 	for _, c := range cols {

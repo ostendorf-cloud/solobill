@@ -1,0 +1,181 @@
+{
+  "sender": [
+    "Erika Beispiel Design",
+    "Ring 1",
+    "10115 Berlin"
+  ],
+  "references": [
+    {
+      "label": "Ihre Referenz",
+      "value": "PO-7",
+      "path": "customer_reference"
+    },
+    {
+      "label": "Ihre USt-IdNr.",
+      "value": "DE987654321",
+      "path": "customer.vat_id"
+    }
+  ],
+  "template_version": "document-v5",
+  "lang": "de-DE",
+  "draft": false,
+  "logo": "logo",
+  "attachment": "factur-x.xml",
+  "watermark": "Entwurf",
+  "document_title": "Rechnung RE-20260001",
+  "title": "Rechnung",
+  "sender_line": "Erika Beispiel Design · Ring 1 · 10115 Berlin",
+  "seller_name": "Erika Beispiel Design",
+  "recipient_lines": [
+    "Muster GmbH",
+    "Weg 2",
+    "20095 Hamburg"
+  ],
+  "recipient_paths": [
+    "customer.name",
+    "customer.address.street",
+    "customer.address.city"
+  ],
+  "meta": [
+    {
+      "label": "Betreff",
+      "value": "Workshop #1 [Berlin]",
+      "path": "subject"
+    },
+    {
+      "label": "Rechnungsnummer",
+      "value": "RE-20260001",
+      "path": "number"
+    },
+    {
+      "label": "Leistungsdatum",
+      "value": "27.02.2026",
+      "path": "service_period.from"
+    },
+    {
+      "label": "Datum",
+      "value": "02.03.2026",
+      "path": "issue_date"
+    }
+  ],
+  "show_vat": true,
+  "columns": {
+    "position": "Pos.",
+    "description": "Beschreibung",
+    "quantity": "Menge",
+    "unit": "Einheit",
+    "unit_price": "Einzelpreis",
+    "vat_rate": "USt.",
+    "amount": "Gesamt"
+  },
+  "lines": [
+    {
+      "position": "1",
+      "description": [
+        "Beratung",
+        "Workshop und Protokoll"
+      ],
+      "discount": "",
+      "quantity": "2,50",
+      "unit": "Std.",
+      "unit_price": "90,00",
+      "vat_rate": "19 %",
+      "amount": "225,00"
+    },
+    {
+      "position": "2",
+      "description": [
+        "Buch"
+      ],
+      "discount": "",
+      "quantity": "3,00",
+      "unit": "Stück",
+      "unit_price": "19,99",
+      "vat_rate": "7 %",
+      "amount": "59,97"
+    }
+  ],
+  "totals": [
+    {
+      "label": "Summe netto",
+      "value": "284,97 EUR",
+      "strong": false,
+      "path": "totals.net_total_cents"
+    },
+    {
+      "label": "Umsatzsteuer 7 % auf 59,97 EUR",
+      "value": "4,20 EUR",
+      "strong": false,
+      "path": "totals.vat[0]"
+    },
+    {
+      "label": "Umsatzsteuer 19 % auf 225,00 EUR",
+      "value": "42,75 EUR",
+      "strong": false,
+      "path": "totals.vat[1]"
+    },
+    {
+      "label": "Gesamtbetrag",
+      "value": "331,92 EUR",
+      "strong": true,
+      "path": "totals.grand_total_cents"
+    }
+  ],
+  "sections": [
+    {
+      "title": "",
+      "lines": [
+        "Bereits bar erhalten."
+      ],
+      "path": "payment_terms"
+    },
+    {
+      "title": "",
+      "lines": [
+        "Vielen Dank."
+      ],
+      "path": "notes"
+    }
+  ],
+  "footer": [
+    [
+      "Erika Beispiel Design",
+      "Ring 1",
+      "10115 Berlin",
+      "Steuernummer 11/222/33333",
+      "USt-IdNr. DE123456789",
+      "Inhaber: Alex Beispiel"
+    ],
+    [
+      "Kontakt",
+      "Tel. +49 30 1234567",
+      "E-Mail erika@example.com"
+    ],
+    [
+      "Bankverbindung",
+      "IBAN DE02 1203 0000 0000 2020 51"
+    ]
+  ],
+  "footer_paths": [
+    [
+      "seller.legal_name",
+      "seller.address.street",
+      "seller.address.city",
+      "seller.tax_number",
+      "seller.vat_id",
+      "seller.owner"
+    ],
+    [
+      "template.contact",
+      "seller.phone",
+      "seller.email"
+    ],
+    [
+      "template.bank",
+      "seller.iban"
+    ]
+  ],
+  "footer_text": [],
+  "page_label": "Seite",
+  "page_of_label": "von"
+}

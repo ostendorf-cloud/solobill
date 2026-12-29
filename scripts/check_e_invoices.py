@@ -25,7 +25,7 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parent.parent
 
 # The number of samples. A change of internal/einvoice/sample changes it here.
-SAMPLES = 17
+SAMPLES = 19
 BAD_SAMPLE = "without-iban.bad"
 BAD_RULE = "BR-DE-1"
 

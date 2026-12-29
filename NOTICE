@@ -10,6 +10,9 @@ internal/export/gdpdu-01-09-2004.dtd
   The file and the package name no license. Solobill puts it into every export, beside index.xml.
 
 internal/pdf/fonts
+  Open Sans Regular and Bold from https://github.com/googlefonts/opensans.
+  Copyright 2020 The Open Sans Project Authors. SIL Open Font License 1.1
+  is in internal/pdf/fonts/OFL.txt.
   The Go fonts. Their license is internal/pdf/fonts/LICENSE.
 
 The package @ostendorf-cloud/ui
