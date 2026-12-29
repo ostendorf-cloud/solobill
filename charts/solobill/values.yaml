@@ -139,7 +139,7 @@ api:
   # -- Container security context. Used only with `hardeningEnabled: false`.
   securityContext: {}
 
-  # -- Resource requests and limits, for example `{requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 256Mi}}`.
+  # -- Resource requests and limits, for example `{requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 512Mi}}`.
   resources: {}
   # -- Annotations of the pod.
   podAnnotations: {}

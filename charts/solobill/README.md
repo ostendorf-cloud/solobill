@@ -68,7 +68,7 @@ Kubernetes: `>=1.30.0-0`
 | api.podSecurityContext | object | `{}` | Pod security context. Used only with `hardeningEnabled: false`. |
 | api.priorityClassName | string | `""` | Name of the PriorityClass of the pod and of the migration Job. Empty sets none. |
 | api.replicaCount | int | `1` | Number of API pods. The limit of sign-in attempts counts in each pod on its own, so two pods allow twice as many. |
-| api.resources | object | `{}` | Resource requests and limits, for example `{requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 256Mi}}`. |
+| api.resources | object | `{}` | Resource requests and limits, for example `{requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 512Mi}}`. |
 | api.securityContext | object | `{}` | Container security context. Used only with `hardeningEnabled: false`. |
 | api.serviceAccountAnnotations | object | `{}` | Annotations of the ServiceAccount. |
 | api.serviceAccountCreate | bool | `true` | Create a ServiceAccount. The pod mounts no token. |

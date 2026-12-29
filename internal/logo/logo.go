@@ -54,12 +54,36 @@ func refused(code, detail string) error {
 	return e
 }
 
+// Serialize decoding through print validation, including across businesses.
+var processing = make(chan struct{}, 1)
+
+// Scale one axis at a time. Every strip spans the entire axis being
+// filtered, so neighboring strips need no overlap. CatmullRom uses
+// 32 bytes per destination column per source row. With 32 rows or
+// columns each scaler needs at most 8 MiB of scratch space.
+func scaleLogo(dst *image.NRGBA, src image.Image) {
+	const strip = 32
+	w, h := src.Bounds().Dx(), src.Bounds().Dy()
+	dw, dh := dst.Bounds().Dx(), dst.Bounds().Dy()
+	mid := image.NewNRGBA(image.Rect(0, 0, dw, h))
+	horizontal := draw.CatmullRom.NewScaler(dw, strip, w, strip)
+	for y := 0; y < h; y += strip {
+		end := min(y+strip, h)
+		horizontal.Scale(mid, image.Rect(0, y, dw, end), src, image.Rect(0, y, w, end), draw.Src, nil)
+	}
+	vertical := draw.CatmullRom.NewScaler(strip, dh, strip, h)
+	for x := 0; x < dw; x += strip {
+		end := min(x+strip, dw)
+		vertical.Scale(dst, image.Rect(x, 0, end, dh), mid, image.Rect(x, 0, end, h), draw.Src, nil)
+	}
+}
+
 func resize(src image.Image, format string) ([]byte, error) {
 	w, h := src.Bounds().Dx(), src.Bounds().Dy()
 	side := max(w, h)
 	scale := func(n int) int { return max(1, (n*2400+side/2)/side) }
 	dst := image.NewNRGBA(image.Rect(0, 0, scale(w), scale(h)))
-	draw.CatmullRom.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
+	scaleLogo(dst, src)
 	var buf bytes.Buffer
 	var err error
 	if format == filestore.TypePNG {
@@ -89,6 +113,12 @@ func (s *Service) check(ctx context.Context, content []byte) (string, []byte, er
 	}
 	if size.Width > MaxSide || size.Height > MaxSide || size.Width < 1 || size.Height < 1 || size.Width > MaxPixels/size.Height {
 		return "", nil, refused(problem.LogoTooManyPixels, fmt.Sprintf("at most %d pixels a side and %d in total", MaxSide, MaxPixels))
+	}
+	select {
+	case processing <- struct{}{}:
+		defer func() { <-processing }()
+	case <-ctx.Done():
+		return "", nil, fmt.Errorf("wait to process logo: %w", ctx.Err())
 	}
 	src, _, err := image.Decode(bytes.NewReader(content))
 	if err != nil {
