@@ -36,6 +36,20 @@ export function useBusinessesQuery() {
   })
 }
 
+export function useTermsQuery(businessId: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['terms', businessId],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/payment-terms', {
+          params: { path: { business_id: businessId } },
+          signal,
+        }),
+      ).items,
+  })
+}
+
 export function useBusinessQuery(businessId: MaybeRefOrGetter<string>) {
   const { $api } = useNuxtApp()
   return useQuery({

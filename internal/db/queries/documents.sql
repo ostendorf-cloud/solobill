@@ -26,14 +26,14 @@ LIMIT 40000;
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported
+    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY(sqlc.arg(types)::text[]);
 
 -- name: LockDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported
+    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY(sqlc.arg(types)::text[])
 FOR UPDATE;
 
@@ -48,18 +48,18 @@ LIMIT 200;
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
     service_date_to, due_date, payment_terms, notes, customer_reference, revision, valid_until, source_quote_id,
     corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents,
-    buyer_reference, tax_case, tax_exemption_reason)
+    buyer_reference, tax_case, tax_exemption_reason, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override)
 VALUES ($1, $2, sqlc.arg(type), 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, sqlc.arg(valid_until),
     sqlc.arg(source_quote_id), sqlc.arg(corrects_id), sqlc.arg(correction_base_id), sqlc.arg(cancellation),
     sqlc.arg(discount_percent_permyriad), sqlc.arg(discount_amount_cents), sqlc.arg(buyer_reference), sqlc.arg(tax_case),
-    sqlc.arg(tax_exemption_reason));
+    sqlc.arg(tax_exemption_reason), sqlc.arg(subject), sqlc.arg(payment_term_id), sqlc.arg(payment_days), sqlc.arg(payment_date), sqlc.arg(cash_account_id), sqlc.arg(payment_text_override), sqlc.arg(payment_date_override));
 
 -- name: UpdateDraft :exec
 UPDATE documents SET customer_id = $3, vat_regime = $4, language = $5, service_date_from = $6, service_date_to = $7,
     due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, valid_until = sqlc.arg(valid_until),
     discount_percent_permyriad = sqlc.arg(discount_percent_permyriad),
     discount_amount_cents = sqlc.arg(discount_amount_cents), buyer_reference = sqlc.arg(buyer_reference),
-    tax_case = sqlc.arg(tax_case), tax_exemption_reason = sqlc.arg(tax_exemption_reason), revision = revision + 1, updated_at = now()
+    tax_case = sqlc.arg(tax_case), tax_exemption_reason = sqlc.arg(tax_exemption_reason), subject = sqlc.arg(subject), payment_term_id = sqlc.arg(payment_term_id), payment_days = sqlc.arg(payment_days), payment_date = sqlc.arg(payment_date), cash_account_id = sqlc.arg(cash_account_id), payment_text_override = sqlc.arg(payment_text_override), payment_date_override = sqlc.arg(payment_date_override), revision = revision + 1, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft';
 
 -- name: InsertLine :exec
@@ -76,7 +76,7 @@ DELETE FROM documents WHERE business_id = $1 AND id = $2 AND state = 'draft';
 -- name: IssueDocument :exec
 UPDATE documents SET state = 'issued', number = $3, number_year = $4, display_number = $5, frozen_payload = $6,
     frozen_payload_sha256 = $7, issue_date = $8, issued_at = $9, issued_by = $10,
-    correction_seq = sqlc.arg(correction_seq), updated_at = now()
+    correction_seq = sqlc.arg(correction_seq), payment_terms = sqlc.arg(payment_terms), due_date = sqlc.arg(due_date), payment_date = sqlc.arg(payment_date), updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft';
 
 -- name: DisplayNumberTaken :one

@@ -25,6 +25,7 @@ const facts = computed(() => {
     ...(quote.tax_case === 'exempt'
       ? [{ label: t('fields.taxExemptionReason'), value: quote.tax_exemption_reason }]
       : []),
+    { label: t('fields.documentSubject'), value: quote.subject ?? '' },
     { label: t('fields.customerReference'), value: quote.customer_reference },
     { label: t('fields.notes'), value: quote.notes },
   ]

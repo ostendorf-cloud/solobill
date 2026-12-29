@@ -289,6 +289,9 @@
       "refundTooHigh": "This would leave less than nothing paid. Enter a smaller refund, or reverse the refund first.",
       "openAmountChanged": "The open amount has changed in the meantime. Close this dialog, check the amount and write it off again.",
       "fileStoreUnavailable": "@:{'app.name'} cannot store or read files right now. Ask the operator of this installation to check the file store.",
+      "logoUnreadable": "The image cannot be read. Save it again as PNG or JPEG.",
+      "logoNotPrintable": "The image cannot be printed in a PDF. Export it as an RGB image.",
+      "logoTooManyPixels": "Reduce the image to at most 8192 pixels per side and 16 million pixels in total.",
       "fileTypeNotAllowed": "This kind of file is not accepted. Choose a file in one of the named formats.",
       "poolMixed": "A year of purchase has either a pool or low-value assets above 250 EUR without VAT. Choose the same as for the other entries of that year.",
       "assetExists": "The register of assets has an entry of this expense. Reverse the entry first.",
@@ -420,7 +423,9 @@
     "taxCase": "Taxation",
     "taxExemptionReason": "Reason for the exemption",
     "bankTransaction": "Bank transaction",
-    "bankMark": "Mark"
+    "bankMark": "Mark",
+    "owner": "Owner",
+    "documentSubject": "Subject"
   },
   "role": {
     "owner": "Owner",
@@ -885,16 +890,17 @@
     "receipt": "Receipt"
   },
   "logo": {
+    "wrongType": "Choose a PNG or JPEG file for the logo.",
     "title": "Logo",
     "text": "The logo prints at the top of invoices and quotes that you issue from now on. Issued documents do not change.",
     "alt": "Logo of {name}",
     "none": "Your documents have no logo.",
     "choose": "Choose logo",
     "replace": "Replace logo",
-    "hint": "PNG or JPEG, at most 512 KB and 4096 pixels on each side. @:{'app.name'} keeps every logo you upload and cannot delete it.",
+    "hint": "PNG or JPEG, at most 5 MiB, 8192 pixels per side and 16 million pixels in total. Larger images within these limits are scaled to fit 2400 pixels per side before storage. @:{'app.name'} keeps every logo you upload and cannot delete it.",
     "confirmTitle": "Upload {name} as your logo?",
     "upload": "Upload logo",
-    "tooLarge": "This file is larger than 512 KB. Choose a smaller one.",
+    "tooLarge": "This file is larger than 5 MiB. Choose a smaller one.",
     "remove": "Remove logo",
     "removeTitle": "Remove the logo?",
     "removeText": "Documents you issue from now on have no logo. The file stays in the store, and issued documents keep it.",
@@ -1585,5 +1591,29 @@
       "consent_ended": "@:{'app.name'} can no longer read a bank. Renew the consent.",
       "sync_failing": "A bank sync keeps failing. See what is wrong in @:{'app.name'}."
     }
+  },
+  "terms": {
+    "choice": "Payment term",
+    "fallback": "Business default",
+    "manual": "Manual entry",
+    "retired": "Saved payment term",
+    "warning": "Issuing records the full invoice amount as a cash payment. Check the cash account and payment date.",
+    "reset": "Apply payment term again",
+    "title": "Payment terms",
+    "hint": "For payment deadlines, Solobill replaces {days} with the number of days and {date} with the due date. Zero days means due immediately. Removing a term resets affected customers to the business default.",
+    "add": "Add payment term",
+    "name": "Payment term name",
+    "kind": "Payment type",
+    "days": "Days until due",
+    "cash": "Already received in cash",
+    "de": "German text",
+    "en": "English text",
+    "up": "Move up",
+    "down": "Move down",
+    "standard": "Default",
+    "choose": "Make default",
+    "remove": "Remove term",
+    "save": "Save payment terms",
+    "saved": "Payment terms saved."
   }
 }

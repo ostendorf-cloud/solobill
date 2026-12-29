@@ -32,7 +32,7 @@ var fixtures = []string{
 	"invoice-logo-standard-de", "invoice-reverse-charge-standard-de",
 }
 
-func loadFixture(t *testing.T, name string) docpayload.FrozenPayloadV2 {
+func loadFixture(t *testing.T, name string) docpayload.FrozenPayloadV3 {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("testdata", "fixtures", name+".json")) //nolint:gosec // A file of the repository.
 	if err != nil {
@@ -133,13 +133,13 @@ func TestRenderNeedsOnlyTheTemporaryFolder(t *testing.T) {
 }
 
 // version2 is a payload as it is frozen.
-func version2(p docpayload.FrozenPayloadV2) docpayload.FrozenPayloadV2 {
+func version2(p docpayload.FrozenPayloadV3) docpayload.FrozenPayloadV3 {
 	p.Version = docpayload.Version2
 	return p
 }
 
 // sample is a small payload that needs no file of the repository.
-func sample() docpayload.FrozenPayloadV2 {
+func sample() docpayload.FrozenPayloadV3 {
 	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
 	return docpayload.FromV1(docpayload.FrozenPayloadV1{
 		Version: 1, Type: docpayload.TypeInvoice, Language: docpayload.LanguageGerman,
@@ -199,13 +199,13 @@ func TestCheckPayload(t *testing.T) {
 		t.Fatalf("a good payload: %v, %v", details, err)
 	}
 	for name, tt := range map[string]struct {
-		change func(*docpayload.FrozenPayloadV2)
+		change func(*docpayload.FrozenPayloadV3)
 		field  string
 	}{
-		"no glyph":      {func(p *docpayload.FrozenPayloadV2) { p.Customer.Name = "漢" }, "customer.name"},
-		"bidi":          {func(p *docpayload.FrozenPayloadV2) { p.Notes = "a\u202eb" }, "notes"},
-		"too wide":      {func(p *docpayload.FrozenPayloadV2) { p.Seller.LegalName = strings.Repeat("W", 80) }, "seller.legal_name"},
-		"too many rows": {func(p *docpayload.FrozenPayloadV2) { p.Notes = strings.Repeat("a\n", 30) + "a" }, "notes"},
+		"no glyph":      {func(p *docpayload.FrozenPayloadV3) { p.Customer.Name = "漢" }, "customer.name"},
+		"bidi":          {func(p *docpayload.FrozenPayloadV3) { p.Notes = "a\u202eb" }, "notes"},
+		"too wide":      {func(p *docpayload.FrozenPayloadV3) { p.Seller.LegalName = strings.Repeat("W", 80) }, "seller.legal_name"},
+		"too many rows": {func(p *docpayload.FrozenPayloadV3) { p.Notes = strings.Repeat("a\n", 30) + "a" }, "notes"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := sample()

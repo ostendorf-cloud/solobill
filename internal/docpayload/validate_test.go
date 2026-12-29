@@ -10,7 +10,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 )
 
-func complete(regime string) docpayload.FrozenPayloadV2 {
+func complete(regime string) docpayload.FrozenPayloadV3 {
 	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
 	rate, vat := int32(1900), int64(19)
 	note := ""
@@ -39,25 +39,25 @@ func complete(regime string) docpayload.FrozenPayloadV2 {
 func TestValidate(t *testing.T) {
 	for name, tt := range map[string]struct {
 		regime string
-		change func(*docpayload.FrozenPayloadV2)
+		change func(*docpayload.FrozenPayloadV3)
 		want   []string
 	}{
-		"standard":          {"standard", func(*docpayload.FrozenPayloadV2) {}, []string{}},
-		"kleinunternehmer":  {"kleinunternehmer", func(*docpayload.FrozenPayloadV2) {}, []string{}},
-		"no tax identity":   {"standard", func(p *docpayload.FrozenPayloadV2) { p.Seller.TaxNumber = "" }, []string{"seller.tax_number"}},
-		"own identifier":    {"kleinunternehmer", func(p *docpayload.FrozenPayloadV2) { p.Seller.TaxNumber, p.Seller.KleinunternehmerID = "", "DE-KU" }, []string{}},
-		"no supply date":    {"standard", func(p *docpayload.FrozenPayloadV2) { p.ServicePeriod = nil }, []string{"service_period"}},
-		"not asked of them": {"kleinunternehmer", func(p *docpayload.FrozenPayloadV2) { p.ServicePeriod = nil }, []string{}},
-		"no note":           {"kleinunternehmer", func(p *docpayload.FrozenPayloadV2) { p.TaxNote = "" }, []string{"tax_note"}},
-		"no customer town":  {"standard", func(p *docpayload.FrozenPayloadV2) { p.Customer.Address.City = "" }, []string{"customer.address.city"}},
-		"blank address": {"standard", func(p *docpayload.FrozenPayloadV2) {
+		"standard":          {"standard", func(*docpayload.FrozenPayloadV3) {}, []string{}},
+		"kleinunternehmer":  {"kleinunternehmer", func(*docpayload.FrozenPayloadV3) {}, []string{}},
+		"no tax identity":   {"standard", func(p *docpayload.FrozenPayloadV3) { p.Seller.TaxNumber = "" }, []string{"seller.tax_number"}},
+		"own identifier":    {"kleinunternehmer", func(p *docpayload.FrozenPayloadV3) { p.Seller.TaxNumber, p.Seller.KleinunternehmerID = "", "DE-KU" }, []string{}},
+		"no supply date":    {"standard", func(p *docpayload.FrozenPayloadV3) { p.ServicePeriod = nil }, []string{"service_period"}},
+		"not asked of them": {"kleinunternehmer", func(p *docpayload.FrozenPayloadV3) { p.ServicePeriod = nil }, []string{}},
+		"no note":           {"kleinunternehmer", func(p *docpayload.FrozenPayloadV3) { p.TaxNote = "" }, []string{"tax_note"}},
+		"no customer town":  {"standard", func(p *docpayload.FrozenPayloadV3) { p.Customer.Address.City = "" }, []string{"customer.address.city"}},
+		"blank address": {"standard", func(p *docpayload.FrozenPayloadV3) {
 			p.Customer.Address.Street, p.Customer.Address.PostalCode, p.Customer.Address.City = " ", "\t", "\u00a0"
 		}, []string{"customer.address.city", "customer.address.postal_code", "customer.address.street"}},
-		"blank line":         {"standard", func(p *docpayload.FrozenPayloadV2) { p.Lines[0].Description = "  " }, []string{"lines[0].description"}},
-		"blank tax identity": {"standard", func(p *docpayload.FrozenPayloadV2) { p.Seller.TaxNumber = " " }, []string{"seller.tax_number"}},
-		"blank note":         {"kleinunternehmer", func(p *docpayload.FrozenPayloadV2) { p.TaxNote = " " }, []string{"tax_note"}},
-		"wrong total":        {"standard", func(p *docpayload.FrozenPayloadV2) { p.Totals.GrandTotalCents++ }, []string{"totals.grand_total_cents"}},
-		"no lines":           {"standard", func(p *docpayload.FrozenPayloadV2) { p.Lines = nil }, []string{"lines"}},
+		"blank line":         {"standard", func(p *docpayload.FrozenPayloadV3) { p.Lines[0].Description = "  " }, []string{"lines[0].description"}},
+		"blank tax identity": {"standard", func(p *docpayload.FrozenPayloadV3) { p.Seller.TaxNumber = " " }, []string{"seller.tax_number"}},
+		"blank note":         {"kleinunternehmer", func(p *docpayload.FrozenPayloadV3) { p.TaxNote = " " }, []string{"tax_note"}},
+		"wrong total":        {"standard", func(p *docpayload.FrozenPayloadV3) { p.Totals.GrandTotalCents++ }, []string{"totals.grand_total_cents"}},
+		"no lines":           {"standard", func(p *docpayload.FrozenPayloadV3) { p.Lines = nil }, []string{"lines"}},
 	} {
 		p := complete(tt.regime)
 		tt.change(&p)
@@ -81,7 +81,7 @@ func TestUnmarshalIsStrict(t *testing.T) {
 	if diff := cmp.Diff(written, p); diff != "" {
 		t.Errorf("round trip:\n%s", diff)
 	}
-	for _, bad := range []string{`{"version":3}`, `{"version":1,"unknown":true}`, `{"version":1,"tax_case":"exempt"}`, `{"version":2,"unknown":true}`, `[]`} {
+	for _, bad := range []string{`{"version":4}`, `{"version":3,"unknown":true}`, `{"version":2,"subject":"x"}`, `{"version":1,"unknown":true}`, `{"version":1,"tax_case":"exempt"}`, `{"version":2,"unknown":true}`, `[]`} {
 		if _, err := docpayload.Unmarshal([]byte(bad)); err == nil {
 			t.Errorf("%s was read", bad)
 		}
@@ -89,28 +89,28 @@ func TestUnmarshalIsStrict(t *testing.T) {
 }
 
 // quote and correction are complete documents of the other two types.
-func quote(regime string) docpayload.FrozenPayloadV2 {
+func quote(regime string) docpayload.FrozenPayloadV3 {
 	p := complete(regime)
 	p.Type, p.Number, p.ValidUntil, p.ServicePeriod = docpayload.TypeOffer, "AN-20260001", "2026-04-04", nil
 	p.Seller.TaxNumber = ""
 	return p
 }
 
-func correction(regime string) docpayload.FrozenPayloadV2 {
+func correction(regime string) docpayload.FrozenPayloadV3 {
 	p := complete(regime)
 	p.Type, p.Number, p.CorrectionSeq = docpayload.TypeCorrection, "RE-20260001-1", 1
 	p.Corrects = &docpayload.DocumentReference{ID: "1", Number: "RE-20260001", IssueDate: "2026-03-01"}
 	return p
 }
 
-func cancellation(regime string) docpayload.FrozenPayloadV2 {
+func cancellation(regime string) docpayload.FrozenPayloadV3 {
 	p := correction(regime)
 	p.ServicePeriod, p.Lines, p.Totals = nil, nil, docpayload.Totals{VAT: []docpayload.VATBucket{}}
 	return p
 }
 
 func TestValidateOtherTypes(t *testing.T) {
-	type payload = docpayload.FrozenPayloadV2
+	type payload = docpayload.FrozenPayloadV3
 	longest := "RE-2026000000000000000000000000000000"[:36]
 	for name, tt := range map[string]struct {
 		p      payload
@@ -163,7 +163,7 @@ func TestValidateOtherTypes(t *testing.T) {
 }
 
 // inCase turns a complete document into a tax case that it fulfills.
-func inCase(p docpayload.FrozenPayloadV2, taxCase string) docpayload.FrozenPayloadV2 {
+func inCase(p docpayload.FrozenPayloadV3, taxCase string) docpayload.FrozenPayloadV3 {
 	p.Version, p.TaxCase, p.TaxNote = docpayload.Version2, taxCase, "Note"
 	for i := range p.Lines {
 		p.Lines[i].VATRatePermyriad = 0
@@ -184,7 +184,7 @@ func inCase(p docpayload.FrozenPayloadV2, taxCase string) docpayload.FrozenPaylo
 }
 
 func TestValidateTaxCases(t *testing.T) {
-	type payload = docpayload.FrozenPayloadV2
+	type payload = docpayload.FrozenPayloadV3
 	country := func(c string) func(*payload) { return func(p *payload) { p.Customer.Address.CountryCode = c } }
 	for name, tt := range map[string]struct {
 		regime, taxCase string

@@ -4,9 +4,11 @@ package httpserver_test
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -23,7 +25,10 @@ import (
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 	"github.com/ostendorf-cloud/solobill/internal/filestore"
+	"github.com/ostendorf-cloud/solobill/internal/httpserver"
+	"github.com/ostendorf-cloud/solobill/internal/invoice"
 	"github.com/ostendorf-cloud/solobill/internal/logo"
+	"github.com/ostendorf-cloud/solobill/internal/pdf"
 	"github.com/ostendorf-cloud/solobill/internal/receipt"
 )
 
@@ -189,12 +194,12 @@ func TestWhatAnUploadRefuses(t *testing.T) {
 	refused(s.person, http.MethodPost, s.base+"/customers", object{"name": strings.Repeat("x", 1<<20)}, 413, gen.TooLarge)
 	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "l.png", content: large(logo.MaxSize + 1)}, 413, gen.TooLarge)
 	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "l.pdf", content: aPDF}, 415, gen.FileTypeNotAllowed)
-	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "l.png", content: []byte("\x89PNG\r\n\x1a\nbroken")}, 400, gen.InvalidRequest)
+	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "l.png", content: []byte("\x89PNG\r\n\x1a\nbroken")}, 400, gen.LogoUnreadable)
 	var wide bytes.Buffer
-	if err := png.Encode(&wide, image.NewGray(image.Rect(0, 0, 4097, 1))); err != nil {
+	if err := png.Encode(&wide, image.NewGray(image.Rect(0, 0, logo.MaxSide+1, 1))); err != nil {
 		t.Fatal(err)
 	}
-	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "l.png", content: wide.Bytes()}, 400, gen.InvalidRequest)
+	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "l.png", content: wide.Bytes()}, 400, gen.LogoTooManyPixels)
 }
 
 // The upload of a receipt may take longer than the deadlines of the server, also through the
@@ -437,4 +442,58 @@ func TestLogo(t *testing.T) {
 	if bytes.Contains(s.pdf(s.issue(s.draft(0))), []byte("/Subtype/Image")) {
 		t.Error("a document after the removal has a logo")
 	}
+}
+
+func TestScaledLogo(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 5354, 1697))); err != nil {
+		t.Fatal(err)
+	}
+	content := append(buf.Bytes(), make([]byte, logo.MaxSize-buf.Len())...)
+	call[gen.Business](s.person, http.MethodPut, s.base+"/logo", upload{name: "large.png", content: content}, http.StatusOK)
+	w := s.download("/logo")
+	got, err := png.Decode(w.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, a := got.At(0, 0).RGBA(); a != 0 || got.Bounds() != image.Rect(0, 0, 2400, 761) {
+		t.Errorf("logo %v, alpha %d", got.Bounds(), a)
+	}
+}
+
+type refusingPrinter struct {
+	invoice.Renderer
+	err error
+}
+
+func (p refusingPrinter) CheckLogo(context.Context, []byte) error { return p.err }
+
+func TestLogoRefusals(t *testing.T) {
+	for name, test := range map[string]struct {
+		err    error
+		status int
+		code   gen.ProblemCode
+	}{
+		"not printable": {errors.New("cannot print"), 400, gen.LogoNotPrintable},
+		"busy":          {pdf.ErrBusy, 503, gen.Unavailable},
+		"unavailable":   {pdf.ErrUnavailable, 503, gen.Unavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, func(o *httpserver.Options) { o.Renderer = refusingPrinter{o.Renderer, test.err} })
+			s := f.person(ada).shop()
+			refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "logo.png", content: picture(t, 5)}, test.status, test.code)
+		})
+	}
+}
+
+func TestLogoPixelLimit(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, image.NewGray(image.Rect(0, 0, 4001, 4000))); err != nil {
+		t.Fatal(err)
+	}
+	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "logo.png", content: buf.Bytes()}, 400, gen.LogoTooManyPixels)
 }

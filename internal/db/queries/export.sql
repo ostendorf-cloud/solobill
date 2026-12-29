@@ -6,7 +6,7 @@
 -- name: ExportBusinesses :many
 SELECT id, legal_name, street, line2, postal_code, city, country_code, tax_number, vat_id, kleinunternehmer_id,
     bank_name, iban, bic, email, phone, website, footer_text, default_language, invoice_number_format,
-    created_at, updated_at, quote_number_format, logo_file_id, contact_name
+    created_at, updated_at, quote_number_format, logo_file_id, contact_name, owner
 FROM businesses WHERE id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
@@ -29,9 +29,14 @@ FROM vat_regime_periods WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
 
+-- name: ExportTerms :many
+SELECT id, business_id, name, text_de, text_en, kind, days, position, is_default, deleted_at, created_at, updated_at
+FROM payment_terms WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id LIMIT sqlc.arg(max_rows);
+
 -- name: ExportCustomers :many
 SELECT id, business_id, name, name_line2, street, postal_code, city, country_code, email, vat_id, language,
-    archived_at, created_at, updated_at, buyer_reference
+    archived_at, created_at, updated_at, buyer_reference, payment_term_id
 FROM customers WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
@@ -41,7 +46,7 @@ SELECT id, business_id, type, state, customer_id, vat_regime, language, service_
     due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload_sha256, issue_date, issued_at, issued_by, created_at, updated_at, valid_until,
     source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation, discount_percent_permyriad,
-    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported
+    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
 FROM documents WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);

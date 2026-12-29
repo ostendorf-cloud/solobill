@@ -9,6 +9,7 @@ import type {
   BankApplicationInput,
   BankConnectionInput,
   BankMark,
+  Schemas,
   BusinessCreate,
   BusinessInput,
   CustomerInput,
@@ -43,6 +44,17 @@ export function useMutations() {
   const refresh = (...roots: string[]) =>
     Promise.all(roots.map((root) => cache.invalidateQueries({ key: [root] })))
 
+  async function saveTerms(businessId: string, items: Schemas['PaymentTerm'][]) {
+    const saved = body(
+      await $api.PUT('/v1/businesses/{business_id}/payment-terms', {
+        params: { path: { business_id: businessId } },
+        body: { items },
+      }),
+    )
+    cache.setQueryData(['terms', businessId], saved.items)
+    await refresh('customers', 'customer')
+    return saved.items
+  }
   async function createBusiness(input: BusinessCreate) {
     const created = body(await $api.POST('/v1/businesses', { body: input }))
     await refresh('businesses')
@@ -642,6 +654,7 @@ export function useMutations() {
     writeOffInvoice,
     reverseWriteOff,
     createBusiness,
+    saveTerms,
     updateBusiness,
     addVatPeriod,
     setNumberSeries,

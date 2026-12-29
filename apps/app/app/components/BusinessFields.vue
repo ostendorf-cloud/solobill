@@ -64,6 +64,7 @@ const languageOptions = computed(() =>
   </fieldset>
   <fieldset class="flex flex-col gap-4">
     <legend class="mb-3 font-semibold">{{ t('business.section.contact') }}</legend>
+    <TextField v-model="values.owner" :label="t('fields.owner')" :maxlength="80" />
     <TextField
       v-model="values.contact_name"
       :label="t('fields.contactName')"

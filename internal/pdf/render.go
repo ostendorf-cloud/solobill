@@ -73,6 +73,7 @@ var templates = map[string]string{
 	"document-v1": "templates/document-v1.typ",
 	"document-v2": "templates/document-v2.typ",
 	"document-v3": "templates/document-v3.typ",
+	templateV5:    "templates/document-v5.typ",
 	"document-v4": "templates/document-v4.typ",
 }
 
@@ -166,7 +167,7 @@ func (r *Renderer) acquire(ctx context.Context) (func(), error) {
 	}
 }
 
-// Render decodes a stored docpayload.FrozenPayloadV2 and renders it with the template version it
+// Render decodes a stored docpayload.FrozenPayloadV3 and renders it with the template version it
 // names. draft prints the watermark and no number. logo is the image the payload names, nil
 // without one.
 func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool, logo []byte) ([]byte, error) {
@@ -179,7 +180,7 @@ func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool, logo 
 }
 
 // RenderPayload renders a decoded payload.
-func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV2, draft bool, logo []byte) ([]byte, error) {
+func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV3, draft bool, logo []byte) ([]byte, error) {
 	src, err := BuildSource(p, draft)
 	if err != nil {
 		return nil, err
@@ -207,7 +208,7 @@ func (r *Renderer) CheckLogo(ctx context.Context, logo []byte) error {
 }
 
 // samplePayload is a small invoice that holds made up data only.
-func samplePayload() docpayload.FrozenPayloadV2 {
+func samplePayload() docpayload.FrozenPayloadV3 {
 	address := docpayload.Address{Street: "Ring 1", PostalCode: "10115", City: "Berlin", CountryCode: "DE"}
 
 	return docpayload.FromV1(docpayload.FrozenPayloadV1{
@@ -226,7 +227,7 @@ func samplePayload() docpayload.FrozenPayloadV2 {
 // CheckPayload is called before a payload is frozen, so an issued document can always be rendered
 // later. It runs CheckPrintable and then Typst itself, the authority on the layout, and reports
 // what cannot be printed by field. Any other failure, such as a missing Typst binary, is an error.
-func (r *Renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV2) (map[string]string, error) {
+func (r *Renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV3) (map[string]string, error) {
 	details, err := checkDetails(CheckPrintable(p))
 	if details != nil || err != nil {
 		return details, err
@@ -259,6 +260,7 @@ func checkDetails(err error) (map[string]string, error) {
 
 // Source is everything one typst compile reads besides the fonts.
 type Source struct {
+	fontFamily string
 	// Template is the Typst file of the payload's template version.
 	Template []byte
 	// Data is data.json, the formatted payload.
@@ -276,7 +278,7 @@ type Source struct {
 
 // BuildSource resolves the template and formats the payload into the data file, without running
 // Typst. The golden tests compare its Data.
-func BuildSource(p docpayload.FrozenPayloadV2, draft bool) (Source, error) {
+func BuildSource(p docpayload.FrozenPayloadV3, draft bool) (Source, error) {
 	in, data, err := buildData(p, draft)
 	if err != nil {
 		return Source{}, err
@@ -297,14 +299,14 @@ func BuildSource(p docpayload.FrozenPayloadV2, draft bool) (Source, error) {
 	}
 
 	return Source{
-		Template: tmpl, Data: data, XML: xml, CreationTime: created,
+		fontFamily: fontFamily(in.TemplateVersion), Template: tmpl, Data: data, XML: xml, CreationTime: created,
 		MaxPages: limitsByTemplate[in.TemplateVersion].Pages,
 	}, nil
 }
 
 // templateVersion returns the version to render: the payload's, or the
 // current one for a draft that names none.
-func templateVersion(p docpayload.FrozenPayloadV2, draft bool) (string, error) {
+func templateVersion(p docpayload.FrozenPayloadV3, draft bool) (string, error) {
 	v := p.TemplateVersion
 	if v == "" && draft {
 		v = CurrentTemplateVersion
@@ -373,6 +375,8 @@ func (r *Renderer) compile(ctx context.Context, src Source) ([]byte, error) {
 		}
 
 		return nil, fmt.Errorf("%w: %w: %s", ErrCompile, err, diagnosticSummary(stderr.Bytes()))
+	case bytes.Contains(stderr.Bytes(), []byte("did not converge")):
+		return nil, fmt.Errorf("%w: document layout did not converge", ErrCompile)
 	case !bytes.HasPrefix(out.buf.Bytes(), []byte("%PDF-")):
 		return nil, fmt.Errorf("%w: output is no PDF", ErrCompile)
 	}
@@ -533,6 +537,9 @@ func writeProject(dir string, src Source) error {
 		return fmt.Errorf("pdf: list fonts: %w", err)
 	}
 	for _, f := range fonts {
+		if src.fontFamily != "" && !strings.HasPrefix(f, "fonts/"+src.fontFamily+"-") {
+			continue
+		}
 		b, err := assets.ReadFile(f)
 		if err != nil {
 			return fmt.Errorf("pdf: read font %s: %w", f, err)

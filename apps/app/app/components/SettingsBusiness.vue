@@ -61,6 +61,7 @@ const labels: Record<(typeof businessFields)[number], string> = {
   email: messageKey('fields.email'),
   phone: messageKey('fields.phone'),
   website: messageKey('fields.website'),
+  owner: messageKey('fields.owner'),
   contact_name: messageKey('fields.contactName'),
   footer_text: messageKey('fields.footerText'),
   invoice_number_format: messageKey('fields.numberFormat'),
@@ -85,4 +86,5 @@ const labels: Record<(typeof businessFields)[number], string> = {
     />
   </form>
   <FactList v-else :items="facts" />
+  <SettingsTerms v-if="manages" :business-id="business.id!" />
 </template>

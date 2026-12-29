@@ -144,7 +144,7 @@ func TestGoldenFieldNamesOfVersion2(t *testing.T) {
 		},
 	}
 	every.Version = docpayload.Version2
-	data, err := docpayload.Marshal(every)
+	data, err := docpayload.MarshalV2(every)
 	if err != nil {
 		t.Fatalf("Marshal() error = %v", err)
 	}
@@ -171,7 +171,7 @@ func TestGoldenFieldNamesOfVersion2(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Unmarshal(golden) error = %v", err)
 	}
-	if diff := cmp.Diff(every, read); diff != "" {
+	if diff := cmp.Diff(every, read.FrozenPayloadV2); diff != "" {
 		t.Errorf("Unmarshal(golden) differs (-want +got):\n%s", diff)
 	}
 }
@@ -189,5 +189,33 @@ func TestVersion1ReadsAsDomesticWithoutFormats(t *testing.T) {
 	}
 	if got.Version != docpayload.Version1 || got.TaxCase != docpayload.TaxCaseDomestic || len(got.EInvoice.Profiles) != 0 {
 		t.Errorf("version %d, case %q, formats %v", got.Version, got.TaxCase, got.EInvoice.Profiles)
+	}
+}
+
+func TestGoldenVersion3(t *testing.T) {
+	t.Parallel()
+	p := docpayload.FromV1(everyField())
+	p.Version = docpayload.Version3
+	p.TemplateVersion = "document-v5"
+	p.Subject = "Workshop"
+	p.SellerOwner = "Example"
+	p.Cash = &docpayload.CashSettlement{PaidCents: p.Totals.GrandTotalCents, PaymentDate: p.IssueDate, AccountID: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"}
+	data, err := docpayload.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "testdata/frozen_payload_v3.golden.json"
+	if *update {
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := docpayload.Unmarshal(want)
+	if err != nil || !bytes.Equal(data, want) || !cmp.Equal(p, got) {
+		t.Fatalf("version 3 changed: %v", err)
 	}
 }

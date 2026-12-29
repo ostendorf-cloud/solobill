@@ -317,7 +317,7 @@ func (r *run) invoice(i *item[invoiceData]) (*target, error) {
 	if !ok {
 		return nil, err
 	}
-	payload, err := docpayload.Marshal(p)
+	payload, err := docpayload.MarshalV2(p)
 	if err != nil {
 		return nil, err
 	}

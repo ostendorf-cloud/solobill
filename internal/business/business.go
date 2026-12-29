@@ -72,7 +72,7 @@ type Fields struct {
 	// the invoices.
 	QuoteNumberFormat string
 	// ContactName is the contact person of an e-invoice, the legal name when it is empty.
-	ContactName string
+	ContactName, Owner string
 }
 
 // View is a business as a member sees it.
@@ -140,6 +140,7 @@ func (f *Fields) normalize() error {
 		{"footer_text", f.FooterText, 300},
 		{"invoice_number_format", f.InvoiceNumberFormat, 40},
 		{"quote_number_format", f.QuoteNumberFormat, 40},
+		{"owner", f.Owner, 80},
 		{"contact_name", f.ContactName, 80},
 	} {
 		if err := problem.Text(v.field, v.value, v.limit); err != nil {
@@ -155,7 +156,7 @@ func fields(b sqlcgen.Business) Fields {
 		CountryCode: b.CountryCode, TaxNumber: b.TaxNumber, VATID: b.VatID, KleinunternehmerID: b.KleinunternehmerID,
 		BankName: b.BankName, IBAN: b.Iban, BIC: b.Bic, Email: b.Email, Phone: b.Phone, Website: b.Website,
 		FooterText: b.FooterText, DefaultLanguage: b.DefaultLanguage, InvoiceNumberFormat: b.InvoiceNumberFormat,
-		QuoteNumberFormat: b.QuoteNumberFormat, ContactName: b.ContactName,
+		QuoteNumberFormat: b.QuoteNumberFormat, Owner: b.Owner, ContactName: b.ContactName,
 	}
 }
 
@@ -167,7 +168,7 @@ func (f Fields) audited() map[string]any {
 		"kleinunternehmer_id": f.KleinunternehmerID, "bank_name": f.BankName, "iban": f.IBAN, "bic": f.BIC,
 		"email": f.Email, "phone": f.Phone, "website": f.Website, "footer_text": f.FooterText,
 		"default_language": f.DefaultLanguage, "invoice_number_format": f.InvoiceNumberFormat,
-		"quote_number_format": f.QuoteNumberFormat, "contact_name": f.ContactName,
+		"quote_number_format": f.QuoteNumberFormat, "owner": f.Owner, "contact_name": f.ContactName,
 	}
 }
 
@@ -291,7 +292,7 @@ func (s *Service) Create(ctx context.Context, user uuid.UUID, f Fields, period *
 			CountryCode: f.CountryCode, TaxNumber: f.TaxNumber, VatID: f.VATID, KleinunternehmerID: f.KleinunternehmerID,
 			BankName: f.BankName, Iban: f.IBAN, Bic: f.BIC, Email: f.Email, Phone: f.Phone, Website: f.Website,
 			FooterText: f.FooterText, DefaultLanguage: f.DefaultLanguage, InvoiceNumberFormat: f.InvoiceNumberFormat,
-			QuoteNumberFormat: f.QuoteNumberFormat, ContactName: f.ContactName,
+			QuoteNumberFormat: f.QuoteNumberFormat, Owner: f.Owner, ContactName: f.ContactName,
 		})
 		if err != nil {
 			return fmt.Errorf("store the business: %w", err)
@@ -347,7 +348,7 @@ func (s *Service) Update(ctx context.Context, business, user uuid.UUID, f Fields
 			CountryCode: f.CountryCode, TaxNumber: f.TaxNumber, VatID: f.VATID, KleinunternehmerID: f.KleinunternehmerID,
 			BankName: f.BankName, Iban: f.IBAN, Bic: f.BIC, Email: f.Email, Phone: f.Phone, Website: f.Website,
 			FooterText: f.FooterText, DefaultLanguage: f.DefaultLanguage, InvoiceNumberFormat: f.InvoiceNumberFormat,
-			QuoteNumberFormat: f.QuoteNumberFormat, ContactName: f.ContactName,
+			QuoteNumberFormat: f.QuoteNumberFormat, Owner: f.Owner, ContactName: f.ContactName,
 		})
 		if err != nil {
 			return fmt.Errorf("store the business: %w", err)

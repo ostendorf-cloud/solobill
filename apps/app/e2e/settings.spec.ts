@@ -306,3 +306,16 @@ for (const locale of ['en-US', 'de-DE']) {
     })
   }
 }
+
+test('owners can reorder terms with the keyboard', async ({ page, context, request }) => {
+  const ids = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+  await signIn(context)
+  await page.goto(`/en-US/businesses/${ids.business}/settings?tab=business`)
+  const first = page.getByLabel('Payment term name').first()
+  await expect(first).toHaveValue('14 Tage')
+  await page.getByRole('button', { name: 'Move down' }).first().press('Enter')
+  await expect(first).toHaveValue('Bar')
+  await page.getByRole('button', { name: 'Save payment terms' }).press('Enter')
+  await expect(page.getByText('Payment terms saved.').first()).toBeVisible()
+  await expectAccessible(page)
+})

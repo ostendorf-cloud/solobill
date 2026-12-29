@@ -98,6 +98,10 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			func(after uuid.UUID) ([]sqlcgen.VatRegimePeriod, error) {
 				return q.ExportVatRegimePeriods(ctx, sqlcgen.ExportVatRegimePeriodsParams{BusinessID: b, After: after, MaxRows: page})
 			}),
+		tableFrom("payment_terms", "Payment terms", func(r sqlcgen.PaymentTerm) uuid.UUID { return r.ID }, nil,
+			func(after uuid.UUID) ([]sqlcgen.PaymentTerm, error) {
+				return q.ExportTerms(ctx, sqlcgen.ExportTermsParams{BusinessID: b, After: after, MaxRows: page})
+			}),
 		tableFrom("customers", "Customers", func(r sqlcgen.Customer) uuid.UUID { return r.ID }, nil,
 			func(after uuid.UUID) ([]sqlcgen.Customer, error) {
 				return q.ExportCustomers(ctx, sqlcgen.ExportCustomersParams{BusinessID: b, After: after, MaxRows: page})

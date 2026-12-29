@@ -72,7 +72,7 @@ func TestNoAttachment(t *testing.T) {
 	zugferd := loadFixture(t, "invoice-reverse-charge-standard-de")
 	old := loadFixture(t, "invoice-standard-de")
 	for name, tt := range map[string]struct {
-		p     docpayload.FrozenPayloadV2
+		p     docpayload.FrozenPayloadV3
 		draft bool
 	}{
 		"a draft":             {zugferd, true},

@@ -93,7 +93,7 @@ func (f Folder) Get(_ context.Context, key, _ string) (Content, error) {
 		return Content{}, fmt.Errorf("open the file: %w", err)
 	}
 	defer func() { _ = file.Close() }()
-	data, err := io.ReadAll(io.LimitReader(file, MaxSize+1))
+	data, err := io.ReadAll(io.LimitReader(file, maxStoredSize+1))
 	if err != nil {
 		return Content{}, fmt.Errorf("read the file: %w", err)
 	}

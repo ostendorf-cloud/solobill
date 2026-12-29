@@ -25,7 +25,7 @@ func TestAmount(t *testing.T) {
 		{"de-DE", -123456, "-1.234,56 EUR"},
 		{"en-US", -123456, "-1,234.56 EUR"},
 	} {
-		var p docpayload.FrozenPayloadV2
+		var p docpayload.FrozenPayloadV3
 		p.Language = tc.lang
 		p.Totals.GrandTotalCents = tc.cents
 		got, err := render(gen.MailTemplate{Subject: "Amount", Body: "{amount}"}, "invoice", p)

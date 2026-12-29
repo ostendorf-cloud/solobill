@@ -57,6 +57,7 @@ interface DocumentValues extends DiscountValues {
   customerId: string
   language: Language
   notes: string
+  subject: string
   customerReference: string
   taxCase: TaxCase
   taxExemptionReason: string
@@ -67,6 +68,14 @@ export interface InvoiceValues extends DocumentValues {
   serviceFrom: string
   serviceTo: string
   dueDate: string
+  paymentTermId: string
+  paymentDate: string
+  cashAccountId: string
+  paymentDays?: number
+  paymentTemplate: string
+  textOverride: boolean
+  dateOverride: boolean
+  reselect: boolean
   paymentTerms: string
   buyerReference: string
 }
@@ -96,6 +105,7 @@ function emptyDocument(language: Language): DocumentValues {
     customerId: '',
     language,
     notes: '',
+    subject: '',
     customerReference: '',
     taxCase: 'domestic',
     taxExemptionReason: '',
@@ -110,6 +120,14 @@ export function emptyInvoice(language: Language): InvoiceValues {
     serviceFrom: '',
     serviceTo: '',
     dueDate: '',
+    paymentTermId: '',
+    paymentDate: '',
+    cashAccountId: '',
+    paymentDays: undefined,
+    paymentTemplate: '',
+    textOverride: false,
+    dateOverride: false,
+    reselect: false,
     paymentTerms: '',
     buyerReference: '',
   }
@@ -135,6 +153,7 @@ function documentValues(document: Invoice | Quote, locale: string): DocumentValu
     customerId: document.customer_id,
     language: document.language ?? 'de-DE',
     notes: document.notes,
+    subject: document.subject ?? '',
     customerReference: document.customer_reference,
     taxCase: document.tax_case,
     taxExemptionReason: document.tax_exemption_reason,
@@ -158,6 +177,14 @@ export function invoiceValues(invoice: Invoice, locale: string): InvoiceValues {
     serviceFrom: invoice.service_date_from ?? '',
     serviceTo: invoice.service_date_to ?? '',
     dueDate: invoice.due_date ?? '',
+    paymentTermId: invoice.payment_term_id ?? '',
+    paymentDate: invoice.payment_date ?? '',
+    cashAccountId: invoice.cash_account_id ?? '',
+    paymentDays: invoice.payment_days,
+    paymentTemplate: invoice.payment_template ?? '',
+    textOverride: invoice.payment_text_override ?? false,
+    dateOverride: invoice.payment_date_override ?? false,
+    reselect: false,
     paymentTerms: invoice.payment_terms,
     buyerReference: invoice.buyer_reference,
   }
@@ -219,6 +246,7 @@ function readDocument(
     customer_id: values.customerId,
     language: values.language,
     notes: values.notes.trim(),
+    subject: values.subject.trim(),
     customer_reference: values.customerReference.trim(),
     tax_case: taxCase,
     ...(taxCase === 'exempt' ? { tax_exemption_reason: values.taxExemptionReason.trim() } : {}),
@@ -245,6 +273,16 @@ export function toInvoiceInput(
       ? { service_date_to: values.serviceTo || values.serviceFrom }
       : {}),
     ...(values.dueDate ? { due_date: values.dueDate } : {}),
+    ...(values.paymentTermId
+      ? {
+          payment_term_id: values.paymentTermId,
+          reselect_term: values.reselect,
+          payment_date_override: values.dateOverride,
+          payment_text_override: values.textOverride,
+          payment_date: values.paymentDate || undefined,
+          cash_account_id: values.cashAccountId || undefined,
+        }
+      : {}),
     payment_terms: values.paymentTerms.trim(),
     buyer_reference: values.buyerReference.trim(),
   }
@@ -258,4 +296,23 @@ export function toQuoteInput(values: QuoteValues, regime: VatRegime, locale: str
     ...(values.validUntil ? { valid_until: values.validUntil } : {}),
   }
   return result(input, errors)
+}
+
+export function dueDay(start: string, days: number) {
+  const day = new Date(start + 'T00:00:00Z')
+  day.setUTCDate(day.getUTCDate() + days)
+  return Number.isNaN(day.getTime()) || day.getUTCFullYear() > 2999 ? '' : day.toISOString().slice(0, 10)
+}
+
+export function expandTerms(template: string, days: number | undefined, due: string, language: Language) {
+  if (days === undefined) return template
+  const date = due
+    ? new Intl.DateTimeFormat(language === 'de-DE' ? 'de-DE' : 'en-GB', {
+        timeZone: 'UTC',
+        day: language === 'de-DE' ? '2-digit' : 'numeric',
+        month: language === 'de-DE' ? '2-digit' : 'long',
+        year: 'numeric',
+      }).format(new Date(due))
+    : ''
+  return template.replaceAll('{days}', String(days)).replaceAll('{due_date}', date)
 }

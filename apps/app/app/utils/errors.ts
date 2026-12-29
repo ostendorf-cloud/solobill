@@ -40,6 +40,9 @@ const byCode: Record<ErrorCode, string> = {
   refund_too_high: messageKey('errors.code.refundTooHigh'),
   open_amount_changed: messageKey('errors.code.openAmountChanged'),
   file_store_unavailable: messageKey('errors.code.fileStoreUnavailable'),
+  logo_unreadable: messageKey('errors.code.logoUnreadable'),
+  logo_not_printable: messageKey('errors.code.logoNotPrintable'),
+  logo_too_many_pixels: messageKey('errors.code.logoTooManyPixels'),
   file_type_not_allowed: messageKey('errors.code.fileTypeNotAllowed'),
   pool_mixed: messageKey('errors.code.poolMixed'),
   asset_exists: messageKey('errors.code.assetExists'),
@@ -86,6 +89,14 @@ function badColumns(error: ApiError): { unknown: string; missing: string } {
 }
 
 /** The errors whose fields are part of a file and not of a form. Their text names them. */
+export function logoErrorKey(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.code === 'too_large') return messageKey('logo.tooLarge')
+    if (error.code === 'file_type_not_allowed') return messageKey('logo.wrongType')
+  }
+  return null
+}
+
 export function namesFields(error: unknown): boolean {
   return !(error instanceof ApiError && (badRow(error) || error.code === 'bank_file_columns'))
 }
@@ -148,6 +159,10 @@ const fieldNames: Record<string, string> = {
   email: messageKey('fields.email'),
   phone: messageKey('fields.phone'),
   website: messageKey('fields.website'),
+  owner: messageKey('fields.owner'),
+  subject: messageKey('fields.documentSubject'),
+  payment_term_id: messageKey('terms.choice'),
+  cash_account_id: messageKey('fields.moneyAccount'),
   contact_name: messageKey('fields.contactName'),
   buyer_reference: messageKey('fields.buyerReference'),
   tax_case: messageKey('fields.taxCase'),

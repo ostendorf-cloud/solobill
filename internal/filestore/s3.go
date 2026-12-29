@@ -213,7 +213,7 @@ func (s *S3) read(ctx context.Context, key, version string) (Content, error) {
 		return Content{}, err
 	}
 	defer func() { _ = object.Close() }()
-	data, err := io.ReadAll(io.LimitReader(object, MaxSize+1))
+	data, err := io.ReadAll(io.LimitReader(object, maxStoredSize+1))
 	if err != nil {
 		return Content{}, err
 	}

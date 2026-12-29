@@ -1900,6 +1900,24 @@ func (e OtherIncomeInputCategory) Valid() bool {
 	}
 }
 
+// Defines values for PaymentTermKind.
+const (
+	PaymentTermKindDays PaymentTermKind = "days"
+	PaymentTermKindPaid PaymentTermKind = "paid"
+)
+
+// Valid indicates whether the value is a known member of the PaymentTermKind enum.
+func (e PaymentTermKind) Valid() bool {
+	switch e {
+	case PaymentTermKindDays:
+		return true
+	case PaymentTermKindPaid:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProblemCode.
 const (
 	AlreadyImported           ProblemCode = "already_imported"
@@ -1941,6 +1959,9 @@ const (
 	InvalidRequest            ProblemCode = "invalid_request"
 	InvoiceCanceled           ProblemCode = "invoice_canceled"
 	LastOwner                 ProblemCode = "last_owner"
+	LogoNotPrintable          ProblemCode = "logo_not_printable"
+	LogoTooManyPixels         ProblemCode = "logo_too_many_pixels"
+	LogoUnreadable            ProblemCode = "logo_unreadable"
 	MethodNotAllowed          ProblemCode = "method_not_allowed"
 	NotAnEInvoice             ProblemCode = "not_an_e_invoice"
 	NotDraft                  ProblemCode = "not_draft"
@@ -2045,6 +2066,12 @@ func (e ProblemCode) Valid() bool {
 	case InvoiceCanceled:
 		return true
 	case LastOwner:
+		return true
+	case LogoNotPrintable:
+		return true
+	case LogoTooManyPixels:
+		return true
+	case LogoUnreadable:
 		return true
 	case MethodNotAllowed:
 		return true
@@ -3482,6 +3509,9 @@ type Business struct {
 	// Example:
 	LogoSha256 string `json:"logo_sha256"`
 
+	// Owner Example:
+	Owner *string `json:"owner,omitempty"`
+
 	// Phone Example:
 	Phone string `json:"phone"`
 
@@ -3565,6 +3595,9 @@ type BusinessCreate struct {
 	// Line2 Example:
 	Line2 *string `json:"line2,omitempty"`
 
+	// Owner Example:
+	Owner *string `json:"owner,omitempty"`
+
 	// Phone Example:
 	Phone *string `json:"phone,omitempty"`
 
@@ -3639,6 +3672,9 @@ type BusinessInput struct {
 
 	// Line2 Example:
 	Line2 *string `json:"line2,omitempty"`
+
+	// Owner Example:
+	Owner *string `json:"owner,omitempty"`
 
 	// Phone Example:
 	Phone *string `json:"phone,omitempty"`
@@ -3754,6 +3790,9 @@ type Customer struct {
 	// NameLine2 Example:
 	NameLine2 string `json:"name_line2"`
 
+	// PaymentTermId Omit to use the business default.
+	PaymentTermId *openapi_types.UUID `json:"payment_term_id,omitempty"`
+
 	// PostalCode Example: 20095
 	PostalCode string `json:"postal_code"`
 
@@ -3793,6 +3832,9 @@ type CustomerInput struct {
 
 	// NameLine2 Example:
 	NameLine2 *string `json:"name_line2,omitempty"`
+
+	// PaymentTermId Omit to use the business default.
+	PaymentTermId *openapi_types.UUID `json:"payment_term_id,omitempty"`
 
 	// PostalCode Example: 20095
 	PostalCode *string `json:"postal_code,omitempty"`
@@ -4254,6 +4296,9 @@ type Invoice struct {
 	// Cancellation Example: false
 	Cancellation bool `json:"cancellation"`
 
+	// CashAccountId Active cash account for a paid term.
+	CashAccountId *openapi_types.UUID `json:"cash_account_id,omitempty"`
+
 	// Corrects Another document of the business.
 	Corrects *DocumentReference `json:"corrects,omitempty"`
 
@@ -4298,8 +4343,26 @@ type Invoice struct {
 	// Example: RE-20260010
 	Number string `json:"number"`
 
+	// PaymentDate Cash only. Defaults to the issue date.
+	PaymentDate *openapi_types.Date `json:"payment_date,omitempty"`
+
+	// PaymentDateOverride Use the supplied due date or cash date instead of computing it.
+	PaymentDateOverride *bool `json:"payment_date_override,omitempty"`
+
+	// PaymentDays Saved calendar days. Absent for cash or manual terms.
+	PaymentDays *int32 `json:"payment_days,omitempty"`
+
+	// PaymentTemplate Saved template before expansion.
+	PaymentTemplate *string `json:"payment_template,omitempty"`
+
+	// PaymentTermId Omit for manual terms. Select a saved ID to copy its template.
+	PaymentTermId *openapi_types.UUID `json:"payment_term_id,omitempty"`
+
 	// PaymentTerms Example: Zahlbar innerhalb von 14 Tagen.
 	PaymentTerms string `json:"payment_terms"`
+
+	// PaymentTextOverride Use payment_terms literally instead of the selected template.
+	PaymentTextOverride *bool `json:"payment_text_override,omitempty"`
 
 	// Revision Example: 1
 	Revision int64 `json:"revision"`
@@ -4323,6 +4386,9 @@ type Invoice struct {
 
 	// State Example: draft
 	State InvoiceState `json:"state"`
+
+	// Subject Example: Project Alpen
+	Subject *string `json:"subject,omitempty"`
 
 	// SupersededBy Another document of the business.
 	SupersededBy *DocumentReference `json:"superseded_by,omitempty"`
@@ -4376,6 +4442,9 @@ type InvoiceInput struct {
 	// Example:
 	BuyerReference *string `json:"buyer_reference,omitempty"`
 
+	// CashAccountId Active cash account for a paid term.
+	CashAccountId *openapi_types.UUID `json:"cash_account_id,omitempty"`
+
 	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	CustomerId openapi_types.UUID `json:"customer_id"`
 
@@ -4395,14 +4464,32 @@ type InvoiceInput struct {
 	// Notes Example:
 	Notes *string `json:"notes,omitempty"`
 
+	// PaymentDate Cash only. Defaults to the issue date.
+	PaymentDate *openapi_types.Date `json:"payment_date,omitempty"`
+
+	// PaymentDateOverride Use the supplied due date or cash date instead of computing it.
+	PaymentDateOverride *bool `json:"payment_date_override,omitempty"`
+
+	// PaymentTermId Omit for manual terms. Select a saved ID to copy its template.
+	PaymentTermId *openapi_types.UUID `json:"payment_term_id,omitempty"`
+
 	// PaymentTerms Example: Zahlbar innerhalb von 14 Tagen.
 	PaymentTerms *string `json:"payment_terms,omitempty"`
+
+	// PaymentTextOverride Use payment_terms literally instead of the selected template.
+	PaymentTextOverride *bool `json:"payment_text_override,omitempty"`
+
+	// ReselectTerm Refresh the saved template even if the ID is unchanged.
+	ReselectTerm *bool `json:"reselect_term,omitempty"`
 
 	// ServiceDateFrom Example: 2026-03-01
 	ServiceDateFrom *openapi_types.Date `json:"service_date_from,omitempty"`
 
 	// ServiceDateTo Example: 2026-03-04
 	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+
+	// Subject Example: Project Alpen
+	Subject *string `json:"subject,omitempty"`
 
 	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
 	//
@@ -4496,6 +4583,9 @@ type InvoiceUpdate struct {
 	// Example:
 	BuyerReference *string `json:"buyer_reference,omitempty"`
 
+	// CashAccountId Active cash account for a paid term.
+	CashAccountId *openapi_types.UUID `json:"cash_account_id,omitempty"`
+
 	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	CustomerId openapi_types.UUID `json:"customer_id"`
 
@@ -4515,8 +4605,23 @@ type InvoiceUpdate struct {
 	// Notes Example:
 	Notes *string `json:"notes,omitempty"`
 
+	// PaymentDate Cash only. Defaults to the issue date.
+	PaymentDate *openapi_types.Date `json:"payment_date,omitempty"`
+
+	// PaymentDateOverride Use the supplied due date or cash date instead of computing it.
+	PaymentDateOverride *bool `json:"payment_date_override,omitempty"`
+
+	// PaymentTermId Omit for manual terms. Select a saved ID to copy its template.
+	PaymentTermId *openapi_types.UUID `json:"payment_term_id,omitempty"`
+
 	// PaymentTerms Example: Zahlbar innerhalb von 14 Tagen.
 	PaymentTerms *string `json:"payment_terms,omitempty"`
+
+	// PaymentTextOverride Use payment_terms literally instead of the selected template.
+	PaymentTextOverride *bool `json:"payment_text_override,omitempty"`
+
+	// ReselectTerm Refresh the saved template even if the ID is unchanged.
+	ReselectTerm *bool `json:"reselect_term,omitempty"`
 
 	// Revision Example: 1
 	Revision int64 `json:"revision"`
@@ -4526,6 +4631,9 @@ type InvoiceUpdate struct {
 
 	// ServiceDateTo Example: 2026-03-04
 	ServiceDateTo *openapi_types.Date `json:"service_date_to,omitempty"`
+
+	// Subject Example: Project Alpen
+	Subject *string `json:"subject,omitempty"`
 
 	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
 	//
@@ -4973,6 +5081,40 @@ type PaymentInput struct {
 	Refund *bool `json:"refund,omitempty"`
 }
 
+// PaymentTerm defines model for PaymentTerm.
+type PaymentTerm struct {
+	// Days Required only for days. Zero means immediately.
+	//
+	// Example: 14
+	Days *int32 `json:"days,omitempty"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id *openapi_types.UUID `json:"id,omitempty"`
+
+	// IsDefault Example: true
+	IsDefault bool `json:"is_default"`
+
+	// Kind Example: days
+	Kind PaymentTermKind `json:"kind"`
+
+	// Name Example: Net 14
+	Name string `json:"name"`
+
+	// TextDe Example: Zahlbar bis {due_date}.
+	TextDe string `json:"text_de"`
+
+	// TextEn Example: Pay within {days} days by {due_date}.
+	TextEn string `json:"text_en"`
+}
+
+// PaymentTermKind Example: days
+type PaymentTermKind string
+
+// PaymentTerms defines model for PaymentTerms.
+type PaymentTerms struct {
+	Items []PaymentTerm `json:"items"`
+}
+
 // Problem An error as in RFC 9457.
 type Problem struct {
 	// Code The stable name of the error.
@@ -5085,6 +5227,9 @@ type Quote struct {
 	// State Example: draft
 	State QuoteState `json:"state"`
 
+	// Subject Example: Project Alpen
+	Subject *string `json:"subject,omitempty"`
+
 	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
 	//
 	// Example: domestic
@@ -5141,6 +5286,9 @@ type QuoteInput struct {
 
 	// Notes Example:
 	Notes *string `json:"notes,omitempty"`
+
+	// Subject Example: Project Alpen
+	Subject *string `json:"subject,omitempty"`
 
 	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
 	//
@@ -5231,6 +5379,9 @@ type QuoteUpdate struct {
 
 	// Revision Example: 1
 	Revision int64 `json:"revision"`
+
+	// Subject Example: Project Alpen
+	Subject *string `json:"subject,omitempty"`
 
 	// TaxCase Left out it is domestic. Every other case has the rate 0 on every line.
 	//
@@ -6342,6 +6493,9 @@ type SetNumberSeriesJSONRequestBody = NumberSeriesInput
 // RecordOtherIncomeJSONRequestBody defines body for RecordOtherIncome for application/json ContentType.
 type RecordOtherIncomeJSONRequestBody = OtherIncomeInput
 
+// PutPaymentTermsJSONRequestBody defines body for PutPaymentTerms for application/json ContentType.
+type PutPaymentTermsJSONRequestBody = PaymentTerms
+
 // CreateQuoteJSONRequestBody defines body for CreateQuote for application/json ContentType.
 type CreateQuoteJSONRequestBody = QuoteInput
 
@@ -6629,6 +6783,12 @@ type ServerInterface interface {
 	// RecordOtherIncome Record other income
 	// (POST /v1/businesses/{business_id}/other-income)
 	RecordOtherIncome(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// GetPaymentTerms Read payment terms
+	// (GET /v1/businesses/{business_id}/payment-terms)
+	GetPaymentTerms(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// PutPaymentTerms Replace payment terms
+	// (PUT /v1/businesses/{business_id}/payment-terms)
+	PutPaymentTerms(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// ListQuotes List the quotes
 	// (GET /v1/businesses/{business_id}/quotes)
 	ListQuotes(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListQuotesParams)
@@ -9936,6 +10096,58 @@ func (siw *ServerInterfaceWrapper) RecordOtherIncome(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetPaymentTerms operation middleware
+func (siw *ServerInterfaceWrapper) GetPaymentTerms(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetPaymentTerms(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PutPaymentTerms operation middleware
+func (siw *ServerInterfaceWrapper) PutPaymentTerms(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PutPaymentTerms(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListQuotes operation middleware
 func (siw *ServerInterfaceWrapper) ListQuotes(w http.ResponseWriter, r *http.Request) {
 
@@ -11516,6 +11728,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal", wrapper.ReverseAssetDisposal)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/asset-purchases", wrapper.ListAssetPurchases)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/depreciation/{year}", wrapper.GetDepreciation)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/payment-terms", wrapper.GetPaymentTerms)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/payment-terms", wrapper.PutPaymentTerms)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.DeleteLogo)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.GetLogo)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/logo", wrapper.SetLogo)
@@ -19061,6 +19275,167 @@ func (response RecordOtherIncome409ApplicationProblemPlusJSONResponse) VisitReco
 	return err
 }
 
+type GetPaymentTermsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+}
+
+type GetPaymentTermsResponseObject interface {
+	VisitGetPaymentTermsResponse(w http.ResponseWriter) error
+}
+
+type GetPaymentTerms200JSONResponse PaymentTerms
+
+func (response GetPaymentTerms200JSONResponse) VisitGetPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentTerms400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetPaymentTerms400ApplicationProblemPlusJSONResponse) VisitGetPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentTerms401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPaymentTerms401ApplicationProblemPlusJSONResponse) VisitGetPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentTerms403ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPaymentTerms403ApplicationProblemPlusJSONResponse) VisitGetPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPaymentTerms404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetPaymentTerms404ApplicationProblemPlusJSONResponse) VisitGetPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPaymentTermsRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *PutPaymentTermsJSONRequestBody
+}
+
+type PutPaymentTermsResponseObject interface {
+	VisitPutPaymentTermsResponse(w http.ResponseWriter) error
+}
+
+type PutPaymentTerms200JSONResponse PaymentTerms
+
+func (response PutPaymentTerms200JSONResponse) VisitPutPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPaymentTerms400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PutPaymentTerms400ApplicationProblemPlusJSONResponse) VisitPutPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPaymentTerms401ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPaymentTerms401ApplicationProblemPlusJSONResponse) VisitPutPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPaymentTerms403ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPaymentTerms403ApplicationProblemPlusJSONResponse) VisitPutPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPaymentTerms404ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPaymentTerms404ApplicationProblemPlusJSONResponse) VisitPutPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListQuotesRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Params     ListQuotesParams
@@ -22293,6 +22668,12 @@ type StrictServerInterface interface {
 	// RecordOtherIncome Record other income
 	// (POST /v1/businesses/{business_id}/other-income)
 	RecordOtherIncome(ctx context.Context, request RecordOtherIncomeRequestObject) (RecordOtherIncomeResponseObject, error)
+	// GetPaymentTerms Read payment terms
+	// (GET /v1/businesses/{business_id}/payment-terms)
+	GetPaymentTerms(ctx context.Context, request GetPaymentTermsRequestObject) (GetPaymentTermsResponseObject, error)
+	// PutPaymentTerms Replace payment terms
+	// (PUT /v1/businesses/{business_id}/payment-terms)
+	PutPaymentTerms(ctx context.Context, request PutPaymentTermsRequestObject) (PutPaymentTermsResponseObject, error)
 	// ListQuotes List the quotes
 	// (GET /v1/businesses/{business_id}/quotes)
 	ListQuotes(ctx context.Context, request ListQuotesRequestObject) (ListQuotesResponseObject, error)
@@ -24920,6 +25301,65 @@ func (sh *strictHandler) RecordOtherIncome(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RecordOtherIncomeResponseObject); ok {
 		if err := validResponse.VisitRecordOtherIncomeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPaymentTerms operation middleware
+func (sh *strictHandler) GetPaymentTerms(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request GetPaymentTermsRequestObject
+
+	request.BusinessId = businessId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetPaymentTerms(ctx, request.(GetPaymentTermsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPaymentTerms")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetPaymentTermsResponseObject); ok {
+		if err := validResponse.VisitGetPaymentTermsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutPaymentTerms operation middleware
+func (sh *strictHandler) PutPaymentTerms(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request PutPaymentTermsRequestObject
+
+	request.BusinessId = businessId
+
+	var body PutPaymentTermsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PutPaymentTerms(ctx, request.(PutPaymentTermsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutPaymentTerms")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PutPaymentTermsResponseObject); ok {
+		if err := validResponse.VisitPutPaymentTermsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

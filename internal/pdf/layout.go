@@ -163,10 +163,11 @@ func tableHeaderCells(showVAT bool) []cell {
 
 // metrics measures text with the bundled fonts' advances.
 type metrics struct {
-	fonts [2]*sfnt.Font
-	mu    sync.Mutex
-	cache map[face]map[rune]float64
-	buf   sfnt.Buffer
+	modern bool
+	fonts  [2]*sfnt.Font
+	mu     sync.Mutex
+	cache  map[face]map[rune]float64
+	buf    sfnt.Buffer
 }
 
 var loadMetrics = sync.OnceValues(func() (*metrics, error) {
@@ -175,11 +176,15 @@ var loadMetrics = sync.OnceValues(func() (*metrics, error) {
 		return nil, err
 	}
 
-	return &metrics{
-		fonts: [2]*sfnt.Font{cov.fonts[0], cov.fonts[1]},
-		cache: map[face]map[rune]float64{regular: {}, bold: {}},
-	}, nil
+	return metricsFor(cov, false), nil
 })
+
+func metricsFor(cov *fontCoverage, modern bool) *metrics {
+	return &metrics{
+		modern: modern, fonts: [2]*sfnt.Font{cov.fonts[0], cov.fonts[1]},
+		cache: map[face]map[rune]float64{regular: {}, bold: {}},
+	}
+}
 
 // em is r's advance in em. A rune without a glyph measures as a wide
 // one; the printability check refuses it anyway.
@@ -345,6 +350,10 @@ func (m *metrics) estimatePages(in Input) (int, []string) {
 		heightMM(m.rows(in.SenderLine, cellSender), 6.5) + 1 +
 		max(heightMM(rowsOf(in.RecipientLines, cellAddress), 10), metaMM) + 14 +
 		heightMM(1, 16) + 3 + 3*slackMM
+	if in.TemplateVersion == templateV5 {
+		headMM = 104 + metaMM
+		bodyMM -= 6
+	}
 	if in.Intro != "" {
 		headMM += 1 + heightMM(m.rows(in.Intro, cellFullText), 9) + slackMM
 	}
@@ -389,7 +398,12 @@ func (m *metrics) estimatePages(in Input) (int, []string) {
 
 	place(tableHeaderMM, false)
 	for _, l := range in.Lines {
-		h := heightMM(rowsOf(l.Description, cellDescription(in.ShowVAT)), tableSizePt)
+		desc, size := cellDescription(in.ShowVAT), tableSizePt
+		if m.modern {
+			desc = descriptionV5(in.ShowVAT)
+			size = 9.6
+		}
+		h := heightMM(rowsOf(l.Description, desc), size)
 		if l.Discount != "" {
 			h += heightMM(m.rows(l.Discount, cellDiscount(in.ShowVAT)), discountSizePt)
 		}
@@ -432,4 +446,13 @@ func shortWord(w string) string {
 // tooWideReason is the reason for a word wider than its cell.
 func tooWideReason(w string, c cell) string {
 	return fmt.Sprintf("word too wide for the cell: %q needs more than %.0f mm", shortWord(w), math.Floor(c.widthMM))
+}
+
+// descriptionV5 subtracts fixed columns and both horizontal insets.
+func descriptionV5(vat bool) cell {
+	width := 170.0 - 9 - 17 - 24 - 26 - 22 - 2
+	if vat {
+		width -= 15
+	}
+	return cell{width, 9.6, regular}
 }

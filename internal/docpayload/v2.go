@@ -88,8 +88,8 @@ func (e EInvoice) Has(profile string) bool { return slices.Contains(e.Profiles, 
 
 // FromV1 reads a version 1 payload as version 2: a domestic document that is no e-invoice. Its
 // Version stays 1.
-func FromV1(p FrozenPayloadV1) FrozenPayloadV2 {
-	return FrozenPayloadV2{FrozenPayloadV1: p, TaxCase: TaxCaseDomestic}
+func FromV1(p FrozenPayloadV1) FrozenPayloadV3 {
+	return FrozenPayloadV3{FrozenPayloadV2: FrozenPayloadV2{FrozenPayloadV1: p, TaxCase: TaxCaseDomestic}}
 }
 
 // Cancellation reports whether the document cancels an invoice: a correction without lines.

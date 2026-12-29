@@ -26,7 +26,7 @@ type Availability struct {
 
 // Profiles checks a payload for every format, in the order ZUGFeRD, XRechnung. A quote is no
 // invoice and has none.
-func Profiles(p docpayload.FrozenPayloadV2) []Availability {
+func Profiles(p docpayload.FrozenPayloadV3) []Availability {
 	if p.Type == docpayload.TypeOffer {
 		return nil
 	}
@@ -102,7 +102,7 @@ func discountLinesValid(terms string) bool {
 	return lineBreakFirst.MatchString(rest[len(rest)-1])
 }
 
-func missingFields(p docpayload.FrozenPayloadV2, profile string) []string {
+func missingFields(p docpayload.FrozenPayloadV3, profile string) []string {
 	var missing []string
 	need := func(path string, ok bool) {
 		if !ok {
@@ -124,20 +124,22 @@ func missingFields(p docpayload.FrozenPayloadV2, profile string) []string {
 		}
 	}
 	// An amount that is due needs a day or terms (BR-CO-25).
-	need("due_date", p.Totals.GrandTotalCents <= 0 || p.DueDate != "" || p.PaymentTerms != "")
+	need("due_date", p.Cash != nil || p.Totals.GrandTotalCents <= 0 || p.DueDate != "" || p.PaymentTerms != "")
 	if profile == docpayload.ProfileXRechnung {
 		filled("seller.phone", p.Seller.Phone)
 		filled("seller.email", p.Seller.Email)
 		need("customer.email", p.EInvoice.BuyerAddress.Address != "")
 		filled("buyer_reference", p.EInvoice.BuyerReference)
-		filled("seller.iban", p.Seller.IBAN)
+		if p.Cash == nil {
+			filled("seller.iban", p.Seller.IBAN)
+		}
 		need("payment_terms", discountLinesValid(p.PaymentTerms))
 	}
 	return slices.Compact(missing)
 }
 
 // brokenRules writes the XML and checks it with the rules of the library.
-func brokenRules(p docpayload.FrozenPayloadV2, profile string) []string {
+func brokenRules(p docpayload.FrozenPayloadV3, profile string) []string {
 	data, err := Write(p, profile)
 	if err != nil {
 		return []string{"xml"}

@@ -12,8 +12,10 @@ import (
 	"net/http"
 
 	// The formats a logo may have.
-	_ "image/jpeg"
-	_ "image/png"
+	"image/jpeg"
+	"image/png"
+
+	"golang.org/x/image/draw"
 
 	"github.com/google/uuid"
 
@@ -29,9 +31,9 @@ import (
 
 // The limits of a logo. The pixels bound the memory of the decoder and of Typst.
 const (
-	MaxSize   = 512 << 10
-	MaxSide   = 4096
-	MaxPixels = 2048 * 2048
+	MaxSize   = 5 << 20
+	MaxSide   = 8192
+	MaxPixels = 16_000_000
 )
 
 // Printer renders a sample document with a logo. An error that is not ErrUnavailable or ErrBusy of
@@ -46,37 +48,100 @@ type Service struct {
 	Printer Printer
 }
 
-func refused(detail string) error { return problem.Invalid("file", detail) }
+func refused(code, detail string) error {
+	e := problem.Invalid("file", detail)
+	e.Code = code
+	return e
+}
+
+// Serialize decoding through print validation, including across businesses.
+var processing = make(chan struct{}, 1)
+
+// Scale one axis at a time. Every strip spans the entire axis being
+// filtered, so neighboring strips need no overlap. CatmullRom uses
+// 32 bytes per destination column per source row. With 32 rows or
+// columns each scaler needs at most 8 MiB of scratch space.
+func scaleLogo(dst *image.NRGBA, src image.Image) {
+	const strip = 32
+	w, h := src.Bounds().Dx(), src.Bounds().Dy()
+	dw, dh := dst.Bounds().Dx(), dst.Bounds().Dy()
+	mid := image.NewNRGBA(image.Rect(0, 0, dw, h))
+	horizontal := draw.CatmullRom.NewScaler(dw, strip, w, strip)
+	for y := 0; y < h; y += strip {
+		end := min(y+strip, h)
+		horizontal.Scale(mid, image.Rect(0, y, dw, end), src, image.Rect(0, y, w, end), draw.Src, nil)
+	}
+	vertical := draw.CatmullRom.NewScaler(strip, dh, strip, h)
+	for x := 0; x < dw; x += strip {
+		end := min(x+strip, dw)
+		vertical.Scale(dst, image.Rect(x, 0, end, dh), mid, image.Rect(x, 0, end, h), draw.Src, nil)
+	}
+}
+
+func resize(src image.Image, format string) ([]byte, error) {
+	w, h := src.Bounds().Dx(), src.Bounds().Dy()
+	side := max(w, h)
+	scale := func(n int) int { return max(1, (n*2400+side/2)/side) }
+	dst := image.NewNRGBA(image.Rect(0, 0, scale(w), scale(h)))
+	scaleLogo(dst, src)
+	var buf bytes.Buffer
+	var err error
+	if format == filestore.TypePNG {
+		err = png.Encode(&buf, dst)
+	} else {
+		err = jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 95})
+	}
+	if err != nil {
+		return nil, fmt.Errorf("encode scaled logo: %w", err)
+	}
+	return buf.Bytes(), nil
+}
 
 // check refuses what is no logo, or one that a document cannot print as PDF/A.
-func (s *Service) check(ctx context.Context, content []byte) (string, error) {
+func (s *Service) check(ctx context.Context, content []byte) (string, []byte, error) {
 	if len(content) > MaxSize {
-		return "", problem.New(http.StatusRequestEntityTooLarge, problem.TooLarge, "The request is too large")
+		return "", nil, problem.New(http.StatusRequestEntityTooLarge, problem.TooLarge, "The request is too large")
 	}
 	contentType, ok := filestore.DetectType(content)
 	if !ok || (contentType != filestore.TypePNG && contentType != filestore.TypeJPEG) {
-		return "", problem.New(http.StatusUnsupportedMediaType, problem.FileTypeNotAllowed, "A logo is a PNG or JPEG image")
+		return "", nil, problem.New(http.StatusUnsupportedMediaType, problem.FileTypeNotAllowed, "A logo is a PNG or JPEG image")
 	}
 	// The size is read before the image is, so a small file cannot claim a huge memory.
 	size, _, err := image.DecodeConfig(bytes.NewReader(content))
 	if err != nil {
-		return "", refused("the image cannot be read")
+		return "", nil, refused(problem.LogoUnreadable, "the image cannot be read")
 	}
-	if size.Width > MaxSide || size.Height > MaxSide || size.Width*size.Height > MaxPixels {
-		return "", refused(fmt.Sprintf("at most %d pixels a side and %d in total", MaxSide, MaxPixels))
+	if size.Width > MaxSide || size.Height > MaxSide || size.Width < 1 || size.Height < 1 || size.Width > MaxPixels/size.Height {
+		return "", nil, refused(problem.LogoTooManyPixels, fmt.Sprintf("at most %d pixels a side and %d in total", MaxSide, MaxPixels))
 	}
-	if _, _, err := image.Decode(bytes.NewReader(content)); err != nil {
-		return "", refused("the image cannot be read")
+	select {
+	case processing <- struct{}{}:
+		defer func() { <-processing }()
+	case <-ctx.Done():
+		return "", nil, fmt.Errorf("wait to process logo: %w", ctx.Err())
+	}
+	src, _, err := image.Decode(bytes.NewReader(content))
+	if err != nil {
+		return "", nil, refused(problem.LogoUnreadable, "the image cannot be read")
+	}
+	if max(size.Width, size.Height) > 2400 {
+		content, err = resize(src, contentType)
+		if err != nil {
+			return "", nil, err
+		}
+	}
+	if s.Printer == nil {
+		return "", nil, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "PDFs cannot be made right now")
 	}
 	switch err := s.Printer.CheckLogo(ctx, content); {
 	case errors.Is(err, pdf.ErrUnavailable) || errors.Is(err, pdf.ErrBusy):
-		return "", problem.New(http.StatusServiceUnavailable, problem.Unavailable, "PDFs cannot be made right now")
+		return "", nil, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "PDFs cannot be made right now")
 	case ctx.Err() != nil:
-		return "", fmt.Errorf("check the logo: %w", ctx.Err())
+		return "", nil, fmt.Errorf("check the logo: %w", ctx.Err())
 	case err != nil:
-		return "", refused("the image cannot be printed on a document")
+		return "", nil, refused(problem.LogoNotPrintable, "the image cannot be printed on a document")
 	}
-	return contentType, nil
+	return contentType, content, nil
 }
 
 // Set stores the image and makes it the logo of the business.
@@ -84,7 +149,7 @@ func (s *Service) Set(ctx context.Context, businessID, user uuid.UUID, name stri
 	if err := s.Vault.Allowed(ctx, businessID, user, business.Owner); err != nil {
 		return err
 	}
-	contentType, err := s.check(ctx, content)
+	contentType, content, err := s.check(ctx, content)
 	if err != nil {
 		return err
 	}

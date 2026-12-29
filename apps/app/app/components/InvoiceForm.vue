@@ -51,6 +51,69 @@ const { customerOptions, languageOptions } = useDocumentOptions({
   saved: () => form.saved,
 })
 
+const terms = useTermsQuery(props.business.id!)
+const accounts = useMoneyAccountsQuery(props.business.id!)
+const cashOptions = computed(() =>
+  (accounts.data.value ?? [])
+    .filter((a) => !a.archived && a.type === 'cash')
+    .map((a) => ({ value: a.id, label: a.name })),
+)
+const paid = computed(() => !!form.values.paymentTermId && form.values.paymentDays === undefined)
+const termOptions = computed(() => {
+  const options = (terms.data.value ?? []).map((term) => ({ value: term.id!, label: term.name }))
+  const current = form.values.paymentTermId
+  if (current && !options.some((o) => o.value === current))
+    options.push({ value: current, label: t('terms.retired') })
+  return [{ value: 'manual', label: t('terms.manual') }, ...options]
+})
+function updateText() {
+  const v = form.values
+  if (!v.textOverride) v.paymentTerms = expandTerms(v.paymentTemplate, v.paymentDays, v.dueDate, v.language)
+}
+function selectTerm(id: string) {
+  const v = form.values
+  const term = terms.data.value?.find((item) => item.id === id)
+  v.paymentTermId = term?.id ?? ''
+  v.paymentDays = term?.days
+  v.dateOverride = false
+  v.textOverride = false
+  v.reselect = !!term
+  v.cashAccountId = ''
+  v.paymentDate = paid.value ? todayInBerlin() : ''
+  v.dueDate = term?.days === undefined ? '' : dueDay(todayInBerlin(), term.days)
+  v.paymentTemplate = term ? (v.language === 'de-DE' ? term.text_de : term.text_en) : ''
+  updateText()
+  if (paid.value && cashOptions.value.length === 1) v.cashAccountId = cashOptions.value[0]!.value
+}
+watch(
+  () => (terms.data.value ? form.values.customerId : undefined),
+  (id) => {
+    const items = terms.data.value
+    if (!id || !items || correction || form.saved) return
+    const preferred = props.customers.find((customer) => customer.id === id)?.payment_term_id
+    selectTerm(preferred ?? items.find((term) => term.is_default)?.id ?? 'manual')
+  },
+  { immediate: true },
+)
+watch(
+  () => form.values.language,
+  () => {
+    const v = form.values
+    const term = terms.data.value?.find((item) => item.id === v.paymentTermId)
+    if (term) {
+      v.paymentTemplate = v.language === 'de-DE' ? term.text_de : term.text_en
+      updateText()
+    }
+  },
+)
+watch(
+  cashOptions,
+  (options) => {
+    if (paid.value && !form.values.cashAccountId && options.length === 1)
+      form.values.cashAccountId = options[0]!.value
+  },
+  { immediate: true },
+)
 const issueTexts = {
   invoice: {
     action: messageKey('invoices.issue.action'),
@@ -72,6 +135,10 @@ const issueTexts = {
   },
 }
 const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) => line.net_cents) ?? [])))
+function changeDate() {
+  form.values.dateOverride = true
+  updateText()
+}
 </script>
 
 <template>
@@ -111,13 +178,56 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
           :hint="t('invoices.serviceToHint')"
           :error="form.errorOf('service_date_to')"
         />
+        <SelectField
+          v-if="!correction"
+          :label="t('terms.choice')"
+          :options="termOptions"
+          :model-value="form.values.paymentTermId || 'manual'"
+          @update:model-value="selectTerm"
+        />
+        <UiButton
+          v-if="
+            form.values.paymentTermId &&
+            terms.data.value?.some((item) => item.id === form.values.paymentTermId)
+          "
+          type="button"
+          variant="outline"
+          @click="selectTerm(form.values.paymentTermId)"
+          >{{ t('terms.reset') }}</UiButton
+        >
+        <ProblemAlert :error="terms.error.value" />
+        <template v-if="paid">
+          <p>{{ t('terms.warning') }}</p>
+          <TextField
+            v-model="form.values.paymentDate"
+            :label="t('fields.paymentDate')"
+            type="date"
+            @update:model-value="form.values.dateOverride = true"
+          />
+          <ProblemAlert :error="accounts.error.value" />
+          <SelectField
+            v-if="cashOptions.length"
+            v-model="form.values.cashAccountId"
+            :label="t('fields.moneyAccount')"
+            :options="cashOptions"
+          />
+          <NoMoneyAccount v-else :business-id="business.id!" :manages="canManage(business.role)" />
+        </template>
         <TextField
+          v-else
           v-model="form.values.dueDate"
           type="date"
           :label="t('fields.dueDate')"
           :error="form.errorOf('due_date')"
+          @update:model-value="changeDate"
         />
       </template>
+      <TextField
+        v-model="form.values.subject"
+        :label="t('fields.documentSubject')"
+        :maxlength="200"
+        :error="form.errorOf('subject')"
+      />
       <TextField
         v-model="form.values.customerReference"
         :label="t('fields.customerReference')"
@@ -169,6 +279,7 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
         :hint="t('invoices.paymentTermsHint')"
         :maxlength="1000"
         :error="form.errorOf('payment_terms')"
+        @update:model-value="form.values.textOverride = true"
       />
       <TextField
         v-model="form.values.notes"

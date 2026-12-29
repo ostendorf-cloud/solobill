@@ -259,7 +259,22 @@ func TotalsFromMoney(r money.Result) Totals {
 
 // Marshal encodes p as the bytes that are frozen and hashed. It sets
 // nothing on p: the caller sets Version.
-func Marshal(p FrozenPayloadV2) ([]byte, error) {
+func Marshal(p FrozenPayloadV3) ([]byte, error) {
+	if p.Version == Version2 && p.Subject == "" && p.SellerOwner == "" && p.Cash == nil {
+		return MarshalV2(p.FrozenPayloadV2)
+	}
+	if p.Version != Version3 {
+		return nil, fmt.Errorf("docpayload: version %d, want %d", p.Version, Version3)
+	}
+	data, err := json.Marshal(p)
+	if err != nil {
+		return nil, fmt.Errorf("docpayload: marshal: %w", err)
+	}
+	return data, nil
+}
+
+// MarshalV2 keeps the original import format.
+func MarshalV2(p FrozenPayloadV2) ([]byte, error) {
 	if p.Version != Version2 {
 		return nil, fmt.Errorf("docpayload: version %d, want %d", p.Version, Version2)
 	}
@@ -279,12 +294,12 @@ var ErrUnsupportedVersion = errors.New("docpayload: unsupported payload version"
 // Unmarshal decodes a stored payload strictly: an unknown field or
 // version is an error, never silently dropped. A version 1 payload is
 // returned as FromV1 reads it.
-func Unmarshal(data []byte) (FrozenPayloadV2, error) {
+func Unmarshal(data []byte) (FrozenPayloadV3, error) {
 	var head struct {
 		Version int `json:"version"`
 	}
 	if err := json.Unmarshal(data, &head); err != nil {
-		return FrozenPayloadV2{}, fmt.Errorf("docpayload: read version: %w", err)
+		return FrozenPayloadV3{}, fmt.Errorf("docpayload: read version: %w", err)
 	}
 
 	switch head.Version {
@@ -293,13 +308,16 @@ func Unmarshal(data []byte) (FrozenPayloadV2, error) {
 
 		return FromV1(p), err
 	case Version2:
-		return decode[FrozenPayloadV2](data)
+		p, err := decode[FrozenPayloadV2](data)
+		return FrozenPayloadV3{FrozenPayloadV2: p}, err
+	case Version3:
+		return decode[FrozenPayloadV3](data)
 	default:
-		return FrozenPayloadV2{}, fmt.Errorf("%w: %d", ErrUnsupportedVersion, head.Version)
+		return FrozenPayloadV3{}, fmt.Errorf("%w: %d", ErrUnsupportedVersion, head.Version)
 	}
 }
 
-func decode[T FrozenPayloadV1 | FrozenPayloadV2](data []byte) (T, error) {
+func decode[T FrozenPayloadV1 | FrozenPayloadV2 | FrozenPayloadV3](data []byte) (T, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 
@@ -322,7 +340,7 @@ func validDate(s string) bool {
 
 // TemplateCurrent is the template version issuing writes into a payload. internal/pdf keeps every
 // version it ever shipped.
-const TemplateCurrent = "document-v4"
+const TemplateCurrent = "document-v5"
 
 // The units of a line. An e-invoice needs their UN/ECE codes.
 const (

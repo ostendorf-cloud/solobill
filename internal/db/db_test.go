@@ -73,7 +73,7 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 var tenantTables = []string{
 	"asset_disposals", "asset_reversals", "assets", "audit_events", "bank_applications", "bank_connection_accounts",
 	"bank_connections", "bank_imports", "bank_matches", "bank_sync_runs", "bank_transaction_marks", "bank_transactions", "booking_lines", "bookings", "businesses", "customers", "data_import_rows", "data_imports", "document_lines", "document_numbers",
-	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "invitations", "mail_attempts", "mail_settings", "mail_templates", "manual_amounts", "memberships", "money_accounts", "tax_year_assignments",
+	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "invitations", "mail_attempts", "mail_settings", "mail_templates", "manual_amounts", "memberships", "money_accounts", "payment_terms", "tax_year_assignments",
 	"vat_regime_periods", "write_offs", "year_closings", "year_reopenings",
 }
 

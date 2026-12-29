@@ -56,6 +56,13 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await navigate(page, 'Invoices')
   await page.getByRole('link', { name: 'New invoice' }).first().click()
   await page.getByRole('combobox', { name: 'Customer', exact: true }).selectOption({ label: 'Beispiel GmbH' })
+  await page.getByLabel('Subject', { exact: true }).fill('Summer workshop')
+  await expect(page.getByRole('combobox', { name: 'Payment term', exact: true })).toHaveValue(
+    '0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e',
+  )
+  await page.getByRole('combobox', { name: 'Payment term', exact: true }).selectOption({ label: 'Bar' })
+  await expect(page.getByText(/Issuing records the full/)).toBeVisible()
+  await page.getByRole('combobox', { name: 'Payment term', exact: true }).selectOption({ label: '14 Tage' })
   await page.getByRole('textbox', { name: 'Description' }).fill('Consulting')
   await page.getByRole('textbox', { name: 'Quantity' }).fill('2.5')
   await page.getByRole('textbox', { name: 'Unit price (EUR)' }).fill('90')
@@ -387,4 +394,33 @@ test.describe('mail request recovery', () => {
     expect(attempts[0]?.expected_latest_id).toBe(concurrentId)
     await expectAccessible(page)
   })
+})
+
+test('a payment term refresh preserves a manual choice and edited text', async ({
+  page,
+  context,
+  request,
+}) => {
+  const ids = await (await request.post(`${apiOrigin}/__mock/seed`)).json()
+  await signIn(context)
+  await page.goto(`/en-US/businesses/${ids.business}/invoices/new`)
+  await page.getByRole('combobox', { name: 'Customer', exact: true }).selectOption(ids.customer)
+  const choice = page.getByRole('combobox', { name: 'Payment term', exact: true })
+  await expect(choice).toHaveValue('0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e')
+  await choice.selectOption('manual')
+  const terms = page.getByRole('textbox', { name: 'Payment terms', exact: true })
+  await terms.fill('As agreed')
+  await page.route('**/payment-terms', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.items[0].is_default = false
+    json.items[1].is_default = true
+    json.items[1].name = 'Cash'
+    await route.fulfill({ response, json })
+  })
+  await page.clock.setFixedTime(new Date(Date.now() + 60_000))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(choice).toContainText('Cash')
+  await expect(choice).toHaveValue('manual')
+  await expect(terms).toHaveValue('As agreed')
 })

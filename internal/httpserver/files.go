@@ -31,6 +31,8 @@ import (
 // The routes that move a receipt. A large file takes a while on a slow line, so their deadlines
 // are longer. The body of an upload, here and in bank.go, is larger than maxBodyBytes.
 const (
+	logoUpload      = "PUT /v1/businesses/{business_id}/logo"
+	maxLogoBytes    = logo.MaxSize + 64<<10
 	receiptUpload   = "POST /v1/businesses/{business_id}/receipts"
 	receiptDownload = "GET /v1/businesses/{business_id}/receipts/{receipt_id}/content"
 	// maxUploadBytes is the largest receipt with the frame of the multipart body around it.
@@ -45,7 +47,7 @@ func extendDeadlines(w http.ResponseWriter, r *http.Request, pattern string) {
 	deadline := time.Now().Add(transferTimeout)
 	var err error
 	switch pattern {
-	case receiptUpload, bankUpload:
+	case logoUpload, receiptUpload, bankUpload:
 		err = errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline))
 	case importCheck, importRoute:
 		deadline = time.Now().Add(importTimeout)

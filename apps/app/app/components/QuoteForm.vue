@@ -54,6 +54,12 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
         :error="form.errorOf('valid_until')"
       />
       <TextField
+        v-model="form.values.subject"
+        :label="t('fields.documentSubject')"
+        :maxlength="200"
+        :error="form.errorOf('subject')"
+      />
+      <TextField
         v-model="form.values.customerReference"
         :label="t('fields.customerReference')"
         :maxlength="200"

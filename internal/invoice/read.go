@@ -83,10 +83,10 @@ func (s *Service) Get(ctx context.Context, business, id uuid.UUID, allowed tenan
 }
 
 // Frozen reads the payload of an issued document and checks it against its hash.
-func Frozen(payload, hash []byte) (docpayload.FrozenPayloadV2, error) {
+func Frozen(payload, hash []byte) (docpayload.FrozenPayloadV3, error) {
 	sum := sha256.Sum256(payload)
 	if !bytes.Equal(sum[:], hash) {
-		return docpayload.FrozenPayloadV2{}, errors.New("the frozen payload does not match its hash")
+		return docpayload.FrozenPayloadV3{}, errors.New("the frozen payload does not match its hash")
 	}
 	return docpayload.Unmarshal(payload)
 }
@@ -175,6 +175,9 @@ func (s *Service) showDraft(ctx context.Context, q *sqlcgen.Queries, business uu
 		return fmt.Errorf("read the customer: %w", err)
 	}
 	view.CustomerName = customer.Name
+	if err := view.Draft.resolve(Today(s.Now())); err != nil {
+		return err
+	}
 	if view.Draft.Lines, err = lines(ctx, q, business, doc.ID); err != nil {
 		return err
 	}

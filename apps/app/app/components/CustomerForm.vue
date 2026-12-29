@@ -11,6 +11,11 @@ const { languages } = useAppearance()
 const { saveCustomer } = useMutations()
 const { busy, failure, run } = useAction()
 
+const terms = useTermsQuery(props.businessId)
+const termOptions = computed(() => [
+  { value: 'default', label: t('terms.fallback') },
+  ...(terms.data.value ?? []).map((term) => ({ value: term.id!, label: term.name })),
+])
 const initial = () => customerValues(props.customer, props.language)
 const values = ref(initial())
 const baseline = ref(JSON.stringify(values.value))
@@ -82,6 +87,13 @@ async function submit() {
       :maxlength="254"
     />
     <TextField v-model="values.vat_id" :label="t('fields.vatId')" :maxlength="200" />
+    <ProblemAlert :error="terms.error.value" />
+    <SelectField
+      :model-value="values.payment_term_id || 'default'"
+      :label="t('terms.choice')"
+      :options="termOptions"
+      @update:model-value="values.payment_term_id = $event === 'default' ? '' : $event"
+    />
     <TextField
       v-model="values.buyer_reference"
       :label="t('fields.buyerReference')"
