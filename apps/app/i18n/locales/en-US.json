@@ -876,12 +876,12 @@
   "receipts": {
     "upload": "Upload receipt",
     "uploadText": "Choose the invoice or receipt, then book what you paid.",
-    "fileHint": "PDF, JPEG, PNG or XML, at most 10 MB.",
+    "fileHint": "PDF, JPEG, PNG or XML, at most 10 MiB.",
     "kept": "@:{'app.name'} keeps this file until {date}. Nobody can remove or change it in the app.",
     "unlocked": "This installation keeps files in a folder. Nothing locks the file there, so the operator can change or remove it.",
     "confirm": "I know that I cannot remove this file.",
     "confirmRequired": "Confirm this before you upload.",
-    "tooLarge": "This file is larger than 10 MB. Choose a smaller one.",
+    "tooLarge": "This file is larger than 10 MiB. Choose a smaller one.",
     "open": "Receipts without an expense",
     "unnamed": "File without a name",
     "uploadedOn": "Uploaded {date}",
@@ -1319,8 +1319,8 @@
     "import": {
       "title": "Import file",
       "text": "Choose a CSV export of N26 or a CAMT.053 file. A CSV file names no IBAN, so @:{'app.name'} cannot tell if it belongs to another account.",
-      "fileHint": "CSV or XML, at most 5 MB.",
-      "tooLarge": "This file is larger than 5 MB. Export a shorter period.",
+      "fileHint": "CSV or XML, at most 5 MiB.",
+      "tooLarge": "This file is larger than 5 MiB. Export a shorter period.",
       "added": "No new transaction | 1 transaction imported | {count} transactions imported"
     },
     "fields": {
