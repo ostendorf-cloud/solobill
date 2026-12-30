@@ -101,9 +101,6 @@ func (r *run) apply() error {
 
 func (r *run) load() error {
 	var err error
-	if _, err = r.q.LockBusiness(r.ctx, r.businessID); err != nil {
-		return fmt.Errorf("lock the business: %w", err)
-	}
 	if r.business, err = r.q.GetBusiness(r.ctx, r.businessID); err != nil {
 		return fmt.Errorf("read the business: %w", err)
 	}

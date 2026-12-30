@@ -87,7 +87,7 @@ func (b books) state() map[string]int {
 	b.t.Helper()
 	out := map[string]int{}
 	for _, table := range []string{
-		"customers", "documents", "document_pdfs", "bookings", "assets", "asset_disposals", "files", "data_imports",
+		"customers", "historical_payments", "documents", "document_pdfs", "bookings", "assets", "asset_disposals", "files", "data_imports",
 		"data_import_rows", "document_numbers", "audit_events", "tax_year_assignments",
 	} {
 		var n int
@@ -552,5 +552,103 @@ func TestReplacementAfterClose(t *testing.T) {
 	}
 	if diff := cmp.Diff(before, b.state()); diff != "" {
 		t.Fatal(diff)
+	}
+}
+
+func TestDemotionDuringImport(t *testing.T) {
+	t.Parallel()
+	for _, commit := range []bool{false, true} {
+		b := newBooks(t)
+		before := b.state()
+		content := batch().zip(t)
+		b.exec("BEGIN; SELECT id FROM businesses FOR NO KEY UPDATE; UPDATE memberships SET role='member'")
+		result := make(chan error, 1)
+		go func() {
+			if commit {
+				_, err := b.add(content)
+				result <- err
+				return
+			}
+			_, err := b.service.Check(t.Context(), business, person, bytes.NewReader(content))
+			result <- err
+		}()
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			var waiting bool
+			if err := b.owner.QueryRow(t.Context(), "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid)))").Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			if waiting {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("import never waited for business")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		b.exec("COMMIT")
+		if err := <-result; code(err) != problem.Forbidden {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff(before, b.state()); diff != "" {
+			t.Fatal(diff)
+		}
+	}
+}
+
+func historicalSource() source {
+	return source{tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20230001;;;C1;2023-03-01;;;;;100;19;;;;119;;;a.pdf"},
+	}, files: batch().files}
+}
+
+func TestHistoricalCeiling(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	s.tables[dataimport.Invoices] = append(s.tables[dataimport.Invoices],
+		"RE-20230001-1;correction;RE-20230001;C1;2023-04-01;;;;;50;9.50;;;;59.50;;;b.pdf",
+		"ST-1;cancellation;RE-20230001;C1;2023-05-01;;;;;;;;;;;;;d.pdf")
+	for _, row := range []string{"2023-02-28;1", "2023-04-01;60", "2023-05-01;1", "2023-06-01;1"} {
+		s.tables[dataimport.Payments] = []string{"H;RE-20230001;" + row + ";;;"}
+		if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused || b.state()["documents"] != 0 {
+			t.Fatal(row, err)
+		}
+	}
+	s.tables[dataimport.Payments] = []string{"H;RE-20230001;2023-03-31;119;;;", "R;RE-20230001;2024-01-03;-119;Bank;;"}
+	if report := b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s.tables[dataimport.Payments] = []string{"late;RE-20230001;2023-03-31;1;;;"}
+	before := b.state()
+	if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+}
+
+func TestHistoricalLimit(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	b.exec("INSERT INTO historical_payments(id,business_id,document_id,payment_date,amount_cents) SELECT gen_random_uuid(),business_id,id,'2023-12-01',1 FROM documents CROSS JOIN generate_series(1,9999)")
+	for i, row := range []string{"last;RE-20230001;2023-12-01;0.01;;;", "extra;RE-20230001;2023-12-02;0.01;;;", "normal;RE-20230001;2024-01-11;19;Bank;;"} {
+		s.tables[dataimport.Payments] = []string{row}
+		_, err := b.add(s.zip(t))
+		if i == 1 && code(err) != problem.ImportRefused || i != 1 && err != nil {
+			t.Fatal(row, err)
+		}
+	}
+	if b.state()["historical_payments"] != 10000 || b.state()["bookings"] != 1 {
+		t.Fatal(b.state())
 	}
 }

@@ -83,6 +83,20 @@ SELECT id, business_id, document_id, payment_date, amount_cents, created_at, upd
 FROM historical_payments WHERE business_id = $1 AND document_id = $2
 ORDER BY payment_date, id LIMIT 10001;
 
+-- name: HistoricalPaymentLimit :one
+-- Check the payment day before later refunds and keep room for later settlements.
+WITH movements AS (
+    SELECT payment_date, amount_cents AS amount FROM historical_payments
+    WHERE business_id = $1 AND document_id = $2
+    UNION ALL
+    SELECT payment_date, gross_cents FROM bookings
+    WHERE business_id = $1 AND document_id = $2
+)
+SELECT (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries,
+    COALESCE(sum(amount) FILTER (WHERE payment_date <= sqlc.arg(paid)::date), 0)::bigint AS paid_then,
+    COALESCE(sum(amount), 0)::bigint AS paid_total
+FROM movements;
+
 -- name: InsertHistoricalPayment :exec
 INSERT INTO historical_payments (id,business_id,document_id,payment_date,amount_cents)
 VALUES ($1,$2,$3,$4,$5);

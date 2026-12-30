@@ -173,6 +173,8 @@ func paidOf(balance []sqlcgen.InvoiceBalanceRow) int64 {
 	return paid
 }
 
+const maxHistoricalPayments = 10000
+
 func balanceOf(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUID) ([]sqlcgen.InvoiceBalanceRow, error) {
 	rows, err := q.InvoiceBalance(ctx, sqlcgen.InvoiceBalanceParams{BusinessID: businessID, OriginalID: original})
 	if err != nil {
@@ -185,7 +187,7 @@ func balanceOf(ctx context.Context, q *sqlcgen.Queries, businessID, original uui
 	if len(history) == 0 {
 		return rows, nil
 	}
-	if len(history) > 10000 {
+	if len(history) > maxHistoricalPayments {
 		return nil, conflict(problem.Conflict, "Too many historical payments")
 	}
 	chain, err := documents(ctx, q, businessID, original)
@@ -236,15 +238,18 @@ func RecordHistoricalIn(ctx context.Context, q *sqlcgen.Queries, business, docum
 	if err != nil {
 		return uuid.Nil, err
 	}
-	doc, ok := splitDocument(chain, paid)
-	if !ok || amount <= 0 || paid.Year() >= 2024 || paid.Before(*chain[len(chain)-1].IssueDate) {
+	index := slices.IndexFunc(chain, func(d issued) bool { return !d.IssueDate.After(paid) })
+	if index < 0 || amount <= 0 || paid.Year() >= 2024 {
 		return uuid.Nil, conflict(problem.Conflict, "Expected a positive payment from issue until the end of 2023")
 	}
-	balance, err := balanceOf(ctx, q, business, original)
+	limit, err := q.HistoricalPaymentLimit(ctx, sqlcgen.HistoricalPaymentLimitParams{BusinessID: business, DocumentID: original, Paid: paid})
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, fmt.Errorf("read prior settlements: %w", err)
 	}
-	if amount > doc.payload.Totals.GrandTotalCents-paidOf(balance) {
+	if limit.Entries >= maxHistoricalPayments {
+		return uuid.Nil, conflict(problem.Conflict, "Too many historical payments")
+	}
+	if amount > chain[index].payload.Totals.GrandTotalCents-max(limit.PaidThen, limit.PaidTotal) {
 		return uuid.Nil, conflict(problem.Conflict, "Historical payment exceeds the invoice balance")
 	}
 	id, err := uuid.NewV7()

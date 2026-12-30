@@ -150,6 +150,40 @@ func (q *Queries) GetWriteOff(ctx context.Context, arg GetWriteOffParams) (GetWr
 	return i, err
 }
 
+const historicalPaymentLimit = `-- name: HistoricalPaymentLimit :one
+WITH movements AS (
+    SELECT payment_date, amount_cents AS amount FROM historical_payments
+    WHERE business_id = $1 AND document_id = $2
+    UNION ALL
+    SELECT payment_date, gross_cents FROM bookings
+    WHERE business_id = $1 AND document_id = $2
+)
+SELECT (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries,
+    COALESCE(sum(amount) FILTER (WHERE payment_date <= $3::date), 0)::bigint AS paid_then,
+    COALESCE(sum(amount), 0)::bigint AS paid_total
+FROM movements
+`
+
+type HistoricalPaymentLimitParams struct {
+	BusinessID uuid.UUID
+	DocumentID uuid.UUID
+	Paid       time.Time
+}
+
+type HistoricalPaymentLimitRow struct {
+	Entries   int64
+	PaidThen  int64
+	PaidTotal int64
+}
+
+// Check the payment day before later refunds and keep room for later settlements.
+func (q *Queries) HistoricalPaymentLimit(ctx context.Context, arg HistoricalPaymentLimitParams) (HistoricalPaymentLimitRow, error) {
+	row := q.db.QueryRow(ctx, historicalPaymentLimit, arg.BusinessID, arg.DocumentID, arg.Paid)
+	var i HistoricalPaymentLimitRow
+	err := row.Scan(&i.Entries, &i.PaidThen, &i.PaidTotal)
+	return i, err
+}
+
 const insertBooking = `-- name: InsertBooking :execrows
 INSERT INTO bookings (id, business_id, kind, document_id, money_account_id, payment_date, service_date_from,
     service_date_to, gross_cents, line_count, description, reverses_id, created_by, receipt_id)
