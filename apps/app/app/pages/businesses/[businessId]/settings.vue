@@ -24,6 +24,7 @@ const names = computed(() => ({
   members: t('settings.tabs.members'),
   accounts: t('settings.tabs.accounts'),
   import: t('settings.tabs.import'),
+  handover: t('handover.title'),
   mail: t('mail.title'),
 }))
 const groups = computed(() =>
@@ -76,6 +77,12 @@ function download() {
       /></template>
       <template #members
         ><SettingsMembers v-if="business.data.value" :business="business.data.value"
+      /></template>
+      <template #handover
+        ><SettingsHandover
+          v-if="business.data.value?.role === 'owner'"
+          :key="businessId"
+          :business-id="businessId"
       /></template>
       <template #mail><SettingsMail v-model:dirty="mailDirty" /></template>
       <template #import

@@ -8,7 +8,12 @@ export function settingsGroups(role: string | undefined, push: boolean) {
     { id: 'business', cards: ['business', 'vat', 'numbers'] },
     { id: 'accounts', cards: ['accounts'] },
     { id: 'members', cards: ['members'] },
-    ...(owner ? [{ id: 'mail' as const, cards: ['mail'] }] : []),
+    ...(owner
+      ? [
+          { id: 'handover' as const, cards: ['handover'] },
+          { id: 'mail' as const, cards: ['mail'] },
+        ]
+      : []),
     // The shared data group always puts export first.
     { id: 'import', cards: ['import'] },
     { id: 'data', cards: ['export'] },

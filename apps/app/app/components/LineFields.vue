@@ -74,10 +74,10 @@ function remove(index: number) {
       </div>
       <DiscountFields
         v-model:reason="line.discountReason"
-        :reason-label="quote ? t('discount.lineReason') : undefined"
-        :reason-error="errorOf(`lines[${index}].discount.reason`)"
         v-model:kind="line.discountKind"
         v-model:value="line.discount"
+        :reason-label="quote ? t('discount.lineReason') : undefined"
+        :reason-error="errorOf(`lines[${index}].discount.reason`)"
         :label="t('discount.line')"
         :error="errorOf(`lines[${index}].discount`)"
       />

@@ -1615,5 +1615,26 @@
     "remove": "Bedingung entfernen",
     "save": "Zahlungsbedingungen speichern",
     "saved": "Zahlungsbedingungen gespeichert."
+  },
+  "handover": {
+    "title": "Angebotsübergabe",
+    "description": "Mit einem Schlüssel kann Casecount Kunden dieses Unternehmens lesen und Angebotsentwürfe anlegen. Nur du kannst deine Schlüssel widerrufen, solange du Inhaber bist.",
+    "create": "Schlüssel erstellen",
+    "empty": "Noch keine Schlüssel",
+    "creator": "Du siehst nur Schlüssel, die du selbst für dieses Unternehmen erstellt hast.",
+    "created": "Erstellt am {date}",
+    "expires": "Gültig bis {date}",
+    "used": "Zuletzt verwendet am {date}",
+    "revoke": "Schlüssel widerrufen",
+    "proof": "Nutze eine aktuelle Anmeldung oder einen Passkey. Liegt deine Anmeldung länger zurück, melde dich erneut an.",
+    "name": "Name des Schlüssels",
+    "expiry": "Ablauf in Ortszeit (optional)",
+    "otp": "Nur wenn du eine Authenticator-App verwendest.",
+    "copy": "Schlüssel kopieren",
+    "once": "Hinterlege den Schlüssel sicher in Casecount. Nach dem Schließen kannst du ihn nicht mehr sehen.",
+    "copied": "Schlüssel kopiert.",
+    "manual": "Markiere den Schlüssel und kopiere ihn von Hand.",
+    "confirm": "{name} widerrufen?",
+    "stop": "Casecount verliert mit diesem Schlüssel sofort den Zugriff. Bestehende Angebote bleiben in Solobill."
   }
 }

@@ -1615,5 +1615,26 @@
     "remove": "Remove term",
     "save": "Save payment terms",
     "saved": "Payment terms saved."
+  },
+  "handover": {
+    "title": "Quote handover",
+    "description": "A key lets Casecount read customers and create quote drafts for this business. Only you can revoke your keys while you remain an owner.",
+    "create": "Create key",
+    "empty": "No keys yet",
+    "creator": "You see only keys you created for this business.",
+    "created": "Created {date}",
+    "expires": "Expires {date}",
+    "used": "Last used {date}",
+    "revoke": "Revoke key",
+    "proof": "Use a recent sign-in or a passkey. If your sign-in has expired, sign in again before creating a key.",
+    "name": "Key name",
+    "expiry": "Expiry in local time (optional)",
+    "otp": "Only if you use an authenticator app.",
+    "copy": "Copy key",
+    "once": "Store this key securely in Casecount. Once you close this window you cannot see it again.",
+    "copied": "Key copied.",
+    "manual": "Select the key and copy it manually.",
+    "confirm": "Revoke {name}?",
+    "stop": "Casecount immediately loses access with this key. Existing quotes stay in Solobill."
   }
 }

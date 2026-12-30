@@ -737,3 +737,23 @@ export function useFiledFiguresQuery(businessId: string, year: MaybeRefOrGetter<
       ),
   })
 }
+
+/** Only this account's metadata for the selected business enters the query cache. */
+export function useHandoverKeys(businessId: string) {
+  const { $api } = useNuxtApp()
+  const session = useSessionStore()
+  return useQuery({
+    key: () => ['handover', businessId, session.me?.id ?? null],
+    query: async ({ signal }) => {
+      const keys = await all(async (cursor) =>
+        body(
+          await $api.GET('/v1/accounts/current/api-keys', {
+            params: { query: { limit: 64, ...(cursor ? { cursor } : {}) } },
+            signal,
+          }),
+        ),
+      )
+      return keys.filter((key) => key.scope === 'quote-handover:' + businessId)
+    },
+  })
+}
