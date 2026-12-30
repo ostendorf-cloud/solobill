@@ -59,6 +59,20 @@ func writing(method string) bool {
 
 func (s *server) clientKey(r *http.Request) string { return auth.ClientKey(r, s.TrustedProxyHeader) }
 
+func handoverPermission(method, pattern string) string {
+	switch pattern {
+	case "GET /v1/businesses/{business_id}/customers":
+		if method == http.MethodGet {
+			return "listCustomers"
+		}
+	case "GET /v1/businesses/{business_id}/customers/{customer_id}":
+		if method == http.MethodGet {
+			return "getCustomer"
+		}
+	}
+	return ""
+}
+
 // guard lets a request reach its route when the caller may call it. What a role may do is checked
 // with the operation, in the transaction of its work.
 func (s *server) guard(pattern string, next http.HandlerFunc) http.HandlerFunc {
@@ -71,7 +85,13 @@ func (s *server) guard(pattern string, next http.HandlerFunc) http.HandlerFunc {
 			writeForbidden(w, "This origin is not allowed.")
 			return
 		}
-		user, err := s.Auth.Authenticate(r)
+		var user auth.User
+		var err error
+		if len(r.Header.Values("Authorization")) != 0 {
+			user, err = s.Auth.AuthenticateKey(r, handoverPermission(r.Method, pattern))
+		} else {
+			user, err = s.Auth.Authenticate(r)
+		}
 		if errors.Is(err, auth.ErrUnauthenticated) {
 			writeUnauthenticated(w)
 			return

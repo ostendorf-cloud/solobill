@@ -1834,6 +1834,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listCustomers
+      security: [{ session: [] }, { handoverKey: [] }]
       tags: [customers]
       summary: List the customers
       description: Newest first, archived ones included.
@@ -1870,6 +1871,7 @@ paths:
       - { $ref: "#/components/parameters/customer_id" }
     get:
       operationId: getCustomer
+      security: [{ session: [] }, { handoverKey: [] }]
       tags: [customers]
       summary: Read a customer
       description: One customer.
@@ -3976,6 +3978,10 @@ paths:
         "503": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
+    handoverKey:
+      type: http
+      scheme: bearer
+      description: A quote-handover key of a current owner for this business. Never combine with a session.
     session:
       type: apiKey
       in: cookie

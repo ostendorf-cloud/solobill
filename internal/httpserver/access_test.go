@@ -3,7 +3,9 @@
 package httpserver_test
 
 import (
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
@@ -335,5 +337,61 @@ func TestAnInvitationNeverLowersARole(t *testing.T) {
 	members := call[gen.MemberList](person{f, cookies}, http.MethodGet, owner.base+"/members", nil, http.StatusOK)
 	if len(members.Items) != 1 || members.Items[0].Role != "owner" {
 		t.Errorf("members = %+v", members.Items)
+	}
+}
+
+func (s shop) key() (string, string) {
+	s.f.t.Helper()
+	w := s.do(http.MethodPost, keysPath, object{"name": "Casecount", "scope": "quote-handover:" + s.id})
+	var grant struct {
+		Key    struct{ ID string }
+		Secret string
+	}
+	if w.Code != http.StatusCreated || json.Unmarshal(w.Body.Bytes(), &grant) != nil || grant.Secret == "" {
+		s.f.t.Fatalf("create key = %d", w.Code)
+	}
+	return grant.Key.ID, grant.Secret
+}
+
+func TestHandoverAccess(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	id, key := s.key()
+	check := func(method, path string, session bool, want int) {
+		t.Helper()
+		r := httptest.NewRequestWithContext(t.Context(), method, appURL+path, nil)
+		r.Header.Set("Authorization", "Bearer "+key)
+		if session {
+			s.sign(r)
+		}
+		w := httptest.NewRecorder()
+		f.handler.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("%s %s = %d, want %d", method, path, w.Code, want)
+		}
+	}
+	path := s.base + "/customers"
+	check("GET", path, false, 200)
+	check("GET", path+"/"+s.customer, false, 200)
+	check("GET", path, true, 401)
+	check("GET", s.person.shop().base+"/customers", false, 401)
+	check("HEAD", path, false, 401)
+	check("POST", path, false, 401)
+	check("GET", s.base+"/quotes", false, 401)
+	check("POST", s.base+"/quotes/"+uuid.NewString()+"/issue", false, 401)
+	check("GET", keysPath, true, 401)
+	other := s.join("other@example.com", "owner")
+	revoke := keysPath + "/" + id
+	if other.do(http.MethodDelete, revoke, nil).Code != http.StatusNoContent {
+		t.Error("foreign key disclosed")
+	}
+	check("GET", path, false, 200)
+	if other.do(http.MethodPut, s.base+"/members/"+s.userID(), object{"role": "member"}).Code != http.StatusOK {
+		t.Fatal("change owner role")
+	}
+	check("GET", path, false, 401)
+	if got := s.do(http.MethodDelete, revoke, nil).Code; got != http.StatusForbidden {
+		t.Errorf("revoke as member = %d", got)
 	}
 }

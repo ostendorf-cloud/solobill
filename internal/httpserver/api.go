@@ -403,13 +403,20 @@ func customerFields(b gen.CustomerInput) customer.Fields {
 	return f
 }
 
+func customerRole(ctx context.Context) business.Role {
+	if userFrom(ctx).Handover {
+		return business.Owner
+	}
+	return business.ReadOnly
+}
+
 // ListCustomers implements gen.StrictServerInterface.
 func (a *api) ListCustomers(ctx context.Context, req gen.ListCustomersRequestObject) (gen.ListCustomersResponseObject, error) {
 	p, err := pageOf(req.Params.Limit, req.Params.Cursor)
 	if err != nil {
 		return nil, err
 	}
-	found, err := a.customers.List(ctx, req.BusinessId, userFrom(ctx).ID, newestFirst(p), p.Rows())
+	found, err := a.customers.List(ctx, req.BusinessId, userFrom(ctx).ID, newestFirst(p), p.Rows(), customerRole(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -436,7 +443,7 @@ func (a *api) CreateCustomer(ctx context.Context, req gen.CreateCustomerRequestO
 
 // GetCustomer implements gen.StrictServerInterface.
 func (a *api) GetCustomer(ctx context.Context, req gen.GetCustomerRequestObject) (gen.GetCustomerResponseObject, error) {
-	v, err := a.customers.Get(ctx, req.BusinessId, userFrom(ctx).ID, req.CustomerId)
+	v, err := a.customers.Get(ctx, req.BusinessId, userFrom(ctx).ID, req.CustomerId, customerRole(ctx))
 	if err != nil {
 		return nil, err
 	}

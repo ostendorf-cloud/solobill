@@ -196,7 +196,12 @@ func New(opts Options) http.Handler {
 	// Directly around the mux, so the matched route reaches the metrics.
 	routed := otelhttp.RouteMiddleware(mux)
 	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if _, pattern := mux.Handler(r); pattern == "" {
+		_, pattern := mux.Handler(r)
+		if len(r.Header.Values("Authorization")) != 0 && handoverPermission(r.Method, pattern) == "" {
+			writeUnauthenticated(w)
+			return
+		}
+		if pattern == "" {
 			notMatched(mux, w, r)
 			return
 		}
