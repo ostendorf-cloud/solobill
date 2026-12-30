@@ -214,6 +214,12 @@ func (r *run) refuse(rec *record, code string, err error) error {
 // nothing.
 func (r *run) resolve(rec *record, column, table, ref string) (*target, bool) {
 	t := r.targets[table][ref]
+	if table == Customers && r.archive.selectedCustomers[ref] {
+		if _, known := r.known[table][ref]; known || t != nil {
+			r.fail(rec, column, ReferenceDuplicate, ref)
+			return nil, false
+		}
+	}
 	if t == nil {
 		if known, ok := r.known[table][ref]; ok {
 			return &target{id: known.EntityID}, true

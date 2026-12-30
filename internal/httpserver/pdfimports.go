@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -63,7 +64,7 @@ func (a *api) pdfUpload(ctx context.Context, business uuid.UUID, body *multipart
 		if err != nil {
 			return u, invalid
 		}
-		limit := int64(1 << 20)
+		limit := int64(dataimport.MaxReviewPartSize)
 		if p.FormName() == "files" {
 			limit = receipt.MaxSize
 		}
@@ -85,12 +86,15 @@ func (a *api) pdfUpload(ctx context.Context, business uuid.UUID, body *multipart
 				return u, invalid
 			}
 		case "lists":
-			if len(u.lists) >= 2 {
+			if !preview {
+				return u, invalid
+			}
+			if len(u.lists) >= dataimport.MaxReviewLists {
 				return u, large
 			}
 			u.lists = append(u.lists, b)
 		case "files":
-			if len(u.files) >= 40 {
+			if len(u.files) >= dataimport.MaxReviewPDFs {
 				return u, large
 			}
 			if !bytes.HasPrefix(b, []byte("%PDF-")) || !bytes.Contains(b, []byte("%%EOF")) {
@@ -178,6 +182,7 @@ func (u pdfUpload) archive() (io.Reader, error) {
 	var buf bytes.Buffer
 	z := zip.NewWriter(&buf)
 	tables := map[string][]map[string]string{}
+	selected := map[string]bool{}
 	customers := map[string]map[string]string{}
 	for i, d := range u.review {
 		name := strconv.Itoa(i) + ".pdf"
@@ -209,6 +214,8 @@ func (u pdfUpload) archive() (io.Reader, error) {
 				tables[dataimport.Customers] = append(tables[dataimport.Customers], d.Customer)
 			}
 			customers[ref] = d.Customer
+		} else if ref := strings.TrimSpace(d.Fields["customer"]); uuid.Validate(ref) == nil {
+			selected[ref] = true
 		}
 		for _, p := range d.Payments {
 			if p == nil {
@@ -254,5 +261,5 @@ func (u pdfUpload) archive() (io.Reader, error) {
 	if err := z.Close(); err != nil {
 		return nil, fmt.Errorf("finish import: %w", err)
 	}
-	return bytes.NewReader(buf.Bytes()), nil
+	return dataimport.ReviewedArchive{Reader: bytes.NewReader(buf.Bytes()), SelectedCustomers: selected}, nil
 }

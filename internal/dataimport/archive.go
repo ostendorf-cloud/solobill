@@ -20,13 +20,16 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/receipt"
 )
 
-// The limits of one ZIP. A larger stock is split over several.
+// Limits for PDF review and ZIP import. Split a larger stock across uploads.
 const (
-	MaxArchiveSize  = 90 << 20
-	MaxEntries      = 2000
-	MaxUnpackedSize = 400 << 20
-	MaxTableSize    = 5 << 20
-	MaxTableRows    = 10_000
+	MaxReviewPDFs     = 40
+	MaxReviewPartSize = 1 << 20
+	MaxReviewLists    = 2
+	MaxArchiveSize    = 90 << 20
+	MaxEntries        = 2000
+	MaxUnpackedSize   = 400 << 20
+	MaxTableSize      = 5 << 20
+	MaxTableRows      = 10_000
 	// MaxOriginalsSize is what the originals of the new invoices add up to. Each invoice stores
 	// its own copy, also of a file that others name, and no imported document can be removed.
 	MaxOriginalsSize = MaxUnpackedSize
@@ -99,11 +102,18 @@ func (e *entry) read(limit int64) ([]byte, error) {
 	return content, nil
 }
 
+// ReviewedArchive keeps explicit customer selections separate from ZIP references.
+type ReviewedArchive struct {
+	io.Reader
+	SelectedCustomers map[string]bool
+}
+
 // archive is an uploaded ZIP. It lies in a temporary file, so it is not held in memory, and no name
 // in it ever becomes a path on the disk.
 type archive struct {
-	sum  []byte
-	temp *os.File
+	selectedCustomers map[string]bool
+	sum               []byte
+	temp              *os.File
 	// files are the files by their name in NFC: macOS writes NFD.
 	files map[string]*entry
 	names []string
@@ -134,6 +144,9 @@ func open(upload io.Reader) (_ *archive, err error) {
 		return nil, fmt.Errorf("make a temporary file: %w", err)
 	}
 	a := &archive{temp: temp, files: map[string]*entry{}}
+	if reviewed, ok := upload.(ReviewedArchive); ok {
+		a.selectedCustomers = reviewed.SelectedCustomers
+	}
 	defer func() {
 		if err != nil {
 			a.close()

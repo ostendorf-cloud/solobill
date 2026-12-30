@@ -652,3 +652,91 @@ func TestHistoricalLimit(t *testing.T) {
 		t.Fatal(b.state())
 	}
 }
+
+func TestBatchCustomerCollision(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	id := uuid.NewString()
+	s.tables[dataimport.Customers][0] = strings.Replace(s.tables[dataimport.Customers][0], "C1", id, 1)
+	s.tables[dataimport.Invoices][0] = strings.Replace(s.tables[dataimport.Invoices][0], "C1", id, 1)
+	content := s.zip(t)
+	_, err := b.service.Import(t.Context(), business, person, "documents.zip", dataimport.ReviewedArchive{Reader: bytes.NewReader(content), SelectedCustomers: map[string]bool{id: true}})
+	if code(err) != problem.ImportRefused || b.state()["customers"] != 0 {
+		t.Fatal(err)
+	}
+	if _, err = b.add(content); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStagedQuote(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	delete(s.tables, dataimport.Invoices)
+	s.tables[dataimport.Quotes] = []string{"Q-1;C1;2023-02-01;2023-03-01;accepted;;100;19;;;;119;27;2023;a.pdf"}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s.withQuoteLink = true
+	s.tables = map[string][]string{dataimport.Invoices: {"RE-20230001;;;C1;2023-03-01;;;;;100;19;;;;119;;;b.pdf;Q-1"}}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	var linked bool
+	if err := b.owner.QueryRow(t.Context(), "SELECT source_quote_id IS NOT NULL FROM documents WHERE type='invoice'").Scan(&linked); err != nil || !linked {
+		t.Fatal(err)
+	}
+}
+
+func TestPaymentYearBoundary(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	for _, row := range []string{"2023-12-21;1;Bank;;2024", "2024-01-10;1;Bank;;2023", "2023-12-22;1;;;2024"} {
+		s.tables[dataimport.Payments] = []string{"P;RE-20230001;" + row}
+		if report := b.check(s.zip(t)); report.Errors() == 0 {
+			t.Fatal(row)
+		}
+	}
+	s.tables[dataimport.Payments] = []string{"P;RE-20230001;2023-12-22;1;Bank;;2024"}
+	if report := b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if b.state()["tax_year_assignments"] != 1 || b.state()["historical_payments"] != 0 {
+		t.Fatal(b.state())
+	}
+}
+
+func TestConcurrentReplacement(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	income := source{tables: map[string][]string{dataimport.OtherIncome: batch().tables[dataimport.OtherIncome]}, files: batch().files}
+	if _, err := b.add(income.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s := historicalSource()
+	s.withReplacement = true
+	s.tables[dataimport.Payments] = []string{"P;RE-20230001;2024-05-01;119;Bank;;;"}
+	match := b.check(s.zip(t)).Matches[0]
+	s.tables[dataimport.Payments][0] += match.BookingID
+	content := s.zip(t)
+	result := make(chan error, 1)
+	go func() {
+		_, err := b.service.Books.ReverseBooking(t.Context(), business, person, uuid.MustParse(match.BookingID))
+		result <- err
+	}()
+	_, importErr := b.add(content)
+	reverseErr := <-result
+	if importErr == nil {
+		if code(reverseErr) != problem.AlreadyReversed || b.state()["bookings"] != 3 {
+			t.Fatal(reverseErr, b.state())
+		}
+	} else if code(importErr) != problem.ImportRefused || reverseErr != nil || b.state()["bookings"] != 2 || b.state()["documents"] != 0 {
+		t.Fatal(importErr, reverseErr, b.state())
+	}
+}

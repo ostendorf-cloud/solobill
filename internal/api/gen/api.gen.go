@@ -5321,7 +5321,7 @@ type PdfReview struct {
 	// Confirmed Example: false
 	Confirmed bool `json:"confirmed"`
 
-	// Customer Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID.
+	// Customer Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID. A UUID that also names an import reference is ambiguous and refused.
 	Customer map[string]string `json:"customer"`
 
 	// Fields Named columns of quotes.csv or invoices.csv, with decimal amounts in EUR. The file is taken from the upload.
@@ -5345,7 +5345,9 @@ type PdfReview struct {
 	// Sources Origin of each suggestion, xml, pdf or csv.
 	Sources map[string]string `json:"sources"`
 
-	// Warnings Example: ["manual"]
+	// Warnings manual requires entry by hand, unsupported indicates unsupported content, unmatched means no unique list match, conflict:<field> indicates differing suggestions including conflict:kind.
+	//
+	// Example: ["manual"]
 	Warnings []string `json:"warnings"`
 }
 
@@ -6565,10 +6567,9 @@ type CheckDataImportMultipartBody struct {
 type CheckPdfImportMultipartBody struct {
 	Files []openapi_types.File `json:"files"`
 
-	// Lists Optional UTF-8 invoice or quote CSVs up to 1 MiB each.
-	Lists *[]openapi_types.File `json:"lists,omitempty"`
-
-	// Review JSON array of PdfReview objects in file order, up to 1 MiB.
+	// Review JSON array of confirmed PdfReview objects in file order, up to 1 MiB. Replace the sample id with the preview hash.
+	//
+	// Example: [{"id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","kind":"invoice","fields":{"number":"OLD-1","customer":"C1","issue_date":"2023-12-01","gross":"100","net_0":"100","sequence":"22","sequence_year":"2023"},"customer":{"name":"Example GmbH"},"payments":[{"reference":"H","date":"2023-12-05","amount":"40"}],"confirmed":true,"sources":{},"warnings":[]}]
 	Review string `json:"review"`
 
 	// Source Example: lexoffice
@@ -6582,10 +6583,9 @@ type CheckPdfImportMultipartBodySource string
 type CommitPdfImportMultipartBody struct {
 	Files []openapi_types.File `json:"files"`
 
-	// Lists Optional UTF-8 invoice or quote CSVs up to 1 MiB each.
-	Lists *[]openapi_types.File `json:"lists,omitempty"`
-
-	// Review JSON array of PdfReview objects in file order, up to 1 MiB.
+	// Review JSON array of confirmed PdfReview objects in file order, up to 1 MiB. Replace the sample id with the preview hash.
+	//
+	// Example: [{"id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","kind":"invoice","fields":{"number":"OLD-1","customer":"C1","issue_date":"2023-12-01","gross":"100","net_0":"100","sequence":"22","sequence_year":"2023"},"customer":{"name":"Example GmbH"},"payments":[{"reference":"H","date":"2023-12-05","amount":"40"}],"confirmed":true,"sources":{},"warnings":[]}]
 	Review string `json:"review"`
 
 	// Source Example: lexoffice
@@ -6601,9 +6601,6 @@ type PreviewPdfImportMultipartBody struct {
 
 	// Lists Optional UTF-8 invoice or quote CSVs up to 1 MiB each.
 	Lists *[]openapi_types.File `json:"lists,omitempty"`
-
-	// Review JSON array of PdfReview objects in file order, up to 1 MiB.
-	Review *string `json:"review,omitempty"`
 
 	// Source Example: lexoffice
 	Source PreviewPdfImportMultipartBodySource `json:"source"`

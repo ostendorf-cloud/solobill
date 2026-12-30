@@ -7586,7 +7586,7 @@ export interface components {
              */
             kind: string;
             fields: components["schemas"]["PdfFields"];
-            /** @description Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID. */
+            /** @description Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID. A UUID that also names an import reference is ambiguous and refused. */
             customer: {
                 [key: string]: string;
             };
@@ -7601,6 +7601,7 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * @description manual requires entry by hand, unsupported indicates unsupported content, unmatched means no unique list match, conflict:<field> indicates differing suggestions including conflict:kind.
              * @example [
              *       "manual"
              *     ]
@@ -13431,8 +13432,6 @@ export interface operations {
                      * @enum {string}
                      */
                     source: "lexoffice" | "papierkram";
-                    /** @description JSON array of PdfReview objects in file order, up to 1 MiB. */
-                    review?: string;
                 };
             };
         };
@@ -13472,14 +13471,15 @@ export interface operations {
             content: {
                 "multipart/form-data": {
                     files: string[];
-                    /** @description Optional UTF-8 invoice or quote CSVs up to 1 MiB each. */
-                    lists?: string[];
                     /**
                      * @example lexoffice
                      * @enum {string}
                      */
                     source: "lexoffice" | "papierkram";
-                    /** @description JSON array of PdfReview objects in file order, up to 1 MiB. */
+                    /**
+                     * @description JSON array of confirmed PdfReview objects in file order, up to 1 MiB. Replace the sample id with the preview hash.
+                     * @example [{"id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","kind":"invoice","fields":{"number":"OLD-1","customer":"C1","issue_date":"2023-12-01","gross":"100","net_0":"100","sequence":"22","sequence_year":"2023"},"customer":{"name":"Example GmbH"},"payments":[{"reference":"H","date":"2023-12-05","amount":"40"}],"confirmed":true,"sources":{},"warnings":[]}]
+                     */
                     review: string;
                 };
             };
@@ -13520,14 +13520,15 @@ export interface operations {
             content: {
                 "multipart/form-data": {
                     files: string[];
-                    /** @description Optional UTF-8 invoice or quote CSVs up to 1 MiB each. */
-                    lists?: string[];
                     /**
                      * @example lexoffice
                      * @enum {string}
                      */
                     source: "lexoffice" | "papierkram";
-                    /** @description JSON array of PdfReview objects in file order, up to 1 MiB. */
+                    /**
+                     * @description JSON array of confirmed PdfReview objects in file order, up to 1 MiB. Replace the sample id with the preview hash.
+                     * @example [{"id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","kind":"invoice","fields":{"number":"OLD-1","customer":"C1","issue_date":"2023-12-01","gross":"100","net_0":"100","sequence":"22","sequence_year":"2023"},"customer":{"name":"Example GmbH"},"payments":[{"reference":"H","date":"2023-12-05","amount":"40"}],"confirmed":true,"sources":{},"warnings":[]}]
+                     */
                     review: string;
                 };
             };

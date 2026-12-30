@@ -3403,7 +3403,6 @@ paths:
                 files: { type: array, minItems: 1, maxItems: 40, items: { type: string, format: binary } }
                 lists: { type: array, maxItems: 2, items: { type: string, format: binary }, description: Optional UTF-8 invoice or quote CSVs up to 1 MiB each. }
                 source: { type: string, enum: [lexoffice, papierkram], example: lexoffice }
-                review: { type: string, description: "JSON array of PdfReview objects in file order, up to 1 MiB." }
               required: [files, source]
       responses:
         "200":
@@ -3432,9 +3431,11 @@ paths:
               type: object
               properties:
                 files: { type: array, minItems: 1, maxItems: 40, items: { type: string, format: binary } }
-                lists: { type: array, maxItems: 2, items: { type: string, format: binary }, description: Optional UTF-8 invoice or quote CSVs up to 1 MiB each. }
                 source: { type: string, enum: [lexoffice, papierkram], example: lexoffice }
-                review: { type: string, description: "JSON array of PdfReview objects in file order, up to 1 MiB." }
+                review:
+                  type: string
+                  description: "JSON array of confirmed PdfReview objects in file order, up to 1 MiB. Replace the sample id with the preview hash."
+                  example: '[{"id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","kind":"invoice","fields":{"number":"OLD-1","customer":"C1","issue_date":"2023-12-01","gross":"100","net_0":"100","sequence":"22","sequence_year":"2023"},"customer":{"name":"Example GmbH"},"payments":[{"reference":"H","date":"2023-12-05","amount":"40"}],"confirmed":true,"sources":{},"warnings":[]}]'
               required: [files, source, review]
       responses:
         "200":
@@ -3463,9 +3464,11 @@ paths:
               type: object
               properties:
                 files: { type: array, minItems: 1, maxItems: 40, items: { type: string, format: binary } }
-                lists: { type: array, maxItems: 2, items: { type: string, format: binary }, description: Optional UTF-8 invoice or quote CSVs up to 1 MiB each. }
                 source: { type: string, enum: [lexoffice, papierkram], example: lexoffice }
-                review: { type: string, description: "JSON array of PdfReview objects in file order, up to 1 MiB." }
+                review:
+                  type: string
+                  description: "JSON array of confirmed PdfReview objects in file order, up to 1 MiB. Replace the sample id with the preview hash."
+                  example: '[{"id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","kind":"invoice","fields":{"number":"OLD-1","customer":"C1","issue_date":"2023-12-01","gross":"100","net_0":"100","sequence":"22","sequence_year":"2023"},"customer":{"name":"Example GmbH"},"payments":[{"reference":"H","date":"2023-12-05","amount":"40"}],"confirmed":true,"sources":{},"warnings":[]}]'
               required: [files, source, review]
       responses:
         "201":
@@ -6867,7 +6870,7 @@ components:
         id: { type: string, description: SHA-256 of the original in lowercase hexadecimal., example: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" }
         kind: { type: string, example: invoice, description: invoice or quote }
         fields: { $ref: "#/components/schemas/PdfFields" }
-        customer: { type: object, additionalProperties: { type: string }, description: "Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID." }
+        customer: { type: object, additionalProperties: { type: string }, description: "Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID. A UUID that also names an import reference is ambiguous and refused." }
         payments:
           type: array
           maxItems: 100
@@ -6875,7 +6878,7 @@ components:
           description: "payments.csv columns including reference, date, amount, account, tax_year and replace_income (booking UUID or distinct)."
         confirmed: { type: boolean, example: false }
         sources: { type: object, additionalProperties: { type: string }, description: "Origin of each suggestion, xml, pdf or csv." }
-        warnings: { type: array, items: { type: string }, example: [manual] }
+        warnings: { type: array, items: { type: string }, description: "manual requires entry by hand, unsupported indicates unsupported content, unmatched means no unique list match, conflict:<field> indicates differing suggestions including conflict:kind.", example: [manual] }
       required: [id, kind, fields, customer, payments, confirmed, sources, warnings]
     PdfPreview:
       type: object
