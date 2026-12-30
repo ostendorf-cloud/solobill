@@ -10,7 +10,7 @@ export const returnPath = '/account/return'
  * only, the cookies have another name, and the sign-in at the stand-in provider needs no page: the
  * provider answers on the origin of the app, but its address always says https.
  */
-export function accountConfig(protocol: string): AccountConfig {
+export function accountConfig(protocol: string): AccountConfig & { csrfCookie: string } {
   if (protocol === 'https:') {
     return { mount: '/', csrfCookie: '__Host-solobill_csrf', providerReturnPath: returnPath }
   }

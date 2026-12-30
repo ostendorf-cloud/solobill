@@ -99,7 +99,7 @@ async function reverse() {
 </script>
 
 <template>
-  <section class="flex max-w-2xl flex-col gap-4" aria-labelledby="payments-title">
+  <section class="flex flex-col gap-4" aria-labelledby="payments-title">
     <div class="flex flex-wrap items-center gap-3">
       <h2 id="payments-title" class="font-semibold">{{ t('payments.title') }}</h2>
       <SettlementBadge v-if="settlement.status" :status="settlement.status" />

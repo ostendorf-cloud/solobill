@@ -1,11 +1,13 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
+import { CustomPageFrame } from '#components'
 import { ArrowLeft, CircleAlert, RefreshCw } from '@lucide/vue'
 
 // The frame every view has: a back link, a title and the four states. Loading is a skeleton, empty
 // names the next step, an error offers a retry, content is the slot.
 const props = withDefaults(
   defineProps<{
+    framedForm?: boolean
     title: string
     description?: string
     status: ViewStatus
@@ -35,7 +37,7 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
         {{ back.label }}
       </NuxtLink>
       <div class="flex flex-wrap items-end justify-between gap-4">
-        <div class="flex max-w-2xl min-w-0 flex-col gap-1">
+        <div class="flex min-w-0 flex-col gap-1">
           <h1 tabindex="-1" class="text-xl font-semibold break-words outline-none">{{ title }}</h1>
           <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
         </div>
@@ -44,51 +46,64 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
         </div>
       </div>
     </header>
+    <component
+      :is="framedForm && status === 'content' ? 'div' : CustomPageFrame"
+      :kind="$slots.aside ? 'split' : 'full'"
+    >
+      <template v-if="$slots.aside && status === 'content'" #aside>
+        <div class="flex min-w-0 flex-col gap-6"><slot name="aside" /></div>
+      </template>
+      <div class="flex min-w-0 flex-col gap-6">
+        <div v-if="status === 'loading'" role="status" class="flex flex-col gap-3">
+          <span class="sr-only">{{ t('states.loading') }}</span>
+          <UiSkeleton v-for="n in 3" :key="n" class="h-16" />
+        </div>
 
-    <div v-if="status === 'loading'" role="status" class="flex flex-col gap-3">
-      <span class="sr-only">{{ t('states.loading') }}</span>
-      <UiSkeleton v-for="n in 3" :key="n" class="h-16" />
-    </div>
+        <UiAlert v-else-if="status === 'error'" variant="destructive" role="alert">
+          <CircleAlert />
+          <UiAlertTitle>{{ t('states.errorTitle') }}</UiAlertTitle>
+          <UiAlertDescription>
+            <p>{{ errorText }}</p>
+            <UiButton
+              variant="outline"
+              size="sm"
+              class="mt-3 text-foreground max-md:h-11"
+              @click="emit('retry')"
+            >
+              <RefreshCw aria-hidden="true" />
+              {{ t('states.retry') }}
+            </UiButton>
+          </UiAlertDescription>
+        </UiAlert>
 
-    <UiAlert v-else-if="status === 'error'" variant="destructive" role="alert">
-      <CircleAlert />
-      <UiAlertTitle>{{ t('states.errorTitle') }}</UiAlertTitle>
-      <UiAlertDescription>
-        <p>{{ errorText }}</p>
-        <UiButton variant="outline" size="sm" class="mt-3 text-foreground max-md:h-11" @click="emit('retry')">
-          <RefreshCw aria-hidden="true" />
-          {{ t('states.retry') }}
-        </UiButton>
-      </UiAlertDescription>
-    </UiAlert>
-
-    <UiEmpty v-else-if="status === 'empty'" class="border border-dashed">
-      <UiEmptyHeader>
-        <UiEmptyTitle>{{ emptyTitle }}</UiEmptyTitle>
-        <UiEmptyDescription>{{ emptyText }}</UiEmptyDescription>
-      </UiEmptyHeader>
-      <UiEmptyContent v-if="$slots['empty-action']">
-        <slot name="empty-action" />
-      </UiEmptyContent>
-    </UiEmpty>
-
-    <template v-else>
-      <UiAlert v-if="error" variant="destructive" role="alert">
-        <CircleAlert />
-        <UiAlertDescription>
-          <p>{{ errorText }}</p>
-          <UiButton
-            variant="outline"
-            size="sm"
-            class="mt-3 text-foreground max-md:h-11"
-            @click="emit('retry')"
-          >
-            {{ t('states.retry') }}
-          </UiButton>
-        </UiAlertDescription>
-      </UiAlert>
-      <slot />
-    </template>
+        <UiEmpty v-else-if="status === 'empty'" class="border border-dashed">
+          <UiEmptyHeader>
+            <UiEmptyTitle>{{ emptyTitle }}</UiEmptyTitle>
+            <UiEmptyDescription>{{ emptyText }}</UiEmptyDescription>
+          </UiEmptyHeader>
+          <UiEmptyContent v-if="$slots['empty-action']">
+            <slot name="empty-action" />
+          </UiEmptyContent>
+        </UiEmpty>
+        <template v-else>
+          <UiAlert v-if="error" variant="destructive" role="alert">
+            <CircleAlert />
+            <UiAlertDescription>
+              <p>{{ errorText }}</p>
+              <UiButton
+                variant="outline"
+                size="sm"
+                class="mt-3 text-foreground max-md:h-11"
+                @click="emit('retry')"
+              >
+                {{ t('states.retry') }}
+              </UiButton>
+            </UiAlertDescription>
+          </UiAlert>
+          <slot />
+        </template>
+      </div>
+    </component>
     <!-- Dialogs of the view. They are always there: a button in the empty state opens one too. -->
     <slot name="dialogs" />
   </section>

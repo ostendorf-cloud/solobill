@@ -201,7 +201,7 @@ async function submit() {
     :business-id="businessId"
     :manages="canManage(business.role)"
   />
-  <div v-else-if="toRegister.length" class="flex max-w-2xl flex-col items-start gap-4">
+  <div v-else-if="toRegister.length" class="flex flex-col items-start gap-4">
     <p>{{ t('expenses.assetNext') }}</p>
     <UiButton v-for="entry in toRegister" :key="entry.position" as-child class="max-md:h-11">
       <NuxtLink :to="registerPath(entry)">
@@ -212,7 +212,7 @@ async function submit() {
       {{ transaction ? t('bank.later') : t('expenses.later') }}
     </NuxtLink>
   </div>
-  <form v-else ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
+  <form v-else ref="form" novalidate class="flex flex-col gap-6" @submit.prevent="submit">
     <TextField
       v-model="description"
       :label="t('fields.description')"
@@ -242,7 +242,7 @@ async function submit() {
     <fieldset
       v-for="(entry, index) in lines"
       :key="entry.key"
-      class="flex flex-col gap-4 rounded-lg border p-4"
+      class="grid min-w-0 items-start gap-4 rounded-lg border p-4 lg:grid-cols-2"
     >
       <legend class="px-1 text-sm font-semibold">{{ t('invoices.line', { number: index + 1 }) }}</legend>
       <SelectField

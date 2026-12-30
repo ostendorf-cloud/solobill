@@ -100,7 +100,7 @@
   },
   "signIn": {
     "title": "Sign in",
-    "text": "Sign in with the account you use for this installation. The first sign-in creates your account when somebody invited your address."
+    "forgot": "Forgot password?"
   },
   "account": {
     "deletedPerson": "Deleted account",
@@ -136,9 +136,7 @@
     },
     "passwordChanged": "Password changed. Sign in again with it.",
     "return": {
-      "title": "Finish your sign-in",
-      "none": "There is no sign-in to finish here.",
-      "toStart": "To the start page"
+      "title": "Finish your sign-in"
     },
     "totp": {
       "scan": "Scan this code with your authenticator app, then enter the six digits it shows.",

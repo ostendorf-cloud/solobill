@@ -12,17 +12,11 @@ await useAccountLocale()
 const handoff = await takeProviderReturn(useRouter(), $accounts)
 const localePath = useLocalePath()
 useHead({ title: () => t('account.return.title') })
+if (!handoff) await navigateTo(localePath('/'), { replace: true })
 </script>
 
 <template>
-  <section class="flex flex-col gap-6">
-    <h1 tabindex="-1" class="text-xl font-semibold outline-none">{{ t('account.return.title') }}</h1>
+  <CustomPageFrame kind="reading">
     <AccountPanel v-if="handoff" mode="return" :handoff="handoff" />
-    <template v-else>
-      <p>{{ t('account.return.none') }}</p>
-      <NuxtLink :to="localePath('/')" class="self-start underline">{{
-        t('account.return.toStart')
-      }}</NuxtLink>
-    </template>
-  </section>
+  </CustomPageFrame>
 </template>

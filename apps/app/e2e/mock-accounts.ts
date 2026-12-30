@@ -26,6 +26,7 @@ interface Attempt {
 const blank = () => ({
   name: null as string | null,
   picture: null as { version: string; data: Buffer } | null,
+  slash: false,
   password: false,
   totp: false,
   codes: 0,
@@ -54,6 +55,7 @@ export function setAccount(query: URLSearchParams) {
   if (query.has('unconfirmed')) state.unconfirmed = true
   if (query.has('changed')) state.changed = true
   if (query.has('solo')) state.solo = true
+  if (query.has('slash')) state.slash = true
   if (query.has('password')) state.password = true
   if (query.has('totp')) {
     state.totp = true
@@ -142,7 +144,7 @@ export async function accounts(
     if (state.attempts.get(id)?.kind && url.searchParams.get('state')) {
       if (!request.headers['sec-fetch-dest'] || request.headers['sec-fetch-dest'] === 'empty')
         return (settle(response, id, identity), true)
-      response.writeHead(303, { Location: '/account/return' }).end()
+      response.writeHead(303, { Location: state.slash ? '/account/return/' : '/account/return' }).end()
       return true
     }
     return (refuse(response, 410, 'oidc_stale'), true)

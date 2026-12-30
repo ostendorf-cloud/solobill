@@ -50,6 +50,8 @@ const closed = computed(() => statement.data.value?.closed ?? false)
         :year="year"
         :writes="canWrite(role) && !closed"
       />
+    </template>
+    <template v-if="statement.data.value" #aside>
       <TaxYearTurn :key="`turn-${year}`" :business-id="businessId" :year="year" :writes="canWrite(role)" />
       <TaxYearFiled
         :key="`filed-${year}`"

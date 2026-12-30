@@ -47,7 +47,7 @@ watch(
           <CustomSidebarTrigger :label="t('nav.toggle')" class="size-11" />
           <span class="font-semibold">{{ t('app.name') }}</span>
         </header>
-        <div class="w-full max-w-5xl flex-1 p-4 md:p-8">
+        <div class="w-full flex-1 p-4 md:p-8">
           <BankConsentBanner v-if="businessId" :key="businessId" :business-id="businessId" />
           <slot />
         </div>

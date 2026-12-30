@@ -134,84 +134,86 @@ async function submit() {
 </script>
 
 <template>
-  <form ref="form" novalidate class="flex max-w-2xl flex-col gap-6" @submit.prevent="submit">
+  <form ref="form" novalidate class="flex flex-col gap-6" @submit.prevent="submit">
     <p v-if="purchase" class="text-sm">
       {{ t('assets.fromPurchase', { amount: money(purchase.remaining_cents) }) }}
     </p>
-    <TextField v-model="name" :label="t('fields.name')" :error="errors.name" :maxlength="200" required />
-    <SelectField
-      v-model="group"
-      :label="t('fields.assetGroup')"
-      :hint="t('assets.groupHint')"
-      :options="groupOptions"
-    />
-    <TextField
-      v-model="acquired"
-      type="date"
-      :label="t('fields.acquiredOn')"
-      :hint="t('assets.acquiredHint')"
-      :error="errors.acquired"
-      required
-    />
-    <TextField
-      v-model="gross"
-      inputmode="decimal"
-      :label="older ? t('fields.cost') : t('fields.amount')"
-      :hint="older ? t('assets.costHint') : t('assets.amountHint')"
-      :error="errors.gross"
-      required
-    />
-    <TextField
-      v-if="purchase && !rated"
-      v-model="vat"
-      inputmode="decimal"
-      :label="t('fields.tax')"
-      :hint="t('assets.vatHint')"
-      :error="errors.vat"
-    />
-    <SelectField
-      v-model="method"
-      :label="t('fields.method')"
-      :hint="t(`depreciationMethodHint.${method}`)"
-      :options="methodOptions"
-    />
-    <p v-if="method === 'pool' || method === 'low_value'" class="text-sm">{{ t('assets.poolHint') }}</p>
-    <div v-if="needsLife(method)" class="flex flex-col gap-2">
-      <TextField
-        v-model="life"
-        inputmode="numeric"
-        :label="t('fields.usefulLife')"
-        :hint="t('assets.lifeHint')"
-        :error="errors.life"
-        required
+    <div class="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
+      <TextField v-model="name" :label="t('fields.name')" :error="errors.name" :maxlength="200" required />
+      <SelectField
+        v-model="group"
+        :label="t('fields.assetGroup')"
+        :hint="t('assets.groupHint')"
+        :options="groupOptions"
       />
-      <a
-        href="https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Steuerverwaltungu-Steuerrecht/Betriebspruefung/AfA_Tabellen/afa_tabellen.html"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex min-h-11 items-center self-start text-sm underline underline-offset-4 md:min-h-6"
-      >
-        {{ t('assets.tables') }}
-      </a>
-    </div>
-    <template v-if="older">
       <TextField
-        v-model="openingYear"
-        inputmode="numeric"
-        :label="t('fields.openingYear')"
-        :hint="t('assets.openingYearHint')"
-        :error="errors.openingYear"
+        v-model="acquired"
+        type="date"
+        :label="t('fields.acquiredOn')"
+        :hint="t('assets.acquiredHint')"
+        :error="errors.acquired"
         required
       />
       <TextField
-        v-model="openingValue"
+        v-model="gross"
         inputmode="decimal"
-        :label="t('fields.openingValue')"
-        :hint="t('assets.openingValueHint')"
-        :error="errors.openingValue"
+        :label="older ? t('fields.cost') : t('fields.amount')"
+        :hint="older ? t('assets.costHint') : t('assets.amountHint')"
+        :error="errors.gross"
         required
       />
-    </template>
+      <TextField
+        v-if="purchase && !rated"
+        v-model="vat"
+        inputmode="decimal"
+        :label="t('fields.tax')"
+        :hint="t('assets.vatHint')"
+        :error="errors.vat"
+      />
+      <SelectField
+        v-model="method"
+        :label="t('fields.method')"
+        :hint="t(`depreciationMethodHint.${method}`)"
+        :options="methodOptions"
+      />
+      <p v-if="method === 'pool' || method === 'low_value'" class="text-sm">{{ t('assets.poolHint') }}</p>
+      <div v-if="needsLife(method)" class="flex flex-col gap-2">
+        <TextField
+          v-model="life"
+          inputmode="numeric"
+          :label="t('fields.usefulLife')"
+          :hint="t('assets.lifeHint')"
+          :error="errors.life"
+          required
+        />
+        <a
+          href="https://www.bundesfinanzministerium.de/Web/DE/Themen/Steuern/Steuerverwaltungu-Steuerrecht/Betriebspruefung/AfA_Tabellen/afa_tabellen.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-11 items-center self-start text-sm underline underline-offset-4 md:min-h-6"
+        >
+          {{ t('assets.tables') }}
+        </a>
+      </div>
+      <template v-if="older">
+        <TextField
+          v-model="openingYear"
+          inputmode="numeric"
+          :label="t('fields.openingYear')"
+          :hint="t('assets.openingYearHint')"
+          :error="errors.openingYear"
+          required
+        />
+        <TextField
+          v-model="openingValue"
+          inputmode="decimal"
+          :label="t('fields.openingValue')"
+          :hint="t('assets.openingValueHint')"
+          :error="errors.openingValue"
+          required
+        />
+      </template>
+    </div>
     <ProblemAlert :error="failure" />
     <div>
       <UiButton type="submit" class="max-md:h-11" :disabled="busy">{{ t('assets.register') }}</UiButton>

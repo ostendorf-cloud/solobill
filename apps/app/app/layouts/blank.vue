@@ -9,7 +9,7 @@ const { t } = useI18n()
   <div class="min-h-dvh">
     <SkipLink />
     <HeaderControls />
-    <main id="main" tabindex="-1" class="mx-auto w-full max-w-2xl p-4 pt-20 outline-none md:pt-28">
+    <main id="main" tabindex="-1" class="mx-auto w-full p-4 pt-20 outline-none md:pt-28">
       <p class="mb-8 flex items-center gap-2 font-semibold">
         <BrandMark />
         {{ t('app.name') }}

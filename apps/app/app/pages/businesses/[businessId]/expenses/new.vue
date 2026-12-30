@@ -34,8 +34,8 @@ const save = () => run(() => download(businessId, receiptId.value))
     :back="{ to: localePath(`/businesses/${businessId}/expenses`), label: t('nav.expenses') }"
     @retry="retry"
   >
-    <template v-if="receipt.data.value">
-      <div class="flex max-w-2xl flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
+    <template v-if="receipt.data.value" #aside>
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
         <span class="min-w-0 font-medium break-all">{{
           receipt.data.value.name || t('receipts.unnamed')
         }}</span>
@@ -44,9 +44,10 @@ const save = () => run(() => download(businessId, receiptId.value))
         </UiButton>
       </div>
       <ProblemAlert :error="failure" />
+
+      <ReceivedInvoice v-if="received.data.value" :received="received.data.value" />
     </template>
     <ProblemAlert :error="failed" />
-    <ReceivedInvoice v-if="received.data.value" :received="received.data.value" />
     <ExpenseForm
       v-if="
         writes &&

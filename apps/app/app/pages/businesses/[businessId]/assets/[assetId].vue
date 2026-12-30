@@ -91,8 +91,27 @@ async function reverseDisposal() {
         <UiBadge variant="secondary">{{ t('payments.reversed') }}</UiBadge>
       </div>
       <FactList :items="facts" />
+    </template>
 
-      <section v-if="schedule.length" class="flex flex-col gap-3" aria-labelledby="schedule">
+    <template #dialogs>
+      <DisposalDialog v-if="asset" v-model:open="disposing" :business-id="businessId" :asset="asset" />
+      <ConfirmDialog
+        v-model:open="reversing"
+        :title="t('assets.reverseTitle')"
+        :description="t('assets.reverseText')"
+        :confirm-label="t('assets.reverse')"
+        @confirm="reverse"
+      />
+      <ConfirmDialog
+        v-model:open="reversingDisposal"
+        :title="t('assets.reverseDisposalTitle')"
+        :description="t('assets.reverseDisposalText')"
+        :confirm-label="t('assets.reverseDisposal')"
+        @confirm="reverseDisposal"
+      />
+    </template>
+    <template v-if="asset && schedule.length" #aside>
+      <section class="flex flex-col gap-3" aria-labelledby="schedule">
         <h2 id="schedule" class="font-semibold">{{ t('assets.schedule') }}</h2>
         <p v-if="pool" class="text-sm">
           {{ t('assets.poolSchedule', { year: String(pool.acquired_year), sum: money(pool.sum_cents) }) }}
@@ -115,24 +134,6 @@ async function reverseDisposal() {
           </li>
         </ul>
       </section>
-    </template>
-
-    <template #dialogs>
-      <DisposalDialog v-if="asset" v-model:open="disposing" :business-id="businessId" :asset="asset" />
-      <ConfirmDialog
-        v-model:open="reversing"
-        :title="t('assets.reverseTitle')"
-        :description="t('assets.reverseText')"
-        :confirm-label="t('assets.reverse')"
-        @confirm="reverse"
-      />
-      <ConfirmDialog
-        v-model:open="reversingDisposal"
-        :title="t('assets.reverseDisposalTitle')"
-        :description="t('assets.reverseDisposalText')"
-        :confirm-label="t('assets.reverseDisposal')"
-        @confirm="reverseDisposal"
-      />
     </template>
   </ViewFrame>
 </template>

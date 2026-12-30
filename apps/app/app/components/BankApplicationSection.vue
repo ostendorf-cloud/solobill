@@ -59,7 +59,7 @@ async function remove() {
 </script>
 
 <template>
-  <section class="flex max-w-2xl min-w-0 flex-col gap-4" :aria-labelledby="`${id}-title`">
+  <section class="flex min-w-0 flex-col gap-4" :aria-labelledby="`${id}-title`">
     <h2 :id="`${id}-title`" class="font-semibold">{{ t('bankConnection.application.title') }}</h2>
     <p class="text-sm text-muted-foreground">{{ t('bankConnection.application.text') }}</p>
 
