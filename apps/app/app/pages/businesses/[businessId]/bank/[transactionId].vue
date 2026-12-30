@@ -103,15 +103,9 @@ const reasons = (suggestion: BankSuggestion) =>
     </template>
 
     <template v-if="transaction && business.data.value">
-      <dl class="grid max-w-2xl gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
-        <div v-for="fact in facts" :key="fact.label" class="flex min-w-0 flex-col">
-          <dt class="text-sm text-muted-foreground">{{ fact.label }}</dt>
-          <dd class="break-words tabular-nums">{{ fact.value }}</dd>
-        </div>
-      </dl>
       <ProblemAlert :error="failure" />
 
-      <section class="flex max-w-2xl flex-col gap-3" aria-labelledby="bank-bookings">
+      <section class="flex flex-col gap-3" aria-labelledby="bank-bookings">
         <h2 id="bank-bookings" class="font-semibold">{{ t('bank.bookings') }}</h2>
         <p v-if="!bookings.length" class="text-sm text-muted-foreground">{{ t('bank.noBookings') }}</p>
         <ul v-else class="divide-y rounded-lg border bg-card">
@@ -140,11 +134,7 @@ const reasons = (suggestion: BankSuggestion) =>
         </ul>
       </section>
 
-      <section
-        v-if="suggestions.length"
-        class="flex max-w-2xl flex-col gap-3"
-        aria-labelledby="bank-suggestions"
-      >
+      <section v-if="suggestions.length" class="flex flex-col gap-3" aria-labelledby="bank-suggestions">
         <h2 id="bank-suggestions" class="font-semibold">{{ t('bank.suggestions') }}</h2>
         <ul class="divide-y rounded-lg border bg-card">
           <li
@@ -193,7 +183,7 @@ const reasons = (suggestion: BankSuggestion) =>
         </ul>
       </section>
 
-      <section v-if="writes && rest !== 0" class="flex max-w-2xl flex-col gap-3" aria-labelledby="bank-rest">
+      <section v-if="writes && rest !== 0" class="flex flex-col gap-3" aria-labelledby="bank-rest">
         <h2 id="bank-rest" class="font-semibold">{{ t('bank.restTitle', { amount: money(rest) }) }}</h2>
         <FileStoreNotice v-if="rest < 0" :state="store.data.value?.state" />
         <div class="flex flex-wrap gap-3">
@@ -275,6 +265,14 @@ const reasons = (suggestion: BankSuggestion) =>
         :confirm-label="t('payments.reverse')"
         @confirm="reverse"
       />
+    </template>
+    <template v-if="transaction && business.data.value" #aside>
+      <dl class="grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-2">
+        <div v-for="fact in facts" :key="fact.label" class="flex min-w-0 flex-col">
+          <dt class="text-sm text-muted-foreground">{{ fact.label }}</dt>
+          <dd class="break-words tabular-nums">{{ fact.value }}</dd>
+        </div>
+      </dl>
     </template>
   </ViewFrame>
 </template>

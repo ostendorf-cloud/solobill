@@ -61,6 +61,7 @@ async function reload() {
 
 <template>
   <ViewFrame
+    :framed-form="editable"
     :title="title"
     :status="status"
     :error="error"
@@ -127,21 +128,31 @@ async function reload() {
         <p v-if="invoice.state === 'issued'" class="text-sm text-muted-foreground">
           {{ invoice.imported ? t('invoices.imported') : t('invoices.frozen') }}
         </p>
-        <DocumentMail
-          v-if="writes && invoice.state === 'issued'"
-          :key="invoiceId"
-          :business-id="businessId"
-          :document-id="invoiceId"
-          kind="invoice"
-        />
         <InvoiceView :invoice="invoice" />
-        <InvoicePayments
-          v-if="invoice.settlement"
-          :key="invoice.id"
-          :business="business.data.value"
-          :invoice="invoice"
-        />
       </template>
+    </template>
+    <template
+      v-if="
+        invoice &&
+        business.data.value &&
+        !editable &&
+        ((writes && invoice.state === 'issued') || invoice.settlement)
+      "
+      #aside
+    >
+      <DocumentMail
+        v-if="writes && invoice.state === 'issued'"
+        :key="invoiceId"
+        :business-id="businessId"
+        :document-id="invoiceId"
+        kind="invoice"
+      />
+      <InvoicePayments
+        v-if="invoice.settlement"
+        :key="invoice.id"
+        :business="business.data.value"
+        :invoice="invoice"
+      />
     </template>
   </ViewFrame>
 </template>

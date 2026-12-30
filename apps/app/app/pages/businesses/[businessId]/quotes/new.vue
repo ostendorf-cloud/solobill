@@ -14,6 +14,7 @@ const writes = computed(() => canWrite(business.data.value?.role))
 
 <template>
   <ViewFrame
+    :framed-form="writes"
     :title="t('quotes.create')"
     :status="status === 'content' && writes && !hasCustomer ? 'empty' : status"
     :error="error"

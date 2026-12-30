@@ -33,7 +33,7 @@ async function askToIssue(form: DraftControls) {
 </script>
 
 <template>
-  <section class="flex max-w-md flex-col gap-2" aria-live="polite">
+  <section class="flex flex-col gap-2" aria-live="polite">
     <h2 class="font-semibold">{{ t('totals.title') }}</h2>
     <template v-if="totals && totalsRegime">
       <p v-if="form.dirty" class="text-sm text-muted-foreground">{{ t('totals.stale') }}</p>

@@ -65,7 +65,7 @@ async function submit() {
           :key="key"
           class="flex flex-wrap items-center justify-between gap-3 p-4"
         >
-          <div class="flex max-w-xl min-w-0 flex-col">
+          <div class="flex min-w-0 flex-col">
             <span class="font-medium break-words">{{ t(`manualKey.${key}`) }}</span>
             <span class="text-sm text-muted-foreground">{{ t(`manualHint.${key}`) }}</span>
             <template v-if="newest[key]">

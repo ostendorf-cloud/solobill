@@ -21,7 +21,7 @@ const options = computed(() =>
 </script>
 
 <template>
-  <div class="flex max-w-3xl flex-col gap-4">
+  <div class="flex flex-col gap-4">
     <SelectField
       v-model="shown"
       :label="t('fields.taxCase')"

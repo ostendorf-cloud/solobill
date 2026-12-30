@@ -57,7 +57,7 @@ async function connect() {
 </script>
 
 <template>
-  <section class="flex max-w-2xl flex-col gap-4" :aria-labelledby="`${id}-title`">
+  <section class="flex flex-col gap-4" :aria-labelledby="`${id}-title`">
     <h2 :id="`${id}-title`" class="font-semibold">{{ t('bankConnection.add.title') }}</h2>
     <p class="text-sm text-muted-foreground">{{ t('bankConnection.add.text') }}</p>
     <form novalidate class="flex flex-col items-start gap-3" @submit.prevent="show">

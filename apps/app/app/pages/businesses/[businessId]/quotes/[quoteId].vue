@@ -45,6 +45,7 @@ async function reload() {
 
 <template>
   <ViewFrame
+    :framed-form="editable"
     :title="title"
     :status="status"
     :error="error"
@@ -89,15 +90,17 @@ async function reload() {
             "
           />
         </div>
-        <DocumentMail
-          v-if="writes && quote.state === 'issued'"
-          :key="quoteId"
-          :business-id="businessId"
-          :document-id="quoteId"
-          kind="quote"
-        />
         <QuoteView :quote="quote" />
       </template>
+    </template>
+    <template v-if="quote && business.data.value && !editable && writes && quote.state === 'issued'" #aside>
+      <DocumentMail
+        v-if="writes && quote.state === 'issued'"
+        :key="quoteId"
+        :business-id="businessId"
+        :document-id="quoteId"
+        kind="quote"
+      />
     </template>
   </ViewFrame>
 </template>

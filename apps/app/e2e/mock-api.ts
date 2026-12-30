@@ -345,9 +345,10 @@ function summaries(items: (Invoice | Quote)[]) {
   }))
 }
 
-function seed() {
+function seed(demo: boolean) {
+  if (demo) state.me = { ...state.me, name: 'Demo', email: 'demo@example.com' }
   const company = business({
-    legal_name: 'Erika Muster IT',
+    legal_name: demo ? 'Example Studio' : 'Erika Muster IT',
     vat_regime_period: { regime: 'standard', valid_from: '2026-01-01' },
   })
   state.businesses.push(company)
@@ -1112,7 +1113,7 @@ createServer(async (request, response) => {
 
   if (path === '/health') return send(response, 200, {})
   if (path === '/__mock/reset') return ((state = empty()), resetAccount(), send(response, 200, {}))
-  if (path === '/__mock/seed') return send(response, 200, seed())
+  if (path === '/__mock/seed') return send(response, 200, seed(url.searchParams.has('demo')))
   if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
   if (path === '/__mock/account') return (setAccount(url.searchParams), send(response, 200, {}))
   if (path === '/__mock/person-deleted') return ((state.personDeleted = true), send(response, 200, {}))

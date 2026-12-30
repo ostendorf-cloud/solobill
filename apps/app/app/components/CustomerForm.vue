@@ -58,8 +58,12 @@ async function submit() {
 </script>
 
 <template>
-  <form ref="form" novalidate class="flex max-w-2xl flex-col gap-4" @submit.prevent="submit">
-    <fieldset class="flex min-w-0 flex-col gap-4" :disabled="busy" :inert="busy">
+  <form ref="form" novalidate class="flex flex-col gap-4" @submit.prevent="submit">
+    <fieldset
+      class="grid min-w-0 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3"
+      :disabled="busy"
+      :inert="busy"
+    >
       <TextField
         v-model="values.name"
         :label="t('fields.name')"

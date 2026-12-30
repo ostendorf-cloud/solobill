@@ -104,12 +104,7 @@ function dismiss() {
     </UiAlert>
 
     <div v-else-if="setup.data.value" class="flex min-w-0 flex-col gap-8">
-      <BankApplicationSection
-        :business-id="businessId"
-        :setup="setup.data.value"
-        :manages="canManage(role)"
-      />
-      <section class="flex max-w-2xl flex-col gap-3" aria-labelledby="bank-connections">
+      <section class="flex flex-col gap-3" aria-labelledby="bank-connections">
         <h2 id="bank-connections" class="font-semibold">{{ t('bankConnection.connections.title') }}</h2>
         <p v-if="rows.length === 0" class="text-sm text-muted-foreground">
           {{ t('bankConnection.connections.empty') }}
@@ -136,6 +131,13 @@ function dismiss() {
         :business-id="businessId"
         :connection="assigned"
         :accounts="accounts.data.value ?? []"
+      />
+    </template>
+    <template v-if="setup.data.value?.enabled" #aside>
+      <BankApplicationSection
+        :business-id="businessId"
+        :setup="setup.data.value"
+        :manages="canManage(role)"
       />
     </template>
   </ViewFrame>
