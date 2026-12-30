@@ -37,6 +37,7 @@ const facts = computed(() => {
 
 <template>
   <DocumentView
+    quote
     :facts="facts"
     :lines="quote.lines"
     :totals="quote.totals"

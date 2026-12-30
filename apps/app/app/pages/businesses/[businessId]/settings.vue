@@ -51,6 +51,7 @@ function download() {
 <template>
   <div>
     <CustomSettingsPage
+      :class="{ 'max-w-none!': $route.query.tab === 'handover' }"
       :labels="labels"
       :groups="groups"
       :card-labels="names"
