@@ -52,6 +52,18 @@ func (r *run) customers() error {
 
 func (r *run) payments() error {
 	// By date, and the payments of a day before its refunds.
+	// A second table in this ZIP may also count the same receipt. Its booking
+	// has no stable ID until commit, so the owner must remove it or confirm both.
+	type receiptKey struct {
+		date   string
+		amount int64
+	}
+	incoming := map[receiptKey]string{}
+	for _, income := range r.batch.incomes {
+		if _, known := r.known[OtherIncome][income.ref]; !known && !income.broken() {
+			incoming[receiptKey{income.data.Date, income.data.Gross}] = income.ref
+		}
+	}
 	ordered := slices.Clone(r.batch.payments)
 	refund := func(i *item[paymentData]) int {
 		if i.data.Amount < 0 {
@@ -92,6 +104,10 @@ func (r *run) payments() error {
 			return nil, err
 		}
 		if !ok || !found || !r.countsIn(rec, paid, d.TaxYear) {
+			return nil, nil
+		}
+		if ref, exists := incoming[receiptKey{d.Date, d.Amount}]; exists && d.Replace != "distinct" {
+			r.fail(rec, "replace_income", RuleRefused, "matching other_income row "+ref+" in this ZIP: remove it or confirm distinct")
 			return nil, nil
 		}
 		if ok, err := r.checkIncome(i); err != nil || !ok {

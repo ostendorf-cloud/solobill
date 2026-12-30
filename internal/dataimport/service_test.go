@@ -495,3 +495,62 @@ func TestReplaceIncome(t *testing.T) {
 		t.Fatalf("cash %d receipts %d: %v", cash, receipts, err)
 	}
 }
+
+func TestMatchingIncomeInTheSameZIP(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{withReplacement: true, tables: map[string][]string{
+		dataimport.Customers:   batch().tables[dataimport.Customers],
+		dataimport.Invoices:    {"RE-20240001;;;C1;2024-03-01;;;;;100;19;;;;119;;;a.pdf"},
+		dataimport.Payments:    {"P;RE-20240001;2024-05-01;119;Bank;;;"},
+		dataimport.OtherIncome: {"I1;2024-05-01;Bank;Workshop;taxable_income;19;119.00;;;;"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice"}}
+	before := b.state()
+	if report := b.check(s.zip(t)); report.Errors() != 1 || report.Problems[0].Column != "replace_income" {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+	s.tables[dataimport.Payments][0] += "distinct"
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if b.state()["bookings"] != 2 {
+		t.Fatal("missing separate receipt")
+	}
+}
+
+func TestReplacementAfterClose(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	income := source{tables: map[string][]string{dataimport.OtherIncome: {"I1;2024-12-29;Bank;Workshop;taxable_income;19;119.00;;;2025;"}}}
+	if _, err := b.add(income.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s := source{withReplacement: true, tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20240001;;;C1;2024-03-01;;;;;100;19;;;;119;;;a.pdf"},
+		dataimport.Payments:  {"P;RE-20240001;2024-12-29;119;Bank;;;"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice"}}
+	report := b.check(s.zip(t))
+	if len(report.Matches) != 1 || !report.Matches[0].Eligible {
+		t.Fatal(report)
+	}
+	s.tables[dataimport.Payments][0] += report.Matches[0].BookingID
+	b.exec(`INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, note, created_by)
+ VALUES (uuidv7(), $1, 2025, 1, 'x', sha256('x'), '', $2)`, business, person)
+	before := b.state()
+	if report = b.check(s.zip(t)); report.Errors() != 1 || len(report.Matches) != 1 || report.Matches[0].Eligible {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+}
