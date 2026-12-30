@@ -1441,7 +1441,7 @@ createServer(async (request, response) => {
   }
   if (resource === 'bookings' || resource === 'write-offs') {
     if (resource === 'bookings') {
-      const original = state.bookings.find((item) => item.id === itemId)
+      const original = state.bookings.find((item) => item.id === itemId?.toLowerCase())
       if (!original) return problem(response, 404, 'not_found')
       if (method === 'GET') return send(response, 200, original)
       if (action === 'receipt') {

@@ -15,7 +15,10 @@ const paidYear = computed(() => Number(booking.value?.payment_date.slice(0, 4) ?
 const assignments = useTurnOfYearQuery(businessId, paidYear)
 const effectiveYear = computed(() => {
   if (assignments.status.value !== 'success' || assignments.asyncStatus.value !== 'idle') return 0
-  return assignments.data.value?.find((entry) => entry.booking_id === id)?.tax_year ?? paidYear.value
+  return (
+    assignments.data.value?.find((entry) => entry.booking_id === booking.value?.id)?.tax_year ??
+    paidYear.value
+  )
 })
 const statement = useStatementQuery(businessId, effectiveYear)
 const editable = computed(

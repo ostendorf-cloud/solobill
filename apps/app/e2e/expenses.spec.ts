@@ -412,7 +412,7 @@ test('an assigned year locks receipt edits until reopened', async ({ page, reque
   )
   const year = base + '/tax-years/2025'
   await request.post(year + '/close', { headers, data: { figures_sha256: 'a'.repeat(64) } })
-  await page.goto(`/en-US/businesses/${business}/bookings/${entry.id}`)
+  await page.goto(`/en-US/businesses/${business}/bookings/${entry.id.toUpperCase()}`)
   await expect(page.getByText('Closed · 2025')).toBeVisible()
   await expect(page.locator('input[type=file]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Remove link' })).toHaveCount(0)
