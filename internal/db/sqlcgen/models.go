@@ -42,6 +42,19 @@ type AccountsGoAccountMailToken struct {
 	ExpiresAt time.Time
 }
 
+type AccountsGoApiKey struct {
+	ID         uuid.UUID
+	AccountID  uuid.UUID
+	Name       string
+	Scope      string
+	TokenHash  []byte
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	LastUsedAt *time.Time
+	RevokedAt  *time.Time
+	ExpiresAt  *time.Time
+}
+
 type AccountsGoOidcIdentity struct {
 	Issuer    string
 	Subject   string

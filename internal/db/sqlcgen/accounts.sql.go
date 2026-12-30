@@ -21,6 +21,22 @@ func (q *Queries) AccountIsActive(ctx context.Context, id uuid.UUID) (bool, erro
 	return exists, err
 }
 
+const activeKeyScope = `-- name: ActiveKeyScope :one
+SELECT scope FROM accounts_go.api_keys WHERE account_id = $1 AND id = $2 AND revoked_at IS NULL
+`
+
+type ActiveKeyScopeParams struct {
+	AccountID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) ActiveKeyScope(ctx context.Context, arg ActiveKeyScopeParams) (string, error) {
+	row := q.db.QueryRow(ctx, activeKeyScope, arg.AccountID, arg.ID)
+	var scope string
+	err := row.Scan(&scope)
+	return scope, err
+}
+
 const anonymizeUser = `-- name: AnonymizeUser :exec
 UPDATE users SET email = '', name = '', updated_at = now() WHERE id = $1 AND (email <> '' OR name <> '')
 `

@@ -142,6 +142,10 @@ func New(o Options) (*Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("set up the accounts: %w", err)
 	}
+	service, err = service.WithAPIKeys(accounts.APIKeyConfig{Prefix: "solobill_", Create: s.grantKey, Use: s.useKey})
+	if err != nil {
+		return nil, fmt.Errorf("set up API keys: %w", err)
+	}
 	// Nobody else sees a name or a picture.
 	service, err = service.WithProfiles(func(_ context.Context, viewer accounts.Account, target uuid.UUID) bool { return viewer.ID == target })
 	if err != nil {

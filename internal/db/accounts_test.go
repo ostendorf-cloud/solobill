@@ -278,7 +278,7 @@ func TestTheAccountTablesForSQLC(t *testing.T) {
 	mine := connect(t, dbtest.NewEmpty(t).Owner)
 	exec(t, mine, string(copied))
 	const columns = `SELECT concat_ws(' ', table_name, column_name, data_type, is_nullable) FROM information_schema.columns
-		WHERE table_schema = 'accounts_go' AND table_name IN ('accounts', 'oidc_identities', 'account_deletions', 'totp_enrollments', 'totp_challenges', 'account_mail_tokens') ORDER BY 1`
+		WHERE table_schema = 'accounts_go' AND table_name IN ('api_keys', 'accounts', 'oidc_identities', 'account_deletions', 'totp_enrollments', 'totp_challenges', 'account_mail_tokens') ORDER BY 1`
 	library := connect(t, dbtest.NewMigrated(t).Owner)
 	if diff := cmp.Diff(column(t, library, columns), column(t, mine, columns)); diff != "" {
 		t.Errorf("the library and accounts_go.sql differ (-library +file):\n%s", diff)

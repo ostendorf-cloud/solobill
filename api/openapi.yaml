@@ -26,6 +26,132 @@ tags:
   - { name: taxYears, description: "The income surplus statement, closing a year and the export for a tax audit." }
   - { name: dataImports, description: "The import of the books of earlier years." }
 paths:
+  /v1/accounts/current/api-keys:
+    get:
+      tags: [accounts]
+      operationId: ListAPIKeys
+      summary: List your API keys
+      description: Return unrevoked keys in UUID order, including expired keys. Omit cursor for the first page.
+      security:
+        - session: []
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of keys to return.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 64
+            default: 64
+          example: 10
+        - name: cursor
+          in: query
+          description: The nonempty next_cursor from the previous page.
+          schema:
+            type: string
+          example: 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+      responses:
+        '200':
+          description: One page of public metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIKeys'
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+    post:
+      tags: [accounts]
+      operationId: CreateAPIKey
+      summary: Create an API key
+      description: |
+        Supply a nonblank name and scope without control characters and an optional future expiry.
+        Only a current owner can grant quote-handover:<business_uuid>. Other scopes return 403.
+        Supply the trusted Origin and session CSRF proof. Copy the secret once.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/APIKeyInput'
+      responses:
+        '201':
+          description: Public metadata and the one-time bearer.
+          headers:
+            Cache-Control:
+              description: Prevent storage of the secret.
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIKeyGrant'
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '409':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '415':
+          $ref: '#/components/responses/AccountProblem'
+        '429':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+  /v1/accounts/current/api-keys/{id}:
+    delete:
+      tags: [accounts]
+      operationId: RevokeAPIKey
+      summary: Revoke an API key
+      description: Supply the trusted Origin and session CSRF proof. Only the creating account while still an owner can revoke. Ignore absent, revoked and foreign IDs.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+        - name: id
+          in: path
+          required: true
+          description: Key UUID.
+          schema:
+            type: string
+            format: uuid
+          example: 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+      responses:
+        '204':
+          description: No matching active key remains for this account.
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
   /v1/accounts/current/profile:
     get:
       operationId: getProfile
@@ -4809,6 +4935,92 @@ components:
       type: string
       pattern: "^[0-9]{6}$"
       example: "123456"
+    APIKeyInput:
+      type: object
+      additionalProperties: false
+      required: [name, scope]
+      properties:
+        challenge:
+          $ref: '#/components/schemas/ChallengeValue'
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: synthetic example
+        totp_code:
+          $ref: '#/components/schemas/AuthenticatorCode'
+        recovery_code:
+          type: string
+          description: Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+          minLength: 10
+          maxLength: 64
+          example: abcde-23456
+        name:
+          type: string
+          minLength: 1
+          example: Reports
+        scope:
+          type: string
+          minLength: 1
+          example: "quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+        expires_at:
+          type: string
+          format: date-time
+          example: '2031-01-01T00:00:00Z'
+    APIKey:
+      type: object
+      required: [id, name, scope, created_at, updated_at]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: Reports
+        scope:
+          type: string
+          minLength: 1
+          example: "quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+        expires_at:
+          type: string
+          format: date-time
+          example: '2031-01-01T00:00:00Z'
+        id:
+          type: string
+          format: uuid
+          example: 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+        created_at:
+          type: string
+          format: date-time
+          example: '2030-01-01T00:00:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2030-01-01T00:00:00Z'
+        last_used_at:
+          type: string
+          format: date-time
+          example: '2030-01-01T00:00:00Z'
+    APIKeys:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/APIKey'
+        next_cursor:
+          type: string
+          description: Empty on the final page.
+          example: ''
+    APIKeyGrant:
+      type: object
+      required: [key, secret]
+      properties:
+        key:
+          $ref: '#/components/schemas/APIKey'
+        secret:
+          type: string
+          description: Copy once. Never log this value.
+          example: redacted
     CredentialOperation:
       type: string
       enum:
@@ -4820,6 +5032,7 @@ components:
       - setup_totp
       - disable_totp
       - regenerate_codes
+      - create_api_key
       example: register_passkey
     Email:
       type: string

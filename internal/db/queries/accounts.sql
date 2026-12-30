@@ -176,3 +176,6 @@ SELECT EXISTS (
               'YYYY-MM-DD"T"HH24:MI:SS.US'), '0'), '.') || 'Z', 'UTF8')
       )
 );
+
+-- name: ActiveKeyScope :one
+SELECT scope FROM accounts_go.api_keys WHERE account_id = $1 AND id = $2 AND revoked_at IS NULL;
