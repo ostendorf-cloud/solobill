@@ -2723,7 +2723,7 @@ paths:
       operationId: listReceipts
       tags: [files]
       summary: List the receipts
-      description: "The uploaded receipts, newest first. A receipt is booked while an expense of it is not reversed."
+      description: "The uploaded receipts, newest first. A receipt is booked while an active expense or other income links to it."
       parameters:
         - name: booked
           in: query
@@ -6045,7 +6045,7 @@ components:
       required: [state, lock, retain_until]
     Receipt:
       type: object
-      description: A stored file that expenses can name as their receipt.
+      description: A stored receipt for expenses or other income.
       properties:
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         name: { type: string, example: invoice.pdf, description: The name it was uploaded with. It can be empty. }

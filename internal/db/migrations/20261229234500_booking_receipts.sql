@@ -63,7 +63,11 @@ CREATE TRIGGER bookings_receipt_guard BEFORE INSERT ON bookings
 
 -- A missing revision and a revision that removed the receipt are different.
 CREATE VIEW current_booking_receipts WITH (security_invoker = true) AS
-SELECT b.business_id, b.id, CASE WHEN c.revision IS NULL THEN b.receipt_id ELSE c.receipt_id END::uuid AS receipt_id
+SELECT b.business_id, b.id,
+    (b.reverses_id IS NULL AND NOT EXISTS (
+        SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id
+    ))::boolean AS active,
+    CASE WHEN c.revision IS NULL THEN b.receipt_id ELSE c.receipt_id END::uuid AS receipt_id
 FROM bookings b LEFT JOIN LATERAL (
     SELECT revision, receipt_id FROM booking_receipt_changes
     WHERE business_id = b.business_id AND booking_id = b.id ORDER BY revision DESC LIMIT 1

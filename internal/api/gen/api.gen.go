@@ -5612,7 +5612,7 @@ type QuoteUpdateLanguage string
 // Example: domestic
 type QuoteUpdateTaxCase string
 
-// Receipt A stored file that expenses can name as their receipt.
+// Receipt A stored receipt for expenses or other income.
 type Receipt struct {
 	// Booked Example: false
 	Booked bool `json:"booked"`

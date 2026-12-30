@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-// Package receipt holds the rules of the receipts of expenses: a file that is uploaded once and
+// Package receipt holds the rules of the receipts of bookings: a file that is uploaded once and
 // kept as it came.
 package receipt
 
@@ -27,10 +27,10 @@ import (
 // MaxSize is the size of the largest receipt.
 const MaxSize = filestore.MaxSize
 
-// Receipt is a file that may be the receipt of expenses.
+// Receipt is a file that may be the receipt of expenses or other income.
 type Receipt struct {
 	vault.File
-	// Booked is set while an expense of the receipt is not reversed.
+	// Booked is set while an active booking uses the receipt.
 	Booked bool
 }
 

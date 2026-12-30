@@ -2199,7 +2199,7 @@ export interface paths {
         };
         /**
          * List the receipts
-         * @description The uploaded receipts, newest first. A receipt is booked while an expense of it is not reversed.
+         * @description The uploaded receipts, newest first. A receipt is booked while an active expense or other income links to it.
          */
         get: operations["listReceipts"];
         put?: never;
@@ -5920,7 +5920,7 @@ export interface components {
              */
             retain_until: string;
         };
-        /** @description A stored file that expenses can name as their receipt. */
+        /** @description A stored receipt for expenses or other income. */
         Receipt: {
             /**
              * Format: uuid

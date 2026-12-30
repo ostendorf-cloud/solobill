@@ -35,33 +35,38 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
 
 -- name: GetBooking :one
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
-FROM bookings b WHERE b.business_id = $1 AND b.id = $2;
+FROM bookings b
+JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
+WHERE b.business_id = $1 AND b.id = $2;
 
 -- name: ListPayments :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
+JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
 WHERE b.business_id = $1 AND b.document_id = sqlc.arg(original_id)::uuid AND b.id < sqlc.arg(before)::uuid
 ORDER BY b.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListOtherIncome :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
+JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
 WHERE b.business_id = $1 AND b.kind = 'other_income' AND b.id < sqlc.arg(before)::uuid
 ORDER BY b.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListExpenses :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
+JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
 WHERE b.business_id = $1 AND b.kind = 'expense' AND b.id < sqlc.arg(before)::uuid
 ORDER BY b.id DESC
 LIMIT sqlc.arg(max_rows);

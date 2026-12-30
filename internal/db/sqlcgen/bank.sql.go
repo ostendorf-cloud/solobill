@@ -419,9 +419,10 @@ func (q *Queries) ListBankTransactions(ctx context.Context, arg ListBankTransact
 
 const listBookingsOfTransaction = `-- name: ListBookingsOfTransaction :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id,
+    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bank_matches m JOIN bookings b ON b.business_id = m.business_id AND b.id = m.booking_id
+JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
 WHERE m.business_id = $1 AND m.transaction_id = $2::uuid
     AND NOT EXISTS (SELECT FROM bank_matches n WHERE n.business_id = m.business_id
         AND n.booking_id = m.booking_id AND n.revision > m.revision)
@@ -524,8 +525,9 @@ func (q *Queries) ListStoredSourceKeys(ctx context.Context, arg ListStoredSource
 
 const listUnmatchedBookings = `-- name: ListUnmatchedBookings :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = b.business_id AND cr.id = b.id) AS receipt_id, false AS reversed
+    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id, false AS reversed
 FROM bookings b
+JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
 WHERE b.business_id = $1 AND b.money_account_id = $2 AND b.gross_cents = $3 AND b.reverses_id IS NULL
     AND b.payment_date BETWEEN $4 AND $5
     AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)

@@ -119,7 +119,7 @@ func (s *Service) check(ctx context.Context, q *sqlcgen.Queries, businessID uuid
 	}
 	receipts, err := q.CountUnbookedReceipts(ctx, businessID)
 	if err != nil {
-		return out, fmt.Errorf("count the receipts without an expense: %w", err)
+		return out, fmt.Errorf("count unbooked receipts: %w", err)
 	}
 	if receipts > 0 {
 		out.Warnings = append(out.Warnings, ReceiptsWithoutExpense)

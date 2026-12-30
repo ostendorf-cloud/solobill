@@ -230,9 +230,8 @@ SELECT f.id, f.purpose, f.object_key, f.object_version, f.sha256, f.size_bytes, 
 FROM files f
 CROSS JOIN LATERAL (
     SELECT EXISTS (
-        SELECT 1 FROM bookings e
-        WHERE e.business_id = f.business_id AND (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = e.business_id AND cr.id = e.id) = f.id AND e.reverses_id IS NULL
-            AND NOT EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = e.business_id AND r.reverses_id = e.id)
+        SELECT 1 FROM current_booking_receipts e
+        WHERE e.business_id = f.business_id AND e.receipt_id = f.id AND e.active
     ) AS booked
 ) b
 WHERE f.business_id = $1 AND f.purpose = 'receipt' AND f.id < $2::uuid
@@ -263,8 +262,7 @@ type ListReceiptsRow struct {
 	Booked        bool
 }
 
-// A receipt is booked while an expense of it is not reversed. booked narrows the list to one of the
-// two, and NULL lists every receipt.
+// Any active booking can keep a shared receipt booked. NULL lists every receipt.
 func (q *Queries) ListReceipts(ctx context.Context, arg ListReceiptsParams) ([]ListReceiptsRow, error) {
 	rows, err := q.db.Query(ctx, listReceipts,
 		arg.BusinessID,
@@ -305,9 +303,8 @@ func (q *Queries) ListReceipts(ctx context.Context, arg ListReceiptsParams) ([]L
 
 const receiptBooked = `-- name: ReceiptBooked :one
 SELECT EXISTS (
-    SELECT 1 FROM bookings e
-    WHERE e.business_id = $1 AND (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = e.business_id AND cr.id = e.id) = $2::uuid AND e.reverses_id IS NULL
-        AND NOT EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = e.business_id AND r.reverses_id = e.id)
+    SELECT 1 FROM current_booking_receipts e
+    WHERE e.business_id = $1 AND e.receipt_id = $2::uuid AND e.active
 )
 `
 

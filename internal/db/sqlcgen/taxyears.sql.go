@@ -39,9 +39,8 @@ func (q *Queries) CountIncompletePurchases(ctx context.Context, arg CountIncompl
 const countUnbookedReceipts = `-- name: CountUnbookedReceipts :one
 SELECT count(*) FROM files f
 WHERE f.business_id = $1 AND f.purpose = 'receipt' AND NOT EXISTS (
-    SELECT 1 FROM bookings e
-    WHERE e.business_id = f.business_id AND (SELECT cr.receipt_id FROM current_booking_receipts cr WHERE cr.business_id = e.business_id AND cr.id = e.id) = f.id AND e.reverses_id IS NULL
-        AND NOT EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = e.business_id AND r.reverses_id = e.id))
+    SELECT 1 FROM current_booking_receipts e
+    WHERE e.business_id = f.business_id AND e.receipt_id = f.id AND e.active)
 `
 
 func (q *Queries) CountUnbookedReceipts(ctx context.Context, businessID uuid.UUID) (int64, error) {

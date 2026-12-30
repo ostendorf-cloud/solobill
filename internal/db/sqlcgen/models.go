@@ -345,6 +345,7 @@ type Business struct {
 type CurrentBookingReceipt struct {
 	BusinessID uuid.UUID
 	ID         uuid.UUID
+	Active     bool
 	ReceiptID  *uuid.UUID
 }
 

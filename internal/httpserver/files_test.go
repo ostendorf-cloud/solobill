@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -382,7 +383,14 @@ func TestWhatAnExpenseRefuses(t *testing.T) {
 		})
 	}
 	call[gen.Booking](small.person, http.MethodPost, small.base+"/expenses", small.expense(theirs, line), http.StatusCreated)
-	call[gen.Booking](b.person, http.MethodPost, b.base+"/expenses", b.expense(mine, expenseLine("meals_non_deductible", 1900, 119)), http.StatusCreated)
+	booked := call[gen.Booking](b.person, http.MethodPost, b.base+"/expenses", b.expense(mine, expenseLine("meals_non_deductible", 1900, 119)), http.StatusCreated)
+	path := b.base + "/bookings/" + booked.Id.String()
+	for _, invalid := range []string{logoID, theirs, "00000000-0000-7000-8000-000000000001"} {
+		refused(b.person, http.MethodPut, path+"/receipt", object{"receipt_id": invalid}, http.StatusBadRequest, gen.InvalidRequest)
+	}
+	if saved := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK); saved.ReceiptId == nil || saved.ReceiptId.String() != mine {
+		t.Fatal("failed replacement lost the receipt")
+	}
 }
 
 func TestFilesOfAnotherBusinessDoNotExist(t *testing.T) {
@@ -536,5 +544,41 @@ func TestReceiptChanges(t *testing.T) {
 		if w := b.do(http.MethodPut, path+"/receipt", object{"receipt_id": first}); w.Code != http.StatusConflict {
 			t.Fatalf("reversed = %d", w.Code)
 		}
+	}
+}
+
+func TestConcurrentReceiptReplacementAndReversal(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	initial := b.spent("2025-03-02", "goods", 1900, 1190)
+	replacement := b.receipt("replacement.pdf", aPDF)
+	path := b.base + "/bookings/" + initial.Id.String()
+	var group sync.WaitGroup
+	var changed, reversed *httptest.ResponseRecorder
+	group.Go(func() { changed = b.do(http.MethodPut, path+"/receipt", object{"receipt_id": replacement.Id}) })
+	group.Go(func() { reversed = b.do(http.MethodPost, path+"/reverse", nil) })
+	group.Wait()
+	if reversed.Code != http.StatusCreated {
+		t.Fatalf("reversal = %d", reversed.Code)
+	}
+	var reversal gen.Booking
+	if err := json.Unmarshal(reversed.Body.Bytes(), &reversal); err != nil {
+		t.Fatal(err)
+	}
+	want := initial.ReceiptId
+	switch changed.Code {
+	case http.StatusOK:
+		want = &replacement.Id
+		event := string(f.changes(b.id, "booking.receipt_changed"))
+		if !strings.Contains(event, initial.ReceiptId.String()) || !strings.Contains(event, replacement.Id.String()) {
+			t.Errorf("audit event = %s", event)
+		}
+	case http.StatusConflict:
+	default:
+		t.Fatalf("replacement = %d", changed.Code)
+	}
+	saved := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK)
+	if !saved.Reversed || !cmp.Equal(want, saved.ReceiptId) || !cmp.Equal(want, reversal.ReceiptId) {
+		t.Error("original and reversal do not have the receipt at reversal")
 	}
 }
