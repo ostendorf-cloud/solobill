@@ -174,7 +174,15 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue quote' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Quote AN-20260001' })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('Discount 10%')
-  await expect(page.getByRole('main')).toContainText('Returning customer')
+  const reason = page.getByText('Returning customer', { exact: true })
+  await expect(reason).toBeVisible()
+  expect(
+    await reason.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return range.getClientRects().length
+    }),
+  ).toBe(1)
   await expect(page.getByRole('main')).toContainText('Volume')
   await expectAccessible(page)
 

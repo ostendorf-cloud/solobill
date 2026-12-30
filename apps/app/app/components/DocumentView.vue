@@ -21,7 +21,10 @@ const discountText = (discount: Discount) =>
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-6" :class="{ 'xl:grid-cols-2': quote }">
+  <div
+    class="grid min-w-0 gap-6"
+    :class="{ 'grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))]': quote }"
+  >
     <FactList :items="facts" />
     <div class="flex min-w-0 flex-col gap-6">
       <section v-if="lines.length > 0" class="flex flex-col gap-3">
