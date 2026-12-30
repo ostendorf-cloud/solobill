@@ -54,3 +54,33 @@ func TestQuoteReasonsV6(t *testing.T) {
 		})
 	}
 }
+
+func TestRoundedQuoteDiscountV6(t *testing.T) {
+	r := renderer(t)
+	for lang, label := range map[string]string{"de-DE": "Rabatt", "en-US": "Discount"} {
+		t.Run(lang, func(t *testing.T) {
+			base := loadFixture(t, "quote-standard-de")
+			base.Language = lang
+			line := base.Lines[0]
+			line.QuantityThousandths, line.UnitPriceCents = 1000, 1
+			line.LineDiscount = docpayload.Discount{}
+			percent, reason := int32(1000), "Volume"
+			base = examples.Calculate(base, []docpayload.Line{line}, docpayload.Discount{PercentPermyriad: &percent})
+			if base.Totals.NetAfterDocumentDiscountCents != 1 || base.Totals.DocumentDiscountCents != 0 {
+				t.Fatalf("totals = %+v", base.Totals)
+			}
+			base.Version, base.TemplateVersion = docpayload.Version4, templateV6
+			src, err := source(docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &docpayload.DiscountReasons{Document: &reason, Lines: []*string{nil}}}, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := label + " " + formatPercent(int64(percent), lang) + " – " + reason
+			if !bytes.Contains(src.Data, []byte(want)) {
+				t.Errorf("missing %q", want)
+			}
+			if _, err := r.compile(t.Context(), src); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
