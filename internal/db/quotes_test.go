@@ -30,7 +30,7 @@ func kept(t *testing.T, conn *pgx.Conn) []string {
 	t.Helper()
 	const added = `- ARRAY['quote_number_format', 'valid_until', 'source_quote_id', 'corrects_id', 'correction_base_id',
 		'correction_seq', 'cancellation', 'discount_percent_permyriad', 'discount_amount_cents', 'logo_file_id', 'contact_name', 'buyer_reference', 'tax_case',
-		'tax_exemption_reason', 'imported', 'owner', 'subject', 'payment_term_id', 'payment_days', 'payment_date', 'cash_account_id', 'payment_text_override', 'payment_date_override']`
+		'tax_exemption_reason', 'imported', 'owner', 'subject', 'payment_term_id', 'payment_days', 'payment_date', 'cash_account_id', 'payment_text_override', 'payment_date_override', 'discount_reason']`
 	var out []string
 	for _, table := range []string{"businesses", "documents", "document_lines", "document_numbers"} {
 		out = append(out, column(t, conn, "SELECT (to_jsonb(r) "+added+")::text FROM "+table+" r ORDER BY id")...)
@@ -149,5 +149,47 @@ func TestQuotesAndCorrectionsNeverChangeAndStopTheWayDown(t *testing.T) {
 	}
 	if got := column(t, conn, "SELECT count(*)::text FROM documents WHERE type <> 'invoice'"); got[0] != "3" {
 		t.Errorf("documents kept = %v", got)
+	}
+}
+
+func TestQuoteRequestRollback(t *testing.T) {
+	t.Parallel()
+	database := seeded(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, insert(quoteA, "offer", "discount_amount_cents,discount_reason", "10,'Loyalty'"))
+	exec(t, conn, insert(fixA, "offer", "discount_amount_cents,discount_reason", "20,'Volume'"))
+	exec(t, conn, `INSERT INTO document_lines (id,business_id,document_id,position,description,quantity_thousandths,unit,unit_price_cents,vat_rate_permyriad,discount_amount_cents,discount_reason)
+SELECT id,business_id,id,1,'service',1000,'hour',100,0,5,'Service' FROM documents WHERE id='`+quoteA+`';
+INSERT INTO quote_requests (id,business_id,request_key,request_digest,document_id)
+SELECT uuidv7(),business_id,id,sha256('input'),id FROM documents WHERE type='offer';`)
+	app := connect(t, database.App)
+	exec(t, app, "SELECT set_config('app.business_id', '"+bizA+"',false)")
+	for _, stmt := range []string{"DELETE FROM quote_requests", "UPDATE quote_requests SET document_id=NULL",
+		"UPDATE documents SET discount_reason=' ' WHERE id='" + quoteA + "'",
+		"INSERT INTO quote_requests (id,business_id,request_key,request_digest,document_id) VALUES (uuidv7(),'" + bizA + "',uuidv7(),sha256('input'),'" + docDraft + "')"} {
+		if _, err := app.Exec(t.Context(), stmt); err == nil {
+			t.Errorf("accepted %s", stmt)
+		}
+	}
+	if err := db.MigrateDown(t.Context(), database.Owner, 20261229160100); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := app.Exec(t.Context(), "SELECT id FROM solobill_handover.requests"); err == nil {
+		t.Error("private requests visible")
+	}
+	exec(t, conn, "DELETE FROM documents WHERE id='"+fixA+"'; UPDATE documents SET discount_amount_cents=11 WHERE id='"+quoteA+"'")
+	if err := db.Migrate(t.Context(), database.Owner, slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+	if got := column(t, conn, "SELECT coalesce(document_id::text,'gone') FROM quote_requests ORDER BY request_key"); !cmp.Equal(got, []string{quoteA, "gone"}) {
+		t.Errorf("requests = %v", got)
+	}
+	if got := column(t, conn, "SELECT coalesce(d.discount_reason,'cleared') || ':' || l.discount_reason FROM documents d JOIN document_lines l ON l.document_id=d.id WHERE d.id='"+quoteA+"'"); !cmp.Equal(got, []string{"cleared:Service"}) {
+		t.Errorf("reasons = %v", got)
+	}
+	exec(t, conn, "UPDATE documents SET discount_reason='New' WHERE id='"+quoteA+"'; UPDATE documents SET discount_amount_cents=NULL WHERE id='"+quoteA+"'")
+	exec(t, conn, "DELETE FROM document_lines WHERE document_id='"+quoteA+"';DELETE FROM documents WHERE id='"+quoteA+"'")
+	if got := column(t, conn, "SELECT id::text FROM quote_requests WHERE document_id IS NULL"); len(got) != 2 {
+		t.Error("deletion lost a reservation")
 	}
 }

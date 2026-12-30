@@ -73,7 +73,7 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 var tenantTables = []string{
 	"asset_disposals", "asset_reversals", "assets", "audit_events", "bank_applications", "bank_connection_accounts",
 	"bank_connections", "bank_imports", "bank_matches", "bank_sync_runs", "bank_transaction_marks", "bank_transactions", "booking_lines", "bookings", "businesses", "customers", "data_import_rows", "data_imports", "document_lines", "document_numbers",
-	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "invitations", "mail_attempts", "mail_settings", "mail_templates", "manual_amounts", "memberships", "money_accounts", "payment_terms", "tax_year_assignments",
+	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "invitations", "mail_attempts", "mail_settings", "mail_templates", "manual_amounts", "memberships", "money_accounts", "payment_terms", "quote_requests", "tax_year_assignments",
 	"vat_regime_periods", "write_offs", "year_closings", "year_reopenings",
 }
 
@@ -304,6 +304,10 @@ func seededBusinesses(t *testing.T) dbtest.Database {
 	exec(t, connect(t, database.Owner), seedImports(bizA)+seedImports(bizB))
 	for _, biz := range []string{bizA, bizB} {
 		exec(t, connect(t, database.Owner), `
+INSERT INTO documents (id,business_id,type,state,customer_id,vat_regime,language,payment_terms,notes,customer_reference,revision)
+SELECT business_id,business_id,'offer','draft',id,'kleinunternehmer','de-DE','','','',1 FROM customers WHERE business_id='`+biz+`' ORDER BY id LIMIT 1;
+INSERT INTO quote_requests (id,business_id,request_key,request_digest,document_id)
+SELECT uuidv7(),business_id,business_id,sha256('input'),id FROM documents WHERE id='`+biz+`';
 INSERT INTO mail_settings (id,business_id,host,port,encryption,username,sender_name,sender,reply_to,bcc,sealed_password,key_id)
 SELECT id,id,'example.org',587,'starttls','u','Test','u@example.org','','','sealed','key' FROM businesses WHERE id='`+biz+`';
 INSERT INTO mail_templates (id,business_id,kind,locale,subject,body)
