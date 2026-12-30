@@ -193,6 +193,10 @@ func BuildInput(p docpayload.FrozenPayloadV3, draft bool) (Input, error) {
 
 // buildData is BuildInput plus the encoded data file.
 func buildData(p docpayload.FrozenPayloadV3, draft bool) (Input, []byte, error) {
+	return buildDocument(p, nil, draft)
+}
+
+func buildDocument(p docpayload.FrozenPayloadV3, reasons *docpayload.DiscountReasons, draft bool) (Input, []byte, error) {
 	if p.Imported {
 		return Input{}, nil, ErrImported
 	}
@@ -220,6 +224,7 @@ func buildData(p docpayload.FrozenPayloadV3, draft bool) (Input, []byte, error) 
 		}
 	}
 
+	pr.reasons = reasons
 	return finish(p, l, draft, version, pr)
 }
 
@@ -228,6 +233,7 @@ const (
 	templateV1 = "document-v1"
 	templateV2 = "document-v2"
 	templateV5 = "document-v5"
+	templateV6 = docpayload.QuoteTemplate
 	templateV4 = "document-v4"
 )
 
@@ -238,7 +244,7 @@ const logoFile = "logo"
 // version, language, type, regime or currency the templates cannot
 // print.
 func supported(p docpayload.FrozenPayloadV3) (labels, error) {
-	if p.Version != docpayload.Version1 && p.Version != docpayload.Version2 && p.Version != docpayload.Version3 {
+	if p.Version != docpayload.Version1 && p.Version != docpayload.Version2 && p.Version != docpayload.Version3 && p.Version != docpayload.Version4 {
 		return labels{}, fmt.Errorf("%w: version %d", ErrUnsupported, p.Version)
 	}
 	l, ok := labelsByLanguage[p.Language]
@@ -308,7 +314,7 @@ func finish(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, 
 // returns early, so every field is checked.
 func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, pr *printer) Input {
 	lang := p.Language
-	modern := version == templateV5
+	modern := version == templateV5 || version == templateV6
 	money := func(c int64) string {
 		if modern {
 			return strings.TrimSpace(FormatCents(c, "", lang))
@@ -455,12 +461,26 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		}
 		if d := discountText(line.LineDiscount, p.Currency, lang); d != "" {
 			row.Discount = l.Discount + " " + d
+			if pr.reasons != nil && pr.reasons.Lines[i] != nil {
+				reason := *pr.reasons.Lines[i]
+				pr.check(path+"discount.reason", reason, true)
+				row.Discount += " – " + reason
+			}
 			pr.fit(path+"line_discount", row.Discount, cellDiscount(showVAT))
 		}
 		in.Lines = append(in.Lines, row)
 	}
 
 	in.Totals = totalRows(p.FrozenPayloadV1, l, showVAT)
+	if pr.reasons != nil && pr.reasons.Document != nil {
+		reason := *pr.reasons.Document
+		pr.check("discount.reason", reason, true)
+		for i, t := range in.Totals {
+			if t.Path == "totals.document_discount_cents" {
+				in.Totals[i].Label += " – " + reason
+			}
+		}
+	}
 	for _, t := range in.Totals {
 		label, value := cellTotalLabel, cellTotalValue
 		if t.Strong {

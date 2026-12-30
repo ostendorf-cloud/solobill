@@ -317,7 +317,7 @@ func Unmarshal(data []byte) (FrozenPayloadV3, error) {
 	}
 }
 
-func decode[T FrozenPayloadV1 | FrozenPayloadV2 | FrozenPayloadV3](data []byte) (T, error) {
+func decode[T FrozenPayloadV1 | FrozenPayloadV2 | FrozenPayloadV3 | FrozenPayloadV4](data []byte) (T, error) {
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 

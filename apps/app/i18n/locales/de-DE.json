@@ -276,6 +276,8 @@
       "unavailable": "Der Server kann das gerade nicht ausführen. Versuche es in ein paar Minuten erneut.",
       "vatRegimeMissing": "Für diesen Tag gilt kein Umsatzsteuer-Zeitraum. Ein Inhaber muss unter Einstellungen, Umsatzsteuer einen anlegen.",
       "vatRegimeMismatch": "Die Umsatzsteuer-Regelung hat sich seit dem Speichern geändert. Speichere den Entwurf erneut, prüfe die Summen und stelle ihn dann aus.",
+      "idempotencyConflict": "Dieser Anfrageschlüssel wurde für ein anderes Angebot verwendet.",
+      "quoteGone": "Dieser Entwurf wurde gelöscht.",
       "draftChanged": "Jemand anderes hat diesen Entwurf inzwischen gespeichert. Lade ihn neu und wiederhole deine Änderungen.",
       "notDraft": "Dieses Dokument ist schon ausgestellt und lässt sich nicht mehr ändern.",
       "validationFailed": "Das Dokument lässt sich noch nicht ausstellen. Ergänze oder korrigiere diese Felder.",
@@ -675,6 +677,8 @@
     "imported": "Importiert"
   },
   "discount": {
+    "lineReason": "Grund für den Positionsrabatt",
+    "documentReason": "Grund für den Gesamtrabatt",
     "line": "Rabatt auf die Position",
     "document": "Rabatt auf das ganze Dokument",
     "none": "Kein Rabatt",

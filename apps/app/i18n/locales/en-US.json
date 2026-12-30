@@ -276,6 +276,8 @@
       "unavailable": "The server cannot do this right now. Try again in a few minutes.",
       "vatRegimeMissing": "No VAT period applies to this day. An owner has to add one under Settings, VAT periods.",
       "vatRegimeMismatch": "The VAT regime has changed since the draft was saved. Save the draft again, check the totals and issue it.",
+      "idempotencyConflict": "This request key was used for a different quote.",
+      "quoteGone": "This draft was deleted.",
       "draftChanged": "Someone else saved this draft in the meantime. Load it again, then repeat your changes.",
       "notDraft": "This document is already issued and cannot be changed.",
       "validationFailed": "This cannot be issued yet. Fill in or correct these fields.",
@@ -675,6 +677,8 @@
     "imported": "Imported"
   },
   "discount": {
+    "lineReason": "Reason for line discount",
+    "documentReason": "Reason for document discount",
     "line": "Line discount",
     "document": "Discount on the whole document",
     "none": "No discount",

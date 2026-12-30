@@ -12,6 +12,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
+
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/text/language"
 )
@@ -103,6 +105,7 @@ var limitsByTemplate = map[string]Limits{
 	// document-v4 adds the attachment of an e-invoice, which prints nothing.
 	"document-v4": documentV1Limits,
 	templateV5:    documentV1Limits,
+	templateV6:    documentV1Limits,
 }
 
 // TemplateLimits returns the limits of a template version.
@@ -118,7 +121,7 @@ type fontCoverage struct {
 }
 
 func fontFamily(version string) string {
-	if version == templateV5 {
+	if version == templateV5 || version == templateV6 {
 		return "OpenSans"
 	}
 	return "Go"
@@ -165,6 +168,7 @@ func isBidiControl(r rune) bool {
 // printer collects the problems of every payload string BuildInput
 // prints, keyed by the payload's field path.
 type printer struct {
+	reasons  *docpayload.DiscountReasons
 	cov      *fontCoverage
 	buf      sfnt.Buffer
 	m        *metrics
@@ -175,7 +179,7 @@ type printer struct {
 }
 
 func newPrinter(lim Limits, version string) (*printer, error) {
-	if version == templateV5 {
+	if version == templateV5 || version == templateV6 {
 		cov, err := openCoverage()
 		if err != nil {
 			return nil, err

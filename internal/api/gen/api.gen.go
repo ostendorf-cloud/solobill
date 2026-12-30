@@ -1974,6 +1974,7 @@ const (
 	FileTypeNotAllowed        ProblemCode = "file_type_not_allowed"
 	FiledFiguresDiffer        ProblemCode = "filed_figures_differ"
 	Forbidden                 ProblemCode = "forbidden"
+	IdempotencyConflict       ProblemCode = "idempotency_conflict"
 	ImportRefused             ProblemCode = "import_refused"
 	ImportUnreadable          ProblemCode = "import_unreadable"
 	Internal                  ProblemCode = "internal"
@@ -1995,6 +1996,7 @@ const (
 	OpenAmountChanged         ProblemCode = "open_amount_changed"
 	PoolMixed                 ProblemCode = "pool_mixed"
 	PushOff                   ProblemCode = "push_off"
+	QuoteGone                 ProblemCode = "quote_gone"
 	RateLimited               ProblemCode = "rate_limited"
 	RefundTooHigh             ProblemCode = "refund_too_high"
 	TooLarge                  ProblemCode = "too_large"
@@ -2076,6 +2078,8 @@ func (e ProblemCode) Valid() bool {
 		return true
 	case Forbidden:
 		return true
+	case IdempotencyConflict:
+		return true
 	case ImportRefused:
 		return true
 	case ImportUnreadable:
@@ -2117,6 +2121,8 @@ func (e ProblemCode) Valid() bool {
 	case PoolMixed:
 		return true
 	case PushOff:
+		return true
+	case QuoteGone:
 		return true
 	case RateLimited:
 		return true
@@ -2299,6 +2305,66 @@ func (e QuoteInputTaxCase) Valid() bool {
 	case QuoteInputTaxCaseReverseCharge:
 		return true
 	case QuoteInputTaxCaseThirdCountryService:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteLineUnit.
+const (
+	QuoteLineUnitDay       QuoteLineUnit = "day"
+	QuoteLineUnitFlatRate  QuoteLineUnit = "flat_rate"
+	QuoteLineUnitHour      QuoteLineUnit = "hour"
+	QuoteLineUnitKilometer QuoteLineUnit = "kilometer"
+	QuoteLineUnitMonth     QuoteLineUnit = "month"
+	QuoteLineUnitPiece     QuoteLineUnit = "piece"
+)
+
+// Valid indicates whether the value is a known member of the QuoteLineUnit enum.
+func (e QuoteLineUnit) Valid() bool {
+	switch e {
+	case QuoteLineUnitDay:
+		return true
+	case QuoteLineUnitFlatRate:
+		return true
+	case QuoteLineUnitHour:
+		return true
+	case QuoteLineUnitKilometer:
+		return true
+	case QuoteLineUnitMonth:
+		return true
+	case QuoteLineUnitPiece:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for QuoteLineInputUnit.
+const (
+	QuoteLineInputUnitDay       QuoteLineInputUnit = "day"
+	QuoteLineInputUnitFlatRate  QuoteLineInputUnit = "flat_rate"
+	QuoteLineInputUnitHour      QuoteLineInputUnit = "hour"
+	QuoteLineInputUnitKilometer QuoteLineInputUnit = "kilometer"
+	QuoteLineInputUnitMonth     QuoteLineInputUnit = "month"
+	QuoteLineInputUnitPiece     QuoteLineInputUnit = "piece"
+)
+
+// Valid indicates whether the value is a known member of the QuoteLineInputUnit enum.
+func (e QuoteLineInputUnit) Valid() bool {
+	switch e {
+	case QuoteLineInputUnitDay:
+		return true
+	case QuoteLineInputUnitFlatRate:
+		return true
+	case QuoteLineInputUnitHour:
+		return true
+	case QuoteLineInputUnitKilometer:
+		return true
+	case QuoteLineInputUnitMonth:
+		return true
+	case QuoteLineInputUnitPiece:
 		return true
 	default:
 		return false
@@ -5231,8 +5297,8 @@ type Quote struct {
 	// CustomerReference Example:
 	CustomerReference string `json:"customer_reference"`
 
-	// Discount A percentage or an amount, never both.
-	Discount *Discount `json:"discount,omitempty"`
+	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	Discount *QuoteDiscount `json:"discount,omitempty"`
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	Id openapi_types.UUID `json:"id"`
@@ -5245,7 +5311,7 @@ type Quote struct {
 
 	// Language Example: de-DE
 	Language QuoteLanguage `json:"language"`
-	Lines    []Line        `json:"lines"`
+	Lines    []QuoteLine   `json:"lines"`
 
 	// Notes Example:
 	Notes string `json:"notes"`
@@ -5308,6 +5374,22 @@ type QuoteTaxCase string
 // QuoteVatRegime Example: kleinunternehmer
 type QuoteVatRegime string
 
+// QuoteDiscount Supply exactly one percentage or amount. A handover key also requires a reason.
+type QuoteDiscount struct {
+	// AmountCents Example: 2500
+	AmountCents *int64 `json:"amount_cents,omitempty"`
+
+	// PercentPermyriad 1000 is 10 %.
+	//
+	// Example: 1000
+	PercentPermyriad *int32 `json:"percent_permyriad,omitempty"`
+
+	// Reason Nonblank after trimming.
+	//
+	// Example: Volume discount
+	Reason *string `json:"reason,omitempty"`
+}
+
 // QuoteInput A draft of a quote. The language is the one of the customer when it is left out.
 type QuoteInput struct {
 	// CustomerId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -5316,12 +5398,12 @@ type QuoteInput struct {
 	// CustomerReference Example:
 	CustomerReference *string `json:"customer_reference,omitempty"`
 
-	// Discount A percentage or an amount, never both.
-	Discount *Discount `json:"discount,omitempty"`
+	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	Discount *QuoteDiscount `json:"discount,omitempty"`
 
 	// Language Example: de-DE
 	Language *QuoteInputLanguage `json:"language,omitempty"`
-	Lines    []LineInput         `json:"lines"`
+	Lines    []QuoteLineInput    `json:"lines"`
 
 	// Notes Example:
 	Notes *string `json:"notes,omitempty"`
@@ -5353,6 +5435,78 @@ type QuoteInputLanguage string
 // Example: domestic
 type QuoteInputTaxCase string
 
+// QuoteLine One line with its net amount.
+type QuoteLine struct {
+	// Description Example: Consulting
+	Description string `json:"description"`
+
+	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	Discount *QuoteDiscount `json:"discount,omitempty"`
+
+	// NetCents After the discount of the line.
+	//
+	// Example: 22500
+	NetCents int64 `json:"net_cents"`
+
+	// Position Example: 1
+	Position int32 `json:"position"`
+
+	// QuantityThousandths 2500 is 2.5.
+	//
+	// Example: 2500
+	QuantityThousandths int64 `json:"quantity_thousandths"`
+
+	// Unit The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+	//
+	// Example: hour
+	Unit QuoteLineUnit `json:"unit"`
+
+	// UnitPriceCents Example: 9000
+	UnitPriceCents int64 `json:"unit_price_cents"`
+
+	// VatRatePermyriad 1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700.
+	//
+	// Example: 1900
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
+}
+
+// QuoteLineUnit The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+//
+// Example: hour
+type QuoteLineUnit string
+
+// QuoteLineInput One line of a draft.
+type QuoteLineInput struct {
+	// Description Example: Consulting
+	Description string `json:"description"`
+
+	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	Discount *QuoteDiscount `json:"discount,omitempty"`
+
+	// QuantityThousandths 2500 is 2.5.
+	//
+	// Example: 2500
+	QuantityThousandths int64 `json:"quantity_thousandths"`
+
+	// Unit The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+	//
+	// Example: hour
+	Unit QuoteLineInputUnit `json:"unit"`
+
+	// UnitPriceCents Example: 9000
+	UnitPriceCents int64 `json:"unit_price_cents"`
+
+	// VatRatePermyriad 1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700.
+	//
+	// Example: 1900
+	VatRatePermyriad int32 `json:"vat_rate_permyriad"`
+}
+
+// QuoteLineInputUnit The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+//
+// Example: hour
+type QuoteLineInputUnit string
+
 // QuoteList One page of quotes, the newest first.
 type QuoteList struct {
 	Items []QuoteSummary `json:"items"`
@@ -5361,6 +5515,15 @@ type QuoteList struct {
 	//
 	// Example:
 	NextCursor string `json:"next_cursor"`
+}
+
+// QuoteReceipt defines model for QuoteReceipt.
+type QuoteReceipt struct {
+	// QuoteId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	QuoteId openapi_types.UUID `json:"quote_id"`
+
+	// ReviewUrl Example: https://app.example.com/de-DE/businesses/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e/quotes/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f
+	ReviewUrl string `json:"review_url"`
 }
 
 // QuoteSummary A quote in a list.
@@ -5406,12 +5569,12 @@ type QuoteUpdate struct {
 	// CustomerReference Example:
 	CustomerReference *string `json:"customer_reference,omitempty"`
 
-	// Discount A percentage or an amount, never both.
-	Discount *Discount `json:"discount,omitempty"`
+	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	Discount *QuoteDiscount `json:"discount,omitempty"`
 
 	// Language Example: de-DE
 	Language *QuoteUpdateLanguage `json:"language,omitempty"`
-	Lines    []LineInput          `json:"lines"`
+	Lines    []QuoteLineInput     `json:"lines"`
 
 	// Notes Example:
 	Notes *string `json:"notes,omitempty"`
@@ -6358,6 +6521,12 @@ type ListQuotesParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// CreateQuoteParams defines parameters for CreateQuote.
+type CreateQuoteParams struct {
+	// IdempotencyKey One UUID per handover. Required only for bearer requests.
+	IdempotencyKey *openapi_types.UUID `json:"Idempotency-Key,omitempty"`
+}
+
 // ListQuoteMailParams defines parameters for ListQuoteMail.
 type ListQuoteMailParams struct {
 	// Limit How many items a page holds.
@@ -6836,7 +7005,7 @@ type ServerInterface interface {
 	ListQuotes(w http.ResponseWriter, r *http.Request, businessId BusinessId, params ListQuotesParams)
 	// CreateQuote Create a draft
 	// (POST /v1/businesses/{business_id}/quotes)
-	CreateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	CreateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, params CreateQuoteParams)
 	// DeleteQuote Delete a draft
 	// (DELETE /v1/businesses/{business_id}/quotes/{quote_id})
 	DeleteQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
@@ -10274,8 +10443,32 @@ func (siw *ServerInterfaceWrapper) CreateQuote(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateQuoteParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey openapi_types.UUID
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: "uuid"})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.CreateQuote(w, r, businessId)
+		siw.Handler.CreateQuote(w, r, businessId, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -19599,11 +19792,26 @@ func (response ListQuotes404ApplicationProblemPlusJSONResponse) VisitListQuotesR
 
 type CreateQuoteRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
+	Params     CreateQuoteParams
 	Body       *CreateQuoteJSONRequestBody
 }
 
 type CreateQuoteResponseObject interface {
 	VisitCreateQuoteResponse(w http.ResponseWriter) error
+}
+
+type CreateQuote200JSONResponse QuoteReceipt
+
+func (response CreateQuote200JSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type CreateQuote201JSONResponse Quote
@@ -19688,6 +19896,20 @@ func (response CreateQuote409ApplicationProblemPlusJSONResponse) VisitCreateQuot
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateQuote410ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateQuote410ApplicationProblemPlusJSONResponse) VisitCreateQuoteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -25516,10 +25738,11 @@ func (sh *strictHandler) ListQuotes(w http.ResponseWriter, r *http.Request, busi
 }
 
 // CreateQuote operation middleware
-func (sh *strictHandler) CreateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+func (sh *strictHandler) CreateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, params CreateQuoteParams) {
 	var request CreateQuoteRequestObject
 
 	request.BusinessId = businessId
+	request.Params = params
 
 	var body CreateQuoteJSONRequestBody
 	if err := runtime.BindJSONBody(r, &body); err != nil {

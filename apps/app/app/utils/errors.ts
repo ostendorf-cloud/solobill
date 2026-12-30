@@ -18,6 +18,8 @@ const byCode: Record<ErrorCode, string> = {
   internal: messageKey('errors.code.server'),
   vat_regime_missing: messageKey('errors.code.vatRegimeMissing'),
   vat_regime_mismatch: messageKey('errors.code.vatRegimeMismatch'),
+  idempotency_conflict: messageKey('errors.code.idempotencyConflict'),
+  quote_gone: messageKey('errors.code.quoteGone'),
   draft_changed: messageKey('errors.code.draftChanged'),
   not_draft: messageKey('errors.code.notDraft'),
   validation_failed: messageKey('errors.code.validationFailed'),

@@ -164,9 +164,11 @@ INSERT INTO quote_requests (id,business_id,request_key,request_digest,document_i
 SELECT uuidv7(),business_id,id,sha256('input'),id FROM documents WHERE type='offer';`)
 	app := connect(t, database.App)
 	exec(t, app, "SELECT set_config('app.business_id', '"+bizA+"',false)")
-	for _, stmt := range []string{"DELETE FROM quote_requests", "UPDATE quote_requests SET document_id=NULL",
+	for _, stmt := range []string{
+		"DELETE FROM quote_requests", "UPDATE quote_requests SET document_id=NULL",
 		"UPDATE documents SET discount_reason=' ' WHERE id='" + quoteA + "'",
-		"INSERT INTO quote_requests (id,business_id,request_key,request_digest,document_id) VALUES (uuidv7(),'" + bizA + "',uuidv7(),sha256('input'),'" + docDraft + "')"} {
+		"INSERT INTO quote_requests (id,business_id,request_key,request_digest,document_id) VALUES (uuidv7(),'" + bizA + "',uuidv7(),sha256('input'),'" + docDraft + "')",
+	} {
 		if _, err := app.Exec(t.Context(), stmt); err == nil {
 			t.Errorf("accepted %s", stmt)
 		}

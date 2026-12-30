@@ -27,6 +27,9 @@ const facts = computed(() => {
       : []),
     { label: t('fields.documentSubject'), value: quote.subject ?? '' },
     { label: t('fields.customerReference'), value: quote.customer_reference },
+    ...(quote.discount?.reason
+      ? [{ label: t('discount.documentReason'), value: quote.discount.reason }]
+      : []),
     { label: t('fields.notes'), value: quote.notes },
   ]
 })

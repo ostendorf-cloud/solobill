@@ -2,6 +2,7 @@
 
 import type {
   Discount,
+  Schemas,
   Invoice,
   InvoiceInput,
   Language,
@@ -41,6 +42,7 @@ export interface DiscountValues {
   discountKind: DiscountKind
   /** The percentage or the amount, as the person writes it. */
   discount: string
+  discountReason: string
 }
 
 export interface LineValues extends DiscountValues {
@@ -86,7 +88,7 @@ export interface QuoteValues extends DocumentValues {
 
 let nextKey = 0
 
-const noDiscount = (): DiscountValues => ({ discountKind: 'none', discount: '' })
+const noDiscount = (): DiscountValues => ({ discountKind: 'none', discount: '', discountReason: '' })
 
 export function emptyLine(): LineValues {
   return {
@@ -138,12 +140,20 @@ export function emptyQuote(language: Language): QuoteValues {
 }
 
 // A percentage has two decimals as an amount does: 250 is 2.5 % or 2.50 EUR.
-function discountValues(discount: Discount | undefined, locale: string): DiscountValues {
+function discountValues(discount: Schemas['QuoteDiscount'] | undefined, locale: string): DiscountValues {
   if (discount?.percent_permyriad) {
-    return { discountKind: 'percent', discount: quantityInput(discount.percent_permyriad * 10, locale) }
+    return {
+      discountReason: discount.reason ?? '',
+      discountKind: 'percent',
+      discount: quantityInput(discount.percent_permyriad * 10, locale),
+    }
   }
   if (discount?.amount_cents) {
-    return { discountKind: 'amount', discount: moneyInput(discount.amount_cents, locale) }
+    return {
+      discountReason: discount.reason ?? '',
+      discountKind: 'amount',
+      discount: moneyInput(discount.amount_cents, locale),
+    }
   }
   return noDiscount()
 }
@@ -295,6 +305,11 @@ export function toQuoteInput(values: QuoteValues, regime: VatRegime, locale: str
     ...readDocument(values, regime, locale, errors),
     ...(values.validUntil ? { valid_until: values.validUntil } : {}),
   }
+  if (input.discount && values.discountReason.trim()) input.discount.reason = values.discountReason.trim()
+  input.lines.forEach((line, i) => {
+    const reason = values.lines[i]!.discountReason.trim()
+    if (line.discount && reason) line.discount.reason = reason
+  })
   return result(input, errors)
 }
 

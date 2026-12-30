@@ -2131,12 +2131,26 @@ paths:
       operationId: createQuote
       tags: [quotes]
       summary: Create a draft
-      description: Owners and members. The draft takes the VAT regime of today.
+      security: [{ session: [], csrf: [] }, { handoverKey: [] }]
+      description: |
+        Owners and members can save drafts with a session. The draft takes today's VAT regime.
+        A handover key requires a UUID and a reason on every discount. Repeat the same key and input
+        to get the same receipt, even after issue. Changed input returns 409 idempotency_conflict.
+        An identical retry after deletion returns 410 quote_gone. Review requires sign-in.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: One UUID per handover. Required only for bearer requests.
+          schema: { type: string, format: uuid }
+          example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
       requestBody:
         description: Choose a customer and supply the draft lines and any validity date.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/QuoteInput" } } }
       responses:
+        "200":
+          description: Handover receipt for a new or repeated request.
+          content: { application/json: { schema: { $ref: "#/components/schemas/QuoteReceipt" } } }
         "201":
           description: Created.
           content: { application/json: { schema: { $ref: "#/components/schemas/Quote" } } }
@@ -2145,6 +2159,7 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/quotes/{quote_id}:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -5104,6 +5119,8 @@ components:
             - vat_regime_missing
             - vat_regime_mismatch
             - draft_changed
+            - idempotency_conflict
+            - quote_gone
             - not_draft
             - validation_failed
             - last_owner
@@ -6234,6 +6251,88 @@ components:
       properties:
         revision: { type: integer, format: int64, example: 1 }
       required: [revision]
+    QuoteReceipt:
+      type: object
+      required: [quote_id, review_url]
+      properties:
+        quote_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        review_url: { type: string, format: uri, example: "https://app.example.com/de-DE/businesses/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e/quotes/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f" }
+    QuoteDiscount:
+      type: object
+      description: Supply exactly one percentage or amount. A handover key also requires a reason.
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 1000, description: Nonblank after trimming., example: Volume discount }
+        percent_permyriad: { type: integer, format: int32, minimum: 1, maximum: 10000, description: "1000 is 10 %.", example: 1000 }
+        amount_cents: { type: integer, format: int64, minimum: 1, maximum: 10000000000, example: 2500 }
+    QuoteLineInput:
+      type: object
+      description: One line of a draft.
+      properties:
+        description: { type: string, maxLength: 1000, example: Consulting }
+        quantity_thousandths:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000
+          description: "2500 is 2.5."
+          example: 2500
+        unit:
+          type: string
+          enum: [piece, hour, day, month, kilometer, flat_rate]
+          description: The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+          example: hour
+        unit_price_cents:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 10000000000
+          example: 9000
+        vat_rate_permyriad:
+          type: integer
+          format: int32
+          description: "1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700."
+          example: 1900
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
+      required: [description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad]
+    QuoteLine:
+      type: object
+      description: One line with its net amount.
+      properties:
+        description: { type: string, maxLength: 1000, example: Consulting }
+        quantity_thousandths:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000
+          description: "2500 is 2.5."
+          example: 2500
+        unit:
+          type: string
+          enum: [piece, hour, day, month, kilometer, flat_rate]
+          description: The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+          example: hour
+        unit_price_cents:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 10000000000
+          example: 9000
+        vat_rate_permyriad:
+          type: integer
+          format: int32
+          description: "1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700."
+          example: 1900
+        position: { type: integer, format: int32, example: 1 }
+        net_cents: { type: integer, format: int64, example: 22500, description: After the discount of the line. }
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
+      required:
+        - description
+        - quantity_thousandths
+        - unit
+        - unit_price_cents
+        - vat_rate_permyriad
+        - position
+        - net_cents
     QuoteInput:
       type: object
       description: A draft of a quote. The language is the one of the customer when it is left out.
@@ -6246,8 +6345,8 @@ components:
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
-        lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
-        discount: { $ref: "#/components/schemas/Discount" }
+        lines: { type: array, items: { $ref: "#/components/schemas/QuoteLineInput" }, maxItems: 200 }
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
       required: [customer_id, lines]
     QuoteUpdate:
       type: object
@@ -6261,8 +6360,8 @@ components:
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
-        lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
-        discount: { $ref: "#/components/schemas/Discount" }
+        lines: { type: array, items: { $ref: "#/components/schemas/QuoteLineInput" }, maxItems: 200 }
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
         revision: { type: integer, format: int64, example: 1 }
       required: [customer_id, lines, revision]
     Quote:
@@ -6284,8 +6383,8 @@ components:
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
-        lines: { type: array, items: { $ref: "#/components/schemas/Line" } }
-        discount: { $ref: "#/components/schemas/Discount" }
+        lines: { type: array, items: { $ref: "#/components/schemas/QuoteLine" } }
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
         totals: { $ref: "#/components/schemas/Totals" }
         invoices: { type: array, items: { $ref: "#/components/schemas/DocumentReference" }, description: "The invoices made from the quote, the newest first." }
         save_vat_regime:

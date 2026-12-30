@@ -4,8 +4,12 @@ package httpserver_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/google/go-cmp/cmp"
 
@@ -160,5 +164,119 @@ func TestDiscounts(t *testing.T) {
 		if e := *got.Errors; e[0].Field != field {
 			t.Errorf("errors = %v, want %s", e, field)
 		}
+	}
+}
+
+func (s shop) handover(token, key string, body []byte) *httptest.ResponseRecorder {
+	r := httptest.NewRequestWithContext(s.f.t.Context(), http.MethodPost, appURL+s.base+"/quotes", bytes.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("Authorization", "Bearer "+token)
+	if key != "" {
+		r.Header.Set("Idempotency-Key", key)
+	}
+	w := httptest.NewRecorder()
+	s.f.handler.ServeHTTP(w, r)
+	return w
+}
+
+func TestQuoteHandover(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	id, token := s.key()
+	key := uuid.NewString()
+	in := s.quoteInput()
+	delete(in, "valid_until")
+	in["language"] = "en-US"
+	line := in["lines"].([]object)[0]
+	line["discount"] = object{"amount_cents": 500, "reason": "  Service  "}
+	in["discount"] = object{"percent_permyriad": 1000, "reason": "Volume"}
+	data := func() []byte {
+		raw, err := json.Marshal(in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	original := data()
+	for _, k := range []string{"", "bad", uuid.Nil.String()} {
+		if w := s.handover(token, k, original); w.Code != 400 || !bytes.Contains(w.Body.Bytes(), []byte("Idempotency-Key")) {
+			t.Errorf("header = %d %s", w.Code, w.Body)
+		}
+	}
+	for _, discount := range []object{{"reason": "X"}, {"amount_cents": 5}, {"amount_cents": 5, "reason": " "}, {"amount_cents": 10, "percent_permyriad": 100, "reason": "X"}, {"amount_cents": 999999, "reason": "X"}} {
+		in["discount"] = discount
+		if w := s.handover(token, key, data()); w.Code != 400 {
+			t.Fatalf("invalid discount = %d %s", w.Code, w.Body)
+		}
+	}
+	results := make(chan *httptest.ResponseRecorder, 2)
+	for range 2 {
+		go func() { results <- s.handover(token, key, original) }()
+	}
+	first, second := <-results, <-results
+	if first.Code != 200 || second.Code != 200 || first.Body.String() != second.Body.String() {
+		t.Fatalf("concurrent handover = %d %s, %d %s", first.Code, first.Body, second.Code, second.Body)
+	}
+	var receipt map[string]string
+	if err := json.Unmarshal(first.Body.Bytes(), &receipt); err != nil || len(receipt) != 2 {
+		t.Fatalf("receipt = %s", first.Body)
+	}
+	path := s.base + "/quotes/" + receipt["quote_id"]
+	if receipt["review_url"] != appURL+"/en-US"+path[len("/v1"):] {
+		t.Fatal("wrong review link")
+	}
+	if got := f.rows("SELECT count(*)::text FROM audit_events WHERE action='quote.created'"); got[0] != "1" {
+		t.Errorf("created = %v", got)
+	}
+	draft := call[gen.Quote](s.person, "GET", path, nil, 200)
+	if draft.Number != "" || draft.Totals.GrossCents != 11700 || *draft.Discount.Reason != "Volume" || *draft.Lines[0].Discount.Reason != "Service" {
+		t.Fatalf("draft = %+v", draft)
+	}
+	in["discount"] = object{"percent_permyriad": 1000, "reason": "Updated"}
+	if w := s.handover(token, key, data()); w.Code != 409 || problemCode(w) != "idempotency_conflict" {
+		t.Fatalf("changed reason = %d %s", w.Code, w.Body)
+	}
+	in["valid_until"], in["revision"] = f.today(), draft.Revision
+	edited := call[gen.Quote](s.person, "PUT", path, in, 200)
+	replay := func() {
+		t.Helper()
+		if w := s.handover(token, key, original); w.Code != 200 || w.Body.String() != first.Body.String() {
+			t.Fatalf("replay = %d %s", w.Code, w.Body)
+		}
+	}
+	replay()
+	issued := s.issueQuote(edited)
+	if *issued.Discount.Reason != "Updated" || *issued.Lines[0].Discount.Reason != "Service" {
+		t.Fatal("issue lost reasons")
+	}
+	pdf := s.do("GET", path+"/pdf", nil)
+	if pdf.Code != 200 || !bytes.HasPrefix(pdf.Body.Bytes(), []byte("%PDF-")) || !bytes.Equal(pdf.Body.Bytes(), s.do("GET", path+"/pdf", nil).Body.Bytes()) {
+		t.Fatal("PDF not stable")
+	}
+	converted := call[gen.Invoice](s.person, "POST", path+"/convert", nil, 201)
+	if converted.Totals.GrossCents != 11700 || f.rows("SELECT count(*)::text FROM document_lines WHERE document_id=$1 AND discount_reason IS NOT NULL", converted.Id)[0] != "0" {
+		t.Error("invoice conversion changed discounts or copied reasons")
+	}
+	replay()
+	gone := uuid.NewString()
+	var deleted gen.QuoteReceipt
+	if err := json.Unmarshal(s.handover(token, gone, original).Body.Bytes(), &deleted); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.do("DELETE", s.base+"/quotes/"+deleted.QuoteId.String(), nil).Code; got != 204 {
+		t.Fatalf("delete = %d", got)
+	}
+	if w := s.handover(token, gone, original); w.Code != 410 || problemCode(w) != "quote_gone" {
+		t.Errorf("deleted = %d %s", w.Code, w.Body)
+	}
+	if w := s.handover(token, gone, data()); w.Code != 409 {
+		t.Error("changed input after deletion")
+	}
+	s.do("POST", s.base+"/customers/"+s.customer+"/archive", nil)
+	replay()
+	s.do("DELETE", keysPath+"/"+id, nil)
+	if s.handover(token, key, original).Code != 401 {
+		t.Error("replayed with revoked key")
 	}
 }

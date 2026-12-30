@@ -61,6 +61,10 @@ func (s *server) clientKey(r *http.Request) string { return auth.ClientKey(r, s.
 
 func handoverPermission(method, pattern string) string {
 	switch pattern {
+	case "POST /v1/businesses/{business_id}/quotes":
+		if method == http.MethodPost {
+			return "createQuote"
+		}
 	case "GET /v1/businesses/{business_id}/customers":
 		if method == http.MethodGet {
 			return "listCustomers"
@@ -101,11 +105,18 @@ func (s *server) guard(pattern string, next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		// A browser names the origin of every writing request, so one without it is not the app.
-		if writing(r.Method) && origin == "" {
+		if user.Handover && writing(r.Method) {
+			keys := r.Header.Values("Idempotency-Key")
+			if len(keys) != 1 || len(keys[0]) != 36 || uuid.Validate(keys[0]) != nil {
+				writeProblemError(w, problem.Invalid("Idempotency-Key", "supply one UUID"))
+				return
+			}
+		}
+		if !user.Handover && writing(r.Method) && origin == "" {
 			writeForbidden(w, "The Origin header is missing.")
 			return
 		}
-		if writing(r.Method) && !s.Auth.ProvesOrigin(r, user) {
+		if !user.Handover && writing(r.Method) && !s.Auth.ProvesOrigin(r, user) {
 			writeForbidden(w, "The X-CSRF-Token header does not match the session.")
 			return
 		}

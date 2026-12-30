@@ -218,6 +218,7 @@ export function useMutations() {
         body: input,
       }),
     )
+    if (!('id' in created)) throw new Error('Expected a quote for a session')
     return storeQuote(businessId, created)
   }
 

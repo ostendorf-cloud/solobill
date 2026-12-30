@@ -83,6 +83,7 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
 
           <LineFields
             v-model:lines="form.values.lines"
+            quote
             :regime="form.regime"
             :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
             :amounts="amounts"
@@ -91,8 +92,11 @@ const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) 
           />
           <div>
             <DiscountFields
+              v-model:reason="form.values.discountReason"
               v-model:kind="form.values.discountKind"
               v-model:value="form.values.discount"
+              :reason-label="t('discount.documentReason')"
+              :reason-error="form.errorOf('discount.reason')"
               :label="t('discount.document')"
               :error="form.errorOf('discount')"
             />

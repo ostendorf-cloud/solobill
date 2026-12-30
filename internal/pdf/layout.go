@@ -350,7 +350,7 @@ func (m *metrics) estimatePages(in Input) (int, []string) {
 		heightMM(m.rows(in.SenderLine, cellSender), 6.5) + 1 +
 		max(heightMM(rowsOf(in.RecipientLines, cellAddress), 10), metaMM) + 14 +
 		heightMM(1, 16) + 3 + 3*slackMM
-	if in.TemplateVersion == templateV5 {
+	if in.TemplateVersion == templateV5 || in.TemplateVersion == templateV6 {
 		headMM = 104 + metaMM
 		bodyMM -= 6
 	}

@@ -29,8 +29,8 @@ import (
 )
 
 // snapshot builds the payload of a draft, without a number.
-func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, issueDate time.Time) (docpayload.FrozenPayloadV3, error) {
-	var p docpayload.FrozenPayloadV3
+func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, issueDate time.Time) (docpayload.FrozenPayloadV4, error) {
+	var p docpayload.FrozenPayloadV4
 	customer, err := q.GetCustomer(ctx, sqlcgen.GetCustomerParams{BusinessID: business.ID, ID: doc.CustomerID})
 	if err != nil {
 		return p, fmt.Errorf("read the customer: %w", err)
@@ -96,6 +96,17 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 	}
 	p.TaxCase, p.TaxExemptionReason = doc.TaxCase, doc.TaxExemptionReason
 	p.TaxNote = taxNote(doc.VatRegime, doc.TaxCase, doc.TaxExemptionReason, doc.Language)
+	if doc.Type == docpayload.TypeOffer {
+		reasons := docpayload.DiscountReasons{Document: doc.DiscountReason, Lines: make([]*string, len(entered))}
+		has := doc.DiscountReason != nil
+		for i, l := range entered {
+			reasons.Lines[i] = l.DiscountReason
+			has = has || l.DiscountReason != nil
+		}
+		if has {
+			p.Version, p.TemplateVersion, p.Reasons = docpayload.Version4, docpayload.QuoteTemplate, &reasons
+		}
+	}
 	for i, l := range entered {
 		p.Lines[i] = docpayload.Line{
 			Position: int32(i) + 1, Description: l.Description, QuantityThousandths: l.QuantityThousandths, //nolint:gosec // At most MaxLines.
@@ -115,7 +126,7 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 	}
 	if doc.Type != docpayload.TypeOffer {
 		p.EInvoice = electronicData(business, customer.Email, doc.BuyerReference)
-		p.EInvoice.Profiles = issuable(p)
+		p.EInvoice.Profiles = issuable(p.FrozenPayloadV3)
 	}
 	return p, nil
 }
@@ -166,11 +177,11 @@ func failed(details map[string]string) error {
 }
 
 // complete refuses a payload that lacks a field the law asks for, or that cannot be printed.
-func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV3) error {
-	if details := docpayload.Validate(p); len(details) > 0 {
+func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV4) error {
+	if details := docpayload.Validate(p.FrozenPayloadV3); len(details) > 0 {
 		return failed(details)
 	}
-	details, err := s.Renderer.CheckPayload(ctx, p)
+	details, err := s.Renderer.CheckDocument(ctx, p)
 	if err != nil {
 		return unavailable(err)
 	}
@@ -198,7 +209,7 @@ func number(format string, year int, seq int64) (string, error) {
 // candidate is a draft as it was read for an issue.
 type candidate struct {
 	business sqlcgen.Business
-	payload  docpayload.FrozenPayloadV3
+	payload  docpayload.FrozenPayloadV4
 }
 
 // errOutdated rolls back an issue whose content is no longer the one that was checked.
@@ -232,7 +243,7 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 // draft is a document that is about to be issued: its payload without a number, and what decides
 // the number.
 type draft struct {
-	payload docpayload.FrozenPayloadV3
+	payload docpayload.FrozenPayloadV4
 	// original is set for a correction: the number and its year are those of the original.
 	original *sqlcgen.GetDocumentRow
 }
@@ -389,7 +400,7 @@ func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, r
 		if !checked.business.UpdatedAt.Equal(business.UpdatedAt) || !sameContent(checked.payload, p) {
 			return errOutdated
 		}
-		if details := docpayload.Validate(p); len(details) > 0 {
+		if details := docpayload.Validate(p.FrozenPayloadV3); len(details) > 0 {
 			return failed(details)
 		}
 		taken, err := q.DisplayNumberTaken(ctx, sqlcgen.DisplayNumberTakenParams{BusinessID: businessID, DisplayNumber: p.Number})
@@ -399,7 +410,7 @@ func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, r
 		if taken {
 			return problem.New(http.StatusConflict, problem.NumberTaken, "Another document has this number")
 		}
-		payload, err := docpayload.Marshal(p)
+		payload, err := docpayload.Encode(p)
 		if err != nil {
 			return err
 		}
@@ -441,7 +452,7 @@ func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, r
 }
 
 // sameContent reports whether two payloads differ at most in their number and issue date.
-func sameContent(a, b docpayload.FrozenPayloadV3) bool {
+func sameContent(a, b docpayload.FrozenPayloadV4) bool {
 	a.Number, a.NumberValue, a.NumberYear, a.IssueDate = b.Number, b.NumberValue, b.NumberYear, b.IssueDate
 	return reflect.DeepEqual(a, b)
 }

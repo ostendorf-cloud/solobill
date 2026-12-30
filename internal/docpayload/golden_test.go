@@ -219,3 +219,32 @@ func TestGoldenVersion3(t *testing.T) {
 		t.Fatalf("version 3 changed: %v", err)
 	}
 }
+
+func TestGoldenVersion4(t *testing.T) {
+	t.Parallel()
+	base := docpayload.FromV1(everyField())
+	base.Imported = false
+	base.Type, base.Version, base.TemplateVersion = docpayload.TypeOffer, docpayload.Version4, docpayload.QuoteTemplate
+	base.DocumentDiscount.PercentPermyriad = nil
+	base.Lines[0].LineDiscount.AmountCents = nil
+	doc, line := "Volume", "Service"
+	p := docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &docpayload.DiscountReasons{Document: &doc, Lines: []*string{&line}}}
+	data, err := docpayload.Encode(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "testdata/frozen_payload_v4.golden.json"
+	if *update {
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := docpayload.Read(want)
+	if err != nil || !bytes.Equal(data, want) || !cmp.Equal(p, got) {
+		t.Fatalf("version 4 changed: %v", err)
+	}
+}
