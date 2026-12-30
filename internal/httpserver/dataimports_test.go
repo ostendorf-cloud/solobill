@@ -5,13 +5,17 @@ package httpserver_test
 import (
 	"archive/zip"
 	"bytes"
+	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -429,6 +433,137 @@ func TestReviewExample(t *testing.T) {
 		return
 	}
 	t.Fatal("missing imported invoice")
+}
+
+type uploadBoundary func()
+
+func (check uploadBoundary) Read([]byte) (int, error) {
+	check()
+	return 0, io.EOF
+}
+
+func TestPDFBatchLifetime(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	path := s.base + "/data-imports/pdfs/"
+	u := reviewedPDF{pdf: s.pdf(s.issue(s.draft(0)))}
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	clean := func() {
+		t.Helper()
+		if files, err := os.ReadDir(dir); err != nil || len(files) != 0 {
+			t.Fatalf("temporary files: %v, %v", files, err)
+		}
+	}
+	u.review = call[gen.PdfPreview](s.person, "POST", path+"preview", u, 200).Documents
+	clean()
+	d := &u.review[0]
+	d.Kind = "invoice"
+	d.Confirmed = true
+	d.Customer = nil
+	d.Fields = gen.PdfFields{"number": "OLD-1", "customer": s.customer, "issue_date": "2023-12-01", "net_0": "100", "gross": "100", "sequence": "22", "sequence_year": "2023"}
+	d.Fields["unknown"] = "bad"
+	refused(s.person, "POST", path+"check", u, 400, gen.InvalidRequest)
+	clean()
+	delete(d.Fields, "unknown")
+
+	body, contentType := u.encode(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	req := httptest.NewRequestWithContext(ctx, "POST", appURL+path+"check", body)
+	req.Header.Set("Content-Type", contentType)
+	req.Header.Set("Origin", appURL)
+	s.sign(req)
+	f.queries.set(func(ctx context.Context, sql string) context.Context {
+		if strings.Contains(sql, "LockBusiness") {
+			f.queries.set(nil)
+			cancel()
+		}
+		return ctx
+	})
+	rec := httptest.NewRecorder()
+	f.handler.ServeHTTP(rec, req)
+	if rec.Code != 499 {
+		t.Fatalf("canceled check: %d %s", rec.Code, rec.Body)
+	}
+	clean()
+
+	// Insert whitespace before startxref so all nine parts can share one backing array.
+	at := bytes.LastIndex(u.pdf, []byte("startxref"))
+	if at < 0 {
+		t.Fatal("missing startxref")
+	}
+	large := bytes.Repeat([]byte(" "), receipt.MaxSize-4096)
+	copy(large, u.pdf[:at])
+	copy(large[len(large)-len(u.pdf)+at:], u.pdf[at:])
+	d.Id = fmt.Sprintf("%x", sha256.Sum256(large))
+	reviews := make([]gen.PdfReview, 9)
+	for i := range reviews {
+		reviews[i] = *d
+	}
+	data, err := json.Marshal(reviews)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var headers bytes.Buffer
+	writer := multipart.NewWriter(&headers)
+	if err = writer.WriteField("source", "lexoffice"); err != nil {
+		t.Fatal(err)
+	}
+	if err = writer.WriteField("review", string(data)); err != nil {
+		t.Fatal(err)
+	}
+	var parts []io.Reader
+	for range reviews {
+		if _, err = writer.CreateFormFile("files", "old.pdf"); err != nil {
+			t.Fatal(err)
+		}
+		parts = append(parts, strings.NewReader(headers.String()), bytes.NewReader(large))
+		headers.Reset()
+	}
+	if err = writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var before runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&before)
+	checkHeap := func(stage string) {
+		t.Helper()
+		var during runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&during)
+		if during.HeapAlloc > before.HeapAlloc+dataimport.MaxArchiveSize/2 {
+			t.Errorf("%s: live heap grew by %d bytes", stage, during.HeapAlloc-before.HeapAlloc)
+		}
+	}
+	received := false
+	parts = append(parts, uploadBoundary(func() {
+		checkHeap("receiving PDFs")
+		received = true
+	}), &headers)
+	req = httptest.NewRequestWithContext(t.Context(), "POST", appURL+path+"check", io.MultiReader(parts...))
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	req.Header.Set("Origin", appURL)
+	s.sign(req)
+	reached := false
+	f.queries.set(func(ctx context.Context, sql string) context.Context {
+		if received {
+			checkHeap("opening archive")
+			received = false
+		}
+		if strings.Contains(sql, "LockBusiness") {
+			f.queries.set(nil)
+			reached = true
+			refused(s.person, "POST", path+"preview", reviewedPDF{pdf: u.pdf}, 503, gen.Unavailable)
+		}
+		return ctx
+	})
+	rec = httptest.NewRecorder()
+	f.handler.ServeHTTP(rec, req)
+	if rec.Code != 200 || !reached {
+		t.Fatalf("batch check: %d %s", rec.Code, rec.Body)
+	}
+	clean()
 }
 
 func TestRejectedPDFs(t *testing.T) {

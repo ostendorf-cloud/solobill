@@ -16,6 +16,7 @@ import (
 	"maps"
 	"mime/multipart"
 	"net/http"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,106 +37,161 @@ const (
 )
 
 type pdfUpload struct {
-	files, lists [][]byte
-	source       string
-	review       []gen.PdfReview
+	originals, archiveFile *os.File
+	files                  []*io.SectionReader
+	lists                  [][]byte
+	source                 string
+	review                 []gen.PdfReview
 }
 
-func (a *api) pdfUpload(ctx context.Context, business uuid.UUID, body *multipart.Reader, preview bool) (pdfUpload, error) {
-	var u pdfUpload
+func (a *api) startPDFUpload(ctx context.Context, business uuid.UUID) (*pdfUpload, error) {
 	if err := a.imports.Allowed(ctx, business, userFrom(ctx).ID); err != nil {
-		return u, err
+		return nil, err
 	}
 	if !a.pdfReview.TryLock() {
-		return u, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "Another PDF review is running")
+		return nil, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "Another PDF review is running")
 	}
-	defer a.pdfReview.Unlock()
+	originals, err := os.CreateTemp("", "solobill-pdfs-*")
+	if err != nil {
+		a.pdfReview.Unlock()
+		return nil, fmt.Errorf("create PDF upload: %w", err)
+	}
+	return &pdfUpload{originals: originals}, nil
+}
+
+func (a *api) finishPDFUpload(u *pdfUpload) {
+	for _, f := range []*os.File{u.originals, u.archiveFile} {
+		if f != nil {
+			_ = f.Close()
+			_ = os.Remove(f.Name())
+		}
+	}
+	a.pdfReview.Unlock()
+}
+
+func (u *pdfUpload) receive(ctx context.Context, body *multipart.Reader, preview bool) error {
+	var offset int64
 	invalid := problem.Invalid("files", "Expected original PDFs, source and matching review")
 	large := problem.New(http.StatusRequestEntityTooLarge, problem.TooLarge, "PDF import exceeds the limit")
 	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		p, err := body.NextPart()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		var size *http.MaxBytesError
 		if errors.As(err, &size) {
-			return u, large
+			return large
 		}
 		if err != nil {
-			return u, invalid
+			return invalid
+		}
+		if p.FormName() == "files" {
+			if len(u.files) >= dataimport.MaxReviewPDFs {
+				return large
+			}
+			n, err := io.Copy(u.originals, io.LimitReader(p, receipt.MaxSize+1))
+			if n > receipt.MaxSize || offset+n > dataimport.MaxArchiveSize || errors.As(err, &size) {
+				return large
+			}
+			if err != nil || n == 0 {
+				return invalid
+			}
+			u.files = append(u.files, io.NewSectionReader(u.originals, offset, n))
+			offset += n
+			continue
 		}
 		limit := int64(dataimport.MaxReviewPartSize)
-		if p.FormName() == "files" {
-			limit = receipt.MaxSize
-		}
 		b, err := io.ReadAll(io.LimitReader(p, limit+1))
 		if int64(len(b)) > limit || errors.As(err, &size) {
-			return u, large
+			return large
 		}
 		if err != nil || len(b) == 0 {
-			return u, invalid
+			return invalid
 		}
 		switch p.FormName() {
 		case "source":
 			if u.source != "" {
-				return u, invalid
+				return invalid
 			}
 			u.source = string(b)
 		case "review":
 			if preview || u.review != nil || json.Unmarshal(b, &u.review) != nil || len(u.review) == 0 {
-				return u, invalid
+				return invalid
 			}
 		case "lists":
 			if !preview {
-				return u, invalid
+				return invalid
 			}
 			if len(u.lists) >= dataimport.MaxReviewLists {
-				return u, large
+				return large
 			}
 			u.lists = append(u.lists, b)
-		case "files":
-			if len(u.files) >= dataimport.MaxReviewPDFs {
-				return u, large
-			}
-			if !bytes.HasPrefix(b, []byte("%PDF-")) || !bytes.Contains(b, []byte("%%EOF")) {
-				return u, invalid
-			}
-			u.files = append(u.files, b)
 		default:
-			return u, invalid
+			return invalid
 		}
 	}
 	if u.source != "lexoffice" && u.source != "papierkram" || len(u.files) == 0 || !preview && len(u.review) != len(u.files) {
-		return u, invalid
+		return invalid
 	}
-	for i, b := range u.files {
+	return nil
+}
+
+func (a *api) readPDFs(ctx context.Context, u *pdfUpload, body *multipart.Reader, preview bool) error {
+	if err := u.receive(ctx, body, preview); err != nil {
+		return err
+	}
+	invalid := problem.Invalid("files", "Expected original PDFs, source and matching review")
+	var largest int64
+	for _, file := range u.files {
+		largest = max(largest, file.Size())
+	}
+	buf := make([]byte, largest)
+	for i, file := range u.files {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		b := buf[:file.Size()]
+		if _, err := file.ReadAt(b, 0); err != nil {
+			return fmt.Errorf("read uploaded PDF: %w", err)
+		}
+		if !bytes.HasPrefix(b, []byte("%PDF-")) || !bytes.Contains(b, []byte("%%EOF")) {
+			return invalid
+		}
 		if !preview {
 			d := u.review[i]
 			if !d.Confirmed || d.Id != pdfHash(b) || d.Kind != "invoice" && d.Kind != "quote" || len(d.Payments) > 100 || d.Kind == "quote" && len(d.Payments) > 0 {
-				return u, invalid
+				return invalid
 			}
 		}
 		read, err := a.receipts.EInvoices.ReviewPDF(ctx, b)
 		if errors.Is(err, einvoice.ErrBusy) {
-			return u, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "The PDF reader is busy")
+			return problem.New(http.StatusServiceUnavailable, problem.Unavailable, "The PDF reader is busy")
 		}
 		if err != nil {
-			return u, fmt.Errorf("read PDF: %w", err)
+			return fmt.Errorf("read PDF: %w", err)
 		}
 		if !read.ValidPDF {
-			return u, invalid
+			return invalid
 		}
 		if preview {
 			u.review = append(u.review, suggestPDF(read, pdfHash(b)))
 		}
 	}
-	return u, nil
+	return nil
 }
 
 func pdfHash(b []byte) string { sum := sha256.Sum256(b); return hex.EncodeToString(sum[:]) }
 
 func (a *api) PreviewPdfImport(ctx context.Context, req gen.PreviewPdfImportRequestObject) (gen.PreviewPdfImportResponseObject, error) {
-	u, err := a.pdfUpload(ctx, req.BusinessId, req.Body, true)
+	u, err := a.startPDFUpload(ctx, req.BusinessId)
+	if err != nil {
+		return nil, err
+	}
+	defer a.finishPDFUpload(u)
+	err = a.readPDFs(ctx, u, req.Body, true)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +202,12 @@ func (a *api) PreviewPdfImport(ctx context.Context, req gen.PreviewPdfImportRequ
 }
 
 func (a *api) CheckPdfImport(ctx context.Context, req gen.CheckPdfImportRequestObject) (gen.CheckPdfImportResponseObject, error) {
-	content, err := a.reviewed(ctx, req.BusinessId, req.Body)
+	u, err := a.startPDFUpload(ctx, req.BusinessId)
+	if err != nil {
+		return nil, err
+	}
+	defer a.finishPDFUpload(u)
+	content, err := a.reviewed(ctx, u, req.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +219,12 @@ func (a *api) CheckPdfImport(ctx context.Context, req gen.CheckPdfImportRequestO
 }
 
 func (a *api) CommitPdfImport(ctx context.Context, req gen.CommitPdfImportRequestObject) (gen.CommitPdfImportResponseObject, error) {
-	content, err := a.reviewed(ctx, req.BusinessId, req.Body)
+	u, err := a.startPDFUpload(ctx, req.BusinessId)
+	if err != nil {
+		return nil, err
+	}
+	defer a.finishPDFUpload(u)
+	content, err := a.reviewed(ctx, u, req.Body)
 	if err != nil {
 		return nil, err
 	}
@@ -170,27 +236,34 @@ func (a *api) CommitPdfImport(ctx context.Context, req gen.CommitPdfImportReques
 }
 
 // Use the ZIP reader for both paths so validation, replay and the locked write see identical rows.
-func (a *api) reviewed(ctx context.Context, business uuid.UUID, body *multipart.Reader) (io.Reader, error) {
-	u, err := a.pdfUpload(ctx, business, body, false)
+func (a *api) reviewed(ctx context.Context, u *pdfUpload, body *multipart.Reader) (io.Reader, error) {
+	err := a.readPDFs(ctx, u, body, false)
 	if err != nil {
 		return nil, err
 	}
-	return u.archive()
+	return u.archive(ctx)
 }
 
-func (u pdfUpload) archive() (io.Reader, error) {
-	var buf bytes.Buffer
-	z := zip.NewWriter(&buf)
+func (u *pdfUpload) archive(ctx context.Context) (io.Reader, error) {
+	f, err := os.CreateTemp("", "solobill-reviewed-*.zip")
+	if err != nil {
+		return nil, fmt.Errorf("create reviewed archive: %w", err)
+	}
+	u.archiveFile = f
+	z := zip.NewWriter(f)
 	tables := map[string][]map[string]string{}
 	selected := map[string]bool{}
 	customers := map[string]map[string]string{}
 	for i, d := range u.review {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		name := strconv.Itoa(i) + ".pdf"
 		w, err := z.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
 		if err != nil {
 			return nil, fmt.Errorf("add PDF: %w", err)
 		}
-		if _, err = w.Write(u.files[i]); err != nil {
+		if _, err = io.Copy(w, u.files[i]); err != nil {
 			return nil, fmt.Errorf("write PDF: %w", err)
 		}
 		if d.Fields == nil {
@@ -261,5 +334,8 @@ func (u pdfUpload) archive() (io.Reader, error) {
 	if err := z.Close(); err != nil {
 		return nil, fmt.Errorf("finish import: %w", err)
 	}
-	return dataimport.ReviewedArchive{Reader: bytes.NewReader(buf.Bytes()), SelectedCustomers: selected}, nil
+	if _, err = f.Seek(0, io.SeekStart); err != nil {
+		return nil, fmt.Errorf("rewind reviewed archive: %w", err)
+	}
+	return dataimport.ReviewedArchive{Reader: f, SelectedCustomers: selected}, nil
 }
