@@ -3379,7 +3379,7 @@ paths:
       operationId: getDataImportTemplate
       tags: [dataImports]
       summary: Download the empty tables of an import
-      description: "Signed in people. A ZIP with the seven CSV tables, each with its header only."
+      description: "Signed in people. A ZIP with the eight CSV tables, each with its header only."
       responses:
         "200":
           description: The template.

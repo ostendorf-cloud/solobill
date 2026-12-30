@@ -2961,7 +2961,7 @@ export interface paths {
         };
         /**
          * Download the empty tables of an import
-         * @description Signed in people. A ZIP with the seven CSV tables, each with its header only.
+         * @description Signed in people. A ZIP with the eight CSV tables, each with its header only.
          */
         get: operations["getDataImportTemplate"];
         put?: never;
