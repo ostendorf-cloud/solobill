@@ -216,3 +216,46 @@ func TestDeleteBusinessDuringQuoteRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestIssuedQuoteRollback(t *testing.T) {
+	t.Parallel()
+	database := seeded(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, "SELECT set_config('app.business_id', '"+bizA+"', false)")
+	exec(t, conn, insert(quoteA, "offer", "valid_until,discount_amount_cents,discount_reason", "'2026-02-01',10,'Volume'"))
+	exec(t, conn, insert(fixA, "offer", "", ""))
+	exec(t, conn, `INSERT INTO document_lines (id,business_id,document_id,position,description,quantity_thousandths,unit,unit_price_cents,vat_rate_permyriad,discount_amount_cents,discount_reason)
+ SELECT id,business_id,id,1,'service',1000,'hour',100,0,5,'Service' FROM documents WHERE id='`+quoteA+`';
+ INSERT INTO quote_requests (id,business_id,request_key,request_digest,document_id)
+ SELECT uuidv7(),business_id,id,sha256('input'),id FROM documents WHERE type='offer';
+ DELETE FROM documents WHERE id='`+fixA+`'`)
+	exec(t, conn, issueSQL(quoteA, "AN-20260001", "NULL"))
+	exec(t, conn, `INSERT INTO document_pdfs (id,business_id,document_id,content,sha256,template_version,typst_version)
+ VALUES (uuidv7(),'`+bizA+`','`+quoteA+`','quote pdf',sha256('quote pdf'),'v6','0')`)
+	if err := db.MigrateDown(t.Context(), database.Owner, 20261229160100); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(t.Context(), database.Owner, slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+	if got := column(t, conn, `SELECT d.discount_reason || ':' || l.discount_reason FROM documents d
+ JOIN document_lines l ON l.document_id=d.id JOIN document_pdfs p ON p.document_id=d.id
+ WHERE d.id='`+quoteA+`' AND d.frozen_payload='p' AND d.frozen_payload_sha256=sha256('p')
+ AND p.content='quote pdf' AND p.sha256=sha256('quote pdf')`); !cmp.Equal(got, []string{"Volume:Service"}) {
+		t.Fatalf("restored quote = %v", got)
+	}
+	for _, table := range []string{"documents", "document_lines"} {
+		if _, err := conn.Exec(t.Context(), "UPDATE "+table+" SET discount_reason='Changed' WHERE id='"+quoteA+"'"); err == nil {
+			t.Errorf("changed issued %s", table)
+		}
+	}
+	if got := column(t, conn, "SELECT coalesce(document_id::text,'gone') FROM quote_requests ORDER BY request_key"); !cmp.Equal(got, []string{quoteA, "gone"}) {
+		t.Fatalf("requests = %v", got)
+	}
+	exec(t, conn, `INSERT INTO account_deletion_confirmations (id,user_id,business_ids) VALUES (uuidv7(),'`+userID+`',ARRAY['`+bizA+`'::uuid]);
+ INSERT INTO accounts_go.account_deletions (account_id,requested_at) VALUES ('`+userID+`',now());
+ SELECT solobill_delete_business('`+bizA+`','`+userID+`')`)
+	if got := column(t, conn, "SELECT id::text FROM quote_requests"); len(got) != 0 {
+		t.Errorf("remaining requests = %v", got)
+	}
+}
