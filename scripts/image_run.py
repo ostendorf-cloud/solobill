@@ -464,11 +464,27 @@ def browser_stack(compose: str, directory: Path, deadline: float) -> None:
             [*PLAYWRIGHT, "test", "--config", "playwright.images.config.ts"], env, deadline
         )
     finally:
+        teardown_browser_stack(command, env)
+
+
+def teardown_browser_stack(command: list[str], env: Mapping[str, str]) -> None:
+    terminated = False
+
+    def defer_termination(_signum: int, _frame: object) -> None:
+        nonlocal terminated
+        terminated = True
+
+    previous = signal.signal(signal.SIGTERM, defer_termination)
+    try:
         timed_command(
             [*command, "down", "--volumes", "--remove-orphans", "--timeout", "5"],
             env,
             time.monotonic() + 30,
         )
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+    if terminated:
+        raise SystemExit(128 + signal.SIGTERM)
 
 
 PLAYWRIGHT = ["pnpm", "--filter", "@solobill/app", "exec", "playwright"]

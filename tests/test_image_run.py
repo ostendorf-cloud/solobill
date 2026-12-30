@@ -302,6 +302,12 @@ class DeadlineTest(unittest.TestCase):
         ast.parse(Path(image_run.__file__).read_text(encoding="utf-8"), feature_version=(3, 12))
 
     def test_sigterm_stops_browser_and_removes_project_and_files(self) -> None:
+        self.check_sigterm("browser")
+
+    def test_sigterm_during_teardown_finishes_volume_removal(self) -> None:
+        self.check_sigterm("down")
+
+    def check_sigterm(self, stage: str) -> None:
         with TemporaryDirectory() as directory:
             root = Path(directory)
             stub = root / "pnpm"
@@ -314,9 +320,13 @@ root = Path(__file__).parent
 if "test" in sys.argv:
     stack = Path(os.environ["IMAGE_TEST_DIR"])
     (root / "browser").write_text(f"{os.getpid()} {stack}")
-    os.kill(os.getppid(), signal.SIGTERM)
-    time.sleep(8)
+    if os.environ["SIGNAL_STAGE"] == "browser":
+        os.kill(os.getppid(), signal.SIGTERM)
+        time.sleep(8)
 elif "down" in sys.argv and "--volumes" in sys.argv:
+    if os.environ["SIGNAL_STAGE"] == "down":
+        os.kill(os.getppid(), signal.SIGTERM)
+        time.sleep(0.2)
     (root / "down").write_text(sys.argv[2])
 elif "up" in sys.argv:
     (root / "up").write_text(sys.argv[2])
@@ -327,7 +337,11 @@ elif "up" in sys.argv:
             (root / "docker").symlink_to(stub)
             result = subprocess.run(
                 [sys.executable, image_run.__file__, "--sign-in", str(root / "docker"), "--reuse"],
-                env={**os.environ, "PATH": directory + os.pathsep + os.environ["PATH"]},
+                env={
+                    **os.environ,
+                    "SIGNAL_STAGE": stage,
+                    "PATH": directory + os.pathsep + os.environ["PATH"],
+                },
                 capture_output=True,
                 timeout=15,
             )
