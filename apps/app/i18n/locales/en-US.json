@@ -1,5 +1,6 @@
 {
   "viewer": {
+    "vat": "VAT",
     "saved": "Receipt link saved.",
     "preview": "Document preview",
     "replace": "Replace receipt",

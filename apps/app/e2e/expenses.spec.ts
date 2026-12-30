@@ -187,7 +187,19 @@ test('the preview paints both pages and downloads the unchanged receipt', async 
   )
   await upload(page, request)
   const expand = page.getByRole('button', { name: 'Document preview' })
-  if (page.viewportSize()!.width < 768) await expand.click()
+  const phone = page.viewportSize()!.width < 768
+  async function checkTargets() {
+    const sizes = await page
+      .locator('section[aria-label="Document preview"] button:visible')
+      .evaluateAll((buttons) =>
+        buttons.map((button) =>
+          Math.min(button.getBoundingClientRect().height, button.getBoundingClientRect().width),
+        ),
+      )
+    expect(sizes.length).toBeGreaterThan(6)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44)
+  }
+  if (phone) await expand.click()
   const canvas = page.locator('canvas')
   await expect(canvas).toBeVisible()
   const painted = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL().slice(-8000))
@@ -198,7 +210,10 @@ test('the preview paints both pages and downloads the unchanged receipt', async 
   await page.getByRole('button', { name: 'Rotate clockwise' }).click()
   await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width > c.height)).toBe(true)
   const enlarge = page.getByRole('button', { name: 'Enlarge preview' })
+  if (phone) await checkTargets()
   await enlarge.press('Enter')
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Close' })).toBeVisible()
+  if (phone) await checkTargets()
   await page.keyboard.press('Escape')
   await expect(enlarge).toBeFocused()
   const download = page.waitForEvent('download')
@@ -254,8 +269,10 @@ test('clearing an expense requires a replacement before saving', async ({ page, 
   await page.getByRole('textbox', { name: 'Description' }).fill('Paper')
   await page.getByRole('combobox', { name: 'Category' }).selectOption('goods')
   await page.getByRole('textbox', { name: 'Amount' }).fill('119')
+  await page.getByRole('textbox', { name: 'VAT on the receipt' }).fill('19.03')
   await page.getByRole('button', { name: 'Book expense' }).click()
   await page.getByRole('link', { name: 'Paper', exact: true }).click()
+  await expect(page.getByRole('main')).toContainText('-€19.03')
   await page.getByRole('button', { name: 'Remove link' }).click()
   const save = page.getByRole('button', { name: 'Save receipt' })
   await expect(save).toBeDisabled()
@@ -272,6 +289,7 @@ test('clearing an expense requires a replacement before saving', async ({ page, 
   await page.reload()
   await expect(page.getByText('new.pdf', { exact: true })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('-€119.00')
+  await expect(page.getByRole('main')).toContainText('-€19.03')
 })
 
 test('local XML never becomes markup and a replacement image paints', async ({ page }) => {
@@ -292,4 +310,116 @@ test('local XML never becomes markup and a replacement image paints', async ({ p
     .locator('input[type=file]')
     .setInputFiles({ name: 'example.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64') })
   await expect(dialog.locator('canvas')).toBeVisible()
+})
+
+for (const [locale, feedback, download] of [
+  ['de-DE', 'Diese PDF ist passwortgeschützt', 'Herunterladen'],
+  ['en-US', 'This PDF requires a password', 'Download'],
+] as const) {
+  test(`protected PDF download and replacement in ${locale}`, async ({ page }) => {
+    const buffer = await readFile(new URL('./locked.pdf', import.meta.url))
+    await page.goto(`/${locale}/businesses/${business}/expenses/new`)
+    await page
+      .locator('input[type=file]')
+      .first()
+      .setInputFiles({ ...receipt, buffer })
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText(feedback)
+    const pending = page.waitForEvent('download')
+    await dialog.getByRole('button', { name: download, exact: true }).click()
+    expect(await readFile(await (await pending).path())).toEqual(buffer)
+    await dialog.locator('input[type=file]').setInputFiles({ ...receipt, buffer: sampleDocument() })
+    await expect(dialog.locator('canvas')).toBeVisible()
+    await expect(dialog).not.toContainText(feedback)
+  })
+}
+
+test('late invoice proposals update untouched expense fields', async ({ page, request }) => {
+  const base = apiOrigin + '/v1/businesses/' + business
+  const headers = { cookie: 'mock_session=1' }
+  await request.post(base + '/money-accounts', { headers, data: { name: 'Bank', type: 'bank' } })
+  async function store(name: string) {
+    return (
+      await (
+        await request.post(base + '/receipts', {
+          headers,
+          multipart: { file: { name, mimeType: 'application/xml', buffer: Buffer.from('<invoice/>') } },
+        })
+      ).json()
+    ).id
+  }
+  const first = await store('first.xml')
+  const second = await store('second.xml')
+  await page.goto(`/en-US/businesses/${business}/expenses/new`)
+  const description = page.getByRole('textbox', { name: 'Description' })
+  const amount = page.getByRole('textbox', { name: 'Amount' })
+  await expect(description).toHaveValue('')
+  async function select(name: string, id: string) {
+    await page.getByRole('button', { name }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('combobox').selectOption(id)
+    await dialog.getByRole('button', { name: 'Use receipt' }).click()
+    await expect(dialog).toBeHidden()
+  }
+  await select('Choose a receipt', first)
+  await expect(description).toHaveValue('Muster Supplier S-7')
+  await expect(amount).toHaveValue('119.00')
+  const gate = Promise.withResolvers<boolean>()
+  await page.route('**/receipts/*/e-invoice', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.proposal.lines[0].gross_cents = 23800
+    json.proposal.lines[0].vat_cents = 3800
+    json.proposal.description = 'Second invoice'
+    await gate.promise
+    await route.fulfill({ response, json })
+  })
+  await select('Replace receipt', second)
+  await description.fill('Office supplies')
+  gate.resolve(true)
+  await expect(amount).toHaveValue('238.00')
+  await expect(description).toHaveValue('Office supplies')
+  await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('38.00')
+})
+
+test('an assigned year locks receipt edits until reopened', async ({ page, request }) => {
+  const base = apiOrigin + '/v1/businesses/' + business
+  const headers = { cookie: 'mock_session=1' }
+  const account = await (
+    await request.post(base + '/money-accounts', { headers, data: { name: 'Bank', type: 'bank' } })
+  ).json()
+  const file = await (
+    await request.post(base + '/receipts', { headers, multipart: { file: receipt } })
+  ).json()
+  const entry = await (
+    await request.post(base + '/other-income', {
+      headers,
+      data: {
+        payment_date: '2026-01-05',
+        description: 'Refund',
+        category: 'vat_refund',
+        gross_cents: 500,
+        vat_rate_permyriad: 0,
+        money_account_id: account.id,
+        receipt_id: file.id,
+      },
+    })
+  ).json()
+  await page.route('**/tax-years/2026/turn-of-year-entries*', (route) =>
+    route.fulfill({
+      json: { items: [{ ...entry, booking_id: entry.id, tax_year: 2025, reviewed: true }], next_cursor: '' },
+    }),
+  )
+  const year = base + '/tax-years/2025'
+  await request.post(year + '/close', { headers, data: { figures_sha256: 'a'.repeat(64) } })
+  await page.goto(`/en-US/businesses/${business}/bookings/${entry.id}`)
+  await expect(page.getByText('Closed · 2025')).toBeVisible()
+  await expect(page.locator('input[type=file]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Remove link' })).toHaveCount(0)
+  if (page.viewportSize()!.width < 768) await page.getByRole('button', { name: 'Document preview' }).click()
+  await expect(page.getByRole('button', { name: 'Download', exact: true })).toBeVisible()
+  await request.post(year + '/reopen', { headers, data: { reason: 'Correction' } })
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Remove link' })).toBeVisible()
+  await expect(page.locator('input[type=file]').first()).toBeVisible()
 })

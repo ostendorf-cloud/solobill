@@ -29,7 +29,7 @@ function enlarge() {
 }
 function restore() {
   large.value = false
-  void nextTick(() => opener.value?.focus())
+  void nextTick(() => opener.value?.$el.focus())
 }
 
 watch(
@@ -154,7 +154,7 @@ watchEffect(async (cleanup) => {
     <UiButton
       v-if="!file"
       type="button"
-      class="w-full md:hidden"
+      class="min-h-11 w-full md:hidden"
       variant="outline"
       :aria-expanded="expanded"
       @click="expanded = !expanded"
@@ -166,7 +166,9 @@ watchEffect(async (cleanup) => {
       :aria-label="t('viewer.preview')"
       @close="restore"
     >
-      <UiButton type="button" @click="panel?.close()">{{ t('dialog.close') }}</UiButton>
+      <UiButton class="max-md:min-h-11 max-md:min-w-11" type="button" @click="panel?.close()">{{
+        t('dialog.close')
+      }}</UiButton>
     </dialog>
     <Teleport v-if="panel" :to="panel" :disabled="!large">
       <div :class="!file && !expanded && !large ? 'hidden md:block' : ''">
@@ -174,9 +176,14 @@ watchEffect(async (cleanup) => {
           {{
             error === 'locked' ? t('viewer.locked') : error === 'xml' ? t('viewer.xml') : t('viewer.invalid')
           }}
-          <UiButton v-if="error === 'invalid'" type="button" variant="outline" @click="retry++">{{
-            t('states.retry')
-          }}</UiButton>
+          <UiButton
+            v-if="error === 'invalid'"
+            class="max-md:min-h-11"
+            type="button"
+            variant="outline"
+            @click="retry++"
+            >{{ t('states.retry') }}</UiButton
+          >
         </p>
         <div
           v-else
@@ -193,6 +200,7 @@ watchEffect(async (cleanup) => {
               type="button"
               variant="outline"
               size="icon"
+              class="max-md:min-h-11 max-md:min-w-11"
               :aria-label="t('viewer.rotate')"
               @click="rotation = (rotation + 90) % 360"
               ><RotateCw
@@ -201,6 +209,7 @@ watchEffect(async (cleanup) => {
               type="button"
               variant="outline"
               size="icon"
+              class="max-md:min-h-11 max-md:min-w-11"
               :disabled="zoom <= 50"
               :aria-label="t('viewer.out')"
               @click="zoom -= 25"
@@ -210,6 +219,7 @@ watchEffect(async (cleanup) => {
               type="button"
               variant="outline"
               size="icon"
+              class="max-md:min-h-11 max-md:min-w-11"
               :disabled="zoom >= 300"
               :aria-label="t('viewer.in')"
               @click="zoom += 25"
@@ -219,6 +229,7 @@ watchEffect(async (cleanup) => {
               type="button"
               variant="outline"
               size="icon"
+              class="max-md:min-h-11 max-md:min-w-11"
               :disabled="page === 1"
               :aria-label="t('viewer.previous')"
               @click="page--"
@@ -231,27 +242,31 @@ watchEffect(async (cleanup) => {
               type="button"
               variant="outline"
               size="icon"
+              class="max-md:min-h-11 max-md:min-w-11"
               :disabled="page >= total"
               :aria-label="t('viewer.next')"
               @click="page++"
               ><ChevronRight
             /></UiButton>
-            <button
+            <UiButton
               v-if="!large"
               ref="opener"
               type="button"
-              class="rounded-md border p-2"
+              variant="outline"
+              size="icon"
+              class="max-md:min-h-11 max-md:min-w-11"
               :aria-label="t('viewer.large')"
               @click="enlarge"
             >
               <Maximize class="size-4" />
-            </button>
+            </UiButton>
           </template>
           <UiButton
             v-if="original"
             type="button"
             variant="outline"
             size="icon"
+            class="max-md:min-h-11 max-md:min-w-11"
             :aria-label="t('receipts.download')"
             @click="saveFile(original, original.name)"
             ><Download

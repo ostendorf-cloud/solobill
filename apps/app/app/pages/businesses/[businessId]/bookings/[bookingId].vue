@@ -11,8 +11,19 @@ const query = useBookingQuery(businessId, id)
 const booking = computed(() => query.data.value)
 const { status, error, retry } = useCombinedState(business, query, accounts)
 const expense = computed(() => booking.value?.kind === 'expense')
+const paidYear = computed(() => Number(booking.value?.payment_date.slice(0, 4) ?? 0))
+const assignments = useTurnOfYearQuery(businessId, paidYear)
+const effectiveYear = computed(() => {
+  if (assignments.status.value !== 'success' || assignments.asyncStatus.value !== 'idle') return 0
+  return assignments.data.value?.find((entry) => entry.booking_id === id)?.tax_year ?? paidYear.value
+})
+const statement = useStatementQuery(businessId, effectiveYear)
 const editable = computed(
   () =>
+    effectiveYear.value !== 0 &&
+    statement.status.value === 'success' &&
+    statement.asyncStatus.value === 'idle' &&
+    statement.data.value?.closed === false &&
     canWrite(business.data.value?.role) &&
     booking.value?.kind !== 'payment' &&
     !booking.value?.reversed &&
@@ -56,6 +67,10 @@ async function save() {
       ><ReceiptPanel v-model="link" :business-id="businessId" :editable="editable && !busy"
     /></template>
     <template v-if="booking">
+      <ProblemAlert :error="assignments.error.value ?? statement.error.value" />
+      <UiBadge v-if="statement.data.value?.closed"
+        >{{ t('taxYear.closedBadge') }} · {{ effectiveYear }}</UiBadge
+      >
       <UiBadge v-if="booking.reversed">{{ t('payments.reversed') }}</UiBadge>
       <UiBadge v-if="booking.reverses_id">{{ t('payments.reversal') }}</UiBadge>
       <p>
@@ -68,7 +83,8 @@ async function save() {
       <ul class="divide-y">
         <li v-for="line in booking.lines" :key="line.position" class="py-2">
           {{ expense ? t(`expenseCategory.${line.category}`) : t(`incomeCategory.${line.category}`) }} ·
-          {{ rate(line.vat_rate_permyriad) }} · {{ money(line.gross_cents) }}
+          {{ t('viewer.vat') }} {{ rate(line.vat_rate_permyriad) }} · {{ money(line.vat_cents) }} ·
+          {{ money(line.gross_cents) }}
         </li>
       </ul>
       <strong>{{ money(booking.gross_cents) }}</strong>

@@ -37,6 +37,10 @@ const accountOptions = computed(() =>
 
 interface Line {
   key: number
+  proposalIndex?: number
+  manualRate?: boolean
+  manualGross?: boolean
+  manualTax?: boolean
   category: string
   rate: string
   rateBeforeDefault?: string
@@ -47,22 +51,60 @@ interface Line {
 let keys = 0
 const line = (): Line => ({ key: ++keys, category: '', rate: '', gross: '', tax: null })
 
-const proposed = props.proposal
-const proposedLines = proposed?.lines.map((entry): Line => ({
-  ...line(),
-  rate: String(entry.vat_rate_permyriad),
-  gross: moneyInput(entry.gross_cents, locale.value),
-  tax: entry.vat_rate_permyriad ? moneyInput(entry.vat_cents, locale.value) : null,
-}))
 const paid = props.transaction
-// What an e-invoice says wins over the rest of the transaction.
-const firstLine = paid ? { ...line(), gross: moneyInput(Math.abs(paid.rest_cents), locale.value) } : line()
-const description = ref(proposed?.description.slice(0, 500) ?? (paid ? bookingText(paid) : ''))
+const description = ref('')
 const date = ref(paid?.booking_date ?? todayInBerlin())
 const account = ref(paid?.money_account_id ?? '')
-const from = ref(proposed?.service_date_from ?? '')
-const to = ref(proposed?.service_date_to ?? '')
-const lines = ref<Line[]>(proposedLines ?? [firstLine])
+const from = ref('')
+const to = ref('')
+const lines = ref<Line[]>([])
+const edited = new Set<string>()
+
+// A receipt can change while its invoice is being read. Keep typed fields and
+// the line order chosen by the person across both loading and replacement.
+watch(
+  () => props.proposal,
+  (proposal) => {
+    if (!edited.has('description'))
+      description.value = proposal?.description.slice(0, 500) ?? (paid ? bookingText(paid) : '')
+    if (!edited.has('from')) from.value = proposal?.service_date_from ?? ''
+    if (!edited.has('to')) to.value = proposal?.service_date_to ?? ''
+    const keepStructure = edited.has('structure')
+    const proposed = proposal?.lines ?? []
+    const count = keepStructure
+      ? lines.value.length
+      : Math.max(
+          1,
+          proposed.length,
+          lines.value.findLastIndex(
+            (entry) => entry.category || entry.manualRate || entry.manualGross || entry.manualTax,
+          ) + 1,
+        )
+    lines.value = Array.from({ length: count }, (_, index) => {
+      const entry = lines.value[index] ?? line()
+      if (!keepStructure) entry.proposalIndex = index
+      if (entry.proposalIndex === undefined) return entry
+      const source = proposed[entry.proposalIndex]
+      if (!entry.manualRate) {
+        entry.rate = source ? String(source.vat_rate_permyriad) : ''
+        delete entry.rateBeforeDefault
+      }
+      if (!entry.manualGross)
+        entry.gross = source
+          ? moneyInput(source.gross_cents, locale.value)
+          : paid && !entry.proposalIndex
+            ? moneyInput(Math.abs(paid.rest_cents), locale.value)
+            : ''
+      if (!entry.manualTax)
+        entry.tax =
+          source?.vat_rate_permyriad && !entry.manualGross && !entry.manualRate
+            ? moneyInput(source.vat_cents, locale.value)
+            : null
+      return entry
+    })
+  },
+  { immediate: true },
+)
 const errors = ref<Record<string, string>>({})
 const form = useTemplateRef<HTMLFormElement>('form')
 
@@ -90,7 +132,17 @@ watchEffect(() => {
     }
   }
 })
+function editTax(entry: Line, value: string) {
+  entry.manualTax = true
+  entry.tax = value
+}
+function editLines(index?: number) {
+  edited.add('structure')
+  if (index === undefined) lines.value.push(line())
+  else lines.value.splice(index, 1)
+}
 function chooseRate(entry: Line, rate: string) {
+  entry.manualRate = true
   entry.rate = rate
   delete entry.rateBeforeDefault
 }
@@ -229,6 +281,7 @@ async function submit() {
       :error="errors.description"
       :maxlength="500"
       required
+      @update:model-value="edited.add('description')"
     />
     <TextField
       v-model="date"
@@ -275,6 +328,7 @@ async function submit() {
         :hint="t('expenses.amountHint')"
         :error="errors[`${index}.gross`]"
         required
+        @update:model-value="entry.manualGross = true"
       />
       <TextField
         v-if="Number(entry.rate) > 0"
@@ -283,7 +337,7 @@ async function submit() {
         :label="t('fields.tax')"
         :hint="t('expenses.taxHint')"
         :error="errors[`${index}.tax`]"
-        @update:model-value="entry.tax = $event"
+        @update:model-value="editTax(entry, $event)"
         @focusout="entry.tax ||= null"
       />
       <UiButton
@@ -291,7 +345,7 @@ async function submit() {
         type="button"
         variant="outline"
         class="self-start h-auto max-w-full whitespace-normal max-md:min-h-11"
-        @click="lines.splice(index, 1)"
+        @click="editLines(index)"
       >
         <Trash2 aria-hidden="true" />
         {{ t('invoices.removeLine') }} <span class="sr-only">{{ index + 1 }}</span>
@@ -303,7 +357,7 @@ async function submit() {
         type="button"
         variant="outline"
         class="h-auto max-w-full whitespace-normal max-md:min-h-11"
-        @click="lines.push(line())"
+        @click="editLines()"
       >
         <Plus aria-hidden="true" />
         {{ t('invoices.addLine') }}
@@ -317,8 +371,15 @@ async function submit() {
       :label="t('fields.serviceFrom')"
       :hint="t('expenses.periodHint')"
       :error="errors.from"
+      @update:model-value="edited.add('from')"
     />
-    <TextField v-model="to" type="date" :label="t('fields.serviceTo')" :error="errors.to" />
+    <TextField
+      v-model="to"
+      type="date"
+      :label="t('fields.serviceTo')"
+      :error="errors.to"
+      @update:model-value="edited.add('to')"
+    />
 
     <ProblemAlert :error="failure ?? accounts.error.value ?? periods.error.value" />
     <div>

@@ -475,6 +475,7 @@ export function useStatementQuery(businessId: string, year: MaybeRefOrGetter<num
   const { $api } = useNuxtApp()
   return useQuery({
     key: () => ['tax-year', businessId, toValue(year), 'statement'],
+    enabled: () => !!toValue(year),
     refetchOnMount: 'always',
     query: async ({ signal }) =>
       body(
@@ -514,6 +515,7 @@ export function useTurnOfYearQuery(businessId: string, year: MaybeRefOrGetter<nu
   const { $api } = useNuxtApp()
   return useQuery({
     key: () => ['tax-year', businessId, toValue(year), 'turn'],
+    enabled: () => !!toValue(year),
     refetchOnMount: 'always',
     query: ({ signal }) =>
       all(async (cursor) =>
