@@ -923,7 +923,12 @@ function importReport(name: string): Schemas['DataImportReport'] {
     sum_cents: cents,
   })
   return {
-    tables: [table('customers', 1, 0), table('invoices', 2, 23800), table('payments', 0, 0)],
+    tables: [
+      table('customers', 1, 0),
+      table('invoices', 2, 23800),
+      table('payments', 0, 0),
+      table('other_income', 1, 11900),
+    ],
     problems: failed
       ? [
           {

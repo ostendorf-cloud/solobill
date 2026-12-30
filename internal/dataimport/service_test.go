@@ -256,7 +256,7 @@ func TestImportingThreeYears(t *testing.T) {
 		t.Errorf("import = %+v", got)
 	}
 	after := b.state()
-	// r.pdf serves two expenses and is stored once.
+	// r.pdf serves two expenses and one income entry and is stored once.
 	for table, n := range map[string]int{
 		"customers": 1, "documents": 5, "document_pdfs": 5, "bookings": 6, "assets": 2, "asset_disposals": 1, "files": 2,
 		"data_imports": 1, "data_import_rows": 15, "objects": 2,
@@ -341,6 +341,42 @@ func TestIncomeReceiptCompatibility(t *testing.T) {
 		t.Fatalf("blank receipt: %+v", report)
 	}
 	s.tables[dataimport.OtherIncome][0] += "r.pdf"
+	if diff := cmp.Diff([]string{"other_income:2::content_changed"}, problems(b.check(s.zip(t)))); diff != "" {
+		t.Error(diff)
+	}
+}
+
+func TestIncomeReceiptReplayAfterDetach(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{tables: map[string][]string{dataimport.OtherIncome: {"I1;2024-05-01;Bank;Workshop;taxable_income;19;119.00;;;;workshop.pdf"}}}
+	if diff := cmp.Diff([]string{"other_income:2:file:file_missing"}, problems(b.check(s.zip(t)))); diff != "" {
+		t.Error(diff)
+	}
+	s.files = map[string]string{"workshop.pdf": "%PDF-1.7\nWorkshop"}
+	content := s.zip(t)
+	if _, err := b.add(content); err != nil {
+		t.Fatal(err)
+	}
+	var id, original uuid.UUID
+	if err := b.owner.QueryRow(t.Context(), "SELECT id, receipt_id FROM bookings WHERE kind = 'other_income'").Scan(&id, &original); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.service.Books.SetReceipt(t.Context(), business, person, id, nil); err != nil {
+		t.Fatal(err)
+	}
+	before := b.state()
+	if _, err := b.add(content); code(err) != problem.AlreadyImported {
+		t.Errorf("replay: %v", err)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Errorf("replay wrote: %s", diff)
+	}
+	saved, err := b.service.Books.Booking(t.Context(), business, person, id)
+	if err != nil || saved.ReceiptID != nil {
+		t.Fatalf("replay restored the link: %v, %v", saved.ReceiptID, err)
+	}
+	s.files["workshop.pdf"] = "%PDF-1.7\nOther"
 	if diff := cmp.Diff([]string{"other_income:2::content_changed"}, problems(b.check(s.zip(t)))); diff != "" {
 		t.Error(diff)
 	}

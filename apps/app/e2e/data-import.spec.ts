@@ -31,6 +31,9 @@ test('a ZIP is checked, corrected and imported', async ({ page }) => {
   await expect(page.getByRole('main')).not.toContainText('Check result')
   await page.getByRole('button', { name: 'Check file' }).click()
   await expect(page.getByRole('main')).toContainText('No errors. You can import this file.')
+  await expect(
+    page.getByRole('main').getByRole('listitem').filter({ hasText: 'Other income' }),
+  ).toContainText('€119.00')
   await run.click()
   const confirm = page.getByRole('alertdialog')
   await expect(confirm).toContainText('can never be changed')
