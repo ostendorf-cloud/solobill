@@ -1617,6 +1617,9 @@
     "saved": "Zahlungsbedingungen gespeichert."
   },
   "handover": {
+    "search": "Schlüssel nach Namen suchen",
+    "noMatch": "Keine passenden Schlüssel.",
+    "passkeyFailed": "Die Bestätigung mit dem Passkey ist fehlgeschlagen. Versuche es erneut oder melde dich erneut an und nutze die aktuelle Anmeldung.",
     "title": "Angebotsübergabe",
     "description": "Mit einem Schlüssel kann Casecount Kunden dieses Unternehmens lesen und Angebotsentwürfe anlegen. Nur du kannst deine Schlüssel widerrufen, solange du Inhaber bist.",
     "create": "Schlüssel erstellen",

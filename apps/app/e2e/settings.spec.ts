@@ -73,6 +73,77 @@ test.describe('settings and roles', () => {
     await expect(page.getByRole('link', { name: 'Quote handover' })).toHaveCount(0)
   })
 
+  test('searches eleven handover keys within the current business', async ({ page }) => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      id: crypto.randomUUID(),
+      scope: 'quote-handover:' + (i === 11 ? crypto.randomUUID() : ids.business),
+      name: i === 11 ? 'Other business' : 'Office ' + i,
+      created_at: '2026-03-01T10:00:00Z',
+    }))
+    await page.route('**/v1/accounts/current/api-keys**', (route) =>
+      route.fulfill({ json: { items, next_cursor: '' } }),
+    )
+    await page.goto(`/en-US/businesses/${ids.business}/settings?tab=handover`)
+    const revoke = page.getByRole('button', { name: /Revoke key/ })
+    await expect(revoke).toHaveCount(11)
+    const search = page.getByLabel('Search keys by name')
+    await search.fill('office 10')
+    await expect(revoke).toHaveCount(1)
+    await expect(revoke).toHaveAccessibleName(/Office 10/)
+    await search.fill('Other business')
+    await expect(page.getByText('No matching keys.')).toBeVisible()
+    await expect(revoke).toHaveCount(0)
+    await search.clear()
+    await expect(revoke).toHaveCount(11)
+  })
+
+  test.describe('handover proof', () => {
+    test.use({ allowStatuses: [401, 403, 404] })
+    for (const [locale, create, label, stale, failed] of [
+      ['en-US', 'Create key', 'Key name', 'Your sign-in was too long ago', 'Passkey verification failed'],
+      [
+        'de-DE',
+        'Schlüssel erstellen',
+        'Name des Schlüssels',
+        'Deine Anmeldung ist zu lange her',
+        'Die Bestätigung mit dem Passkey ist fehlgeschlagen',
+      ],
+    ] as const) {
+      test(`retains the key form after failed proof in ${locale}`, async ({ page }) => {
+        let retry = false
+        await page.route('**/v1/accounts/current/api-keys**', (route) => {
+          if (route.request().method() === 'GET')
+            return route.fulfill({ json: { items: [], next_cursor: '' } })
+          if (retry) return route.fulfill({ status: 201, json: { secret: 'demo value' } })
+          return route.fulfill({
+            status: 403,
+            json: { status: 403, title: 'Proof required', code: 'fresh_authentication_required' },
+          })
+        })
+        await page.route('**/credential-changes/passkeys/begin', (route) =>
+          route.fulfill({ status: 403, json: { status: 403, title: 'Proof failed', code: 'forbidden' } }),
+        )
+        await page.goto(`/${locale}/businesses/${ids.business}/settings?tab=handover`)
+        await page.getByRole('button', { name: create }).click()
+        const dialog = page.getByRole('dialog')
+        const input = dialog.getByLabel(label)
+        await input.fill('Office')
+        const submit = dialog.getByRole('button', { name: create })
+        await submit.click()
+        await expect(dialog.getByRole('alert')).toContainText(stale)
+        await expect(input).toHaveValue('Office')
+        await dialog.getByRole('combobox').selectOption('passkey')
+        await submit.click()
+        await expect(dialog.getByRole('alert')).toContainText(failed)
+        await expect(input).toHaveValue('Office')
+        await dialog.getByRole('combobox').selectOption('recent')
+        retry = true
+        await submit.click()
+        await expect(page.getByText('demo value')).toBeVisible()
+      })
+    }
+  })
+
   test('an owner tests the saved relay without seeing the password', async ({ page }) => {
     await page.route('**/mail-settings', (route) =>
       route.fulfill({

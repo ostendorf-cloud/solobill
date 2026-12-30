@@ -691,12 +691,16 @@ export function useKeyMutations(businessId: string) {
     if (expiry) input.expires_at = new Date(expiry).toISOString()
     if (method === 'passkey') {
       const { operations } = await import('#ui/accounts/operations')
-      const proof = await operations($accounts, controller.signal).verify(
-        { action: 'create_api_key', proof: 'create_api_key' },
-        undefined,
-      )
-      if (!proof.challenge) throw new Error('Missing passkey proof')
-      input.challenge = proof.challenge
+      try {
+        const proof = await operations($accounts, controller.signal).verify(
+          { action: 'create_api_key', proof: 'create_api_key' },
+          undefined,
+        )
+        if (!proof.challenge) throw new Error('Missing passkey proof')
+        input.challenge = proof.challenge
+      } catch (cause) {
+        throw new PasskeyProofError('Passkey verification failed', { cause })
+      }
       if (otp) input.totp_code = otp
     }
     const result = body(

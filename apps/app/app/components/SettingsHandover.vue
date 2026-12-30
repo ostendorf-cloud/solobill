@@ -7,6 +7,12 @@ const { t } = useI18n()
 const { time } = useFormat()
 const keys = useHandoverKeys(props.businessId)
 const items = computed(() => keys.data.value ?? [])
+const search = ref('')
+const visibleKeys = computed(() => {
+  const term = search.value.trim().toLowerCase()
+  if (items.value.length <= 10 || !term) return items.value
+  return items.value.filter((key) => key.name.toLowerCase().includes(term))
+})
 const status = useViewState(keys, () => items.value.length)
 const { grant, revoke } = useKeyMutations(props.businessId)
 const { busy, failure, run } = useAction()
@@ -81,9 +87,11 @@ onScopeDispose(dismiss)
         :empty-text="t('handover.creator')"
         @retry="keys.refetch()"
       >
-        <ul class="divide-y">
+        <TextField v-if="items.length > 10" v-model="search" type="search" :label="t('handover.search')" />
+        <p v-if="!visibleKeys.length" role="status">{{ t('handover.noMatch') }}</p>
+        <ul v-else class="divide-y">
           <li
-            v-for="key in items"
+            v-for="key in visibleKeys"
             :key="key.id"
             class="flex flex-wrap items-center justify-between gap-3 py-4"
           >

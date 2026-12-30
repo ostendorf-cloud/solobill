@@ -1617,6 +1617,9 @@
     "saved": "Payment terms saved."
   },
   "handover": {
+    "search": "Search keys by name",
+    "noMatch": "No matching keys.",
+    "passkeyFailed": "Passkey verification failed. Try again or sign in again and use your recent sign-in.",
     "title": "Quote handover",
     "description": "A key lets Casecount read customers and create quote drafts for this business. Only you can revoke your keys while you remain an owner.",
     "create": "Create key",
