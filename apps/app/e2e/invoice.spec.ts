@@ -119,6 +119,8 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
 
   if (page.viewportSize()!.width < 768) await page.getByRole('button', { name: 'Document preview' }).click()
   await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Email and history' })).toBeVisible()
+  await expect(page.getByText('No payment yet')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Remove link' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Rotate clockwise' }).click()
   const download = page.waitForEvent('download')
