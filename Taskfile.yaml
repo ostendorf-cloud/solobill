@@ -193,11 +193,12 @@ tasks:
       - task: image:landing
 
   check:image-run:
-    desc: Builds the API image, starts it read-only and without capabilities against a PostgreSQL of its own, calls the probes, the API and the metrics, and sends SIGTERM. Needs a container engine
+    desc: Checks browser sign-in and the API image, starts it read-only and without capabilities against a PostgreSQL of its own, calls the probes, the API and the metrics, and sends SIGTERM. Needs a container engine
     vars:
       COMPOSE: '{{.COMPOSE | default "podman compose"}}'
     cmds:
       - python scripts/image_run.py "{{.COMPOSE}}"
+      - python scripts/image_run.py --sign-in "{{.COMPOSE}}" {{if eq (.REUSE_IMAGES | default "false") "true"}}--reuse{{end}}
 
   check:gitignore:
     desc: The .gitignore matches the stacks of its managed region

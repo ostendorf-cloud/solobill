@@ -61,6 +61,24 @@ class Affected(unittest.TestCase):
 
 
 class CheckJobs(unittest.TestCase):
+    def test_image_sign_in_inputs(self) -> None:
+        checks = affected_checks.load_map(ROOT)
+        for path in [
+            "apps/app/e2e-images/sign-in.spec.ts",
+            "apps/app/e2e-images/fixture.ts",
+            "apps/app/e2e-images/reporter.ts",
+            "apps/app/playwright.images.config.ts",
+            "scripts/image_run.py",
+            "tests/test_image_run.py",
+            "compose.yaml",
+            "build/app/local-proxy.mjs",
+            "charts/solobill/templates/ingress-api.yaml",
+            "charts/solobill/templates/ingress-app.yaml",
+            "pnpm-lock.yaml",
+        ]:
+            with self.subTest(path=path):
+                self.assertIn("image-run", affected_checks.affected(checks, [path]))
+
     def test_every_job_has_a_key_in_the_map(self):
         workflow = ROOT / ".github" / "workflows" / "check.yaml"
         jobs = workflow.read_text(encoding="utf-8").partition("\njobs:\n")[2]

@@ -14,6 +14,14 @@ task setup
 
 The Go tests use PostgreSQL through Compose, or a private server when there is no container engine. The checks `image-build` and `image-run` need a container engine, and `chart-install` needs one that may run a privileged container.
 
+## Sign in through the built images
+
+On Linux, run `task check:image-run COMPOSE="docker compose"` after `task setup`. Use Docker Compose 2.24.4 or newer, or Podman with a compatible Compose provider. Install OpenSSL and the system libraries for Chromium. The check installs the pinned workspace dependencies and Playwright Chromium.
+
+The check tests the hardened API and builds the local images for a separate HTTPS project. Chromium follows the Example ID callback through the trailing slash redirect, sets a password and signs in with it in a fresh context. Both sessions must survive a reload and open the account directly. After sign-out the same link must lead to sign-in. The test also opens account mail links with and without a trailing slash.
+
+CI first runs the quick start from a clean checkout. The browser check reuses those images and must finish in under five minutes, including dependency installation and cleanup.
+
 ## Checks
 
 ```sh

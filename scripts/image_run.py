@@ -14,6 +14,7 @@ The image is built from the root of the repository with the Containerfile that s
 Usage:
     python scripts/image_run.py "<compose command>"
     python scripts/image_run.py --compose-smoke "docker compose"
+    python scripts/image_run.py --sign-in "<compose command>" [--reuse]
 
 Only the API check takes the first word as the engine. The smoke check runs the full stack.
 """
@@ -23,8 +24,11 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import signal
+import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -349,7 +353,169 @@ def smoke_stack(compose: str) -> None:
         invoke("down", "--volumes", timeout=120)
 
 
+def browser_override(port: int, directory: Path, engine: str) -> str:
+    origin = f"https://127.0.0.1:{port}"
+    issuer = "https://local-proxy:8080/local-provider"
+    # Rootless Podman maps container root to the owner of the private key.
+    uid, gid = (0, 0) if engine == "podman" else (os.getuid(), os.getgid())
+    return f"""services:
+  postgres:
+    ports: !reset []
+  bank-stub:
+    ports: !reset []
+  oidc-stub:
+    ports: !reset []
+    environment:
+      STUB_ISSUER: {issuer}
+      STUB_BROWSER_URL: {origin}/local-provider
+      STUB_REDIRECT_URLS: {origin}/v1/oidc/oidc/callback
+  api:
+    ports: !reset []
+    depends_on:
+      local-proxy:
+        condition: service_healthy
+    volumes:
+      - "{directory}/proxy.crt:/proxy.crt:ro"
+    environment:
+      SOLOBILL_APP_URL: {origin}
+      SOLOBILL_ALLOWED_HOSTS: 127.0.0.1:{port}
+      SOLOBILL_OIDC_ISSUER: {issuer}
+      SOLOBILL_OIDC_PLAIN_HTTP: "false"
+      SOLOBILL_ENABLEBANKING_URL: https://bank-stub:8091
+      SSL_CERT_FILE: /proxy.crt
+  local-proxy:
+    user: "{uid}:{gid}"
+    depends_on: !override
+      oidc-stub:
+        condition: service_healthy
+    environment:
+      PROXY_TLS: "true"
+    volumes:
+      - "{directory}/proxy.crt:/proxy.crt:ro"
+      - "{directory}/proxy.key:/proxy.key:ro"
+"""
+
+
+def free_port() -> int:
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        return listener.getsockname()[1]
+
+
+def timed_command(command: list[str], env: Mapping[str, str], deadline: float) -> None:
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise RuntimeError("sign-in time budget exhausted")
+    with subprocess.Popen(command, cwd=ROOT, env=env, start_new_session=True) as process:
+        try:
+            if process.wait(timeout=remaining):
+                raise RuntimeError(f"{command[0]} failed during image sign-in")
+        except subprocess.TimeoutExpired, KeyboardInterrupt:
+            if process.returncode is None:
+                os.killpg(process.pid, signal.SIGKILL)
+            raise
+
+
+def browser_stack(compose: str, directory: Path, deadline: float) -> None:
+    port = free_port()
+    override = directory / "override.yaml"
+    override.write_text(browser_override(port, directory, engine_of(compose)), encoding="utf-8")
+    env = {**os.environ, "WEB_PORT": str(port), "IMAGE_TEST_DIR": str(directory)}
+    command = [
+        *shlex.split(compose),
+        "-p",
+        f"signin-{uuid.uuid4().hex}",
+        "-f",
+        "compose.yaml",
+        "-f",
+        str(override),
+        "--profile",
+        "app",
+    ]
+    timed_command(
+        [
+            "openssl",
+            "req",
+            "-new",
+            "-x509",
+            "-newkey",
+            "ec",
+            "-pkeyopt",
+            "ec_paramgen_curve:prime256v1",
+            "-nodes",
+            "-subj",
+            "/CN=localhost",
+            "-addext",
+            "subjectAltName=IP:127.0.0.1,DNS:local-proxy",
+            "-days",
+            "1",
+            "-keyout",
+            str(directory / "proxy.key"),
+            "-out",
+            str(directory / "proxy.crt"),
+        ],
+        env,
+        deadline,
+    )
+    try:
+        timed_command(
+            [*command, "up", "--no-build", "--wait", "--wait-timeout", "120", "web"], env, deadline
+        )
+        timed_command(
+            [*PLAYWRIGHT, "test", "--config", "playwright.images.config.ts"], env, deadline
+        )
+    finally:
+        timed_command(
+            [*command, "down", "--volumes", "--remove-orphans", "--timeout", "5"],
+            env,
+            time.monotonic() + 30,
+        )
+
+
+PLAYWRIGHT = ["pnpm", "--filter", "@solobill/app", "exec", "playwright"]
+
+
+def sign_in(compose: str, reuse: bool) -> None:
+    if not reuse:
+        subprocess.run(
+            [
+                *shlex.split(compose),
+                "--profile",
+                "app",
+                "build",
+                "api",
+                "web",
+                "bank-stub",
+                "oidc-stub",
+            ],
+            cwd=ROOT,
+            check=True,
+            timeout=2400,
+        )
+    prefix = "localhost/" if engine_of(compose) == "podman" else ""
+    print("Using", prefix + "solobill-api:local", prefix + "solobill-app:local", flush=True)
+    start = time.monotonic()
+    deadline = start + 300
+    try:
+        timed_command(["pnpm", "install", "--frozen-lockfile"], os.environ, deadline)
+        timed_command([*PLAYWRIGHT, "install", "chromium"], os.environ, deadline)
+        with tempfile.TemporaryDirectory() as directory:
+            browser_stack(compose, Path(directory), deadline)
+    finally:
+        elapsed = time.monotonic() - start
+        print(f"Image sign-in including setup and cleanup took {elapsed:.2f} seconds")
+    if elapsed >= 300:
+        raise RuntimeError("image sign-in took at least five minutes")
+
+
 def main(argv: Sequence[str]) -> int:
+    if len(argv) >= 2 and argv[0] == "--sign-in" and list(argv[2:]) in ([], ["--reuse"]):
+        try:
+            sign_in(argv[1], len(argv) == 3)
+        except SMOKE_ERRORS as error:
+            print(f"Image sign-in: {error}", file=sys.stderr)
+            return 1
+        return 0
     if len(argv) == 2 and argv[0] == "--compose-smoke":
         try:
             smoke_stack(argv[1])
@@ -358,7 +524,10 @@ def main(argv: Sequence[str]) -> int:
             return 1
         return 0
     if len(argv) != 1:
-        print("usage: image_run.py [--compose-smoke] <compose command>", file=sys.stderr)
+        print(
+            "usage: image_run.py [--compose-smoke | --sign-in] <compose command> [--reuse]",
+            file=sys.stderr,
+        )
         return 2
     engine = engine_of(argv[0])
     try:
