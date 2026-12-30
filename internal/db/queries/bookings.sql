@@ -83,19 +83,31 @@ SELECT id, business_id, document_id, payment_date, amount_cents, created_at, upd
 FROM historical_payments WHERE business_id = $1 AND document_id = $2
 ORDER BY payment_date, id LIMIT 10001;
 
--- name: HistoricalPaymentLimit :one
--- Check the payment day before later refunds and keep room for later settlements.
+-- name: HistoricalPaymentPeaks :many
+-- Include the proposed day even if no money moved then. Only payments can
+-- raise the balance, so a later refund cannot hide an earlier peak.
 WITH movements AS (
-    SELECT payment_date, amount_cents AS amount FROM historical_payments
+    SELECT id, payment_date, amount_cents AS amount FROM historical_payments
     WHERE business_id = $1 AND document_id = $2
     UNION ALL
-    SELECT payment_date, gross_cents FROM bookings
-    WHERE business_id = $1 AND document_id = $2
+    SELECT id, payment_date, gross_cents FROM bookings b
+    WHERE b.business_id = $1 AND b.document_id = $2 AND b.reverses_id IS NULL
+      AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    UNION ALL
+    SELECT NULL::uuid, sqlc.arg(paid)::date, 0
+), balances AS (
+    SELECT payment_date, amount, sum(amount) OVER (ORDER BY payment_date, id) AS settled
+    FROM movements
+), periods AS (
+    SELECT day, lead(day) OVER (ORDER BY day) AS next_day
+    FROM (SELECT DISTINCT unnest(sqlc.arg(issue_dates)::date[]) AS day) dates
 )
-SELECT (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries,
-    COALESCE(sum(amount) FILTER (WHERE payment_date <= sqlc.arg(paid)::date), 0)::bigint AS paid_then,
-    COALESCE(sum(amount), 0)::bigint AS paid_total
-FROM movements;
+SELECT p.day::date AS since, max(b.settled)::bigint AS peak,
+    (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries
+FROM periods p JOIN balances b ON b.payment_date >= p.day AND (p.next_day IS NULL OR b.payment_date < p.next_day)
+WHERE b.payment_date >= sqlc.arg(paid)::date AND b.amount >= 0
+GROUP BY p.day ORDER BY p.day
+LIMIT 1000;
 
 -- name: InsertHistoricalPayment :exec
 INSERT INTO historical_payments (id,business_id,document_id,payment_date,amount_cents)

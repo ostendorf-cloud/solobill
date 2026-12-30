@@ -150,38 +150,69 @@ func (q *Queries) GetWriteOff(ctx context.Context, arg GetWriteOffParams) (GetWr
 	return i, err
 }
 
-const historicalPaymentLimit = `-- name: HistoricalPaymentLimit :one
+const historicalPaymentPeaks = `-- name: HistoricalPaymentPeaks :many
 WITH movements AS (
-    SELECT payment_date, amount_cents AS amount FROM historical_payments
+    SELECT id, payment_date, amount_cents AS amount FROM historical_payments
     WHERE business_id = $1 AND document_id = $2
     UNION ALL
-    SELECT payment_date, gross_cents FROM bookings
-    WHERE business_id = $1 AND document_id = $2
+    SELECT id, payment_date, gross_cents FROM bookings b
+    WHERE b.business_id = $1 AND b.document_id = $2 AND b.reverses_id IS NULL
+      AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    UNION ALL
+    SELECT NULL::uuid, $3::date, 0
+), balances AS (
+    SELECT payment_date, amount, sum(amount) OVER (ORDER BY payment_date, id) AS settled
+    FROM movements
+), periods AS (
+    SELECT day, lead(day) OVER (ORDER BY day) AS next_day
+    FROM (SELECT DISTINCT unnest($4::date[]) AS day) dates
 )
-SELECT (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries,
-    COALESCE(sum(amount) FILTER (WHERE payment_date <= $3::date), 0)::bigint AS paid_then,
-    COALESCE(sum(amount), 0)::bigint AS paid_total
-FROM movements
+SELECT p.day::date AS since, max(b.settled)::bigint AS peak,
+    (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries
+FROM periods p JOIN balances b ON b.payment_date >= p.day AND (p.next_day IS NULL OR b.payment_date < p.next_day)
+WHERE b.payment_date >= $3::date AND b.amount >= 0
+GROUP BY p.day ORDER BY p.day
+LIMIT 1000
 `
 
-type HistoricalPaymentLimitParams struct {
+type HistoricalPaymentPeaksParams struct {
 	BusinessID uuid.UUID
 	DocumentID uuid.UUID
 	Paid       time.Time
+	IssueDates []time.Time
 }
 
-type HistoricalPaymentLimitRow struct {
-	Entries   int64
-	PaidThen  int64
-	PaidTotal int64
+type HistoricalPaymentPeaksRow struct {
+	Since   time.Time
+	Peak    int64
+	Entries int64
 }
 
-// Check the payment day before later refunds and keep room for later settlements.
-func (q *Queries) HistoricalPaymentLimit(ctx context.Context, arg HistoricalPaymentLimitParams) (HistoricalPaymentLimitRow, error) {
-	row := q.db.QueryRow(ctx, historicalPaymentLimit, arg.BusinessID, arg.DocumentID, arg.Paid)
-	var i HistoricalPaymentLimitRow
-	err := row.Scan(&i.Entries, &i.PaidThen, &i.PaidTotal)
-	return i, err
+// Include the proposed day even if no money moved then. Only payments can
+// raise the balance, so a later refund cannot hide an earlier peak.
+func (q *Queries) HistoricalPaymentPeaks(ctx context.Context, arg HistoricalPaymentPeaksParams) ([]HistoricalPaymentPeaksRow, error) {
+	rows, err := q.db.Query(ctx, historicalPaymentPeaks,
+		arg.BusinessID,
+		arg.DocumentID,
+		arg.Paid,
+		arg.IssueDates,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HistoricalPaymentPeaksRow{}
+	for rows.Next() {
+		var i HistoricalPaymentPeaksRow
+		if err := rows.Scan(&i.Since, &i.Peak, &i.Entries); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertBooking = `-- name: InsertBooking :execrows

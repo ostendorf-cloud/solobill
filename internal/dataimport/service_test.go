@@ -623,13 +623,43 @@ func TestHistoricalCeiling(t *testing.T) {
 	if _, err := b.add(s.zip(t)); err != nil {
 		t.Fatal(err)
 	}
-	s.tables[dataimport.Payments] = []string{"late;RE-20230001;2023-03-31;1;;;"}
-	before := b.state()
-	if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused {
+	for _, day := range []string{"2023-03-31", "2023-03-30"} {
+		s.tables[dataimport.Payments] = []string{"late;RE-20230001;" + day + ";1;;;"}
+		before := b.state()
+		if report := b.check(s.zip(t)); report.Errors() != 1 {
+			t.Errorf("%s check: %v", day, report)
+		}
+		if diff := cmp.Diff(before, b.state()); diff != "" {
+			t.Fatal(diff)
+		}
+		if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused {
+			t.Errorf("%s import: %v", day, err)
+		}
+		if diff := cmp.Diff(before, b.state()); diff != "" {
+			t.Fatal(diff)
+		}
+	}
+}
+
+func TestHistoricalCeilingAfterIncrease(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	s.tables[dataimport.Invoices] = append(s.tables[dataimport.Invoices],
+		"RE-20230001-1;correction;RE-20230001;C1;2023-04-01;;;;;200;38;;;;238;;;b.pdf")
+	s.tables[dataimport.Payments] = []string{"later;RE-20230001;2023-04-02;119;;;"}
+	if _, err := b.add(s.zip(t)); err != nil {
 		t.Fatal(err)
 	}
-	if diff := cmp.Diff(before, b.state()); diff != "" {
-		t.Fatal(diff)
+	s.tables[dataimport.Payments] = []string{"early;RE-20230001;2023-03-30;119;;;"}
+	if report := b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.state()["historical_payments"]; got != 2 {
+		t.Fatal(got)
 	}
 }
 
