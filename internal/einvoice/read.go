@@ -66,7 +66,9 @@ var attachments = []string{"factur-x.xml", "zugferd-invoice.xml", "ZUGFeRD-invoi
 
 // Received is what a file holds of an incoming e-invoice.
 type Received struct {
-	State string
+	PDFText  string `json:",omitempty"`
+	ValidPDF bool   `json:",omitempty"`
+	State    string
 	// Invoice is set when the state is read.
 	Invoice *Content
 	// RulesChecked is false when the rules were not run, and ViolatedRules then says nothing.
@@ -136,7 +138,7 @@ func (r *Reader) Read(ctx context.Context, content []byte) (Received, error) {
 	if bytes.HasPrefix(content, []byte("\x89PNG")) || bytes.HasPrefix(content, []byte("\xff\xd8\xff")) {
 		return Received{State: StateNone}, nil
 	}
-	return r.inWorker(ctx, content)
+	return r.inWorker(ctx, content, false)
 }
 
 // parse is the work of Read on a file that may hold an e-invoice. Its cost has no bound, so it runs

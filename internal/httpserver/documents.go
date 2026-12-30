@@ -51,6 +51,7 @@ func (a *api) ListQuotes(ctx context.Context, req gen.ListQuotesRequestObject) (
 	items := make([]gen.QuoteSummary, len(found))
 	for i, v := range found {
 		items[i] = gen.QuoteSummary{
+			Imported: &v.Imported, ImportedQuoteStatus: v.ImportedQuoteStatus,
 			Id: v.ID, State: gen.QuoteSummaryState(v.State), Number: v.Number, CustomerId: v.CustomerID,
 			CustomerName: v.CustomerName, IssueDate: dateOf(v.IssueDate), ValidUntil: dateOf(v.ValidUntil),
 			GrossCents: v.GrossCents, CreatedAt: v.CreatedAt.UTC(),

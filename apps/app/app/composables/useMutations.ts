@@ -483,6 +483,45 @@ export function useMutations() {
     )
   }
 
+  function pdfRequest(
+    businessId: string,
+    source: 'lexoffice' | 'papierkram',
+    files: File[],
+    lists: File[],
+    documents?: Schemas['PdfReview'][],
+  ) {
+    const review = JSON.stringify(documents ?? [])
+    return {
+      params: { path: { business_id: businessId } },
+      body: { source, files: files.map((f) => f.name), review },
+      bodySerializer: () => {
+        const form = new FormData()
+        form.append('source', source)
+        for (const file of files) form.append('files', file)
+        for (const file of lists) form.append('lists', file)
+        if (documents) form.append('review', review)
+        return form
+      },
+    }
+  }
+  async function previewPdfs(...args: Parameters<typeof pdfRequest>) {
+    return body(
+      await $api.POST('/v1/businesses/{business_id}/data-imports/pdfs/preview', pdfRequest(...args)),
+    )
+  }
+  async function checkPdfs(...args: Parameters<typeof pdfRequest>) {
+    return body(await $api.POST('/v1/businesses/{business_id}/data-imports/pdfs/check', pdfRequest(...args)))
+  }
+  async function commitPdfs(...args: Parameters<typeof pdfRequest>) {
+    try {
+      return body(
+        await $api.POST('/v1/businesses/{business_id}/data-imports/pdfs/commit', pdfRequest(...args)),
+      )
+    } finally {
+      await cache.invalidateQueries()
+    }
+  }
+
   async function checkDataImport(businessId: string, file: File) {
     return body(
       await $api.POST('/v1/businesses/{business_id}/data-imports/check', {
@@ -646,6 +685,9 @@ export function useMutations() {
     closeTaxYear,
     reopenTaxYear,
     recordFiledFigures,
+    previewPdfs,
+    checkPdfs,
+    commitPdfs,
     checkDataImport,
     importData,
     uploadReceipt,

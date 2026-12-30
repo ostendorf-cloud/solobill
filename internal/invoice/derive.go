@@ -37,6 +37,9 @@ func (s *Service) FromQuote(ctx context.Context, business, actor, quoteID uuid.U
 		if quote.State != StateIssued {
 			return d, with, notIssued()
 		}
+		if quote.Imported && (quote.ImportedQuoteStatus == nil || *quote.ImportedQuoteStatus != "accepted") {
+			return d, with, problem.New(http.StatusConflict, problem.Conflict, "The imported quote was not accepted")
+		}
 		customer, err := q.GetCustomer(ctx, sqlcgen.GetCustomerParams{BusinessID: business, ID: quote.CustomerID})
 		if err != nil {
 			return d, with, fmt.Errorf("read the customer: %w", err)

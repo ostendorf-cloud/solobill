@@ -78,6 +78,41 @@ WHERE business_id = $1 AND booking_id = ANY(sqlc.arg(booking_ids)::uuid[])
 ORDER BY booking_id DESC, position
 LIMIT 10000;
 
+-- name: ListHistoricalPayments :many
+SELECT id, business_id, document_id, payment_date, amount_cents, created_at, updated_at
+FROM historical_payments WHERE business_id = $1 AND document_id = $2
+ORDER BY payment_date, id LIMIT 10001;
+
+-- name: HistoricalPaymentPeaks :many
+-- Include the proposed day even if no money moved then. Only payments can
+-- raise the balance, so a later refund cannot hide an earlier peak.
+WITH movements AS (
+    SELECT id, payment_date, amount_cents AS amount FROM historical_payments
+    WHERE business_id = $1 AND document_id = $2
+    UNION ALL
+    SELECT id, payment_date, gross_cents FROM bookings b
+    WHERE b.business_id = $1 AND b.document_id = $2 AND b.reverses_id IS NULL
+      AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    UNION ALL
+    SELECT NULL::uuid, sqlc.arg(paid)::date, 0
+), balances AS (
+    SELECT payment_date, amount, sum(amount) OVER (ORDER BY payment_date, id) AS settled
+    FROM movements
+), periods AS (
+    SELECT day, lead(day) OVER (ORDER BY day) AS next_day
+    FROM (SELECT DISTINCT unnest(sqlc.arg(issue_dates)::date[]) AS day) dates
+)
+SELECT p.day::date AS since, max(b.settled)::bigint AS peak,
+    (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries
+FROM periods p JOIN balances b ON b.payment_date >= p.day AND (p.next_day IS NULL OR b.payment_date < p.next_day)
+WHERE b.payment_date >= sqlc.arg(paid)::date AND b.amount >= 0
+GROUP BY p.day ORDER BY p.day
+LIMIT 1000;
+
+-- name: InsertHistoricalPayment :exec
+INSERT INTO historical_payments (id,business_id,document_id,payment_date,amount_cents)
+VALUES ($1,$2,$3,$4,$5);
+
 -- name: InvoiceBalance :many
 -- What is booked for one invoice, per category and rate, reversals included.
 SELECT l.category, l.vat_rate_permyriad, sum(l.vat_cents)::bigint AS vat_cents, sum(l.gross_cents)::bigint AS gross_cents
@@ -90,8 +125,10 @@ LIMIT 100;
 -- name: InvoiceSums :many
 -- What is paid and what is entered as written off, for each of the original invoices.
 SELECT d.id,
-    COALESCE((SELECT sum(b.gross_cents) FROM bookings b
-        WHERE b.business_id = d.business_id AND b.document_id = d.id), 0)::bigint AS paid_cents,
+    (COALESCE((SELECT sum(b.gross_cents) FROM bookings b
+        WHERE b.business_id = d.business_id AND b.document_id = d.id), 0)
+     + COALESCE((SELECT sum(h.amount_cents) FROM historical_payments h
+        WHERE h.business_id = d.business_id AND h.document_id = d.id), 0))::bigint AS paid_cents,
     COALESCE((SELECT sum(w.amount_cents) FROM write_offs w
         WHERE w.business_id = d.business_id AND w.document_id = d.id), 0)::bigint AS written_off_cents
 FROM documents d

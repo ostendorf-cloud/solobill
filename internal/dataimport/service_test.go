@@ -87,7 +87,7 @@ func (b books) state() map[string]int {
 	b.t.Helper()
 	out := map[string]int{}
 	for _, table := range []string{
-		"customers", "documents", "document_pdfs", "bookings", "assets", "asset_disposals", "files", "data_imports",
+		"customers", "historical_payments", "documents", "document_pdfs", "bookings", "assets", "asset_disposals", "files", "data_imports",
 		"data_import_rows", "document_numbers", "audit_events", "tax_year_assignments",
 	} {
 		var n int
@@ -147,10 +147,12 @@ func problems(r dataimport.Report) []string {
 
 // source is what a ZIP is made of: the rows of each table without its header, and other files.
 type source struct {
-	legacyIncome bool
-	tables       map[string][]string
-	files        map[string]string
-	folder       string
+	withReplacement bool
+	withQuoteLink   bool
+	legacyIncome    bool
+	tables          map[string][]string
+	files           map[string]string
+	folder          string
 }
 
 func (s source) zip(t *testing.T) []byte {
@@ -170,6 +172,12 @@ func (s source) zip(t *testing.T) []byte {
 		rows, ok := s.tables[table.Name]
 		if !ok {
 			continue
+		}
+		if table.Name == dataimport.Payments && !s.withReplacement {
+			table.Columns = table.Columns[:len(table.Columns)-1]
+		}
+		if table.Name == dataimport.Invoices && !s.withQuoteLink {
+			table.Columns = table.Columns[:len(table.Columns)-1]
 		}
 		if s.legacyIncome && table.Name == dataimport.OtherIncome {
 			table.Columns = table.Columns[:len(table.Columns)-1]
@@ -234,6 +242,7 @@ func TestImportingThreeYears(t *testing.T) {
 	}
 	want := []dataimport.TableReport{
 		{Table: "customers", Rows: 1, New: 1},
+		{Table: "quotes"},
 		{Table: "invoices", Rows: 5, New: 5, SumCents: 119000 + 107100 + 11901 + 11900},
 		{Table: "payments", Rows: 2, New: 2, SumCents: 119000},
 		{Table: "other_income", Rows: 1, New: 1, SumCents: 11900},
@@ -299,7 +308,7 @@ func TestImportingThreeYears(t *testing.T) {
 	other.folder = "books/"
 	other.tables[dataimport.Payments][0] = "P1;RE-20240001;20.03.2024;1071,0;Bank;;"
 	report = b.check(other.zip(t))
-	if report.Errors() != 0 || report.Tables[2].Known != 2 || report.Tables[2].New != 0 || report.Tables[4].Known != 4 {
+	if report.Errors() != 0 || report.Tables[3].Known != 2 || report.Tables[3].New != 0 || report.Tables[5].Known != 4 {
 		t.Errorf("a second run: %v, %+v", problems(report), report.Tables)
 	}
 
@@ -337,7 +346,7 @@ func TestIncomeReceiptCompatibility(t *testing.T) {
 	}
 	s.legacyIncome = false
 	s.tables[dataimport.OtherIncome][0] += ";"
-	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[3].Known != 1 {
+	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[4].Known != 1 {
 		t.Fatalf("blank receipt: %+v", report)
 	}
 	s.tables[dataimport.OtherIncome][0] += "r.pdf"
@@ -379,5 +388,385 @@ func TestIncomeReceiptReplayAfterDetach(t *testing.T) {
 	s.files["workshop.pdf"] = "%PDF-1.7\nOther"
 	if diff := cmp.Diff([]string{"other_income:2::content_changed"}, problems(b.check(s.zip(t)))); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestQuoteImport(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{withQuoteLink: true, tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20240001;;;C1;2024-03-01;;;;;100;19;;;;119;;;a.pdf;Q-1"},
+		dataimport.Quotes:    {"Q-1;C1;2024-02-01;2024-03-01;accepted;;100;19;;;;119;27;2024;q.pdf"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice", "q.pdf": "%PDF-1.7\nquote"}}
+	before := b.state()
+	for _, state := range []string{"declined", "open", "accepted"} {
+		s.tables[dataimport.Quotes][0] = "Q-1;C1;2024-02-01;2024-03-01;" + state + ";;100;19;;;;119;27;2024;q.pdf"
+		report := b.check(s.zip(t))
+		if (report.Errors() == 0) != (state == "accepted") {
+			t.Fatalf("%s: %+v", state, report)
+		}
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	var number int
+	var pdf []byte
+	if err := b.owner.QueryRow(t.Context(), `SELECT n.last_number,p.content FROM documents i JOIN documents q ON q.id=i.source_quote_id
+ JOIN document_numbers n ON n.business_id=q.business_id AND n.type=q.type AND n.year=q.number_year
+ JOIN document_pdfs p ON p.document_id=q.id WHERE q.imported_quote_status='accepted'`).Scan(&number, &pdf); err != nil || number != 27 || string(pdf) != s.files["q.pdf"] {
+		t.Fatalf("quote %d %q: %v", number, pdf, err)
+	}
+	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[1].Known != 1 {
+		t.Fatal(report)
+	}
+	s.files["q.pdf"] += "changed"
+	if report := b.check(s.zip(t)); report.Errors() == 0 {
+		t.Fatal("accepted a changed PDF")
+	}
+}
+
+func TestHistoricalSettlement(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20230001;;;C1;2023-03-01;;;;;100;19;;;;119;;;a.pdf"},
+		dataimport.Payments:  {"H;RE-20230001;2023-12-01;40;;;", "B;RE-20230001;2024-01-03;79;Bank;;"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice"}}
+	if report := b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	var historical, booked, vat int
+	if err := b.owner.QueryRow(t.Context(), `SELECT (SELECT sum(amount_cents) FROM historical_payments),sum(gross_cents),sum(vat_cents) FROM booking_lines`).Scan(&historical, &booked, &vat); err != nil || historical != 4000 || booked != 7900 || vat != 1261 {
+		t.Fatalf("history %d, booked %d, VAT %d: %v", historical, booked, vat, err)
+	}
+	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[3].Known != 2 {
+		t.Fatal(report)
+	}
+	s.tables[dataimport.Payments] = []string{"more;RE-20230001;2023-12-02;1;;;"}
+	if report := b.check(s.zip(t)); report.Errors() != 1 {
+		t.Fatal(report)
+	}
+}
+
+func TestReplaceIncome(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	income := source{tables: map[string][]string{dataimport.OtherIncome: batch().tables[dataimport.OtherIncome]}, files: map[string]string{"r.pdf": "%PDF-1.7\nWorkshop"}}
+	if _, err := b.add(income.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s := source{withReplacement: true, tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20240001;;;C1;2024-03-01;;;;;100;19;;;;119;;;a.pdf"},
+		dataimport.Payments:  {"P;RE-20240001;2024-05-01;119;Bank;;;"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice"}}
+	before := b.state()
+	report := b.check(s.zip(t))
+	if len(report.Matches) != 1 || !report.Matches[0].Eligible || report.Errors() != 1 {
+		t.Fatal(report)
+	}
+	s.tables[dataimport.Payments][0] += report.Matches[0].BookingID
+	if report = b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.add(s.zip(t)); code(err) != problem.AlreadyImported {
+		t.Fatal(err)
+	}
+	s.tables[dataimport.Payments][0] = "new" + s.tables[dataimport.Payments][0]
+	if report = b.check(s.zip(t)); report.Errors() != 1 {
+		t.Fatal(report)
+	}
+	var cash, receipts int
+	if err := b.owner.QueryRow(t.Context(), "SELECT sum(gross_cents),count(receipt_id) FROM bookings").Scan(&cash, &receipts); err != nil || cash != 11900 || receipts < 1 {
+		t.Fatalf("cash %d receipts %d: %v", cash, receipts, err)
+	}
+}
+
+func TestMatchingIncomeInTheSameZIP(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{withReplacement: true, tables: map[string][]string{
+		dataimport.Customers:   batch().tables[dataimport.Customers],
+		dataimport.Invoices:    {"RE-20240001;;;C1;2024-03-01;;;;;100;19;;;;119;;;a.pdf"},
+		dataimport.Payments:    {"P;RE-20240001;2024-05-01;119;Bank;;;"},
+		dataimport.OtherIncome: {"I1;2024-05-01;Bank;Workshop;taxable_income;19;119.00;;;;"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice"}}
+	before := b.state()
+	if report := b.check(s.zip(t)); report.Errors() != 1 || report.Problems[0].Column != "replace_income" {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+	s.tables[dataimport.Payments][0] += "distinct"
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if b.state()["bookings"] != 2 {
+		t.Fatal("missing separate receipt")
+	}
+}
+
+func TestReplacementAfterClose(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	income := source{tables: map[string][]string{dataimport.OtherIncome: {"I1;2024-12-29;Bank;Workshop;taxable_income;19;119.00;;;2025;"}}}
+	if _, err := b.add(income.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s := source{withReplacement: true, tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20240001;;;C1;2024-03-01;;;;;100;19;;;;119;;;a.pdf"},
+		dataimport.Payments:  {"P;RE-20240001;2024-12-29;119;Bank;;;"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice"}}
+	report := b.check(s.zip(t))
+	if len(report.Matches) != 1 || !report.Matches[0].Eligible {
+		t.Fatal(report)
+	}
+	s.tables[dataimport.Payments][0] += report.Matches[0].BookingID
+	b.exec(`INSERT INTO year_closings (id, business_id, tax_year, revision, figures, figures_sha256, note, created_by)
+ VALUES (uuidv7(), $1, 2025, 1, 'x', sha256('x'), '', $2)`, business, person)
+	before := b.state()
+	if report = b.check(s.zip(t)); report.Errors() != 1 || len(report.Matches) != 1 || report.Matches[0].Eligible {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+}
+
+func TestDemotionDuringImport(t *testing.T) {
+	t.Parallel()
+	for _, commit := range []bool{false, true} {
+		b := newBooks(t)
+		before := b.state()
+		content := batch().zip(t)
+		b.exec("BEGIN; SELECT id FROM businesses FOR NO KEY UPDATE; UPDATE memberships SET role='member'")
+		result := make(chan error, 1)
+		go func() {
+			if commit {
+				_, err := b.add(content)
+				result <- err
+				return
+			}
+			_, err := b.service.Check(t.Context(), business, person, bytes.NewReader(content))
+			result <- err
+		}()
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			var waiting bool
+			if err := b.owner.QueryRow(t.Context(), "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid)))").Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			if waiting {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("import never waited for business")
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		b.exec("COMMIT")
+		if err := <-result; code(err) != problem.Forbidden {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff(before, b.state()); diff != "" {
+			t.Fatal(diff)
+		}
+	}
+}
+
+func historicalSource() source {
+	return source{tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20230001;;;C1;2023-03-01;;;;;100;19;;;;119;;;a.pdf"},
+	}, files: batch().files}
+}
+
+func TestHistoricalCeiling(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	s.tables[dataimport.Invoices] = append(s.tables[dataimport.Invoices],
+		"RE-20230001-1;correction;RE-20230001;C1;2023-04-01;;;;;50;9.50;;;;59.50;;;b.pdf",
+		"ST-1;cancellation;RE-20230001;C1;2023-05-01;;;;;;;;;;;;;d.pdf")
+	for _, row := range []string{"2023-02-28;1", "2023-04-01;60", "2023-05-01;1", "2023-06-01;1"} {
+		s.tables[dataimport.Payments] = []string{"H;RE-20230001;" + row + ";;;"}
+		if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused || b.state()["documents"] != 0 {
+			t.Fatal(row, err)
+		}
+	}
+	s.tables[dataimport.Payments] = []string{"H;RE-20230001;2023-03-31;119;;;", "R;RE-20230001;2024-01-03;-119;Bank;;"}
+	if report := b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	for _, day := range []string{"2023-03-31", "2023-03-30"} {
+		s.tables[dataimport.Payments] = []string{"late;RE-20230001;" + day + ";1;;;"}
+		before := b.state()
+		if report := b.check(s.zip(t)); report.Errors() != 1 {
+			t.Errorf("%s check: %v", day, report)
+		}
+		if diff := cmp.Diff(before, b.state()); diff != "" {
+			t.Fatal(diff)
+		}
+		if _, err := b.add(s.zip(t)); code(err) != problem.ImportRefused {
+			t.Errorf("%s import: %v", day, err)
+		}
+		if diff := cmp.Diff(before, b.state()); diff != "" {
+			t.Fatal(diff)
+		}
+	}
+}
+
+func TestHistoricalCeilingAfterIncrease(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	s.tables[dataimport.Invoices] = append(s.tables[dataimport.Invoices],
+		"RE-20230001-1;correction;RE-20230001;C1;2023-04-01;;;;;200;38;;;;238;;;b.pdf")
+	s.tables[dataimport.Payments] = []string{"later;RE-20230001;2023-04-02;119;;;"}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s.tables[dataimport.Payments] = []string{"early;RE-20230001;2023-03-30;119;;;"}
+	if report := b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.state()["historical_payments"]; got != 2 {
+		t.Fatal(got)
+	}
+}
+
+func TestHistoricalLimit(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	b.exec("INSERT INTO historical_payments(id,business_id,document_id,payment_date,amount_cents) SELECT gen_random_uuid(),business_id,id,'2023-12-01',1 FROM documents CROSS JOIN generate_series(1,9999)")
+	for i, row := range []string{"last;RE-20230001;2023-12-01;0.01;;;", "extra;RE-20230001;2023-12-02;0.01;;;", "normal;RE-20230001;2024-01-11;19;Bank;;"} {
+		s.tables[dataimport.Payments] = []string{row}
+		_, err := b.add(s.zip(t))
+		if i == 1 && code(err) != problem.ImportRefused || i != 1 && err != nil {
+			t.Fatal(row, err)
+		}
+	}
+	if b.state()["historical_payments"] != 10000 || b.state()["bookings"] != 1 {
+		t.Fatal(b.state())
+	}
+}
+
+func TestBatchCustomerCollision(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	id := uuid.NewString()
+	s.tables[dataimport.Customers][0] = strings.Replace(s.tables[dataimport.Customers][0], "C1", id, 1)
+	s.tables[dataimport.Invoices][0] = strings.Replace(s.tables[dataimport.Invoices][0], "C1", id, 1)
+	content := s.zip(t)
+	_, err := b.service.Import(t.Context(), business, person, "documents.zip", dataimport.ReviewedArchive{Reader: bytes.NewReader(content), SelectedCustomers: map[string]bool{id: true}})
+	if code(err) != problem.ImportRefused || b.state()["customers"] != 0 {
+		t.Fatal(err)
+	}
+	if _, err = b.add(content); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestStagedQuote(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	delete(s.tables, dataimport.Invoices)
+	s.tables[dataimport.Quotes] = []string{"Q-1;C1;2023-02-01;2023-03-01;accepted;;100;19;;;;119;27;2023;a.pdf"}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s.withQuoteLink = true
+	s.tables = map[string][]string{dataimport.Invoices: {"RE-20230001;;;C1;2023-03-01;;;;;100;19;;;;119;;;b.pdf;Q-1"}}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	var linked bool
+	if err := b.owner.QueryRow(t.Context(), "SELECT source_quote_id IS NOT NULL FROM documents WHERE type='invoice'").Scan(&linked); err != nil || !linked {
+		t.Fatal(err)
+	}
+}
+
+func TestPaymentYearBoundary(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	for _, row := range []string{"2023-12-21;1;Bank;;2024", "2024-01-10;1;Bank;;2023", "2023-12-22;1;;;2024"} {
+		s.tables[dataimport.Payments] = []string{"P;RE-20230001;" + row}
+		if report := b.check(s.zip(t)); report.Errors() == 0 {
+			t.Fatal(row)
+		}
+	}
+	s.tables[dataimport.Payments] = []string{"P;RE-20230001;2023-12-22;1;Bank;;2024"}
+	if report := b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if b.state()["tax_year_assignments"] != 1 || b.state()["historical_payments"] != 0 {
+		t.Fatal(b.state())
+	}
+}
+
+func TestConcurrentReplacement(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	income := source{tables: map[string][]string{dataimport.OtherIncome: batch().tables[dataimport.OtherIncome]}, files: batch().files}
+	if _, err := b.add(income.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s := historicalSource()
+	s.withReplacement = true
+	s.tables[dataimport.Payments] = []string{"P;RE-20230001;2024-05-01;119;Bank;;;"}
+	match := b.check(s.zip(t)).Matches[0]
+	s.tables[dataimport.Payments][0] += match.BookingID
+	content := s.zip(t)
+	result := make(chan error, 1)
+	go func() {
+		_, err := b.service.Books.ReverseBooking(t.Context(), business, person, uuid.MustParse(match.BookingID))
+		result <- err
+	}()
+	_, importErr := b.add(content)
+	reverseErr := <-result
+	if importErr == nil {
+		if code(reverseErr) != problem.AlreadyReversed || b.state()["bookings"] != 3 {
+			t.Fatal(reverseErr, b.state())
+		}
+	} else if code(importErr) != problem.ImportRefused || reverseErr != nil || b.state()["bookings"] != 2 || b.state()["documents"] != 0 {
+		t.Fatal(importErr, reverseErr, b.state())
 	}
 }

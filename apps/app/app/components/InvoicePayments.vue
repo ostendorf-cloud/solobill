@@ -105,6 +105,9 @@ async function reverse() {
       <SettlementBadge v-if="settlement.status" :status="settlement.status" />
     </div>
     <FactList :items="facts" />
+    <p v-for="(entry, index) in invoice.historical_payments" :key="index">
+      {{ t('pdfImport.historical') }} · {{ day(entry.date) }} · {{ money(entry.amount_cents) }}
+    </p>
     <div v-if="writes" class="flex flex-wrap gap-3">
       <UiButton
         v-if="payable"

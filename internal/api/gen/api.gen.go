@@ -940,6 +940,7 @@ const (
 	ImportTableInvoices    DataImportTableTable = "invoices"
 	ImportTableOtherIncome DataImportTableTable = "other_income"
 	ImportTablePayments    DataImportTableTable = "payments"
+	ImportTableQuotes      DataImportTableTable = "quotes"
 )
 
 // Valid indicates whether the value is a known member of the DataImportTableTable enum.
@@ -958,6 +959,8 @@ func (e DataImportTableTable) Valid() bool {
 	case ImportTableOtherIncome:
 		return true
 	case ImportTablePayments:
+		return true
+	case ImportTableQuotes:
 		return true
 	default:
 		return false
@@ -2701,6 +2704,60 @@ func (e ListBankTransactionsParamsState) Valid() bool {
 	}
 }
 
+// Defines values for CheckPdfImportMultipartBodySource.
+const (
+	CheckPdfImportMultipartBodySourceLexoffice  CheckPdfImportMultipartBodySource = "lexoffice"
+	CheckPdfImportMultipartBodySourcePapierkram CheckPdfImportMultipartBodySource = "papierkram"
+)
+
+// Valid indicates whether the value is a known member of the CheckPdfImportMultipartBodySource enum.
+func (e CheckPdfImportMultipartBodySource) Valid() bool {
+	switch e {
+	case CheckPdfImportMultipartBodySourceLexoffice:
+		return true
+	case CheckPdfImportMultipartBodySourcePapierkram:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CommitPdfImportMultipartBodySource.
+const (
+	CommitPdfImportMultipartBodySourceLexoffice  CommitPdfImportMultipartBodySource = "lexoffice"
+	CommitPdfImportMultipartBodySourcePapierkram CommitPdfImportMultipartBodySource = "papierkram"
+)
+
+// Valid indicates whether the value is a known member of the CommitPdfImportMultipartBodySource enum.
+func (e CommitPdfImportMultipartBodySource) Valid() bool {
+	switch e {
+	case CommitPdfImportMultipartBodySourceLexoffice:
+		return true
+	case CommitPdfImportMultipartBodySourcePapierkram:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreviewPdfImportMultipartBodySource.
+const (
+	PreviewPdfImportMultipartBodySourceLexoffice  PreviewPdfImportMultipartBodySource = "lexoffice"
+	PreviewPdfImportMultipartBodySourcePapierkram PreviewPdfImportMultipartBodySource = "papierkram"
+)
+
+// Valid indicates whether the value is a known member of the PreviewPdfImportMultipartBodySource enum.
+func (e PreviewPdfImportMultipartBodySource) Valid() bool {
+	switch e {
+	case PreviewPdfImportMultipartBodySourceLexoffice:
+		return true
+	case PreviewPdfImportMultipartBodySourcePapierkram:
+		return true
+	default:
+		return false
+	}
+}
+
 // Asset An entry of the register. It is never changed; a reversal undoes it.
 type Asset struct {
 	// AcquiredOn Example: 2026-03-04
@@ -4019,7 +4076,8 @@ type DataImportReport struct {
 	// ErrorCount An import needs 0.
 	//
 	// Example: 0
-	ErrorCount int32 `json:"error_count"`
+	ErrorCount    int32          `json:"error_count"`
+	IncomeMatches *[]IncomeMatch `json:"income_matches,omitempty"`
 
 	// ProblemCount All problems.
 	//
@@ -4336,6 +4394,30 @@ type FiledFiguresInput struct {
 	} `json:"amounts"`
 }
 
+// HistoricalPayment defines model for HistoricalPayment.
+type HistoricalPayment struct {
+	// AmountCents Example: 4000
+	AmountCents int64 `json:"amount_cents"`
+
+	// Date Example: 2023-12-28
+	Date openapi_types.Date `json:"date"`
+}
+
+// IncomeMatch defines model for IncomeMatch.
+type IncomeMatch struct {
+	// BookingId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	BookingId openapi_types.UUID `json:"booking_id"`
+
+	// Description Example: Workshop
+	Description string `json:"description"`
+
+	// Eligible Example: true
+	Eligible bool `json:"eligible"`
+
+	// Payment Example: P1
+	Payment string `json:"payment"`
+}
+
 // IncomeSurplusStatement The statement of a year.
 type IncomeSurplusStatement struct {
 	// Closed Example: false
@@ -4420,7 +4502,8 @@ type Invoice struct {
 	DueDate *openapi_types.Date `json:"due_date,omitempty"`
 
 	// EInvoice For an issued document the formats it was issued in. For a draft the formats it would be issued in today. A document that was issued in a format stays in it, and no other one gets it later.
-	EInvoice *EInvoiceFormats `json:"e_invoice,omitempty"`
+	EInvoice           *EInvoiceFormats     `json:"e_invoice,omitempty"`
+	HistoricalPayments *[]HistoricalPayment `json:"historical_payments,omitempty"`
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	Id openapi_types.UUID `json:"id"`
@@ -5223,6 +5306,51 @@ type PaymentTerms struct {
 	Items []PaymentTerm `json:"items"`
 }
 
+// PdfFields Named columns of quotes.csv or invoices.csv, with decimal amounts in EUR. The file is taken from the upload.
+//
+// Example: {"gross":"100.00","issue_date":"2023-12-01","number":"RE-20230001"}
+type PdfFields map[string]string
+
+// PdfPreview defines model for PdfPreview.
+type PdfPreview struct {
+	Documents []PdfReview `json:"documents"`
+}
+
+// PdfReview defines model for PdfReview.
+type PdfReview struct {
+	// Confirmed Example: false
+	Confirmed bool `json:"confirmed"`
+
+	// Customer Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID. A UUID that also names an import reference is ambiguous and refused.
+	Customer map[string]string `json:"customer"`
+
+	// Fields Named columns of quotes.csv or invoices.csv, with decimal amounts in EUR. The file is taken from the upload.
+	//
+	// Example: {"gross":"100.00","issue_date":"2023-12-01","number":"RE-20230001"}
+	Fields PdfFields `json:"fields"`
+
+	// Id SHA-256 of the original in lowercase hexadecimal.
+	//
+	// Example: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+	Id string `json:"id"`
+
+	// Kind invoice or quote
+	//
+	// Example: invoice
+	Kind string `json:"kind"`
+
+	// Payments payments.csv columns including reference, date, amount, account, tax_year and replace_income (booking UUID or distinct).
+	Payments []map[string]string `json:"payments"`
+
+	// Sources Origin of each suggestion, xml, pdf or csv.
+	Sources map[string]string `json:"sources"`
+
+	// Warnings manual requires entry by hand, unsupported indicates unsupported content, unmatched means no unique list match, conflict:<field> indicates differing suggestions including conflict:kind.
+	//
+	// Example: ["manual"]
+	Warnings []string `json:"warnings"`
+}
+
 // Problem An error as in RFC 9457.
 type Problem struct {
 	// Code The stable name of the error.
@@ -5305,6 +5433,14 @@ type Quote struct {
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	Id openapi_types.UUID `json:"id"`
+
+	// Imported Example: false
+	Imported *bool `json:"imported,omitempty"`
+
+	// ImportedQuoteStatus Open, accepted or declined at import.
+	//
+	// Example: accepted
+	ImportedQuoteStatus *string `json:"imported_quote_status,omitempty"`
 
 	// Invoices The invoices made from the quote, the newest first.
 	Invoices []DocumentReference `json:"invoices"`
@@ -5545,6 +5681,14 @@ type QuoteSummary struct {
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	Id openapi_types.UUID `json:"id"`
+
+	// Imported Example: false
+	Imported *bool `json:"imported,omitempty"`
+
+	// ImportedQuoteStatus Open, accepted or declined at import.
+	//
+	// Example: accepted
+	ImportedQuoteStatus *string `json:"imported_quote_status,omitempty"`
 
 	// IssueDate Example: 2026-03-04
 	IssueDate *openapi_types.Date `json:"issue_date,omitempty"`
@@ -6419,6 +6563,52 @@ type CheckDataImportMultipartBody struct {
 	File openapi_types.File `json:"file"`
 }
 
+// CheckPdfImportMultipartBody defines body for CheckPdfImport for multipart/form-data ContentType.
+type CheckPdfImportMultipartBody struct {
+	Files []openapi_types.File `json:"files"`
+
+	// Review JSON array of confirmed PdfReview objects in file order, up to 1 MiB. Replace the sample id with the preview hash.
+	//
+	// Example: [{"id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","kind":"invoice","fields":{"number":"OLD-1","customer":"C1","issue_date":"2023-12-01","gross":"100","net_0":"100","sequence":"22","sequence_year":"2023"},"customer":{"name":"Example GmbH"},"payments":[{"reference":"H","date":"2023-12-05","amount":"40"}],"confirmed":true,"sources":{},"warnings":[]}]
+	Review string `json:"review"`
+
+	// Source Example: lexoffice
+	Source CheckPdfImportMultipartBodySource `json:"source"`
+}
+
+// CheckPdfImportMultipartBodySource defines model for CheckPdfImportMultipartBody.Source.
+type CheckPdfImportMultipartBodySource string
+
+// CommitPdfImportMultipartBody defines body for CommitPdfImport for multipart/form-data ContentType.
+type CommitPdfImportMultipartBody struct {
+	Files []openapi_types.File `json:"files"`
+
+	// Review JSON array of confirmed PdfReview objects in file order, up to 1 MiB. Replace the sample id with the preview hash.
+	//
+	// Example: [{"id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","kind":"invoice","fields":{"number":"OLD-1","customer":"C1","issue_date":"2023-12-01","gross":"100","net_0":"100","sequence":"22","sequence_year":"2023"},"customer":{"name":"Example GmbH"},"payments":[{"reference":"H","date":"2023-12-05","amount":"40"}],"confirmed":true,"sources":{},"warnings":[]}]
+	Review string `json:"review"`
+
+	// Source Example: lexoffice
+	Source CommitPdfImportMultipartBodySource `json:"source"`
+}
+
+// CommitPdfImportMultipartBodySource defines model for CommitPdfImportMultipartBody.Source.
+type CommitPdfImportMultipartBodySource string
+
+// PreviewPdfImportMultipartBody defines body for PreviewPdfImport for multipart/form-data ContentType.
+type PreviewPdfImportMultipartBody struct {
+	Files []openapi_types.File `json:"files"`
+
+	// Lists Optional UTF-8 invoice or quote CSVs up to 1 MiB each.
+	Lists *[]openapi_types.File `json:"lists,omitempty"`
+
+	// Source Example: lexoffice
+	Source PreviewPdfImportMultipartBodySource `json:"source"`
+}
+
+// PreviewPdfImportMultipartBodySource defines model for PreviewPdfImportMultipartBody.Source.
+type PreviewPdfImportMultipartBodySource string
+
 // ListExpensesParams defines parameters for ListExpenses.
 type ListExpensesParams struct {
 	// Limit How many items a page holds.
@@ -6659,6 +6849,15 @@ type ImportDataMultipartRequestBody ImportDataMultipartBody
 // CheckDataImportMultipartRequestBody defines body for CheckDataImport for multipart/form-data ContentType.
 type CheckDataImportMultipartRequestBody CheckDataImportMultipartBody
 
+// CheckPdfImportMultipartRequestBody defines body for CheckPdfImport for multipart/form-data ContentType.
+type CheckPdfImportMultipartRequestBody CheckPdfImportMultipartBody
+
+// CommitPdfImportMultipartRequestBody defines body for CommitPdfImport for multipart/form-data ContentType.
+type CommitPdfImportMultipartRequestBody CommitPdfImportMultipartBody
+
+// PreviewPdfImportMultipartRequestBody defines body for PreviewPdfImport for multipart/form-data ContentType.
+type PreviewPdfImportMultipartRequestBody PreviewPdfImportMultipartBody
+
 // RecordExpenseJSONRequestBody defines body for RecordExpense for application/json ContentType.
 type RecordExpenseJSONRequestBody = ExpenseInput
 
@@ -6874,6 +7073,15 @@ type ServerInterface interface {
 	// CheckDataImport Check a ZIP of earlier years
 	// (POST /v1/businesses/{business_id}/data-imports/check)
 	CheckDataImport(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// CheckPdfImport Check reviewed PDFs without saving
+	// (POST /v1/businesses/{business_id}/data-imports/pdfs/check)
+	CheckPdfImport(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// CommitPdfImport Import confirmed original PDFs
+	// (POST /v1/businesses/{business_id}/data-imports/pdfs/commit)
+	CommitPdfImport(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// PreviewPdfImport Read suggestions from original PDFs
+	// (POST /v1/businesses/{business_id}/data-imports/pdfs/preview)
+	PreviewPdfImport(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// GetDepreciation The figures of a year
 	// (GET /v1/businesses/{business_id}/depreciation/{year})
 	GetDepreciation(w http.ResponseWriter, r *http.Request, businessId BusinessId, year int32)
@@ -8644,6 +8852,84 @@ func (siw *ServerInterfaceWrapper) CheckDataImport(w http.ResponseWriter, r *htt
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CheckDataImport(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckPdfImport operation middleware
+func (siw *ServerInterfaceWrapper) CheckPdfImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckPdfImport(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CommitPdfImport operation middleware
+func (siw *ServerInterfaceWrapper) CommitPdfImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CommitPdfImport(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// PreviewPdfImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewPdfImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewPdfImport(w, r, businessId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -12086,6 +12372,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/tax-years/{year}/reopen", wrapper.ReopenTaxYear)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/export", wrapper.ExportBusiness)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/data-import-template", wrapper.GetDataImportTemplate)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports/pdfs/preview", wrapper.PreviewPdfImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports/pdfs/check", wrapper.CheckPdfImport)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports/pdfs/commit", wrapper.CommitPdfImport)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports/check", wrapper.CheckDataImport)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports", wrapper.ListDataImports)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/data-imports", wrapper.ImportData)
@@ -15575,6 +15864,375 @@ func (response CheckDataImport413ApplicationProblemPlusJSONResponse) VisitCheckD
 type CheckDataImport503ApplicationProblemPlusJSONResponse Problem
 
 func (response CheckDataImport503ApplicationProblemPlusJSONResponse) VisitCheckDataImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPdfImportRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *multipart.Reader
+}
+
+type CheckPdfImportResponseObject interface {
+	VisitCheckPdfImportResponse(w http.ResponseWriter) error
+}
+
+type CheckPdfImport200JSONResponse DataImportReport
+
+func (response CheckPdfImport200JSONResponse) VisitCheckPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPdfImport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CheckPdfImport400ApplicationProblemPlusJSONResponse) VisitCheckPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPdfImport401ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckPdfImport401ApplicationProblemPlusJSONResponse) VisitCheckPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPdfImport403ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckPdfImport403ApplicationProblemPlusJSONResponse) VisitCheckPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPdfImport404ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckPdfImport404ApplicationProblemPlusJSONResponse) VisitCheckPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPdfImport409ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckPdfImport409ApplicationProblemPlusJSONResponse) VisitCheckPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPdfImport413ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckPdfImport413ApplicationProblemPlusJSONResponse) VisitCheckPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CheckPdfImport503ApplicationProblemPlusJSONResponse Problem
+
+func (response CheckPdfImport503ApplicationProblemPlusJSONResponse) VisitCheckPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitPdfImportRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *multipart.Reader
+}
+
+type CommitPdfImportResponseObject interface {
+	VisitCommitPdfImportResponse(w http.ResponseWriter) error
+}
+
+type CommitPdfImport201JSONResponse DataImport
+
+func (response CommitPdfImport201JSONResponse) VisitCommitPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitPdfImport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CommitPdfImport400ApplicationProblemPlusJSONResponse) VisitCommitPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitPdfImport401ApplicationProblemPlusJSONResponse Problem
+
+func (response CommitPdfImport401ApplicationProblemPlusJSONResponse) VisitCommitPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitPdfImport403ApplicationProblemPlusJSONResponse Problem
+
+func (response CommitPdfImport403ApplicationProblemPlusJSONResponse) VisitCommitPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitPdfImport404ApplicationProblemPlusJSONResponse Problem
+
+func (response CommitPdfImport404ApplicationProblemPlusJSONResponse) VisitCommitPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitPdfImport409ApplicationProblemPlusJSONResponse Problem
+
+func (response CommitPdfImport409ApplicationProblemPlusJSONResponse) VisitCommitPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitPdfImport413ApplicationProblemPlusJSONResponse Problem
+
+func (response CommitPdfImport413ApplicationProblemPlusJSONResponse) VisitCommitPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CommitPdfImport503ApplicationProblemPlusJSONResponse Problem
+
+func (response CommitPdfImport503ApplicationProblemPlusJSONResponse) VisitCommitPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPdfImportRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *multipart.Reader
+}
+
+type PreviewPdfImportResponseObject interface {
+	VisitPreviewPdfImportResponse(w http.ResponseWriter) error
+}
+
+type PreviewPdfImport200JSONResponse PdfPreview
+
+func (response PreviewPdfImport200JSONResponse) VisitPreviewPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPdfImport400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewPdfImport400ApplicationProblemPlusJSONResponse) VisitPreviewPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPdfImport401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewPdfImport401ApplicationProblemPlusJSONResponse) VisitPreviewPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPdfImport403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewPdfImport403ApplicationProblemPlusJSONResponse) VisitPreviewPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPdfImport404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewPdfImport404ApplicationProblemPlusJSONResponse) VisitPreviewPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPdfImport409ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewPdfImport409ApplicationProblemPlusJSONResponse) VisitPreviewPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPdfImport413ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewPdfImport413ApplicationProblemPlusJSONResponse) VisitPreviewPdfImportResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewPdfImport503ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewPdfImport503ApplicationProblemPlusJSONResponse) VisitPreviewPdfImportResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
@@ -23136,6 +23794,15 @@ type StrictServerInterface interface {
 	// CheckDataImport Check a ZIP of earlier years
 	// (POST /v1/businesses/{business_id}/data-imports/check)
 	CheckDataImport(ctx context.Context, request CheckDataImportRequestObject) (CheckDataImportResponseObject, error)
+	// CheckPdfImport Check reviewed PDFs without saving
+	// (POST /v1/businesses/{business_id}/data-imports/pdfs/check)
+	CheckPdfImport(ctx context.Context, request CheckPdfImportRequestObject) (CheckPdfImportResponseObject, error)
+	// CommitPdfImport Import confirmed original PDFs
+	// (POST /v1/businesses/{business_id}/data-imports/pdfs/commit)
+	CommitPdfImport(ctx context.Context, request CommitPdfImportRequestObject) (CommitPdfImportResponseObject, error)
+	// PreviewPdfImport Read suggestions from original PDFs
+	// (POST /v1/businesses/{business_id}/data-imports/pdfs/preview)
+	PreviewPdfImport(ctx context.Context, request PreviewPdfImportRequestObject) (PreviewPdfImportResponseObject, error)
 	// GetDepreciation The figures of a year
 	// (GET /v1/businesses/{business_id}/depreciation/{year})
 	GetDepreciation(ctx context.Context, request GetDepreciationRequestObject) (GetDepreciationResponseObject, error)
@@ -24630,6 +25297,105 @@ func (sh *strictHandler) CheckDataImport(w http.ResponseWriter, r *http.Request,
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CheckDataImportResponseObject); ok {
 		if err := validResponse.VisitCheckDataImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CheckPdfImport operation middleware
+func (sh *strictHandler) CheckPdfImport(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request CheckPdfImportRequestObject
+
+	request.BusinessId = businessId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CheckPdfImport(ctx, request.(CheckPdfImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CheckPdfImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CheckPdfImportResponseObject); ok {
+		if err := validResponse.VisitCheckPdfImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CommitPdfImport operation middleware
+func (sh *strictHandler) CommitPdfImport(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request CommitPdfImportRequestObject
+
+	request.BusinessId = businessId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CommitPdfImport(ctx, request.(CommitPdfImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CommitPdfImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CommitPdfImportResponseObject); ok {
+		if err := validResponse.VisitCommitPdfImportResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewPdfImport operation middleware
+func (sh *strictHandler) PreviewPdfImport(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request PreviewPdfImportRequestObject
+
+	request.BusinessId = businessId
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewPdfImport(ctx, request.(PreviewPdfImportRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewPdfImport")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewPdfImportResponseObject); ok {
+		if err := validResponse.VisitPreviewPdfImportResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

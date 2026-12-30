@@ -106,6 +106,9 @@ func (s *Service) execute(ctx context.Context, r *run, keep func() error) error 
 	check := business.Allow(r.businessID, r.user, business.Owner)
 	return db.InBusinessTx(ctx, s.Pool, r.businessID, func(q *sqlcgen.Queries) error {
 		r.q = q
+		if _, err := q.LockBusiness(ctx, r.businessID); err != nil {
+			return fmt.Errorf("lock the business: %w", err)
+		}
 		if err := check(ctx, q); err != nil {
 			return err
 		}

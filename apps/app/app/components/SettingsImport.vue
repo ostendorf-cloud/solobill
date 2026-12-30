@@ -136,6 +136,10 @@ const moment = (value: string) => day(todayInBerlin(new Date(value)))
             <span v-if="table.table !== 'customers'" class="tabular-nums">{{ money(table.sum_cents) }}</span>
           </li>
         </ul>
+        <p v-for="match in report.income_matches" :key="match.payment + match.booking_id" class="break-words">
+          {{ match.payment }} · {{ match.description }} ·
+          {{ match.eligible ? match.booking_id : t('pdfImport.locked') }} · {{ t('pdfImport.resolve') }}
+        </p>
         <ul v-if="report.problems.length" class="divide-y rounded-lg border bg-card">
           <li
             v-for="(problem, index) in report.problems"

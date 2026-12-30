@@ -105,7 +105,7 @@ func (s *Service) read(ctx context.Context, q *sqlcgen.Queries, business, id uui
 		return View{}, fmt.Errorf("read the document: %w", err)
 	}
 	view := View{
-		ID: doc.ID, Type: doc.Type, Cancellation: doc.Cancellation, Imported: doc.Imported, State: doc.State, Revision: doc.Revision,
+		ID: doc.ID, Type: doc.Type, Cancellation: doc.Cancellation, Imported: doc.Imported, ImportedQuoteStatus: doc.ImportedQuoteStatus, State: doc.State, Revision: doc.Revision,
 		VATRegime: doc.VatRegime, IssueDate: doc.IssueDate, Draft: draftOf(sqlcgen.LockDocumentRow(doc), []Line{}),
 		Invoices: []Reference{},
 	}
@@ -135,6 +135,10 @@ func (s *Service) settle(ctx context.Context, q *sqlcgen.Queries, business uuid.
 	}
 	settlement := Settle(view.Totals.GrandTotalCents, doc.Cancellation, doc.DueDate, sums[root], Today(s.Now()))
 	view.Settlement = &settlement
+	view.HistoricalPayments, err = q.ListHistoricalPayments(ctx, sqlcgen.ListHistoricalPaymentsParams{BusinessID: business, DocumentID: root})
+	if err != nil {
+		return fmt.Errorf("read historical payments: %w", err)
+	}
 	return nil
 }
 
@@ -315,6 +319,7 @@ type Summary struct {
 	Cancellation, Superseded bool
 	// Imported is set for a document from an earlier year.
 	Imported              bool
+	ImportedQuoteStatus   *string
 	CustomerName          string
 	IssueDate, ValidUntil *time.Time
 	GrossCents            int64
@@ -375,7 +380,7 @@ func summaries(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, kind
 	for i, r := range rows {
 		out[i] = Summary{
 			ID: r.ID, CustomerID: r.CustomerID, Type: r.Type, State: r.State, CustomerName: r.CustomerName,
-			Cancellation: r.Cancellation, Superseded: r.Superseded, Imported: r.Imported, IssueDate: r.IssueDate, ValidUntil: r.ValidUntil,
+			Cancellation: r.Cancellation, Superseded: r.Superseded, Imported: r.Imported, ImportedQuoteStatus: r.ImportedQuoteStatus, IssueDate: r.IssueDate, ValidUntil: r.ValidUntil,
 			CreatedAt: r.CreatedAt,
 		}
 		if r.State == StateIssued {

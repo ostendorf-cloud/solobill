@@ -307,7 +307,9 @@ type request struct {
 func (f *fixture) do(r request) *httptest.ResponseRecorder {
 	var body io.Reader
 	contentType := "application/json"
-	if u, ok := r.body.(upload); ok {
+	if u, ok := r.body.(interface {
+		encode(*testing.T) (io.Reader, string)
+	}); ok {
 		body, contentType = u.encode(f.t)
 	} else if r.body != nil {
 		data, err := json.Marshal(r.body)

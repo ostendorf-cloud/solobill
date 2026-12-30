@@ -12,7 +12,7 @@ Sole traders in Germany, with or without VAT, and the people who help them with 
 
 A person signs in through an OpenID provider, or afterwards with a password or a passkey, and manages their own account: name, picture, sign-in, download and deletion. With operator mail, deletion needs confirmation by email. Account mail uses only the operator’s relay. A business without another member is deleted with the last member’s account. They set up a business, with its tax numbers, VAT periods and number format. Others join by invitation as owner, member or reader. They keep customers, write a draft invoice in German or English, and issue it. Issuing gives the next number of the year and freezes what the invoice prints. The PDF is rendered once and stored. An owner can set a logo, which documents issued afterwards print.
 
-An owner imports the books of 2024 and later from one ZIP file with CSV tables and the original files. A person enters the figures of a filed statement, and solobill compares them.
+An owner reviews invoice and quote PDFs from Lexware Office or Papierkram alongside the originals and imports them with confirmed payments and quote responses. Payments before the books began reduce the balance without a booking. An owner imports the books of 2024 and later from one ZIP file with CSV tables and the original files. A person enters the figures of a filed statement, and solobill compares them.
 
 Owners and members can download an issued invoice or quote or email the same PDF through the business’s mail server. Owners configure the server, templates and optional blind copy. The business archives correspondence separately. Sending history lasts 90 days.
 
@@ -47,7 +47,7 @@ An invoice whose data is complete is issued as a ZUGFeRD e-invoice, and offers a
 - No deduction under § 7g EStG, no schedule for electric vehicles, no assets brought in from private property.
 - No removal of a stored file: a receipt has to be kept unchanged.
 - No tax advice: it cannot judge the case of a person.
-- No import from the files of another program: the tables of solobill are filled in.
+- No vendor sign-in, synchronization or optical character recognition.
 - No change of an issued invoice: the recipient has that document.
 - No currency but the euro: amounts and tax notes are made for Germany.
 

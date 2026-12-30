@@ -547,8 +547,13 @@ func optionalReference(r *invoice.Reference) *gen.DocumentReference {
 
 func invoiceOf(v invoice.View) gen.Invoice {
 	d := v.Draft
+	history := []gen.HistoricalPayment{}
+	for _, h := range v.HistoricalPayments {
+		history = append(history, gen.HistoricalPayment{Date: *dateOf(&h.PaymentDate), AmountCents: h.AmountCents})
+	}
 	out := gen.Invoice{
-		Id: v.ID, Type: gen.InvoiceType(v.Type), Cancellation: v.Cancellation, Imported: v.Imported, State: gen.InvoiceState(v.State),
+		HistoricalPayments: &history,
+		Id:                 v.ID, Type: gen.InvoiceType(v.Type), Cancellation: v.Cancellation, Imported: v.Imported, State: gen.InvoiceState(v.State),
 		Revision: v.Revision, VatRegime: gen.InvoiceVatRegime(v.VATRegime), Number: v.Number, IssueDate: dateOf(v.IssueDate),
 		CustomerId: d.CustomerID, CustomerName: v.CustomerName, Language: gen.InvoiceLanguage(d.Language),
 		ServiceDateFrom: dateOf(d.ServiceDateFrom), ServiceDateTo: dateOf(d.ServiceDateTo), DueDate: dateOf(d.DueDate),
@@ -583,6 +588,7 @@ func quoteOf(v invoice.View) gen.Quote {
 		lines[i] = gen.QuoteLine{Position: l.Position, Description: l.Description, QuantityThousandths: l.QuantityThousandths, Unit: gen.QuoteLineUnit(l.Unit), UnitPriceCents: l.UnitPriceCents, VatRatePermyriad: l.VatRatePermyriad, NetCents: l.NetCents, Discount: quoteDiscount(d.Lines[i].Discount, d.Lines[i].DiscountReason)}
 	}
 	out := gen.Quote{
+		Imported: &v.Imported, ImportedQuoteStatus: v.ImportedQuoteStatus,
 		Id: v.ID, State: gen.QuoteState(v.State), Revision: v.Revision, VatRegime: gen.QuoteVatRegime(v.VATRegime),
 		Number: v.Number, IssueDate: dateOf(v.IssueDate), ValidUntil: dateOf(d.ValidUntil), CustomerId: d.CustomerID,
 		CustomerName: v.CustomerName, Language: gen.QuoteLanguage(d.Language), Notes: d.Notes,

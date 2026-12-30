@@ -142,6 +142,10 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			func(after uuid.UUID) ([]sqlcgen.BookingLine, error) {
 				return q.ExportBookingLines(ctx, sqlcgen.ExportBookingLinesParams{BusinessID: b, After: after, MaxRows: page})
 			}),
+		tableFrom("historical_payments", "Invoice payments before the books began", func(r sqlcgen.HistoricalPayment) uuid.UUID { return r.ID }, nil,
+			func(after uuid.UUID) ([]sqlcgen.HistoricalPayment, error) {
+				return q.ExportHistoricalPayments(ctx, sqlcgen.ExportHistoricalPaymentsParams{BusinessID: b, After: after, MaxRows: page})
+			}),
 		tableFrom("write_offs", "Written off rests of invoices", func(r sqlcgen.WriteOff) uuid.UUID { return r.ID }, nil,
 			func(after uuid.UUID) ([]sqlcgen.WriteOff, error) {
 				return q.ExportWriteOffs(ctx, sqlcgen.ExportWriteOffsParams{BusinessID: b, After: after, MaxRows: page})

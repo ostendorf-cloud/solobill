@@ -150,6 +150,71 @@ func (q *Queries) GetWriteOff(ctx context.Context, arg GetWriteOffParams) (GetWr
 	return i, err
 }
 
+const historicalPaymentPeaks = `-- name: HistoricalPaymentPeaks :many
+WITH movements AS (
+    SELECT id, payment_date, amount_cents AS amount FROM historical_payments
+    WHERE business_id = $1 AND document_id = $2
+    UNION ALL
+    SELECT id, payment_date, gross_cents FROM bookings b
+    WHERE b.business_id = $1 AND b.document_id = $2 AND b.reverses_id IS NULL
+      AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    UNION ALL
+    SELECT NULL::uuid, $3::date, 0
+), balances AS (
+    SELECT payment_date, amount, sum(amount) OVER (ORDER BY payment_date, id) AS settled
+    FROM movements
+), periods AS (
+    SELECT day, lead(day) OVER (ORDER BY day) AS next_day
+    FROM (SELECT DISTINCT unnest($4::date[]) AS day) dates
+)
+SELECT p.day::date AS since, max(b.settled)::bigint AS peak,
+    (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries
+FROM periods p JOIN balances b ON b.payment_date >= p.day AND (p.next_day IS NULL OR b.payment_date < p.next_day)
+WHERE b.payment_date >= $3::date AND b.amount >= 0
+GROUP BY p.day ORDER BY p.day
+LIMIT 1000
+`
+
+type HistoricalPaymentPeaksParams struct {
+	BusinessID uuid.UUID
+	DocumentID uuid.UUID
+	Paid       time.Time
+	IssueDates []time.Time
+}
+
+type HistoricalPaymentPeaksRow struct {
+	Since   time.Time
+	Peak    int64
+	Entries int64
+}
+
+// Include the proposed day even if no money moved then. Only payments can
+// raise the balance, so a later refund cannot hide an earlier peak.
+func (q *Queries) HistoricalPaymentPeaks(ctx context.Context, arg HistoricalPaymentPeaksParams) ([]HistoricalPaymentPeaksRow, error) {
+	rows, err := q.db.Query(ctx, historicalPaymentPeaks,
+		arg.BusinessID,
+		arg.DocumentID,
+		arg.Paid,
+		arg.IssueDates,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HistoricalPaymentPeaksRow{}
+	for rows.Next() {
+		var i HistoricalPaymentPeaksRow
+		if err := rows.Scan(&i.Since, &i.Peak, &i.Entries); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertBooking = `-- name: InsertBooking :execrows
 INSERT INTO bookings (id, business_id, kind, document_id, money_account_id, payment_date, service_date_from,
     service_date_to, gross_cents, line_count, description, reverses_id, created_by, receipt_id)
@@ -228,6 +293,30 @@ func (q *Queries) InsertBookingLine(ctx context.Context, arg InsertBookingLinePa
 		arg.NetCents,
 		arg.VatCents,
 		arg.GrossCents,
+	)
+	return err
+}
+
+const insertHistoricalPayment = `-- name: InsertHistoricalPayment :exec
+INSERT INTO historical_payments (id,business_id,document_id,payment_date,amount_cents)
+VALUES ($1,$2,$3,$4,$5)
+`
+
+type InsertHistoricalPaymentParams struct {
+	ID          uuid.UUID
+	BusinessID  uuid.UUID
+	DocumentID  uuid.UUID
+	PaymentDate time.Time
+	AmountCents int64
+}
+
+func (q *Queries) InsertHistoricalPayment(ctx context.Context, arg InsertHistoricalPaymentParams) error {
+	_, err := q.db.Exec(ctx, insertHistoricalPayment,
+		arg.ID,
+		arg.BusinessID,
+		arg.DocumentID,
+		arg.PaymentDate,
+		arg.AmountCents,
 	)
 	return err
 }
@@ -334,8 +423,10 @@ func (q *Queries) InvoiceBalance(ctx context.Context, arg InvoiceBalanceParams) 
 
 const invoiceSums = `-- name: InvoiceSums :many
 SELECT d.id,
-    COALESCE((SELECT sum(b.gross_cents) FROM bookings b
-        WHERE b.business_id = d.business_id AND b.document_id = d.id), 0)::bigint AS paid_cents,
+    (COALESCE((SELECT sum(b.gross_cents) FROM bookings b
+        WHERE b.business_id = d.business_id AND b.document_id = d.id), 0)
+     + COALESCE((SELECT sum(h.amount_cents) FROM historical_payments h
+        WHERE h.business_id = d.business_id AND h.document_id = d.id), 0))::bigint AS paid_cents,
     COALESCE((SELECT sum(w.amount_cents) FROM write_offs w
         WHERE w.business_id = d.business_id AND w.document_id = d.id), 0)::bigint AS written_off_cents
 FROM documents d
@@ -432,6 +523,45 @@ func (q *Queries) ListExpenses(ctx context.Context, arg ListExpensesParams) ([]L
 			&i.CreatedAt,
 			&i.ReceiptID,
 			&i.Reversed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHistoricalPayments = `-- name: ListHistoricalPayments :many
+SELECT id, business_id, document_id, payment_date, amount_cents, created_at, updated_at
+FROM historical_payments WHERE business_id = $1 AND document_id = $2
+ORDER BY payment_date, id LIMIT 10001
+`
+
+type ListHistoricalPaymentsParams struct {
+	BusinessID uuid.UUID
+	DocumentID uuid.UUID
+}
+
+func (q *Queries) ListHistoricalPayments(ctx context.Context, arg ListHistoricalPaymentsParams) ([]HistoricalPayment, error) {
+	rows, err := q.db.Query(ctx, listHistoricalPayments, arg.BusinessID, arg.DocumentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HistoricalPayment{}
+	for rows.Next() {
+		var i HistoricalPayment
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.DocumentID,
+			&i.PaymentDate,
+			&i.AmountCents,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}

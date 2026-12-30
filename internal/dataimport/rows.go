@@ -52,6 +52,18 @@ func (r *run) customers() error {
 
 func (r *run) payments() error {
 	// By date, and the payments of a day before its refunds.
+	// A second table in this ZIP may also count the same receipt. Its booking
+	// has no stable ID until commit, so the owner must remove it or confirm both.
+	type receiptKey struct {
+		date   string
+		amount int64
+	}
+	incoming := map[receiptKey]string{}
+	for _, income := range r.batch.incomes {
+		if _, known := r.known[OtherIncome][income.ref]; !known && !income.broken() {
+			incoming[receiptKey{income.data.Date, income.data.Gross}] = income.ref
+		}
+	}
 	ordered := slices.Clone(r.batch.payments)
 	refund := func(i *item[paymentData]) int {
 		if i.data.Amount < 0 {
@@ -65,13 +77,41 @@ func (r *run) payments() error {
 	return each(r, Payments, ordered, func(i *item[paymentData]) (*target, error) {
 		rec, d := i.first(), i.data
 		invoice, ok := r.invoiceByNumber(rec, "invoice", d.Invoice)
+		paid := day(d.Date)
+		if paid.Year() < firstYear && d.TaxYear < firstYear {
+			if d.Replace != "" {
+				r.fail(rec, "replace_income", ValueInvalid, "historical payment")
+				return nil, nil
+			}
+			if !ok {
+				return nil, nil
+			}
+			if d.TaxYear != 0 {
+				neighbor, valid := neighborYear(paid)
+				if !valid || d.TaxYear != paid.Year() && d.TaxYear != neighbor {
+					r.fail(rec, "tax_year", ValueInvalid, "invalid assignment for this date")
+					return nil, nil
+				}
+			}
+			id, err := bookkeeping.RecordHistoricalIn(r.ctx, r.q, r.businessID, invoice, paid, d.Amount)
+			if err != nil {
+				return nil, r.refuse(rec, RuleRefused, err)
+			}
+			return &target{id: id}, r.record("payment.imported", "historical_payment", id, map[string]any{"date": d.Date, "amount_cents": d.Amount})
+		}
 		account, found, err := r.account(rec, d.Account)
 		if err != nil {
 			return nil, err
 		}
-		paid := day(d.Date)
 		if !ok || !found || !r.countsIn(rec, paid, d.TaxYear) {
 			return nil, nil
+		}
+		if ref, exists := incoming[receiptKey{d.Date, d.Amount}]; exists && d.Replace != "distinct" {
+			r.fail(rec, "replace_income", RuleRefused, "matching other_income row "+ref+" in this ZIP: remove it or confirm distinct")
+			return nil, nil
+		}
+		if ok, err := r.checkIncome(i); err != nil || !ok {
+			return nil, err
 		}
 		booked, err := r.s.Books.RecordPaymentIn(r.ctx, r.q, r.businessID, r.user, invoice, bookkeeping.Payment{
 			Refund: d.Amount < 0, AmountCents: max(d.Amount, -d.Amount), PaymentDate: paid, MoneyAccountID: account, Note: d.Note,
@@ -84,6 +124,40 @@ func (r *run) payments() error {
 		}
 		return &target{id: booked.ID}, nil
 	})
+}
+
+func (r *run) checkIncome(i *item[paymentData]) (bool, error) {
+	d := i.data
+	if d.Amount < 0 && d.Replace == "" {
+		return true, nil
+	}
+	rows, err := r.q.MatchingIncome(r.ctx, sqlcgen.MatchingIncomeParams{BusinessID: r.businessID, PaymentDate: day(d.Date), GrossCents: d.Amount})
+	if err != nil {
+		return false, fmt.Errorf("read matching income: %w", err)
+	}
+	if len(rows)+len(r.report.Matches) > MaxProblems {
+		r.fail(i.first(), "replace_income", RuleRefused, "too many matches, split the import")
+		return false, nil
+	}
+	var chosen uuid.UUID
+	for _, m := range rows {
+		eligible := !m.Reconciled && !r.closed[int(m.TaxYear)]
+		r.report.Matches = append(r.report.Matches, IncomeMatch{Payment: i.ref, BookingID: m.ID.String(), Description: m.Description, Eligible: eligible})
+		if eligible && d.Replace == m.ID.String() {
+			chosen = m.ID
+		}
+	}
+	if d.Replace == "distinct" || len(rows) == 0 && d.Replace == "" {
+		return true, nil
+	}
+	if chosen == uuid.Nil {
+		r.fail(i.first(), "replace_income", RuleRefused, "choose an eligible income booking or confirm distinct")
+		return false, nil
+	}
+	if err = bookkeeping.ReverseIn(r.ctx, r.q, r.businessID, r.user, chosen); err != nil {
+		return false, r.refuse(i.first(), RuleRefused, err)
+	}
+	return true, nil
 }
 
 func (r *run) incomes() error {

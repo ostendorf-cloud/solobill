@@ -88,7 +88,8 @@ export function comparePages(source: string[], translation: string[]): Problem[]
 
 /** Compares the structure of one page and its translation. */
 export function compareStructure(file: string, source: string, translation: string): Problem[] {
-  const a = structure(source)
+  // A localized screenshot keeps the same name with the target locale in place of en-US.
+  const a = structure(source.replace(/(!\[[^\]\n]*\]\(\/[^)\s]*\/)en-US-([^/)\s]+\.png\))/g, '$1de-DE-$2'))
   const b = structure(translation)
   const problems: Problem[] = []
   if (a.headings !== b.headings)

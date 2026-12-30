@@ -31,6 +31,11 @@ const create = computed(() => localePath(`/businesses/${businessId}/quotes/new`)
     @retry="combined.retry"
   >
     <template v-if="writes" #actions>
+      <UiButton v-if="canManage(business.data.value?.role)" variant="outline" as-child class="max-md:h-11">
+        <NuxtLink :to="localePath(`/businesses/${businessId}/import-pdfs?from=quotes`)">{{
+          t('pdfImport.title')
+        }}</NuxtLink>
+      </UiButton>
       <UiButton as-child class="max-md:h-11">
         <NuxtLink :to="create">
           <Plus aria-hidden="true" />
@@ -58,6 +63,10 @@ const create = computed(() => localePath(`/businesses/${businessId}/quotes/new`)
             </span>
           </span>
           <span class="flex flex-wrap items-center gap-3">
+            <UiBadge v-if="quote.imported" variant="outline">{{ t('badge.imported') }}</UiBadge>
+            <UiBadge v-if="quote.imported_quote_status" variant="outline">{{
+              t(`pdfImport.${quote.imported_quote_status}`)
+            }}</UiBadge>
             <UiBadge :variant="quote.state === 'issued' ? 'default' : 'secondary'">
               {{ t(`invoiceState.${quote.state}`) }}
             </UiBadge>

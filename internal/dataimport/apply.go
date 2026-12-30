@@ -49,7 +49,7 @@ type originalInvoice struct {
 
 // kinds of data_import_rows, by table.
 var kinds = map[string]string{
-	Customers: "customer", Invoices: "invoice", Payments: "payment", OtherIncome: "other_income", Expenses: "expense",
+	Customers: "customer", Quotes: "quote", Invoices: "invoice", Payments: "payment", OtherIncome: "other_income", Expenses: "expense",
 	Assets: "asset", Disposals: "disposal",
 }
 
@@ -101,9 +101,6 @@ func (r *run) apply() error {
 
 func (r *run) load() error {
 	var err error
-	if _, err = r.q.LockBusiness(r.ctx, r.businessID); err != nil {
-		return fmt.Errorf("lock the business: %w", err)
-	}
 	if r.business, err = r.q.GetBusiness(r.ctx, r.businessID); err != nil {
 		return fmt.Errorf("read the business: %w", err)
 	}
@@ -142,6 +139,10 @@ func (r *run) loadKnown() error {
 	b := r.batch
 	for _, i := range b.customers {
 		want(Customers, i.ref)
+	}
+	for _, i := range b.quotes {
+		want(Quotes, i.ref)
+		want(Customers, i.data.Customer)
 	}
 	for _, i := range b.invoices {
 		want(Invoices, i.ref)
@@ -213,9 +214,20 @@ func (r *run) refuse(rec *record, code string, err error) error {
 // nothing.
 func (r *run) resolve(rec *record, column, table, ref string) (*target, bool) {
 	t := r.targets[table][ref]
+	if table == Customers && r.archive.selectedCustomers[ref] {
+		if _, known := r.known[table][ref]; known || t != nil {
+			r.fail(rec, column, ReferenceDuplicate, ref)
+			return nil, false
+		}
+	}
 	if t == nil {
 		if known, ok := r.known[table][ref]; ok {
 			return &target{id: known.EntityID}, true
+		}
+		if table == Customers {
+			if id, err := uuid.Parse(ref); err == nil {
+				return &target{id: id}, true
+			}
 		}
 	}
 	switch {

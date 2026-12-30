@@ -91,7 +91,7 @@ const getDocument = `-- name: GetDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
+    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, imported_quote_status, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 `
 
@@ -134,6 +134,7 @@ type GetDocumentRow struct {
 	TaxCase                  string
 	TaxExemptionReason       string
 	Imported                 bool
+	ImportedQuoteStatus      *string
 	Subject                  string
 	PaymentTermID            *uuid.UUID
 	PaymentDays              *int32
@@ -179,6 +180,7 @@ func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDo
 		&i.TaxCase,
 		&i.TaxExemptionReason,
 		&i.Imported,
+		&i.ImportedQuoteStatus,
 		&i.Subject,
 		&i.PaymentTermID,
 		&i.PaymentDays,
@@ -520,7 +522,7 @@ const listDocuments = `-- name: ListDocuments :many
 
 SELECT d.id, d.type, d.state, d.cancellation, d.display_number, d.customer_id, c.name AS customer_name,
     d.issue_date, d.valid_until, d.due_date, d.corrects_id, d.vat_regime, d.discount_percent_permyriad, d.discount_amount_cents,
-    d.frozen_payload, d.created_at, d.imported,
+    d.frozen_payload, d.created_at, d.imported, d.imported_quote_status,
     (d.state = 'issued' AND EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
         AND s.corrects_id = COALESCE(d.corrects_id, d.id) AND s.state = 'issued'
         AND s.correction_seq > COALESCE(d.correction_seq, 0)))::boolean AS superseded
@@ -555,6 +557,7 @@ type ListDocumentsRow struct {
 	FrozenPayload            []byte
 	CreatedAt                time.Time
 	Imported                 bool
+	ImportedQuoteStatus      *string
 	Superseded               bool
 }
 
@@ -593,6 +596,7 @@ func (q *Queries) ListDocuments(ctx context.Context, arg ListDocumentsParams) ([
 			&i.FrozenPayload,
 			&i.CreatedAt,
 			&i.Imported,
+			&i.ImportedQuoteStatus,
 			&i.Superseded,
 		); err != nil {
 			return nil, err
@@ -758,7 +762,7 @@ const lockDocument = `-- name: LockDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
+    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, imported_quote_status, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 FOR UPDATE
 `
@@ -802,6 +806,7 @@ type LockDocumentRow struct {
 	TaxCase                  string
 	TaxExemptionReason       string
 	Imported                 bool
+	ImportedQuoteStatus      *string
 	Subject                  string
 	PaymentTermID            *uuid.UUID
 	PaymentDays              *int32
@@ -847,6 +852,7 @@ func (q *Queries) LockDocument(ctx context.Context, arg LockDocumentParams) (Loc
 		&i.TaxCase,
 		&i.TaxExemptionReason,
 		&i.Imported,
+		&i.ImportedQuoteStatus,
 		&i.Subject,
 		&i.PaymentTermID,
 		&i.PaymentDays,

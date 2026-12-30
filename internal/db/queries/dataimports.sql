@@ -45,6 +45,14 @@ WHERE business_id = $1 AND display_number = ANY(sqlc.arg(numbers)::text[])
 ORDER BY display_number
 LIMIT 20000;
 
+-- name: MatchingIncome :many
+SELECT b.id, b.description, solobill_tax_year(b.business_id, b.id)::integer AS tax_year,
+    ((SELECT m.transaction_id FROM bank_matches m WHERE m.business_id=b.business_id AND m.booking_id=b.id
+     ORDER BY m.revision DESC LIMIT 1) IS NOT NULL)::boolean AS reconciled
+FROM bookings b JOIN current_booking_receipts c ON c.business_id=b.business_id AND c.id=b.id
+WHERE b.business_id=$1 AND b.payment_date=$2 AND b.gross_cents=$3 AND b.kind='other_income' AND c.active
+ORDER BY b.id LIMIT 501;
+
 -- name: ListClosedYears :many
 SELECT c.tax_year FROM year_closings c
 WHERE c.business_id = $1
@@ -57,7 +65,16 @@ LIMIT 1000;
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
     service_date_to, due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload, frozen_payload_sha256, issue_date, issued_at, issued_by, corrects_id, correction_base_id,
-    correction_seq, cancellation, tax_case, tax_exemption_reason, imported)
+    correction_seq, cancellation, tax_case, tax_exemption_reason, imported, valid_until, imported_quote_status, source_quote_id)
 VALUES ($1, $2, sqlc.arg(type), 'issued', $3, $4, $5, $6, $7, $8, '', '', '', 1, $9, $10, $11, $12, $13, $14, $15, $16,
     sqlc.arg(corrects_id), sqlc.arg(correction_base_id), sqlc.arg(correction_seq), sqlc.arg(cancellation),
-    sqlc.arg(tax_case), sqlc.arg(tax_exemption_reason), true);
+    sqlc.arg(tax_case), sqlc.arg(tax_exemption_reason), true, sqlc.arg(valid_until), sqlc.arg(imported_quote_status), sqlc.arg(source_quote_id));
+
+-- name: AcceptedQuote :one
+SELECT id FROM documents WHERE business_id = $1 AND display_number = $2 AND customer_id = $3
+    AND imported_quote_status = 'accepted';
+
+-- name: RaiseImportedCounter :exec
+INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1,$2,$3,$4,$5)
+ON CONFLICT (business_id, type, year) DO UPDATE SET last_number = excluded.last_number, updated_at = now()
+    WHERE document_numbers.last_number < excluded.last_number;

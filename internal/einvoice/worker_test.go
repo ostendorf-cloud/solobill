@@ -159,12 +159,23 @@ func TestReadGivesUpOnAPDFThatTakesMuchMemory(t *testing.T) {
 
 // A read ends with its caller, and only so many run at once.
 func TestReadEndsWithItsContextAndItsSlots(t *testing.T) {
+	for _, review := range []bool{false, true} {
+		t.Run(fmt.Sprintf("review=%t", review), func(t *testing.T) { checkWorkerSlots(t, review) })
+	}
+}
+
+func checkWorkerSlots(t *testing.T, review bool) {
+	t.Helper()
 	one := einvoice.NewReader(einvoice.Options{Timeout: time.Minute, MaxConcurrent: 1, MaxWait: 50 * time.Millisecond})
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	done := make(chan error, 1)
 	go func() {
-		_, err := one.Read(ctx, objectStreamBomb(5_000, 400_000))
+		read := one.Read
+		if review {
+			read = one.ReviewPDF
+		}
+		_, err := read(ctx, objectStreamBomb(5_000, 400_000))
 		done <- err
 	}()
 	// Once the first read holds the only slot, another one finds none.

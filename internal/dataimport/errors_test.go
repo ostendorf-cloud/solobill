@@ -100,7 +100,7 @@ func TestEveryProblemInOneReport(t *testing.T) {
 		"payments:3:invoice:reference_unknown",
 		"payments:4:account:account_unknown",
 		"payments:5::rule_refused",
-		"payments:6:date:year_too_early",
+		"payments:6::rule_refused",
 		"payments:7:date:year_closed",
 		"payments:8:tax_year:value_invalid",
 		"expenses:2:file:file_type",

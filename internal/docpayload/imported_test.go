@@ -33,10 +33,19 @@ func TestValidateImported(t *testing.T) {
 		change func(*docpayload.FrozenPayloadV2)
 		want   []string
 	}{
-		"complete":                {func(*docpayload.FrozenPayloadV2) {}, []string{}},
-		"version":                 {func(p *docpayload.FrozenPayloadV2) { p.Version = 1 }, []string{"version"}},
-		"currency":                {func(p *docpayload.FrozenPayloadV2) { p.Currency = "USD" }, []string{"currency"}},
-		"quote":                   {func(p *docpayload.FrozenPayloadV2) { p.Type = docpayload.TypeOffer }, []string{"type"}},
+		"complete":              {func(*docpayload.FrozenPayloadV2) {}, []string{}},
+		"version":               {func(p *docpayload.FrozenPayloadV2) { p.Version = 1 }, []string{"version"}},
+		"currency":              {func(p *docpayload.FrozenPayloadV2) { p.Currency = "USD" }, []string{"currency"}},
+		"unknown type":          {func(p *docpayload.FrozenPayloadV2) { p.Type = "other" }, []string{"type"}},
+		"quote":                 {func(p *docpayload.FrozenPayloadV2) { p.Type, p.ValidUntil = docpayload.TypeOffer, p.IssueDate }, []string{}},
+		"missing validity":      {func(p *docpayload.FrozenPayloadV2) { p.Type = docpayload.TypeOffer }, []string{"valid_until"}},
+		"expired quote":         {func(p *docpayload.FrozenPayloadV2) { p.Type, p.ValidUntil = docpayload.TypeOffer, "2024-03-03" }, []string{"valid_until"}},
+		"invoice with validity": {func(p *docpayload.FrozenPayloadV2) { p.ValidUntil = p.IssueDate }, []string{"valid_until"}},
+		"quote with invoice fields": {func(p *docpayload.FrozenPayloadV2) {
+			p.Type, p.ValidUntil = docpayload.TypeOffer, p.IssueDate
+			p.PaymentTerms, p.DueDate = "now", p.IssueDate
+			p.ServicePeriod = &docpayload.ServicePeriod{From: p.IssueDate, To: p.IssueDate}
+		}, []string{"due_date", "payment_terms", "service_period"}},
 		"language":                {func(p *docpayload.FrozenPayloadV2) { p.Language = "fr-FR" }, []string{"language"}},
 		"regime":                  {func(p *docpayload.FrozenPayloadV2) { p.VATRegime = "x" }, []string{"vat_regime"}},
 		"tax case":                {func(p *docpayload.FrozenPayloadV2) { p.TaxCase = "x" }, []string{"tax_case", "totals.vat[0].rate_permyriad", "totals.vat[1].rate_permyriad"}},

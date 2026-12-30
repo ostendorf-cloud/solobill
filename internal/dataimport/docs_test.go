@@ -93,6 +93,7 @@ func TestImportGuideLimits(t *testing.T) {
 func TestDocumentFileLimits(t *testing.T) {
 	t.Parallel()
 	const (
+		pdfs     = "02.guides/20.import-pdfs.md"
 		years    = "02.guides/17.import-earlier-years.md"
 		expenses = "02.guides/08.record-expenses.md"
 		store    = "05.operations/5.file-store.md"
@@ -101,6 +102,9 @@ func TestDocumentFileLimits(t *testing.T) {
 		path, english, german string
 		bytes                 int64
 	}{
+		{pdfs, "PDFs of", "PDFs mit je", receipt.MaxSize},
+		{pdfs, "below", "unter", dataimport.MaxArchiveSize},
+		{pdfs, "lists of up to", "UTF-8-Listen mit je", dataimport.MaxReviewPartSize},
 		{years, "invoice PDF, at most", "PDF der Rechnung mit höchstens", receipt.MaxSize},
 		{years, "add up to at most", "zusammen höchstens", dataimport.MaxOriginalsSize},
 		{years, "XML file of at most", "XML-Datei mit höchstens", receipt.MaxSize},
@@ -120,6 +124,19 @@ func TestDocumentFileLimits(t *testing.T) {
 					t.Errorf("%s: missing limit %q", path, want)
 				}
 			})
+		}
+	}
+}
+
+func TestReviewCounts(t *testing.T) {
+	t.Parallel()
+	for prefix, lists := range map[string]string{"": "two UTF-8 lists", "de/": "zwei UTF-8-Listen"} {
+		page, err := fs.ReadFile(os.DirFS("../../docs"), prefix+"02.guides/20.import-pdfs.md")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(page), fmt.Sprintf(" %d PDFs", dataimport.MaxReviewPDFs)) || dataimport.MaxReviewLists != 2 || !strings.Contains(string(page), lists) {
+			t.Errorf("wrong PDF or list limit in %s", prefix)
 		}
 	}
 }

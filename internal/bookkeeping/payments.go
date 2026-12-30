@@ -173,12 +173,102 @@ func paidOf(balance []sqlcgen.InvoiceBalanceRow) int64 {
 	return paid
 }
 
+const maxHistoricalPayments = 10000
+
 func balanceOf(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUID) ([]sqlcgen.InvoiceBalanceRow, error) {
 	rows, err := q.InvoiceBalance(ctx, sqlcgen.InvoiceBalanceParams{BusinessID: businessID, OriginalID: original})
 	if err != nil {
 		return nil, fmt.Errorf("read what is booked: %w", err)
 	}
-	return rows, nil
+	history, err := q.ListHistoricalPayments(ctx, sqlcgen.ListHistoricalPaymentsParams{BusinessID: businessID, DocumentID: original})
+	if err != nil {
+		return nil, fmt.Errorf("read historical payments: %w", err)
+	}
+	if len(history) == 0 {
+		return rows, nil
+	}
+	if len(history) > maxHistoricalPayments {
+		return nil, conflict(problem.Conflict, "Too many historical payments")
+	}
+	chain, err := documents(ctx, q, businessID, original)
+	if err != nil {
+		return nil, err
+	}
+	var prior []sqlcgen.InvoiceBalanceRow
+	for _, h := range history {
+		doc, ok := splitDocument(chain, h.PaymentDate)
+		if !ok {
+			return nil, conflict(problem.Conflict, "The invoice has nothing to pay")
+		}
+		lines, err := split(doc.payload, prior, h.AmountCents)
+		if err != nil {
+			return nil, fmt.Errorf("allocate historical payment: %w", err)
+		}
+		for _, l := range lines {
+			prior = addBalance(prior, sqlcgen.InvoiceBalanceRow{Category: l.Category, VatRatePermyriad: l.VATRatePermyriad, VatCents: l.VATCents, GrossCents: l.GrossCents})
+		}
+	}
+	for _, row := range rows {
+		prior = addBalance(prior, row)
+	}
+	return prior, nil
+}
+
+func addBalance(rows []sqlcgen.InvoiceBalanceRow, line sqlcgen.InvoiceBalanceRow) []sqlcgen.InvoiceBalanceRow {
+	for i, r := range rows {
+		if r.Category == line.Category && r.VatRatePermyriad == line.VatRatePermyriad {
+			rows[i].GrossCents += line.GrossCents
+			rows[i].VatCents += line.VatCents
+			return rows
+		}
+	}
+	return append(rows, line)
+}
+
+// RecordHistoricalIn records a settlement before the books began, without a cash movement.
+func RecordHistoricalIn(ctx context.Context, q *sqlcgen.Queries, business, document uuid.UUID, paid time.Time, amount int64) (uuid.UUID, error) {
+	original, err := originalOf(ctx, q, business, document)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err = lock(ctx, q, business, original); err != nil {
+		return uuid.Nil, err
+	}
+	chain, err := documents(ctx, q, business, original)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	index := slices.IndexFunc(chain, func(d issued) bool { return !d.IssueDate.After(paid) })
+	if index < 0 || amount <= 0 || paid.Year() >= 2024 {
+		return uuid.Nil, conflict(problem.Conflict, "Expected a positive payment from issue until the end of 2023")
+	}
+	dates := make([]time.Time, len(chain))
+	for i, doc := range chain {
+		dates[i] = *doc.IssueDate
+	}
+	peaks, err := q.HistoricalPaymentPeaks(ctx, sqlcgen.HistoricalPaymentPeaksParams{
+		BusinessID: business, DocumentID: original, Paid: paid, IssueDates: dates,
+	})
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("read prior settlements: %w", err)
+	}
+	for _, period := range peaks {
+		if period.Entries >= maxHistoricalPayments {
+			return uuid.Nil, conflict(problem.Conflict, "Too many historical payments")
+		}
+		effective := slices.IndexFunc(chain, func(d issued) bool { return !d.IssueDate.After(period.Since) })
+		if amount > chain[effective].payload.Totals.GrandTotalCents-period.Peak {
+			return uuid.Nil, conflict(problem.Conflict, "Historical payment exceeds the invoice balance")
+		}
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("make payment id: %w", err)
+	}
+	if err = q.InsertHistoricalPayment(ctx, sqlcgen.InsertHistoricalPaymentParams{ID: id, BusinessID: business, DocumentID: original, PaymentDate: paid, AmountCents: amount}); err != nil {
+		return uuid.Nil, fmt.Errorf("store historical payment: %w", err)
+	}
+	return id, nil
 }
 
 func refundTooHigh() error {
@@ -226,44 +316,53 @@ func (s *Service) Payments(ctx context.Context, businessID, user, documentID, be
 func (s *Service) ReverseBooking(ctx context.Context, businessID, user, id uuid.UUID) (Booking, error) {
 	var out Booking
 	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
-		b, err := getBooking(ctx, q, businessID, id)
+		return reverseIn(ctx, q, businessID, user, id, &out)
+	})
+	return out, err
+}
+
+// ReverseIn applies a reversal inside an authorized transaction holding the business lock.
+func ReverseIn(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID) error {
+	return reverseIn(ctx, q, businessID, user, id, new(Booking))
+}
+
+func reverseIn(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID, out *Booking) error {
+	b, err := getBooking(ctx, q, businessID, id)
+	if err != nil {
+		return err
+	}
+	if b.ReversesID != nil {
+		return conflict(problem.Conflict, "A reversal cannot be reversed")
+	}
+	if b.DocumentID != nil {
+		if err := lock(ctx, q, businessID, *b.DocumentID); err != nil {
+			return err
+		}
+		balance, err := balanceOf(ctx, q, businessID, *b.DocumentID)
 		if err != nil {
 			return err
 		}
-		if b.ReversesID != nil {
-			return conflict(problem.Conflict, "A reversal cannot be reversed")
+		// Read again: a reversal may have ended while this one waited for the lock.
+		if b, err = getBooking(ctx, q, businessID, id); err != nil {
+			return err
 		}
-		if b.DocumentID != nil {
-			if err := lock(ctx, q, businessID, *b.DocumentID); err != nil {
-				return err
-			}
-			balance, err := balanceOf(ctx, q, businessID, *b.DocumentID)
-			if err != nil {
-				return err
-			}
-			// Read again: a reversal may have ended while this one waited for the lock.
-			if b, err = getBooking(ctx, q, businessID, id); err != nil {
-				return err
-			}
-			if !b.Reversed && paidOf(balance)-b.GrossCents < 0 {
-				return refundTooHigh()
-			}
+		if !b.Reversed && paidOf(balance)-b.GrossCents < 0 {
+			return refundTooHigh()
 		}
-		if slices.ContainsFunc(b.Lines, func(l Line) bool { return l.Category == category.AssetPurchase }) {
-			if err = withoutAssets(ctx, q, businessID, id); err != nil {
-				return err
-			}
+	}
+	if slices.ContainsFunc(b.Lines, func(l Line) bool { return l.Category == category.AssetPurchase }) {
+		if err = withoutAssets(ctx, q, businessID, id); err != nil {
+			return err
 		}
-		if b.Reversed {
-			return alreadyReversed()
-		}
-		out, err = insert(ctx, q, businessID, user, "booking.reversed", reversal(b))
-		if errors.Is(err, errReversed) {
-			return alreadyReversed()
-		}
-		return err
-	})
-	return out, err
+	}
+	if b.Reversed {
+		return alreadyReversed()
+	}
+	*out, err = insert(ctx, q, businessID, user, "booking.reversed", reversal(b))
+	if errors.Is(err, errReversed) {
+		return alreadyReversed()
+	}
+	return err
 }
 
 // withoutAssets refuses a booking that the register of assets still has an entry of. The business

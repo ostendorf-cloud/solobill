@@ -59,8 +59,15 @@ type TableReport struct {
 	SumCents         int64
 }
 
-// Report is the result of a check.
+// IncomeMatch identifies another income booking with the same date and amount.
+type IncomeMatch struct {
+	Payment, BookingID, Description string
+	Eligible                        bool
+}
+
+// Report describes the result of checking an import.
 type Report struct {
+	Matches      []IncomeMatch
 	Tables       []TableReport
 	Problems     []Problem
 	ProblemCount int

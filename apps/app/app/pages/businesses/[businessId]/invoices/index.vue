@@ -40,6 +40,11 @@ const create = computed(() => localePath(`/businesses/${businessId}/invoices/new
     @retry="combined.retry"
   >
     <template v-if="writes" #actions>
+      <UiButton v-if="canManage(business.data.value?.role)" variant="outline" as-child class="max-md:h-11">
+        <NuxtLink :to="localePath(`/businesses/${businessId}/import-pdfs?from=invoices`)">{{
+          t('pdfImport.title')
+        }}</NuxtLink>
+      </UiButton>
       <UiButton as-child class="max-md:h-11">
         <NuxtLink :to="create">
           <Plus aria-hidden="true" />

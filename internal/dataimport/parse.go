@@ -36,6 +36,9 @@ type (
 		Language    string `json:"language,omitempty"`
 	}
 	invoiceData struct {
+		ValidUntil   string `json:"valid_until,omitempty"`
+		Status       string `json:"status,omitempty"`
+		SourceQuote  string `json:"source_quote,omitempty"`
 		Type         string `json:"type"`
 		Corrects     string `json:"corrects,omitempty"`
 		Customer     string `json:"customer"`
@@ -54,6 +57,7 @@ type (
 		SequenceYear int    `json:"sequence_year,omitempty"`
 	}
 	paymentData struct {
+		Replace string `json:"replace_income,omitempty"`
 		Invoice string `json:"invoice"`
 		Date    string `json:"date"`
 		Amount  int64  `json:"amount"`
@@ -126,6 +130,7 @@ func (i *item[T]) broken() bool {
 // batch is what the tables of an archive hold.
 type batch struct {
 	customers []*item[customerData]
+	quotes    []*item[invoiceData]
 	invoices  []*item[invoiceData]
 	payments  []*item[paymentData]
 	incomes   []*item[incomeData]
@@ -312,7 +317,7 @@ func (b *batch) parseCustomers(report *Report) {
 
 func (b *batch) parseInvoices(a *archive, report *Report) {
 	seen := map[string]bool{}
-	for _, r := range b.rows[Invoices] {
+	for _, r := range slices.Concat(b.rows[Quotes], b.rows[Invoices]) {
 		c := cells{r, report}
 		d := invoiceData{
 			Type: cmp.Or(c.text("type"), typeInvoice), Corrects: c.text("corrects"), Customer: c.required("customer"),
@@ -327,7 +332,21 @@ func (b *batch) parseInvoices(a *archive, report *Report) {
 		} else {
 			d.Gross = c.requiredCents("gross")
 		}
-		b.sums[Invoices] += d.Gross
+		b.sums[r.table] += d.Gross
+		dest := &b.invoices
+		if r.table == Quotes {
+			dest = &b.quotes
+			d.ValidUntil = c.requiredDate("valid_until")
+			d.Status = c.required("status")
+			if !slices.Contains([]string{"open", "accepted", "declined"}, d.Status) {
+				c.fail("status", ValueInvalid, "open, accepted or declined")
+			}
+		} else {
+			d.SourceQuote = c.text("source_quote")
+			if d.SourceQuote != "" && d.Type != typeInvoice {
+				c.fail("source_quote", ValueInvalid, "only an invoice can name a quote")
+			}
+		}
 		checkInvoice(c, d)
 		i.data = d
 		if name := c.required("file"); name != "" {
@@ -337,7 +356,7 @@ func (b *batch) parseInvoices(a *archive, report *Report) {
 				i.file.used = true
 			}
 		}
-		add(&b.invoices, seen, "number", i, c)
+		add(dest, seen, "number", i, c)
 	}
 }
 
@@ -383,9 +402,12 @@ func (b *batch) parseBookings(a *archive, report *Report) {
 	for _, r := range b.rows[Payments] {
 		c := cells{r, report}
 		i := &item[paymentData]{ref: c.reference(), rows: []*record{r}, data: paymentData{
-			Invoice: c.required("invoice"), Date: c.requiredDate("date"), Amount: c.requiredCents("amount"),
-			Account: c.required("account"), Note: c.text("note"), TaxYear: c.year("tax_year"),
+			Replace: c.text("replace_income"), Invoice: c.required("invoice"), Date: c.requiredDate("date"), Amount: c.requiredCents("amount"),
+			Account: c.text("account"), Note: c.text("note"), TaxYear: c.year("tax_year"),
 		}}
+		if !r.broken && (day(i.data.Date).Year() >= firstYear || i.data.TaxYear >= firstYear) {
+			c.required("account")
+		}
 		if i.data.Amount == 0 && !r.broken {
 			c.fail("amount", ValueInvalid, "not 0")
 		}

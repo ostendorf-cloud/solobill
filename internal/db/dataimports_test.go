@@ -5,8 +5,10 @@ package db_test
 import (
 	"errors"
 	"log/slog"
+	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/ostendorf-cloud/solobill/internal/db"
@@ -100,4 +102,38 @@ func TestDataImportDownRefusesToLoseRows(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec(t, appOf(t, empty.App), seedImports(bizA))
+}
+
+func TestHistoricalPaymentMigration(t *testing.T) {
+	t.Parallel()
+	database := seededFiles(t)
+	conn := connect(t, database.Owner)
+	down := func() error { return db.MigrateDown(t.Context(), database.Owner, 20261230003434) }
+	snapshot := func() []string {
+		return column(t, conn, `SELECT to_jsonb(d)::text FROM documents d
+UNION ALL SELECT pg_get_functiondef('solobill_delete_business(uuid,uuid)'::regprocedure)
+UNION ALL SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid IN
+('documents'::regclass,'historical_payments'::regclass,'data_import_rows'::regclass) ORDER BY 1`)
+	}
+	before := snapshot()
+	if err := down(); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Migrate(t.Context(), database.Owner, slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(before, snapshot()); diff != "" {
+		t.Fatal(diff)
+	}
+	exec(t, conn, `INSERT INTO historical_payments (id,business_id,document_id,payment_date,amount_cents)
+SELECT uuidv7(),business_id,id,'2023-12-30',100 FROM documents WHERE state='issued' AND type='invoice'`)
+	for _, statement := range []string{"DELETE FROM historical_payments", "UPDATE historical_payments SET amount_cents=200", "TRUNCATE historical_payments"} {
+		var pg *pgconn.PgError
+		if _, err := conn.Exec(t.Context(), statement); !errors.As(err, &pg) || pg.Code != "23001" {
+			t.Fatalf("%s: %v", statement, err)
+		}
+	}
+	if err := down(); err == nil || !strings.Contains(err.Error(), "historical payments exist") {
+		t.Fatalf("lossy downgrade: %v", err)
+	}
 }
