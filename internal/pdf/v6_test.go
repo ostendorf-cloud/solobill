@@ -70,6 +70,19 @@ func TestRoundedQuoteDiscountV6(t *testing.T) {
 				t.Fatalf("totals = %+v", base.Totals)
 			}
 			base.Version, base.TemplateVersion = docpayload.Version4, templateV6
+			in, _, err := buildDocument(base, nil, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var discount TotalRow
+			for _, row := range in.Totals {
+				if row.Path == "totals.document_discount_cents" {
+					discount = row
+				}
+			}
+			if discount.Label != label+" "+formatPercent(int64(percent), lang) || discount.Value != FormatCents(0, base.Currency, lang) {
+				t.Errorf("rounded discount without a document reason = %+v", discount)
+			}
 			src, err := source(docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &docpayload.DiscountReasons{Document: &reason, Lines: []*string{nil}}}, false)
 			if err != nil {
 				t.Fatal(err)

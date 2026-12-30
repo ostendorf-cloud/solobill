@@ -471,9 +471,8 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		in.Lines = append(in.Lines, row)
 	}
 
-	hasReason := pr.reasons != nil && pr.reasons.Document != nil
-	in.Totals = totalRows(p.FrozenPayloadV1, l, showVAT, hasReason)
-	if hasReason {
+	in.Totals = totalRows(p.FrozenPayloadV1, l, showVAT, version)
+	if pr.reasons != nil && pr.reasons.Document != nil {
 		reason := *pr.reasons.Document
 		pr.check("discount.reason", reason, true)
 		for i, t := range in.Totals {
@@ -615,13 +614,13 @@ func discountText(d docpayload.Discount, currency, lang string) string {
 	}
 }
 
-func totalRows(p docpayload.FrozenPayloadV1, l labels, showVAT, hasReason bool) []TotalRow {
+func totalRows(p docpayload.FrozenPayloadV1, l labels, showVAT bool, version string) []TotalRow {
 	lang := p.Language
 	money := func(c int64) string { return FormatCents(c, p.Currency, lang) }
 	t := p.Totals
 
 	var rows []TotalRow
-	hasDiscount := t.DocumentDiscountCents != 0 || hasReason
+	hasDiscount := t.DocumentDiscountCents != 0 || (version == templateV6 && p.DocumentDiscount.PercentPermyriad != nil)
 	if showVAT || hasDiscount {
 		rows = append(rows, TotalRow{Label: l.NetTotal, Value: money(t.NetTotalCents), Path: "totals.net_total_cents"})
 	}
