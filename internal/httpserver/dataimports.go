@@ -121,8 +121,13 @@ func dataImportOf(v dataimport.Import) gen.DataImport {
 }
 
 func reportOf(r dataimport.Report) gen.DataImportReport {
+	matches := []gen.IncomeMatch{}
+	for _, m := range r.Matches {
+		matches = append(matches, gen.IncomeMatch{Payment: m.Payment, BookingId: uuid.MustParse(m.BookingID), Description: m.Description, Eligible: m.Eligible})
+	}
 	out := gen.DataImportReport{
-		Tables: make([]gen.DataImportTable, len(r.Tables)), Problems: make([]gen.DataImportProblem, len(r.Problems)),
+		IncomeMatches: &matches,
+		Tables:        make([]gen.DataImportTable, len(r.Tables)), Problems: make([]gen.DataImportProblem, len(r.Problems)),
 		ProblemCount: int32(r.ProblemCount), ErrorCount: int32(r.Errors()), //nolint:gosec // A few ten thousand problems.
 	}
 	for i, t := range r.Tables {

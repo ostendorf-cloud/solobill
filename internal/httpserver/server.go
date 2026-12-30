@@ -8,6 +8,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -103,6 +104,7 @@ type server struct {
 	exports    *export.Service
 	bank       *bank.Service
 	imports    *dataimport.Service
+	pdfReview  sync.Mutex
 	// connections is Options.Connections for the operations.
 	connections *connection.Service
 	push        *push.Service

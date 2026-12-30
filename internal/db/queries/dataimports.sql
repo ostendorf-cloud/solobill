@@ -45,6 +45,14 @@ WHERE business_id = $1 AND display_number = ANY(sqlc.arg(numbers)::text[])
 ORDER BY display_number
 LIMIT 20000;
 
+-- name: MatchingIncome :many
+SELECT b.id, b.description, solobill_tax_year(b.business_id, b.id)::integer AS tax_year,
+    ((SELECT m.transaction_id FROM bank_matches m WHERE m.business_id=b.business_id AND m.booking_id=b.id
+     ORDER BY m.revision DESC LIMIT 1) IS NOT NULL)::boolean AS reconciled
+FROM bookings b JOIN current_booking_receipts c ON c.business_id=b.business_id AND c.id=b.id
+WHERE b.business_id=$1 AND b.payment_date=$2 AND b.gross_cents=$3 AND b.kind='other_income' AND c.active
+ORDER BY b.id LIMIT 501;
+
 -- name: ListClosedYears :many
 SELECT c.tax_year FROM year_closings c
 WHERE c.business_id = $1

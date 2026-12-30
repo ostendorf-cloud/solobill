@@ -396,6 +396,53 @@ func (q *Queries) ListKnownImportRows(ctx context.Context, arg ListKnownImportRo
 	return items, nil
 }
 
+const matchingIncome = `-- name: MatchingIncome :many
+SELECT b.id, b.description, solobill_tax_year(b.business_id, b.id)::integer AS tax_year,
+    ((SELECT m.transaction_id FROM bank_matches m WHERE m.business_id=b.business_id AND m.booking_id=b.id
+     ORDER BY m.revision DESC LIMIT 1) IS NOT NULL)::boolean AS reconciled
+FROM bookings b JOIN current_booking_receipts c ON c.business_id=b.business_id AND c.id=b.id
+WHERE b.business_id=$1 AND b.payment_date=$2 AND b.gross_cents=$3 AND b.kind='other_income' AND c.active
+ORDER BY b.id LIMIT 501
+`
+
+type MatchingIncomeParams struct {
+	BusinessID  uuid.UUID
+	PaymentDate time.Time
+	GrossCents  int64
+}
+
+type MatchingIncomeRow struct {
+	ID          uuid.UUID
+	Description string
+	TaxYear     int32
+	Reconciled  bool
+}
+
+func (q *Queries) MatchingIncome(ctx context.Context, arg MatchingIncomeParams) ([]MatchingIncomeRow, error) {
+	rows, err := q.db.Query(ctx, matchingIncome, arg.BusinessID, arg.PaymentDate, arg.GrossCents)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MatchingIncomeRow{}
+	for rows.Next() {
+		var i MatchingIncomeRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Description,
+			&i.TaxYear,
+			&i.Reconciled,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const raiseImportedCounter = `-- name: RaiseImportedCounter :exec
 INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1,$2,$3,$4,$5)
 ON CONFLICT (business_id, type, year) DO UPDATE SET last_number = excluded.last_number, updated_at = now()

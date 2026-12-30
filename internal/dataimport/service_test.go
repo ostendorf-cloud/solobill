@@ -147,11 +147,12 @@ func problems(r dataimport.Report) []string {
 
 // source is what a ZIP is made of: the rows of each table without its header, and other files.
 type source struct {
-	withQuoteLink bool
-	legacyIncome  bool
-	tables        map[string][]string
-	files         map[string]string
-	folder        string
+	withReplacement bool
+	withQuoteLink   bool
+	legacyIncome    bool
+	tables          map[string][]string
+	files           map[string]string
+	folder          string
 }
 
 func (s source) zip(t *testing.T) []byte {
@@ -171,6 +172,9 @@ func (s source) zip(t *testing.T) []byte {
 		rows, ok := s.tables[table.Name]
 		if !ok {
 			continue
+		}
+		if table.Name == dataimport.Payments && !s.withReplacement {
+			table.Columns = table.Columns[:len(table.Columns)-1]
 		}
 		if table.Name == dataimport.Invoices && !s.withQuoteLink {
 			table.Columns = table.Columns[:len(table.Columns)-1]
@@ -449,5 +453,45 @@ func TestHistoricalSettlement(t *testing.T) {
 	s.tables[dataimport.Payments] = []string{"more;RE-20230001;2023-12-02;1;;;"}
 	if report := b.check(s.zip(t)); report.Errors() != 1 {
 		t.Fatal(report)
+	}
+}
+
+func TestReplaceIncome(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	income := source{tables: map[string][]string{dataimport.OtherIncome: batch().tables[dataimport.OtherIncome]}, files: map[string]string{"r.pdf": "%PDF-1.7\nWorkshop"}}
+	if _, err := b.add(income.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	s := source{withReplacement: true, tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20240001;;;C1;2024-03-01;;;;;100;19;;;;119;;;a.pdf"},
+		dataimport.Payments:  {"P;RE-20240001;2024-05-01;119;Bank;;;"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice"}}
+	before := b.state()
+	report := b.check(s.zip(t))
+	if len(report.Matches) != 1 || !report.Matches[0].Eligible || report.Errors() != 1 {
+		t.Fatal(report)
+	}
+	s.tables[dataimport.Payments][0] += report.Matches[0].BookingID
+	if report = b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.add(s.zip(t)); code(err) != problem.AlreadyImported {
+		t.Fatal(err)
+	}
+	s.tables[dataimport.Payments][0] = "new" + s.tables[dataimport.Payments][0]
+	if report = b.check(s.zip(t)); report.Errors() != 1 {
+		t.Fatal(report)
+	}
+	var cash, receipts int
+	if err := b.owner.QueryRow(t.Context(), "SELECT sum(gross_cents),count(receipt_id) FROM bookings").Scan(&cash, &receipts); err != nil || cash != 11900 || receipts < 1 {
+		t.Fatalf("cash %d receipts %d: %v", cash, receipts, err)
 	}
 }

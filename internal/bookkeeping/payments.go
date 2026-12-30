@@ -302,44 +302,53 @@ func (s *Service) Payments(ctx context.Context, businessID, user, documentID, be
 func (s *Service) ReverseBooking(ctx context.Context, businessID, user, id uuid.UUID) (Booking, error) {
 	var out Booking
 	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
-		b, err := getBooking(ctx, q, businessID, id)
+		return reverseIn(ctx, q, businessID, user, id, &out)
+	})
+	return out, err
+}
+
+// ReverseIn applies a reversal inside an authorized transaction holding the business lock.
+func ReverseIn(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID) error {
+	return reverseIn(ctx, q, businessID, user, id, new(Booking))
+}
+
+func reverseIn(ctx context.Context, q *sqlcgen.Queries, businessID, user, id uuid.UUID, out *Booking) error {
+	b, err := getBooking(ctx, q, businessID, id)
+	if err != nil {
+		return err
+	}
+	if b.ReversesID != nil {
+		return conflict(problem.Conflict, "A reversal cannot be reversed")
+	}
+	if b.DocumentID != nil {
+		if err := lock(ctx, q, businessID, *b.DocumentID); err != nil {
+			return err
+		}
+		balance, err := balanceOf(ctx, q, businessID, *b.DocumentID)
 		if err != nil {
 			return err
 		}
-		if b.ReversesID != nil {
-			return conflict(problem.Conflict, "A reversal cannot be reversed")
+		// Read again: a reversal may have ended while this one waited for the lock.
+		if b, err = getBooking(ctx, q, businessID, id); err != nil {
+			return err
 		}
-		if b.DocumentID != nil {
-			if err := lock(ctx, q, businessID, *b.DocumentID); err != nil {
-				return err
-			}
-			balance, err := balanceOf(ctx, q, businessID, *b.DocumentID)
-			if err != nil {
-				return err
-			}
-			// Read again: a reversal may have ended while this one waited for the lock.
-			if b, err = getBooking(ctx, q, businessID, id); err != nil {
-				return err
-			}
-			if !b.Reversed && paidOf(balance)-b.GrossCents < 0 {
-				return refundTooHigh()
-			}
+		if !b.Reversed && paidOf(balance)-b.GrossCents < 0 {
+			return refundTooHigh()
 		}
-		if slices.ContainsFunc(b.Lines, func(l Line) bool { return l.Category == category.AssetPurchase }) {
-			if err = withoutAssets(ctx, q, businessID, id); err != nil {
-				return err
-			}
+	}
+	if slices.ContainsFunc(b.Lines, func(l Line) bool { return l.Category == category.AssetPurchase }) {
+		if err = withoutAssets(ctx, q, businessID, id); err != nil {
+			return err
 		}
-		if b.Reversed {
-			return alreadyReversed()
-		}
-		out, err = insert(ctx, q, businessID, user, "booking.reversed", reversal(b))
-		if errors.Is(err, errReversed) {
-			return alreadyReversed()
-		}
-		return err
-	})
-	return out, err
+	}
+	if b.Reversed {
+		return alreadyReversed()
+	}
+	*out, err = insert(ctx, q, businessID, user, "booking.reversed", reversal(b))
+	if errors.Is(err, errReversed) {
+		return alreadyReversed()
+	}
+	return err
 }
 
 // withoutAssets refuses a booking that the register of assets still has an entry of. The business

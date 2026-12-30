@@ -221,6 +221,11 @@ func (r *run) resolve(rec *record, column, table, ref string) (*target, bool) {
 		if known, ok := r.known[table][ref]; ok {
 			return &target{id: known.EntityID}, true
 		}
+		if table == Customers {
+			if id, err := uuid.Parse(ref); err == nil {
+				return &target{id: id}, true
+			}
+		}
 	}
 	switch {
 	case t != nil && !t.broken:

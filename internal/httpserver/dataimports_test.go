@@ -5,7 +5,9 @@ package httpserver_test
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"strings"
 	"testing"
@@ -32,6 +34,9 @@ func importZIP(t *testing.T, tables map[string][]string, files map[string][]byte
 	}
 	for _, table := range dataimport.Tables {
 		if rows, ok := tables[table.Name]; ok {
+			if table.Name == dataimport.Payments || table.Name == dataimport.Invoices {
+				table.Columns = table.Columns[:len(table.Columns)-1]
+			}
 			write(table.Name+".csv", []byte(strings.Join(append([]string{strings.Join(table.Columns, ";")}, rows...), "\n")))
 		}
 	}
@@ -224,5 +229,96 @@ func TestFiledFiguresAndClose(t *testing.T) {
 	withdrawn := call[gen.FiledFigures](s.person, http.MethodPost, path, object{"amounts": []object{}}, http.StatusCreated)
 	if after := b.check(2025); withdrawn.State != gen.FiledStateNone || after.FiguresSha256 != before.FiguresSha256 {
 		t.Errorf("after the withdrawal = %s, %+v", withdrawn.State, after)
+	}
+}
+
+type reviewedPDF struct {
+	pdf    []byte
+	review []gen.PdfReview
+}
+
+func (u reviewedPDF) encode(t *testing.T) (io.Reader, string) {
+	t.Helper()
+	var buf bytes.Buffer
+	w := multipart.NewWriter(&buf)
+	if err := w.WriteField("source", "papierkram"); err != nil {
+		t.Fatal(err)
+	}
+	if u.review != nil {
+		b, err := json.Marshal(u.review)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = w.WriteField("review", string(b)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := w.CreateFormFile("files", "old.pdf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = p.Write(u.pdf); err != nil {
+		t.Fatal(err)
+	}
+	if err = w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return &buf, w.FormDataContentType()
+}
+
+func TestReviewPDF(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	u := reviewedPDF{pdf: s.pdf(s.issue(s.draft(0)))}
+	path := s.base + "/data-imports/pdfs/"
+	post := http.MethodPost
+	preview := call[gen.PdfPreview](s.person, post, path+"preview", u, http.StatusOK)
+	if len(preview.Documents) != 1 || len(preview.Documents[0].Id) != 64 {
+		t.Fatal(preview)
+	}
+	u.review = preview.Documents
+	d := &u.review[0]
+	d.Kind = "invoice"
+	d.Fields = gen.PdfFields{"number": "OLD-1", "customer": s.customer, "issue_date": f.today(), "net_0": "100", "gross": "100", "sequence": "22", "sequence_year": "2026"}
+	d.Customer = nil
+	if w := s.do(post, path+"commit", u); w.Code != http.StatusBadRequest {
+		t.Fatalf("unconfirmed: %d", w.Code)
+	}
+	d.Confirmed = true
+	if r := call[gen.DataImportReport](s.person, post, path+"check", u, http.StatusOK); r.ErrorCount != 0 {
+		t.Fatal(r)
+	}
+	changed := u
+	changed.pdf = append(bytes.Clone(u.pdf), ' ')
+	if w := s.do(post, path+"commit", changed); w.Code != http.StatusBadRequest {
+		t.Fatalf("changed PDF: %d", w.Code)
+	}
+	if done := call[gen.DataImport](s.person, post, path+"commit", u, http.StatusCreated); done.Added != 1 {
+		t.Fatal(done)
+	}
+	refused(s.person, post, path+"commit", u, http.StatusConflict, gen.AlreadyImported)
+	zip := importZIP(t, map[string][]string{"invoices": {"OLD-1;;;" + s.customer + ";" + f.today() + ";;;;;;;;;100;100;22;2026;renamed.pdf"}}, map[string][]byte{"renamed.pdf": u.pdf})
+	refused(s.person, post, s.base+"/data-imports", upload{name: "old.zip", content: zip}, http.StatusConflict, gen.AlreadyImported)
+}
+
+func TestImportedQuoteConversion(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	content := importZIP(t, map[string][]string{"quotes": {"Q-7;" + s.customer + ";" + f.today() + ";" + f.today() + ";accepted;;;;;;100;100;7;2026;q.pdf"}}, map[string][]byte{"q.pdf": []byte("%PDF-1.7\nquote")})
+	call[gen.DataImport](s.person, "POST", s.base+"/data-imports", upload{name: "q.zip", content: content}, 201)
+	list := call[gen.QuoteList](s.person, "GET", s.base+"/quotes", nil, 200)
+	if len(list.Items) != 1 || list.Items[0].ImportedQuoteStatus == nil || *list.Items[0].ImportedQuoteStatus != "accepted" || list.Items[0].GrossCents != 10000 {
+		t.Fatal(list)
+	}
+	path := s.base + "/quotes/" + list.Items[0].Id.String()
+	d := call[gen.Invoice](s.person, "POST", path+"/convert", nil, 201)
+	if d.SourceQuote == nil || len(d.Lines) != 0 {
+		t.Fatal(d)
+	}
+	input := s.input(0)
+	input["revision"] = d.Revision
+	saved := call[gen.Invoice](s.person, "PUT", s.base+"/invoices/"+d.Id.String(), input, 200)
+	if issued := s.issue(saved); issued.SourceQuote == nil || issued.SourceQuote.Number != "Q-7" {
+		t.Fatal(issued)
 	}
 }

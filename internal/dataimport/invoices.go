@@ -214,6 +214,10 @@ func (r *run) invoice(i *item[invoiceData]) (*target, error) {
 		return nil, nil
 	}
 	buyer, err := r.q.GetCustomer(r.ctx, sqlcgen.GetCustomerParams{BusinessID: r.businessID, ID: found.id})
+	if db.IsNoRows(err) || err == nil && buyer.ArchivedAt != nil {
+		r.fail(rec, "customer", ReferenceUnknown, d.Customer)
+		return nil, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("read the customer: %w", err)
 	}
@@ -378,6 +382,7 @@ func (r *run) invoice(i *item[invoiceData]) (*target, error) {
 // counters raises the counter of each year to the highest sequence of the imported documents. It
 // never falls.
 func (r *run) counters() error { return r.raise(docpayload.TypeInvoice) }
+
 func (r *run) raise(kind string) error {
 	for _, year := range slices.Sorted(maps.Keys(r.sequences)) {
 		id, err := uuid.NewV7()

@@ -2972,6 +2972,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/data-imports/pdfs/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read suggestions from original PDFs
+         * @description Owners only. Submit up to 40 PDFs in order, 10 MiB each and 90 MiB total. Preview is transient. Check and commit require the same files with confirmed review JSON and matching SHA-256.
+         */
+        post: operations["previewPdfImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/data-imports/pdfs/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check reviewed PDFs without saving
+         * @description Owners only. Submit up to 40 PDFs in order, 10 MiB each and 90 MiB total. Preview is transient. Check and commit require the same files with confirmed review JSON and matching SHA-256.
+         */
+        post: operations["checkPdfImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/data-imports/pdfs/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import confirmed original PDFs
+         * @description Owners only. Submit up to 40 PDFs in order, 10 MiB each and 90 MiB total. Preview is transient. Check and commit require the same files with confirmed review JSON and matching SHA-256.
+         */
+        post: operations["commitPdfImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/data-imports/check": {
         parameters: {
             query?: never;
@@ -6308,6 +6386,7 @@ export interface components {
         };
         /** @description An invoice. An issued one shows what it was frozen with. */
         Invoice: {
+            historical_payments?: components["schemas"]["HistoricalPayment"][];
             /**
              * Format: uuid
              * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -6650,6 +6729,13 @@ export interface components {
         };
         /** @description A quote. An issued one shows what it was frozen with. */
         Quote: {
+            /** @example false */
+            imported?: boolean;
+            /**
+             * @description Open, accepted or declined at import.
+             * @example accepted
+             */
+            imported_quote_status?: string;
             /**
              * Format: uuid
              * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -6728,6 +6814,13 @@ export interface components {
         };
         /** @description A quote in a list. */
         QuoteSummary: {
+            /** @example false */
+            imported?: boolean;
+            /**
+             * @description Open, accepted or declined at import.
+             * @example accepted
+             */
+            imported_quote_status?: string;
             /**
              * Format: uuid
              * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -7470,13 +7563,85 @@ export interface components {
             /** @example 1 percent of the list price */
             note: string;
         };
+        /**
+         * @description Named columns of quotes.csv or invoices.csv, with decimal amounts in EUR. The file is taken from the upload.
+         * @example {
+         *       "number": "RE-20230001",
+         *       "issue_date": "2023-12-01",
+         *       "gross": "100.00"
+         *     }
+         */
+        PdfFields: {
+            [key: string]: string;
+        };
+        PdfReview: {
+            /**
+             * @description SHA-256 of the original in lowercase hexadecimal.
+             * @example 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+             */
+            id: string;
+            /**
+             * @description invoice or quote
+             * @example invoice
+             */
+            kind: string;
+            fields: components["schemas"]["PdfFields"];
+            /** @description Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID. */
+            customer: {
+                [key: string]: string;
+            };
+            /** @description payments.csv columns including reference, date, amount, account, tax_year and replace_income (booking UUID or distinct). */
+            payments: {
+                [key: string]: string;
+            }[];
+            /** @example false */
+            confirmed: boolean;
+            /** @description Origin of each suggestion, xml, pdf or csv. */
+            sources: {
+                [key: string]: string;
+            };
+            /**
+             * @example [
+             *       "manual"
+             *     ]
+             */
+            warnings: string[];
+        };
+        PdfPreview: {
+            documents: components["schemas"]["PdfReview"][];
+        };
+        IncomeMatch: {
+            /** @example P1 */
+            payment: string;
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            booking_id: string;
+            /** @example true */
+            eligible: boolean;
+            /** @example Workshop */
+            description: string;
+        };
+        HistoricalPayment: {
+            /**
+             * Format: date
+             * @example 2023-12-28
+             */
+            date: string;
+            /**
+             * Format: int64
+             * @example 4000
+             */
+            amount_cents: number;
+        };
         /** @description What a check found in one table. */
         DataImportTable: {
             /**
              * @example invoices
              * @enum {string}
              */
-            table: "customers" | "invoices" | "payments" | "other_income" | "expenses" | "assets" | "disposals";
+            table: "customers" | "quotes" | "invoices" | "payments" | "other_income" | "expenses" | "assets" | "disposals";
             /**
              * Format: int32
              * @example 12
@@ -7537,6 +7702,7 @@ export interface components {
         };
         /** @description The result of a check. */
         DataImportReport: {
+            income_matches?: components["schemas"]["IncomeMatch"][];
             tables: components["schemas"]["DataImportTable"][];
             /** @description Errors first, at most 500. */
             problems: components["schemas"]["DataImportProblem"][];
@@ -13239,6 +13405,150 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+        };
+    };
+    previewPdfImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                    /** @description Optional UTF-8 invoice or quote CSVs up to 1 MiB each. */
+                    lists?: string[];
+                    /**
+                     * @example lexoffice
+                     * @enum {string}
+                     */
+                    source: "lexoffice" | "papierkram";
+                    /** @description JSON array of PdfReview objects in file order, up to 1 MiB. */
+                    review?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PdfPreview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    checkPdfImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                    /** @description Optional UTF-8 invoice or quote CSVs up to 1 MiB each. */
+                    lists?: string[];
+                    /**
+                     * @example lexoffice
+                     * @enum {string}
+                     */
+                    source: "lexoffice" | "papierkram";
+                    /** @description JSON array of PdfReview objects in file order, up to 1 MiB. */
+                    review: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The report. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataImportReport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    commitPdfImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                    /** @description Optional UTF-8 invoice or quote CSVs up to 1 MiB each. */
+                    lists?: string[];
+                    /**
+                     * @example lexoffice
+                     * @enum {string}
+                     */
+                    source: "lexoffice" | "papierkram";
+                    /** @description JSON array of PdfReview objects in file order, up to 1 MiB. */
+                    review: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The report. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataImport"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
     checkDataImport: {

@@ -87,7 +87,7 @@ func (r *Reader) acquire(ctx context.Context) (func(), error) {
 
 // inWorker reads a file in the process of its own. A file that the process could not read in its
 // limits is unreadable.
-func (r *Reader) inWorker(ctx context.Context, content []byte) (Received, error) {
+func (r *Reader) inWorker(ctx context.Context, content []byte, review bool) (Received, error) {
 	if os.Getenv(workerMarker) != "" {
 		return Received{}, errors.New("einvoice: the program does not serve " + workerCommand)
 	}
@@ -102,6 +102,9 @@ func (r *Reader) inWorker(ctx context.Context, content []byte) (Received, error)
 	// Nothing of the environment of the server, its secrets included. One CPU is all it gets. The
 	// last one spares a test binary the second that the race detector waits at its end.
 	cmd.Env = []string{workerMarker + "=1", "GOMAXPROCS=1", "GORACE=atexit_sleep_ms=0"}
+	if review {
+		cmd.Env = append(cmd.Env, "SOLOBILL_PDF_REVIEW=1")
+	}
 	cmd.Stdin = bytes.NewReader(content)
 	var out bytes.Buffer
 	cmd.Stdout = &out
@@ -137,7 +140,11 @@ func ServeWorker() {
 	if err != nil {
 		os.Exit(exitFailed)
 	}
-	if err := json.NewEncoder(os.Stdout).Encode(parse(content)); err != nil {
+	result := parse(content)
+	if os.Getenv("SOLOBILL_PDF_REVIEW") == "1" {
+		result.PDFText, result.ValidPDF = pdfText(content)
+	}
+	if err := json.NewEncoder(os.Stdout).Encode(result); err != nil {
 		os.Exit(exitFailed)
 	}
 	os.Exit(0)

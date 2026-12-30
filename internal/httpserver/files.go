@@ -49,7 +49,7 @@ func extendDeadlines(w http.ResponseWriter, r *http.Request, pattern string) {
 	switch pattern {
 	case logoUpload, receiptUpload, bankUpload:
 		err = errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline))
-	case importCheck, importRoute:
+	case importCheck, importRoute, pdfPreviewRoute, pdfCheckRoute, pdfCommitRoute:
 		deadline = time.Now().Add(importTimeout)
 		err = errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline))
 	case receiptDownload, exportRoute:

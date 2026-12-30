@@ -3385,6 +3385,99 @@ paths:
           description: The template.
           content: { application/zip: { schema: { type: string, format: binary, example: PK } } }
         "401": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/data-imports/pdfs/preview:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    post:
+      operationId: previewPdfImport
+      tags: [dataImports]
+      summary: Read suggestions from original PDFs
+      description: "Owners only. Submit up to 40 PDFs in order, 10 MiB each and 90 MiB total. Preview is transient. Check and commit require the same files with confirmed review JSON and matching SHA-256."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files: { type: array, minItems: 1, maxItems: 40, items: { type: string, format: binary } }
+                lists: { type: array, maxItems: 2, items: { type: string, format: binary }, description: Optional UTF-8 invoice or quote CSVs up to 1 MiB each. }
+                source: { type: string, enum: [lexoffice, papierkram], example: lexoffice }
+                review: { type: string, description: "JSON array of PdfReview objects in file order, up to 1 MiB." }
+              required: [files, source]
+      responses:
+        "200":
+          description: The report.
+          content: { application/json: { schema: { $ref: "#/components/schemas/PdfPreview" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/data-imports/pdfs/check:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    post:
+      operationId: checkPdfImport
+      tags: [dataImports]
+      summary: Check reviewed PDFs without saving
+      description: "Owners only. Submit up to 40 PDFs in order, 10 MiB each and 90 MiB total. Preview is transient. Check and commit require the same files with confirmed review JSON and matching SHA-256."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files: { type: array, minItems: 1, maxItems: 40, items: { type: string, format: binary } }
+                lists: { type: array, maxItems: 2, items: { type: string, format: binary }, description: Optional UTF-8 invoice or quote CSVs up to 1 MiB each. }
+                source: { type: string, enum: [lexoffice, papierkram], example: lexoffice }
+                review: { type: string, description: "JSON array of PdfReview objects in file order, up to 1 MiB." }
+              required: [files, source, review]
+      responses:
+        "200":
+          description: The report.
+          content: { application/json: { schema: { $ref: "#/components/schemas/DataImportReport" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/data-imports/pdfs/commit:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    post:
+      operationId: commitPdfImport
+      tags: [dataImports]
+      summary: Import confirmed original PDFs
+      description: "Owners only. Submit up to 40 PDFs in order, 10 MiB each and 90 MiB total. Preview is transient. Check and commit require the same files with confirmed review JSON and matching SHA-256."
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files: { type: array, minItems: 1, maxItems: 40, items: { type: string, format: binary } }
+                lists: { type: array, maxItems: 2, items: { type: string, format: binary }, description: Optional UTF-8 invoice or quote CSVs up to 1 MiB each. }
+                source: { type: string, enum: [lexoffice, papierkram], example: lexoffice }
+                review: { type: string, description: "JSON array of PdfReview objects in file order, up to 1 MiB." }
+              required: [files, source, review]
+      responses:
+        "201":
+          description: The report.
+          content: { application/json: { schema: { $ref: "#/components/schemas/DataImport" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/data-imports/check:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -6215,6 +6308,7 @@ components:
       type: object
       description: An invoice. An issued one shows what it was frozen with.
       properties:
+        historical_payments: { type: array, items: { $ref: "#/components/schemas/HistoricalPayment" } }
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         state: { type: string, enum: [draft, issued], example: draft }
         imported: { type: boolean, example: false, description: "Imported from an earlier year. Its PDF is the original." }
@@ -6414,6 +6508,8 @@ components:
       type: object
       description: A quote. An issued one shows what it was frozen with.
       properties:
+        imported: { type: boolean, example: false }
+        imported_quote_status: { type: string, example: accepted, description: "Open, accepted or declined at import." }
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         state: { type: string, enum: [draft, issued], example: draft }
         revision: { type: integer, format: int64, example: 1 }
@@ -6443,6 +6539,8 @@ components:
       type: object
       description: A quote in a list.
       properties:
+        imported: { type: boolean, example: false }
+        imported_quote_status: { type: string, example: accepted, description: "Open, accepted or declined at import." }
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         state: { type: string, enum: [draft, issued], example: draft }
         number: { type: string, description: Empty for a draft., example: AN-20260001 }
@@ -6758,11 +6856,51 @@ components:
         amount_cents: { type: integer, format: int64, minimum: 0, maximum: 1000000000000, description: 0 withdraws the entry., example: 120000 }
         note: { type: string, minLength: 1, maxLength: 500, example: "1 percent of the list price" }
       required: [key, amount_cents, note]
+    PdfFields:
+      type: object
+      description: "Named columns of quotes.csv or invoices.csv, with decimal amounts in EUR. The file is taken from the upload."
+      additionalProperties: { type: string }
+      example: { number: RE-20230001, issue_date: "2023-12-01", gross: "100.00" }
+    PdfReview:
+      type: object
+      properties:
+        id: { type: string, description: SHA-256 of the original in lowercase hexadecimal., example: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" }
+        kind: { type: string, example: invoice, description: invoice or quote }
+        fields: { $ref: "#/components/schemas/PdfFields" }
+        customer: { type: object, additionalProperties: { type: string }, description: "Customer columns for creation or matching by address. Otherwise fields.customer names an existing import reference or customer UUID." }
+        payments:
+          type: array
+          maxItems: 100
+          items: { type: object, additionalProperties: { type: string } }
+          description: "payments.csv columns including reference, date, amount, account, tax_year and replace_income (booking UUID or distinct)."
+        confirmed: { type: boolean, example: false }
+        sources: { type: object, additionalProperties: { type: string }, description: "Origin of each suggestion, xml, pdf or csv." }
+        warnings: { type: array, items: { type: string }, example: [manual] }
+      required: [id, kind, fields, customer, payments, confirmed, sources, warnings]
+    PdfPreview:
+      type: object
+      properties:
+        documents: { type: array, items: { $ref: "#/components/schemas/PdfReview" } }
+      required: [documents]
+    IncomeMatch:
+      type: object
+      properties:
+        payment: { type: string, example: P1 }
+        booking_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        eligible: { type: boolean, example: true }
+        description: { type: string, example: Workshop }
+      required: [payment, booking_id, eligible, description]
+    HistoricalPayment:
+      type: object
+      properties:
+        date: { type: string, format: date, example: "2023-12-28" }
+        amount_cents: { type: integer, format: int64, example: 4000 }
+      required: [date, amount_cents]
     DataImportTable:
       type: object
       description: What a check found in one table.
       properties:
-        table: { type: string, enum: [customers, invoices, payments, other_income, expenses, assets, disposals], x-enum-varnames: [ImportTableCustomers, ImportTableInvoices, ImportTablePayments, ImportTableOtherIncome, ImportTableExpenses, ImportTableAssets, ImportTableDisposals], example: invoices }
+        table: { type: string, enum: [customers, quotes, invoices, payments, other_income, expenses, assets, disposals], x-enum-varnames: [ImportTableCustomers, ImportTableQuotes, ImportTableInvoices, ImportTablePayments, ImportTableOtherIncome, ImportTableExpenses, ImportTableAssets, ImportTableDisposals], example: invoices }
         rows: { type: integer, format: int32, example: 12 }
         new: { type: integer, format: int32, description: Rows an import would add., example: 10 }
         known: { type: integer, format: int32, description: Rows an earlier import brought in., example: 2 }
@@ -6783,6 +6921,7 @@ components:
       type: object
       description: The result of a check.
       properties:
+        income_matches: { type: array, items: { $ref: "#/components/schemas/IncomeMatch" } }
         tables: { type: array, items: { $ref: "#/components/schemas/DataImportTable" } }
         problems: { type: array, maxItems: 500, items: { $ref: "#/components/schemas/DataImportProblem" }, description: "Errors first, at most 500." }
         problem_count: { type: integer, format: int32, description: All problems., example: 0 }

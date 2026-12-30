@@ -67,6 +67,10 @@ func (r *run) payments() error {
 		invoice, ok := r.invoiceByNumber(rec, "invoice", d.Invoice)
 		paid := day(d.Date)
 		if paid.Year() < firstYear && d.TaxYear < firstYear {
+			if d.Replace != "" {
+				r.fail(rec, "replace_income", ValueInvalid, "historical payment")
+				return nil, nil
+			}
 			if !ok {
 				return nil, nil
 			}
@@ -90,6 +94,9 @@ func (r *run) payments() error {
 		if !ok || !found || !r.countsIn(rec, paid, d.TaxYear) {
 			return nil, nil
 		}
+		if ok, err := r.checkIncome(i); err != nil || !ok {
+			return nil, err
+		}
 		booked, err := r.s.Books.RecordPaymentIn(r.ctx, r.q, r.businessID, r.user, invoice, bookkeeping.Payment{
 			Refund: d.Amount < 0, AmountCents: max(d.Amount, -d.Amount), PaymentDate: paid, MoneyAccountID: account, Note: d.Note,
 		})
@@ -101,6 +108,40 @@ func (r *run) payments() error {
 		}
 		return &target{id: booked.ID}, nil
 	})
+}
+
+func (r *run) checkIncome(i *item[paymentData]) (bool, error) {
+	d := i.data
+	if d.Amount < 0 && d.Replace == "" {
+		return true, nil
+	}
+	rows, err := r.q.MatchingIncome(r.ctx, sqlcgen.MatchingIncomeParams{BusinessID: r.businessID, PaymentDate: day(d.Date), GrossCents: d.Amount})
+	if err != nil {
+		return false, fmt.Errorf("read matching income: %w", err)
+	}
+	if len(rows)+len(r.report.Matches) > MaxProblems {
+		r.fail(i.first(), "replace_income", RuleRefused, "too many matches, split the import")
+		return false, nil
+	}
+	var chosen uuid.UUID
+	for _, m := range rows {
+		eligible := !m.Reconciled && !r.closed[int(m.TaxYear)]
+		r.report.Matches = append(r.report.Matches, IncomeMatch{Payment: i.ref, BookingID: m.ID.String(), Description: m.Description, Eligible: eligible})
+		if eligible && d.Replace == m.ID.String() {
+			chosen = m.ID
+		}
+	}
+	if d.Replace == "distinct" || len(rows) == 0 && d.Replace == "" {
+		return true, nil
+	}
+	if chosen == uuid.Nil {
+		r.fail(i.first(), "replace_income", RuleRefused, "choose an eligible income booking or confirm distinct")
+		return false, nil
+	}
+	if err = bookkeeping.ReverseIn(r.ctx, r.q, r.businessID, r.user, chosen); err != nil {
+		return false, r.refuse(i.first(), RuleRefused, err)
+	}
+	return true, nil
 }
 
 func (r *run) incomes() error {

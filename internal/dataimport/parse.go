@@ -57,6 +57,7 @@ type (
 		SequenceYear int    `json:"sequence_year,omitempty"`
 	}
 	paymentData struct {
+		Replace string `json:"replace_income,omitempty"`
 		Invoice string `json:"invoice"`
 		Date    string `json:"date"`
 		Amount  int64  `json:"amount"`
@@ -401,7 +402,7 @@ func (b *batch) parseBookings(a *archive, report *Report) {
 	for _, r := range b.rows[Payments] {
 		c := cells{r, report}
 		i := &item[paymentData]{ref: c.reference(), rows: []*record{r}, data: paymentData{
-			Invoice: c.required("invoice"), Date: c.requiredDate("date"), Amount: c.requiredCents("amount"),
+			Replace: c.text("replace_income"), Invoice: c.required("invoice"), Date: c.requiredDate("date"), Amount: c.requiredCents("amount"),
 			Account: c.text("account"), Note: c.text("note"), TaxYear: c.year("tax_year"),
 		}}
 		if !r.broken && (day(i.data.Date).Year() >= firstYear || i.data.TaxYear >= firstYear) {
