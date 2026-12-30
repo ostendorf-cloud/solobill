@@ -386,6 +386,8 @@ class SignInTest(unittest.TestCase):
                 self.assertEqual(install.args[0], ["pnpm", "install", "--frozen-lockfile"])
                 self.assertEqual(chromium.args[0][-2:], ["install", "chromium"])
                 self.assertEqual(cert.args[0][0], "openssl")
+                self.assertIn("subjectAltName=DNS:localhost,DNS:local-proxy", cert.args[0])
+                self.assertEqual(browser.args[1]["IMAGE_TEST_ORIGIN"], "https://localhost:45555")
                 self.assertEqual(up.args[0][:3], [engine, "compose", "-p"])
                 self.assertEqual(
                     up.args[0][-6:], ["up", "--no-build", "--wait", "--wait-timeout", "120", "web"]
@@ -422,9 +424,9 @@ class SignInTest(unittest.TestCase):
 
     def test_browser_and_provider_share_one_origin(self) -> None:
         override = image_run.browser_override(45555, Path("/tmp/test"), "docker")
-        origin = "https://127.0.0.1:45555"
+        origin = "https://localhost:45555"
         self.assertIn("SOLOBILL_APP_URL: " + origin, override)
-        self.assertIn("SOLOBILL_ALLOWED_HOSTS: 127.0.0.1:45555", override)
+        self.assertIn("SOLOBILL_ALLOWED_HOSTS: localhost:45555", override)
         self.assertIn(f"STUB_BROWSER_URL: {origin}/local-provider", override)
         self.assertIn(f"STUB_REDIRECT_URLS: {origin}/v1/oidc/oidc/callback", override)
         self.assertEqual(override.count("https://local-proxy:8080/local-provider"), 2)

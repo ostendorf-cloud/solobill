@@ -353,8 +353,16 @@ def smoke_stack(compose: str) -> None:
         invoke("down", "--volumes", timeout=120)
 
 
+# HTTPS enables passkeys. The relying party ID must be a domain, even on loopback.
+BROWSER_HOST = "localhost"
+
+
+def browser_origin(port: int) -> str:
+    return f"https://{BROWSER_HOST}:{port}"
+
+
 def browser_override(port: int, directory: Path, engine: str) -> str:
-    origin = f"https://127.0.0.1:{port}"
+    origin = browser_origin(port)
     issuer = "https://local-proxy:8080/local-provider"
     # Rootless Podman maps container root to the owner of the private key.
     uid, gid = (0, 0) if engine == "podman" else (os.getuid(), os.getgid())
@@ -378,7 +386,7 @@ def browser_override(port: int, directory: Path, engine: str) -> str:
       - "{directory}/proxy.crt:/proxy.crt:ro"
     environment:
       SOLOBILL_APP_URL: {origin}
-      SOLOBILL_ALLOWED_HOSTS: 127.0.0.1:{port}
+      SOLOBILL_ALLOWED_HOSTS: {BROWSER_HOST}:{port}
       SOLOBILL_OIDC_ISSUER: {issuer}
       SOLOBILL_OIDC_PLAIN_HTTP: "false"
       SOLOBILL_ENABLEBANKING_URL: https://bank-stub:8091
@@ -419,7 +427,12 @@ def browser_stack(compose: str, directory: Path, deadline: float) -> None:
     port = free_port()
     override = directory / "override.yaml"
     override.write_text(browser_override(port, directory, engine_of(compose)), encoding="utf-8")
-    env = {**os.environ, "WEB_PORT": str(port), "IMAGE_TEST_DIR": str(directory)}
+    env = {
+        **os.environ,
+        "WEB_PORT": str(port),
+        "IMAGE_TEST_DIR": str(directory),
+        "IMAGE_TEST_ORIGIN": browser_origin(port),
+    }
     command = [
         *shlex.split(compose),
         "-p",
@@ -445,7 +458,7 @@ def browser_stack(compose: str, directory: Path, deadline: float) -> None:
             "-subj",
             "/CN=localhost",
             "-addext",
-            "subjectAltName=IP:127.0.0.1,DNS:local-proxy",
+            f"subjectAltName=DNS:{BROWSER_HOST},DNS:local-proxy",
             "-days",
             "1",
             "-keyout",
