@@ -2,6 +2,8 @@
 
 // Gives the local environment of Compose one address, like the ingress of an installation: the API
 // below /v1, the sign-in stub below /local-provider and the web app for the rest.
+import { readFileSync } from 'node:fs'
+import { createServer as createSecureServer, get as secureGet } from 'node:https'
 import { createServer, get, request } from 'node:http'
 import { argv, env, exit } from 'node:process'
 
@@ -14,7 +16,7 @@ export function target(path) {
   return [env.PROXY_APP, path]
 }
 
-export const proxy = createServer((incoming, outgoing) => {
+function forward(incoming, outgoing) {
   const [origin, path] = target(incoming.url)
   const { hostname, port: upstreamPort } = new URL(origin)
   const upstream = request(
@@ -30,10 +32,27 @@ export const proxy = createServer((incoming, outgoing) => {
   })
   outgoing.on('close', () => upstream.destroy())
   incoming.pipe(upstream)
-})
+}
+
+export const proxy = createServer(forward)
+
+export function secureProxy(cert, key) {
+  return createSecureServer({ cert, key }, forward)
+}
 
 if (argv[1]?.endsWith('local-proxy.mjs')) {
-  if (argv[2] === 'healthcheck') {
+  if (env.PROXY_TLS) {
+    const cert = readFileSync('/proxy.crt')
+    if (argv[2] === 'healthcheck') {
+      // The API needs discovery before it can serve requests.
+      secureGet(
+        { host: 'local-proxy', port, ca: cert, path: '/local-provider/.well-known/openid-configuration' },
+        (reply) => exit(reply.statusCode === 200 ? 0 : 1),
+      ).on('error', () => exit(1))
+    } else {
+      secureProxy(cert, readFileSync('/proxy.key')).listen(port)
+    }
+  } else if (argv[2] === 'healthcheck') {
     get({ port, path: '/healthz' }, (reply) => exit(reply.statusCode === 200 ? 0 : 1)).on('error', () =>
       exit(1),
     )
