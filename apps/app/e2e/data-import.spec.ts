@@ -77,3 +77,53 @@ test('filed figures are entered, and a close with a difference needs a note', as
   await expect(page.getByRole('button', { name: /filed figures/ })).toHaveCount(0)
   await expectAccessible(page)
 })
+
+for (const kind of ['invoices', 'quotes']) {
+  test('review a PDF from ' + kind + ' and cancel without saving', async ({ page }) => {
+    let saves = 0
+    await page.route('**/data-imports/pdfs/*', async (route) => {
+      if (route.request().url().endsWith('/preview')) {
+        await route.fulfill({
+          json: {
+            documents: [
+              {
+                id: 'a'.repeat(64),
+                kind: kind === 'quotes' ? 'quote' : 'invoice',
+                fields: {
+                  number: 'OLD-1',
+                  issue_date: '2025-03-04',
+                  valid_until: '2025-03-05',
+                  gross: '100',
+                  net_0: '100',
+                  status: 'open',
+                },
+                customer: { name: 'Example' },
+                confirmed: false,
+                payments: [],
+                sources: {},
+                warnings: [],
+              },
+            ],
+          },
+        })
+      } else {
+        saves++
+        await route.abort()
+      }
+    })
+    await page.goto(`/en-US/businesses/${business}/${kind}`)
+    await page.getByRole('link', { name: 'Import PDFs' }).click()
+    await page
+      .getByLabel('Original PDFs')
+      .setInputFiles({ name: 'old.pdf', mimeType: 'application/pdf', buffer: await page.pdf() })
+    await page.getByRole('button', { name: 'Review documents' }).press('Enter')
+    await page.getByLabel('Document number').fill('OLD-2')
+    await expectAccessible(page)
+    await page.getByRole('button', { name: 'Confirm document' }).click()
+    await page.getByRole('button', { name: /OLD-2/ }).click()
+    await expect(page.getByLabel('Document number')).toHaveValue('OLD-2')
+    await page.getByRole('link', { name: 'Cancel' }).click()
+    await expect(page).toHaveURL(new RegExp('/' + kind + '$'))
+    expect(saves).toBe(0)
+  })
+}

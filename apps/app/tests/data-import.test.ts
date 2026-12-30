@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { describe, expect, it } from 'vitest'
-import { canImport, problemPlace } from '../app/utils/data-import'
+import { canImport, problemPlace, reviewedDocument } from '../app/utils/data-import'
 
 const problem = {
   severity: 'error',
@@ -30,4 +30,22 @@ describe('canImport', () => {
     expect(canImport({ ...report, tables: [{ ...table, new: 0, known: 1 }] })).toBe(false)
     expect(canImport(null)).toBe(false)
   })
+})
+
+it('switching to a quote excludes payments without losing the invoice edits', () => {
+  const d = {
+    id: 'a',
+    kind: 'quote',
+    fields: { customer: 'new', due_date: '2025-03-01', status: 'open' },
+    customer: { reference: 'C1' },
+    payments: [{ amount: '20' }],
+    warnings: [],
+    sources: {},
+    confirmed: true,
+  }
+  expect(reviewedDocument(d)).toMatchObject({ fields: { customer: 'C1', status: 'open' }, payments: [] })
+  expect(reviewedDocument(d).fields.due_date).toBeUndefined()
+  d.kind = 'invoice'
+  expect(reviewedDocument(d).fields.status).toBeUndefined()
+  expect(reviewedDocument(d).payments).toEqual([{ amount: '20' }])
 })

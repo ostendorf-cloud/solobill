@@ -51,3 +51,15 @@ export function problemPlace(
 export function canImport(report: DataImportReport | null): boolean {
   return !!report && report.error_count === 0 && report.tables.some((table) => table.new > 0)
 }
+
+/** Keep edits for both kinds in the form. Send only fields of the selected kind. */
+export function reviewedDocument(d: import('@solobill/api-client').Schemas['PdfReview']) {
+  const excluded =
+    d.kind === 'quote'
+      ? ['source_quote', 'due_date', 'service_from', 'service_to']
+      : ['valid_until', 'status']
+  const fields = Object.fromEntries(Object.entries(d.fields).filter(([key]) => !excluded.includes(key)))
+  const customer = fields.customer === 'new' ? d.customer : {}
+  if (fields.customer === 'new') fields.customer = d.customer.reference ?? ''
+  return { ...d, fields, customer, payments: d.kind === 'quote' ? [] : d.payments }
+}

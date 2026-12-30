@@ -58,7 +58,11 @@ async function reload() {
         {{ quote.state === 'issued' ? t('invoices.download') : t('invoices.preview') }}
       </UiButton>
       <UiButton
-        v-if="writes && quote.state === 'issued'"
+        v-if="
+          writes &&
+          quote.state === 'issued' &&
+          (!quote.imported || quote.imported_quote_status === 'accepted')
+        "
         variant="outline"
         class="max-md:h-11"
         :disabled="busy"
@@ -79,6 +83,9 @@ async function reload() {
       />
       <template v-else>
         <ProblemAlert :error="failure" />
+        <p v-if="quote.imported_quote_status">
+          {{ t('badge.imported') }} · {{ t(`pdfImport.${quote.imported_quote_status}`) }}
+        </p>
         <p v-if="quote.state === 'issued'" class="text-sm text-muted-foreground">{{ t('quotes.frozen') }}</p>
         <div v-if="quote.invoices.length > 0">
           <DocumentLink
