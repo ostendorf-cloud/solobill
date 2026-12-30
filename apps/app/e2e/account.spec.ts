@@ -13,6 +13,7 @@ const texts = {
     passwordSignIn: 'Sign in with password',
     email: 'Email',
     password: 'Password',
+    currentPassword: 'Current password',
     otp: 'Code from the authenticator app',
     complete: 'Finish sign-in',
     name: 'Display name',
@@ -39,6 +40,7 @@ const texts = {
     passwordSignIn: 'Mit Passwort anmelden',
     email: 'E-Mail',
     password: 'Passwort',
+    currentPassword: 'Aktuelles Passwort',
     otp: 'Code aus der Authenticator-App',
     complete: 'Anmeldung abschließen',
     name: 'Anzeigename',
@@ -190,12 +192,16 @@ for (const locale of ['en-US', 'de-DE'] as const) {
           return route.continue()
         }
         refusals++
-        await route.fulfill({ status: 403, json: { code: 'fresh_authentication_required' } })
+        await route.fulfill({
+          status: 403,
+          contentType: 'application/problem+json',
+          json: { status: 403, code: 'fresh_authentication_required', detail: 'Forbidden' },
+        })
       })
       await page.goto(`/${locale}/account`)
       const connect = button(page, locale === 'en-US' ? /^Connect/ : /^Verbinden:/)
       const dialog = page.getByRole('dialog')
-      const password = dialog.locator('input[type=password]')
+      const password = dialog.getByLabel(text.currentPassword, { exact: true })
       await connect.click()
       await expect(password).toBeVisible()
       await page.keyboard.press('Escape')
@@ -203,6 +209,7 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await expect(dialog.getByRole('button', { name: text.setUp, exact: true })).toBeVisible()
       await page.keyboard.press('Escape')
       await connect.click()
+      await expect(password).toBeVisible()
       await password.fill('correct horse battery')
       await password.press('Enter')
       await expect(button(page, locale === 'en-US' ? /^Disconnect/ : /^Trennen:/)).toBeVisible()
