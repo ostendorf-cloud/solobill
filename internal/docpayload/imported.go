@@ -26,7 +26,7 @@ func ValidateImported(p FrozenPayloadV2) map[string]string {
 	if p.Currency != CurrencyEUR {
 		v.add("currency", "must be "+CurrencyEUR)
 	}
-	v.oneOf("type", p.Type, TypeInvoice, TypeCorrection)
+	v.oneOf("type", p.Type, TypeInvoice, TypeCorrection, TypeOffer)
 	v.oneOf("language", p.Language, LanguageGerman, LanguageEnglish)
 	v.oneOf("vat_regime", p.VATRegime, RegimeStandard, RegimeKleinunternehmer)
 	v.oneOf("tax_case", p.TaxCase, TaxCases...)
@@ -54,6 +54,11 @@ func ValidateImported(p FrozenPayloadV2) map[string]string {
 	}
 	v.required("customer.name", p.Customer.Name)
 	v.importedCorrection(p.FrozenPayloadV1)
+	if p.Type == TypeOffer {
+		v.offer(p.FrozenPayloadV1)
+	} else if p.ValidUntil != "" {
+		v.add("valid_until", "only a quote has one")
+	}
 
 	if len(p.Lines) != 0 {
 		v.add("lines", "an imported document has none")
