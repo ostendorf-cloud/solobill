@@ -4,6 +4,21 @@ import { taxCases, type Schemas, type DataImportReport } from '@solobill/api-cli
 
 const props = defineProps<{ businessId: string; back: string; quotes: boolean }>()
 const { t } = useI18n()
+const { money, day } = useFormat()
+const validating = ref(false)
+const fieldError = (value?: string) =>
+  validating.value && !value?.trim() ? messageKey('form.required') : undefined
+function amount(value?: string) {
+  const cents = parseDecimal(value?.replace(',', '.') ?? '', 'en-US', 2)
+  return cents === null ? value : money(cents)
+}
+function needsAccount(row: Record<string, string>) {
+  return (row.date ?? '') >= '2024-01-01' || (row.tax_year ?? '') >= '2024'
+}
+function editPayment(row: Record<string, string>, key: string, value: string) {
+  row[key] = value
+  delete row.replace_income
+}
 const notify = useNotify()
 const { busy, run, failure } = useAction()
 const { previewPdfs, checkPdfs, commitPdfs } = useMutations()
@@ -35,7 +50,7 @@ const keys = computed(() => [
 const buyerKeys = ['name', 'street', 'postal_code', 'city', 'country_code', 'email', 'vat_id']
 const customerOptions = computed(() => [
   { value: 'new', label: t('pdfImport.new') },
-  ...(customers.data.value ?? []).map((c) => ({ value: c.id, label: c.name })),
+  ...(customers.data.value ?? []).filter((c) => !c.archived).map((c) => ({ value: c.id, label: c.name })),
 ])
 const choices = (values: string[]) => values.map((value) => ({ value, label: t(`pdfImport.${value}`) }))
 const focus = async () => {
@@ -63,11 +78,21 @@ async function preview() {
 function move(index: number) {
   report.value = undefined
   at.value = index
+  validating.value = false
   failure.value = null
   void focus()
 }
-function next(confirmed: boolean) {
+async function next(confirmed: boolean) {
   if (!current.value) return
+  if (confirmed) {
+    validating.value = true
+    await nextTick()
+    const invalid = document.querySelector<HTMLElement>('main form [aria-invalid="true"]')
+    if (invalid) {
+      invalid.focus()
+      return
+    }
+  }
   current.value.confirmed = confirmed
   move(at.value + 1)
 }
@@ -94,8 +119,11 @@ async function save() {
 function addPayment() {
   const d = current.value
   if (!d) return
+  let n = 1
+  const prefix = 'P-' + d.id.slice(0, 12) + '-'
+  while (d.payments.some((p) => p.reference === prefix + n)) n++
   d.payments.push({
-    reference: 'P-' + d.id.slice(0, 12) + '-' + (d.payments.length + 1),
+    reference: prefix + n,
     amount: '',
     date: '',
     account: '',
@@ -103,7 +131,10 @@ function addPayment() {
   })
 }
 function payment(ref: string) {
-  return selected.value.flatMap((d) => d.payments).find((p) => p.reference === ref)
+  return selected.value
+    .filter((d) => d.kind === 'invoice')
+    .flatMap((d) => d.payments)
+    .find((p) => p.reference === ref)
 }
 function chooseIncome(reference: string, value: string) {
   const row = payment(reference)
@@ -172,6 +203,7 @@ const matches = computed(() => report.value?.income_matches ?? [])
         v-if="current.kind === 'quote'"
         :model-value="current.fields.status ?? ''"
         :label="t('pdfImport.status')"
+        :error="fieldError(current.fields.status)"
         :options="[{ value: '', label: t('pdfImport.choose') }, ...choices(['open', 'accepted', 'declined'])]"
         @update:model-value="current.fields.status = $event"
       />
@@ -189,6 +221,7 @@ const matches = computed(() => report.value?.income_matches ?? [])
           :model-value="current.customer[k] ?? ''"
           :label="t(`pdfImport.${k}`)"
           :required="k === 'reference' || k === 'name'"
+          :error="k === 'reference' || k === 'name' ? fieldError(current.customer[k]) : undefined"
           @update:model-value="current.customer[k] = $event"
         />
       </div>
@@ -210,6 +243,11 @@ const matches = computed(() => report.value?.income_matches ?? [])
           "
           :required="['number', 'issue_date', 'valid_until', 'gross'].includes(k)"
           :hint="current.sources[k]?.toUpperCase()"
+          :error="
+            ['number', 'issue_date', 'valid_until', 'gross'].includes(k)
+              ? fieldError(current.fields[k])
+              : undefined
+          "
           :label="t(`pdfImport.${k}`)"
           @update:model-value="current.fields[k] = $event"
         />
@@ -229,16 +267,20 @@ const matches = computed(() => report.value?.income_matches ?? [])
             :type="k === 'date' ? 'date' : 'text'"
             :label="t(`pdfImport.${k}`)"
             :required="k !== 'tax_year'"
-            @update:model-value="p[k] = $event"
+            :error="k !== 'tax_year' ? fieldError(p[k]) : undefined"
+            @update:model-value="editPayment(p, k, $event)"
           />
           <SelectField
             :model-value="p.account ?? ''"
             :label="t('pdfImport.account')"
             :options="[
               { value: '', label: t('pdfImport.choose') },
-              ...(accounts.data.value ?? []).map((a) => ({ value: a.name, label: a.name })),
+              ...(accounts.data.value ?? [])
+                .filter((a) => !a.archived)
+                .map((a) => ({ value: a.name, label: a.name })),
             ]"
-            @update:model-value="p.account = $event"
+            :error="needsAccount(p) ? fieldError(p.account) : undefined"
+            @update:model-value="editPayment(p, 'account', $event)"
           />
           <UiButton type="button" variant="outline" @click="current.payments.splice(i, 1)">{{
             t('pdfImport.remove')
@@ -263,8 +305,22 @@ const matches = computed(() => report.value?.income_matches ?? [])
         class="h-auto justify-start whitespace-normal"
         @click="move(i)"
         >{{ files[i]?.name }} ·
-        {{ d.confirmed ? d.fields.number + ' · ' + d.fields.gross : t('pdfImport.skip') }}</UiButton
+        {{ d.confirmed ? d.fields.number + ' · ' + amount(d.fields.gross) : t('pdfImport.skip') }}</UiButton
       >
+      <template v-for="d in selected" :key="d.id">
+        <p v-if="d.kind === 'quote'">{{ d.fields.number }} · {{ t(`pdfImport.${d.fields.status}`) }}</p>
+        <template v-else>
+          <p v-for="p in d.payments" :key="p.reference" class="break-words">
+            {{ d.fields.number }} · {{ p.reference }} · {{ day(p.date!) }} · {{ amount(p.amount) }} ·
+            {{ needsAccount(p) ? p.account : t('pdfImport.historical') }}
+            <strong v-if="p.replace_income">{{
+              p.replace_income === 'distinct'
+                ? t('pdfImport.distinct')
+                : t('pdfImport.replace') + ' ' + p.replace_income
+            }}</strong>
+          </p>
+        </template>
+      </template>
       <template v-if="report">
         <p v-for="row in report.tables.filter((r) => r.rows)" :key="row.table">
           {{ t(`dataImport.table.${row.table}`) }} ·
