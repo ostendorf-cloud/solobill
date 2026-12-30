@@ -100,7 +100,7 @@
   },
   "signIn": {
     "title": "Anmelden",
-    "text": "Melde dich mit dem Konto an, das du für diese Installation nutzt. Hat jemand deine Adresse eingeladen, entsteht dein Konto bei der ersten Anmeldung."
+    "forgot": "Passwort vergessen?"
   },
   "account": {
     "deletedPerson": "Gelöschtes Konto",
@@ -136,9 +136,7 @@
     },
     "passwordChanged": "Passwort geändert. Melde dich damit neu an.",
     "return": {
-      "title": "Anmeldung abschließen",
-      "none": "Hier gibt es keine Anmeldung abzuschließen.",
-      "toStart": "Zur Startseite"
+      "title": "Anmeldung abschließen"
     },
     "totp": {
       "scan": "Scanne den Code mit deiner Authenticator-App und gib dann die sechs Ziffern ein, die sie zeigt.",

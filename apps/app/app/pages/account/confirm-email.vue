@@ -40,11 +40,13 @@ async function confirm() {
 </script>
 
 <template>
-  <section v-if="ready" class="space-y-4">
-    <h1 class="text-xl font-semibold">{{ labels.confirmEmail }}</h1>
-    <p v-if="done" role="status">{{ labels.success }}</p>
-    <UiButton v-else-if="link" :disabled="busy" @click="run(confirm)">{{ labels.confirmEmail }}</UiButton>
-    <p v-else>{{ t('account.deletion.invalid') }}</p>
-    <ProblemAlert :error="failure" />
-  </section>
+  <CustomPageFrame kind="reading">
+    <section v-if="ready" class="space-y-4">
+      <h1 class="text-xl font-semibold">{{ labels.confirmEmail }}</h1>
+      <p v-if="done" role="status">{{ labels.success }}</p>
+      <UiButton v-else-if="link" :disabled="busy" @click="run(confirm)">{{ labels.confirmEmail }}</UiButton>
+      <p v-else>{{ t('account.deletion.invalid') }}</p>
+      <ProblemAlert :error="failure" />
+    </section>
+  </CustomPageFrame>
 </template>

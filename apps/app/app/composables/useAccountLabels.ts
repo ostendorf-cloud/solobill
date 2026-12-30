@@ -6,7 +6,6 @@ import { accountDeletionLabels, type AccountLabels, type AccountDeletionLabels }
 // keys. The type asks for their texts, but no screen shows them.
 const off = {
   signup: '',
-  resetRequest: '',
   reset: '',
   create_api_key: '',
   revoke: '',
@@ -23,6 +22,7 @@ export function useAccountLabels() {
   const { t, locale } = useI18n()
   return computed<AccountLabels & { accountDeletion: AccountDeletionLabels }>(() => ({
     ...off,
+    resetRequest: t('signIn.forgot'),
     accountDeletion: accountDeletionLabels[locale.value === 'de-DE' ? 'de-DE' : 'en-US'],
     confirmEmail: t('account.deletion.confirmEmail'),
     sendMail: t('account.deletion.sendMail'),

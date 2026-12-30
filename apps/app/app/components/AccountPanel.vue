@@ -43,37 +43,36 @@ function keepCodes(event: Event) {
 }
 const dialogOpen = computed(() =>
   Boolean(
-    (state.selected && !deleting.value && state.selected.action !== 'logout' && !isDirect(state.selected)) ||
+    (state.selected &&
+      !deleting.value &&
+      state.selected.action !== 'logout' &&
+      state.selected.action !== 'link_oidc') ||
     codes.value,
   ),
 )
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-8" @click.capture="rememberTrigger">
+  <div v-if="mode === 'sign-in' || state.loginReturn" class="grid gap-4">
+    <CustomSignIn primary :state="state" :labels="labels" :heading="t('signIn.title')" />
+    <div
+      v-if="mode === 'sign-in' && !state.pending && !account && !signIn.some((c) => c.action === 'provider')"
+      class="mx-auto grid w-full max-w-sm gap-2"
+    >
+      <UiButton :disabled="fallback.busy.value" @click="signInWithoutName">{{ t('signIn.title') }}</UiButton>
+      <ProblemAlert :error="fallback.failure.value" />
+    </div>
+  </div>
+  <div v-else class="flex min-w-0 flex-col gap-8" @click.capture="rememberTrigger">
     <p role="status" class="empty:hidden">{{ dialogOpen ? '' : state.message }}</p>
     <UiButton v-if="!state.snapshot && !state.pending" class="self-start max-md:h-11" @click="state.reload">{{
       labels.retry
     }}</UiButton>
 
-    <template v-if="mode === 'sign-in' && !account">
-      <UiSkeleton v-if="!state.snapshot && state.pending" class="h-10 w-full" />
-      <template v-else-if="!state.pending && !signIn.some((c) => c.action === 'provider')">
-        <UiButton :disabled="fallback.busy.value" @click="signInWithoutName">{{
-          t('signIn.title')
-        }}</UiButton>
-        <ProblemAlert :error="fallback.failure.value" />
-      </template>
-    </template>
-    <CustomAccountActions
-      v-if="mode === 'sign-in' && state.snapshot && !account"
-      :commands="signIn"
-      :labels="labels"
-      :pending="state.pending"
-      @choose="choose"
-    />
-
-    <template v-if="mode === 'account' && account && methods">
+    <div
+      v-if="mode === 'account' && account && methods"
+      class="grid min-w-0 items-start gap-8 lg:grid-cols-2 2xl:grid-cols-3"
+    >
       <section class="flex min-w-0 flex-col gap-4" aria-labelledby="profile">
         <h2 id="profile" class="font-semibold">{{ t('account.profile.title') }}</h2>
         <p class="text-sm text-muted-foreground">{{ t('account.profile.text') }}</p>
@@ -122,7 +121,7 @@ const dialogOpen = computed(() =>
           {{ t('account.download.button') }}
         </UiButton>
       </section>
-    </template>
+    </div>
 
     <template v-if="account && (mode === 'account' || deleting)">
       <ProblemAlert :error="impact.failure.value" />

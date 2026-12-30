@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-import type { AccountConfig } from '#ui/accounts'
 import { createApiClient } from '@solobill/api-client'
 
 // Loads /config.json before the app starts and builds the API client. The API answers below /v1 on
@@ -30,7 +29,7 @@ export default defineNuxtPlugin({
         void navigateTo(`/${locale}/sign-in`)
       })
     }
-    const accounts: AccountConfig = accountConfig(location.protocol)
+    const accounts = accountConfig(location.protocol)
     const api = createApiClient({ csrfCookie: accounts.csrfCookie, onUnauthenticated })
     return { provide: { settings, api, accounts } }
   },

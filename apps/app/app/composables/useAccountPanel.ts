@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import type { Schemas } from '@solobill/api-client'
-import { useAccounts, type Command, type ProviderReturn } from '#ui/accounts'
+import { useAccounts, type ProviderReturn } from '#ui/accounts'
 import { operations, type Values } from '#ui/accounts/operations'
 
 export type AccountMode = 'sign-in' | 'account' | 'return'
-
-/** A sign-in at the provider or with a passkey, which asks for nothing in the app. */
-export const isDirect = (command?: Command) => command?.action === 'provider' || command?.action === 'passkey'
 
 /**
  * The shared account state for one page of Solobill, with the session of the app behind it: a
@@ -154,13 +151,6 @@ export function useAccountPanel(mode: AccountMode, handoff?: ProviderReturn) {
     },
   )
 
-  /** Starts an action. A sign-in without a form begins at once, everything else opens the dialog. */
-  function choose(command: Command) {
-    if (isDirect(state.selected)) state.dismiss()
-    state.choose(command)
-    if (isDirect(command)) void state.submit({})
-  }
-
   /** Sends the open form and says what became of the account when that ended the session. */
   async function submit(values: Values, method: string) {
     const action = state.selected?.action
@@ -178,7 +168,7 @@ export function useAccountPanel(mode: AccountMode, handoff?: ProviderReturn) {
     security,
     deleting,
     codes,
-    choose,
+    choose: state.choose,
     submit,
     blocked,
     businesses,
