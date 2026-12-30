@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: Elastic-2.0
 """Tests of the image run check, with the container engine replaced."""
 
+import ast
 import io
 import json
+import os
 import subprocess
 import sys
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, call, patch
@@ -293,6 +295,166 @@ class ComposeTest(unittest.TestCase):
     def test_a_web_app_without_the_provider_fails(self) -> None:
         self.fetch.return_value = (200, {}, "{}")
         self.assertIn("offers no provider", self.smoke(1))
+
+
+class DeadlineTest(unittest.TestCase):
+    def test_quick_start_parses_before_mise(self) -> None:
+        ast.parse(Path(image_run.__file__).read_text(encoding="utf-8"), feature_version=(3, 12))
+
+    def test_sigterm_stops_browser_and_removes_project_and_files(self) -> None:
+        self.check_sigterm("browser")
+
+    def test_sigterm_during_teardown_finishes_volume_removal(self) -> None:
+        self.check_sigterm("down")
+
+    def check_sigterm(self, stage: str) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            stub = root / "pnpm"
+            stub.write_text(
+                f"#!{sys.executable}\n"
+                """import os, signal, sys, time
+from pathlib import Path
+
+root = Path(__file__).parent
+if "test" in sys.argv:
+    stack = Path(os.environ["IMAGE_TEST_DIR"])
+    (root / "browser").write_text(f"{os.getpid()} {stack}")
+    if os.environ["SIGNAL_STAGE"] == "browser":
+        os.kill(os.getppid(), signal.SIGTERM)
+        time.sleep(8)
+elif "down" in sys.argv and "--volumes" in sys.argv:
+    if os.environ["SIGNAL_STAGE"] == "down":
+        os.kill(os.getppid(), signal.SIGTERM)
+        time.sleep(0.2)
+    (root / "down").write_text(sys.argv[2])
+elif "up" in sys.argv:
+    (root / "up").write_text(sys.argv[2])
+""",
+                encoding="utf-8",
+            )
+            stub.chmod(0o700)
+            (root / "docker").symlink_to(stub)
+            result = subprocess.run(
+                [sys.executable, image_run.__file__, "--sign-in", str(root / "docker"), "--reuse"],
+                env={
+                    **os.environ,
+                    "SIGNAL_STAGE": stage,
+                    "PATH": directory + os.pathsep + os.environ["PATH"],
+                },
+                capture_output=True,
+                timeout=15,
+            )
+            self.assertEqual(result.returncode, 143, result.stderr)
+            pid, stack = (root / "browser").read_text(encoding="utf-8").split(" ", 1)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(pid), 0)
+            self.assertEqual((root / "up").read_bytes(), (root / "down").read_bytes())
+            self.assertFalse(Path(stack).exists())
+
+    def test_timeout_stops_the_process_group(self) -> None:
+        with (
+            patch("image_run.subprocess.Popen") as popen,
+            patch("image_run.time.monotonic", return_value=8),
+            patch("image_run.os.killpg") as kill,
+            self.assertRaises(subprocess.TimeoutExpired),
+        ):
+            process = popen.return_value.__enter__.return_value
+            process.wait.side_effect = subprocess.TimeoutExpired("pnpm", 2)
+            process.returncode = None
+            image_run.timed_command(["pnpm"], {}, 10)
+        process.wait.assert_called_once_with(timeout=2)
+        kill.assert_called_once_with(process.pid, image_run.signal.SIGKILL)
+
+
+class SignInTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.invoke = self.enterContext(patch("image_run.timed_command"))
+        self.build = self.enterContext(patch("image_run.subprocess.run"))
+        self.enterContext(patch("image_run.free_port", return_value=45555))
+        self.output = self.enterContext(redirect_stdout(io.StringIO()))
+
+    def test_local_build_and_ci_reuse(self) -> None:
+        compose = (ROOT / "compose.yaml").read_text(encoding="utf-8")
+        for engine, prefix in (("docker", ""), ("podman", "localhost/")):
+            with self.subTest(engine=engine):
+                self.invoke.reset_mock()
+                self.build.reset_mock()
+                image_run.sign_in(engine + " compose", True)
+                self.build.assert_not_called()
+                install, chromium, cert, up, browser, down = self.invoke.call_args_list
+                self.assertEqual(install.args[0], ["pnpm", "install", "--frozen-lockfile"])
+                self.assertEqual(chromium.args[0][-2:], ["install", "chromium"])
+                self.assertEqual(cert.args[0][0], "openssl")
+                self.assertIn("subjectAltName=DNS:localhost,DNS:local-proxy", cert.args[0])
+                self.assertEqual(browser.args[1]["IMAGE_TEST_ORIGIN"], "https://localhost:45555")
+                self.assertEqual(up.args[0][:3], [engine, "compose", "-p"])
+                self.assertEqual(
+                    up.args[0][-6:], ["up", "--no-build", "--wait", "--wait-timeout", "120", "web"]
+                )
+                self.assertEqual(up.args[1]["WEB_PORT"], "45555")
+                self.assertEqual(
+                    browser.args[0][-3:], ["test", "--config", "playwright.images.config.ts"]
+                )
+                self.assertEqual(browser.args[1], up.args[1])
+                self.assertEqual(down.args[0][:-5], up.args[0][:-6])
+                self.assertEqual(
+                    down.args[0][-5:], ["down", "--volumes", "--remove-orphans", "--timeout", "5"]
+                )
+                for name in ("solobill-api:local", "solobill-app:local"):
+                    self.assertIn("image: " + name, compose)
+                    self.assertIn(prefix + name, self.output.getvalue())
+                image_run.sign_in(engine + " compose", False)
+                self.build.assert_called_once_with(
+                    [
+                        engine,
+                        "compose",
+                        "--profile",
+                        "app",
+                        "build",
+                        "api",
+                        "web",
+                        "bank-stub",
+                        "oidc-stub",
+                    ],
+                    cwd=ROOT,
+                    check=True,
+                    timeout=2400,
+                )
+
+    def test_browser_and_provider_share_one_origin(self) -> None:
+        override = image_run.browser_override(45555, Path("/tmp/test"), "docker")
+        origin = "https://localhost:45555"
+        self.assertIn("SOLOBILL_APP_URL: " + origin, override)
+        self.assertIn("SOLOBILL_ALLOWED_HOSTS: localhost:45555", override)
+        self.assertIn(f"STUB_BROWSER_URL: {origin}/local-provider", override)
+        self.assertIn(f"STUB_REDIRECT_URLS: {origin}/v1/oidc/oidc/callback", override)
+        self.assertEqual(override.count("https://local-proxy:8080/local-provider"), 2)
+        self.assertNotIn("image:", override)
+
+    def test_readiness_timeout_and_browser_failure_remove_project_and_files(self) -> None:
+        for index, error in (
+            (3, subprocess.TimeoutExpired("up", 120)),
+            (4, RuntimeError("browser failed")),
+        ):
+            with self.subTest(index=index), redirect_stderr(io.StringIO()):
+                self.invoke.reset_mock()
+                self.invoke.side_effect = [None] * index + [error, None]
+                self.assertEqual(image_run.main(["--sign-in", "docker compose", "--reuse"]), 1)
+                self.assertEqual(self.invoke.call_count, index + 2)
+                command, env, _ = self.invoke.call_args.args
+                self.assertIn("down", command)
+                self.assertIn("--volumes", command)
+                self.assertFalse(Path(env["IMAGE_TEST_DIR"]).exists())
+                self.assertIn("including setup and cleanup", self.output.getvalue())
+
+    def test_budget_counts_teardown(self) -> None:
+        with (
+            patch("image_run.time.monotonic", side_effect=[10, 290, 310]),
+            self.assertRaisesRegex(RuntimeError, "five minutes"),
+        ):
+            image_run.sign_in("docker compose", True)
+        self.assertIn("300.00 seconds", self.output.getvalue())
 
 
 class MainTest(unittest.TestCase):

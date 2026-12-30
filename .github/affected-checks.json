@@ -115,6 +115,9 @@
     "LICENSE"
   ],
   "image-run": [
+    "charts/solobill/values.yaml",
+    "charts/solobill/templates/ingress-api.yaml",
+    "charts/solobill/templates/ingress-app.yaml",
     "**/*.go",
     "go.mod",
     "go.sum",
