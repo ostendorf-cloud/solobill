@@ -110,8 +110,8 @@ func TestFilesMigrationKeepsTheRowsAndStopsTheWayDown(t *testing.T) {
 }
 
 const (
-	beforeBookingReceipts = 20261229160100
-	beforeValidation      = 20261229234500
+	beforeBookingReceipts = 20261230001954
+	beforeValidation      = 20261230003000
 )
 
 func TestBookingReceiptMigration(t *testing.T) {

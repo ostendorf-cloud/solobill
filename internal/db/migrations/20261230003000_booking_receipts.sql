@@ -123,6 +123,7 @@ BEGIN
     DELETE FROM public.bookings WHERE business_id = p_business;
     DELETE FROM public.document_xmls WHERE business_id = p_business;
     DELETE FROM public.document_pdfs WHERE business_id = p_business;
+    DELETE FROM public.quote_requests WHERE business_id = p_business;
     DELETE FROM public.document_lines WHERE business_id = p_business;
     DELETE FROM public.documents WHERE business_id = p_business;
     DELETE FROM public.document_numbers WHERE business_id = p_business;
@@ -208,6 +209,7 @@ BEGIN
     DELETE FROM public.bookings WHERE business_id = p_business;
     DELETE FROM public.document_xmls WHERE business_id = p_business;
     DELETE FROM public.document_pdfs WHERE business_id = p_business;
+    DELETE FROM public.quote_requests WHERE business_id = p_business;
     DELETE FROM public.document_lines WHERE business_id = p_business;
     DELETE FROM public.documents WHERE business_id = p_business;
     DELETE FROM public.document_numbers WHERE business_id = p_business;
