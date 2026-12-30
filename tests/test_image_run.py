@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: Elastic-2.0
 """Tests of the image run check, with the container engine replaced."""
 
+import ast
 import io
 import json
+import os
 import subprocess
 import sys
 import unittest
@@ -296,6 +298,46 @@ class ComposeTest(unittest.TestCase):
 
 
 class DeadlineTest(unittest.TestCase):
+    def test_quick_start_parses_before_mise(self) -> None:
+        ast.parse(Path(image_run.__file__).read_text(encoding="utf-8"), feature_version=(3, 12))
+
+    def test_sigterm_stops_browser_and_removes_project_and_files(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            stub = root / "pnpm"
+            stub.write_text(
+                f"#!{sys.executable}\n"
+                """import os, signal, sys, time
+from pathlib import Path
+
+root = Path(__file__).parent
+if "test" in sys.argv:
+    stack = Path(os.environ["IMAGE_TEST_DIR"])
+    (root / "browser").write_text(f"{os.getpid()} {stack}")
+    os.kill(os.getppid(), signal.SIGTERM)
+    time.sleep(8)
+elif "down" in sys.argv and "--volumes" in sys.argv:
+    (root / "down").write_text(sys.argv[2])
+elif "up" in sys.argv:
+    (root / "up").write_text(sys.argv[2])
+""",
+                encoding="utf-8",
+            )
+            stub.chmod(0o700)
+            (root / "docker").symlink_to(stub)
+            result = subprocess.run(
+                [sys.executable, image_run.__file__, "--sign-in", str(root / "docker"), "--reuse"],
+                env={**os.environ, "PATH": directory + os.pathsep + os.environ["PATH"]},
+                capture_output=True,
+                timeout=15,
+            )
+            self.assertEqual(result.returncode, 143, result.stderr)
+            pid, stack = (root / "browser").read_text(encoding="utf-8").split(" ", 1)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(int(pid), 0)
+            self.assertEqual((root / "up").read_bytes(), (root / "down").read_bytes())
+            self.assertFalse(Path(stack).exists())
+
     def test_timeout_stops_the_process_group(self) -> None:
         with (
             patch("image_run.subprocess.Popen") as popen,

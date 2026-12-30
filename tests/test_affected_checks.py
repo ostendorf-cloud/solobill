@@ -72,6 +72,7 @@ class CheckJobs(unittest.TestCase):
             "tests/test_image_run.py",
             "compose.yaml",
             "build/app/local-proxy.mjs",
+            "charts/solobill/values.yaml",
             "charts/solobill/templates/ingress-api.yaml",
             "charts/solobill/templates/ingress-app.yaml",
             "pnpm-lock.yaml",

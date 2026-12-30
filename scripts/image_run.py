@@ -410,10 +410,9 @@ def timed_command(command: list[str], env: Mapping[str, str], deadline: float) -
         try:
             if process.wait(timeout=remaining):
                 raise RuntimeError(f"{command[0]} failed during image sign-in")
-        except subprocess.TimeoutExpired, KeyboardInterrupt:
+        finally:
             if process.returncode is None:
                 os.killpg(process.pid, signal.SIGKILL)
-            raise
 
 
 def browser_stack(compose: str, directory: Path, deadline: float) -> None:
@@ -508,13 +507,22 @@ def sign_in(compose: str, reuse: bool) -> None:
         raise RuntimeError("image sign-in took at least five minutes")
 
 
+def terminate_sign_in(signum: int, _frame: object) -> None:
+    # Let the bounded Compose teardown finish even on a second termination request.
+    signal.signal(signum, signal.SIG_IGN)
+    raise SystemExit(128 + signum)
+
+
 def main(argv: Sequence[str]) -> int:
     if len(argv) >= 2 and argv[0] == "--sign-in" and list(argv[2:]) in ([], ["--reuse"]):
+        previous = signal.signal(signal.SIGTERM, terminate_sign_in)
         try:
             sign_in(argv[1], len(argv) == 3)
         except SMOKE_ERRORS as error:
             print(f"Image sign-in: {error}", file=sys.stderr)
             return 1
+        finally:
+            signal.signal(signal.SIGTERM, previous)
         return 0
     if len(argv) == 2 and argv[0] == "--compose-smoke":
         try:
