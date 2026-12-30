@@ -23,6 +23,7 @@ An owner can give Casecount a key to read customers and create quote drafts for 
 A person records payments and refunds on a money account, also in parts, writes off a rest and records income without an invoice. A booking is never changed: a reversal undoes it.
 
 A person books each expense by category and VAT rate with its receipt.
+Other income can have a receipt. A person can change the receipt link without changing the booked figures. The link history and every uploaded file stay.
 
 A person imports a CSV export of N26 or a CAMT.053 file, or an owner connects a bank through Enable Banking. solobill suggests the invoice or booking of each transaction, and the person confirms it, splits it or marks it as transfer or private. An owner can get a push message when a bank consent ends or syncs keep failing.
 
