@@ -1,4 +1,24 @@
 {
+  "viewer": {
+    "saved": "Belegzuordnung gespeichert.",
+    "preview": "Dokumentvorschau",
+    "replace": "Beleg ersetzen",
+    "remove": "Verknüpfung entfernen",
+    "rotate": "Nach rechts drehen",
+    "in": "Vergrößern",
+    "out": "Verkleinern",
+    "previous": "Vorherige Seite",
+    "next": "Nächste Seite",
+    "page": "Seite {page} von {total}",
+    "large": "Große Vorschau",
+    "invalid": "Die Datei lässt sich nicht anzeigen. Laden Sie das Original herunter, um es zu prüfen.",
+    "locked": "Diese PDF ist passwortgeschützt. Laden Sie sie zum Öffnen herunter.",
+    "xml": "Laden Sie die XML-Datei zum Lesen herunter.",
+    "keep": "Hochgeladene Dateien bleiben auch bei Abbruch oder nach Entfernen der Verknüpfung gespeichert.",
+    "detach": "Beleg von dieser Einnahme lösen?",
+    "save": "Beleg speichern",
+    "choose": "Beleg auswählen"
+  },
   "mail": {
     "title": "E-Mail-Versand",
     "open": "E-Mail und Verlauf",
@@ -884,7 +904,7 @@
     "confirm": "Ich weiß, dass ich diese Datei nicht entfernen kann.",
     "confirmRequired": "Bestätige das, bevor du hochlädst.",
     "tooLarge": "Die Datei ist größer als 10 MiB. Wähle eine kleinere.",
-    "open": "Belege ohne Ausgabe",
+    "open": "Nicht gebuchte Belege",
     "unnamed": "Datei ohne Namen",
     "uploadedOn": "Hochgeladen am {date}",
     "download": "Herunterladen",
@@ -1242,7 +1262,7 @@
   "warning": {
     "turn_of_year_unreviewed": "Zahlungen um den Jahreswechsel sind noch nicht geprüft.",
     "earlier_year_open": "Ein früheres Jahr ist noch offen.",
-    "receipts_without_expense": "Zu einigen Belegen gibt es keine Ausgabe. Buche sie unter Ausgaben, wenn sie zählen.",
+    "receipts_without_expense": "Einige Belege sind nicht gebucht. Prüfe, ob sie zu einer Ausgabe oder sonstigen Einnahme gehören.",
     "filed_figures_missing": "Dieses Jahr hat importierte Buchungen und keine eingereichten Werte. Trage sie unter Eingereichte Werte ein, um vor dem Abschluss zu vergleichen."
   },
   "taxRow": {
@@ -1371,11 +1391,11 @@
     "noInvoice": "Keine Rechnung passt zu diesem Betrag.",
     "receipt": {
       "title": "Beleg wählen",
-      "text": "Eine Ausgabe braucht ihren Beleg. Wähle einen gespeicherten oder lade ihn hoch.",
+      "text": "Wähle einen gespeicherten Beleg oder lade eine Datei hoch.",
       "use": "Beleg verwenden",
       "none": "Noch ist kein Beleg gespeichert. Lade ihn jetzt hoch.",
-      "open": "{name}, {date}, ohne Ausgabe",
-      "booked": "{name}, {date}, mit Ausgabe"
+      "open": "{name}, {date}, nicht gebucht",
+      "booked": "{name}, {date}, gebucht"
     },
     "later": "Später, zurück zum Umsatz",
     "fetched": "Bankanbindung: {bank}"

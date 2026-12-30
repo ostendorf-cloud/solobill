@@ -3,7 +3,7 @@
 import type { FileStore } from '@solobill/api-client'
 
 // Uploads a receipt. A stored file cannot be removed, so the person confirms that before.
-const props = defineProps<{ businessId: string; store: FileStore }>()
+const props = defineProps<{ businessId: string; store: FileStore; initial?: File }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ uploaded: [receiptId: string] }>()
 const { t } = useI18n()
@@ -19,12 +19,16 @@ const until = computed(() => day(lastKeptDay(props.store.retain_until)))
 
 watch(open, (value) => {
   if (!value) return
-  file.value = null
+  file.value = props.initial ?? null
   confirmed.value = false
   errors.value = {}
   failure.value = null
 })
 
+function choose(chosen: File) {
+  file.value = chosen
+  confirmed.value = false
+}
 async function submit() {
   errors.value = {}
   if (!file.value) errors.value.file = messageKey('form.required')
@@ -56,11 +60,13 @@ async function submit() {
         accept=".pdf,.jpg,.jpeg,.png,.xml,application/pdf,image/jpeg,image/png,application/xml,text/xml"
         :aria-invalid="!!errors.file"
         :aria-describedby="errors.file ? `${id}-hint ${id}-error` : `${id}-hint`"
-        @choose="file = $event"
+        @choose="choose"
       />
       <UiFieldDescription :id="`${id}-hint`">{{ t('receipts.fileHint') }}</UiFieldDescription>
       <UiFieldError v-if="errors.file" :id="`${id}-error`" :errors="[t(errors.file)]" />
     </UiField>
+    <p v-if="file" class="break-all">{{ file.name }}</p>
+    <DocumentViewer v-if="file && file.size <= 10 * 1024 * 1024" :file="file" />
     <p class="text-sm">{{ t('receipts.kept', { date: until }) }}</p>
     <p v-if="store.lock === 'none'" class="text-sm">{{ t('receipts.unlocked') }}</p>
     <div class="flex flex-col gap-1">

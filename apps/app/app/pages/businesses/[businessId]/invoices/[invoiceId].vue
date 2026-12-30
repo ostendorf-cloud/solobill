@@ -94,6 +94,9 @@ async function reload() {
         </UiButton>
       </template>
     </template>
+    <template v-if="invoice?.state === 'issued'" #document
+      ><DocumentViewer :business-id="businessId" :invoice-id="invoiceId"
+    /></template>
     <template v-if="invoice && business.data.value">
       <UiBadge v-if="invoice.imported" variant="outline" class="self-start">{{
         t('badge.imported')

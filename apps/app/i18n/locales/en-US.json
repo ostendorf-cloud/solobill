@@ -1,4 +1,24 @@
 {
+  "viewer": {
+    "saved": "Receipt link saved.",
+    "preview": "Document preview",
+    "replace": "Replace receipt",
+    "remove": "Remove link",
+    "rotate": "Rotate clockwise",
+    "in": "Zoom in",
+    "out": "Zoom out",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page} of {total}",
+    "large": "Enlarge preview",
+    "invalid": "Cannot display this file. Download the original to check it.",
+    "locked": "This PDF requires a password. Download it to open it.",
+    "xml": "Download the XML file to read it.",
+    "keep": "Uploaded files stay in the file store even if you cancel or remove the link.",
+    "detach": "Remove the receipt from this income entry?",
+    "save": "Save receipt",
+    "choose": "Choose a receipt"
+  },
   "mail": {
     "title": "Outgoing mail",
     "open": "Email and history",
@@ -884,7 +904,7 @@
     "confirm": "I know that I cannot remove this file.",
     "confirmRequired": "Confirm this before you upload.",
     "tooLarge": "This file is larger than 10 MiB. Choose a smaller one.",
-    "open": "Receipts without an expense",
+    "open": "Unbooked receipts",
     "unnamed": "File without a name",
     "uploadedOn": "Uploaded {date}",
     "download": "Download",
@@ -1242,7 +1262,7 @@
   "warning": {
     "turn_of_year_unreviewed": "Payments around the turn of the year are not checked yet.",
     "earlier_year_open": "An earlier year is still open.",
-    "receipts_without_expense": "Some receipts have no expense. Book them under Expenses if they count.",
+    "receipts_without_expense": "Some receipts are unbooked. Check whether they belong to an expense or other income.",
     "filed_figures_missing": "This year has imported bookings and no filed figures. Enter them under Filed figures to compare before you close."
   },
   "taxRow": {
@@ -1371,11 +1391,11 @@
     "noInvoice": "No invoice fits this amount.",
     "receipt": {
       "title": "Choose receipt",
-      "text": "An expense needs its receipt. Choose a stored one or upload it.",
+      "text": "Choose a stored receipt or upload a file.",
       "use": "Use receipt",
       "none": "No receipt is stored yet. Upload it now.",
-      "open": "{name}, {date}, without an expense",
-      "booked": "{name}, {date}, has an expense"
+      "open": "{name}, {date}, unbooked",
+      "booked": "{name}, {date}, booked"
     },
     "later": "Later, back to the transaction",
     "fetched": "Bank connection: {bank}"

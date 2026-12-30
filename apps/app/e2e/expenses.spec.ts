@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { sampleDocument } from './document.ts'
+import { readFile } from 'node:fs/promises'
 import type { Page, APIRequestContext } from '@playwright/test'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 
@@ -115,14 +117,14 @@ test('a receipt is uploaded, booked and reversed', async ({ page, request }) => 
   await expect(page).toHaveURL(/expenses$/)
   const booked = page.getByRole('listitem').filter({ hasText: 'Printer paper' })
   await expect(booked).toContainText('-€119.00')
-  await expect(page.getByText('Receipts without an expense')).toBeHidden()
+  await expect(page.getByText('Unbooked receipts')).toBeHidden()
   const download = page.waitForEvent('download')
   await booked.getByRole('button', { name: 'Receipt Printer paper' }).click()
   expect((await download).suggestedFilename()).toBe('paper.pdf')
 
   await booked.getByRole('button', { name: 'Reverse Printer paper' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Reverse' }).click()
-  await expect(page.getByRole('heading', { name: 'Receipts without an expense' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Unbooked receipts' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Use the receipt again Printer paper' })).toBeVisible()
   await expectAccessible(page)
 })
@@ -174,4 +176,120 @@ test('an owner sets and removes the logo', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove logo' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Remove logo' }).click()
   await expect(page.getByText('Your documents have no logo.')).toBeVisible()
+})
+
+test('the preview paints both pages and downloads the unchanged receipt', async ({ page, request }) => {
+  const bytes = sampleDocument()
+  const resources: string[] = []
+  page.on('request', (req) => resources.push(req.url()))
+  await page.route('**/receipts/*/content', (route) =>
+    route.fulfill({ body: bytes, contentType: 'application/pdf' }),
+  )
+  await upload(page, request)
+  const expand = page.getByRole('button', { name: 'Document preview' })
+  if (page.viewportSize()!.width < 768) await expand.click()
+  const canvas = page.locator('canvas')
+  await expect(canvas).toBeVisible()
+  const painted = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL().slice(-8000))
+  const first = await painted()
+  await page.getByRole('button', { name: 'Next page' }).press('Enter')
+  await expect(page.getByText(/Page 2 of 2/)).toBeVisible()
+  await expect.poll(painted).not.toBe(first)
+  await page.getByRole('button', { name: 'Rotate clockwise' }).click()
+  await expect.poll(() => canvas.evaluate((c: HTMLCanvasElement) => c.width > c.height)).toBe(true)
+  const enlarge = page.getByRole('button', { name: 'Enlarge preview' })
+  await enlarge.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(enlarge).toBeFocused()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download', exact: true }).click()
+  expect((await readFile(await (await download).path())).equals(bytes)).toBe(true)
+  expect(resources.some((url) => url.includes('pdf.worker'))).toBe(true)
+  expect(resources.some((url) => url.includes('standard_fonts'))).toBe(true)
+  expect(resources.filter((url) => new URL(url).origin !== new URL(page.url()).origin)).toEqual([])
+  await expectAccessible(page)
+})
+
+test('income accepts a receipt later and detaches it only on confirmation', async ({ page, request }) => {
+  await request.post(`${apiOrigin}/v1/businesses/${business}/money-accounts`, {
+    headers: { cookie: 'mock_session=1' },
+    data: { name: 'Bank', type: 'bank' },
+  })
+  const base = `/en-US/businesses/${business}`
+  await page.goto(base + '/other-income/new')
+  await page.getByRole('textbox', { name: 'Description' }).fill('Workshop')
+  await page.getByRole('textbox', { name: 'Amount (EUR)' }).fill('119')
+  await page.getByRole('button', { name: 'Record income' }).click()
+  await page.getByRole('link', { name: 'Workshop' }).click()
+  const save = page.getByRole('button', { name: 'Save receipt' })
+  await expect(save).toBeDisabled()
+  for (const name of ['workshop.pdf', 'second.pdf']) {
+    await page
+      .locator('input[type=file]')
+      .first()
+      .setInputFiles({ ...receipt, name, buffer: sampleDocument() })
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.locator('canvas')).toBeVisible()
+    await dialog.getByRole('checkbox').check()
+    await dialog.getByRole('button', { name: 'Upload receipt' }).click()
+    await save.click()
+    await expect(save).toBeDisabled()
+    await page.reload()
+    await expect(page.getByText(name, { exact: true })).toBeVisible()
+  }
+  await page.getByRole('button', { name: 'Remove link' }).click()
+  await save.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+  await save.click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove link' }).click()
+  await expect(save).toBeDisabled()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Choose a receipt' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove link' })).toHaveCount(0)
+  await expectAccessible(page)
+})
+
+test('clearing an expense requires a replacement before saving', async ({ page, request }) => {
+  await upload(page, request)
+  await page.getByRole('textbox', { name: 'Description' }).fill('Paper')
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('goods')
+  await page.getByRole('textbox', { name: 'Amount' }).fill('119')
+  await page.getByRole('button', { name: 'Book expense' }).click()
+  await page.getByRole('link', { name: 'Paper', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove link' }).click()
+  const save = page.getByRole('button', { name: 'Save receipt' })
+  await expect(save).toBeDisabled()
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({ ...receipt, name: 'new.pdf' })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(/Cannot display this file/)).toBeVisible()
+  await dialog.getByRole('checkbox').check()
+  await dialog.getByRole('button', { name: 'Upload receipt' }).click()
+  await save.click()
+  await expect(save).toBeDisabled()
+  await page.reload()
+  await expect(page.getByText('new.pdf', { exact: true })).toBeVisible()
+  await expect(page.getByRole('main')).toContainText('-€119.00')
+})
+
+test('local XML never becomes markup and a replacement image paints', async ({ page }) => {
+  await page.goto(`/en-US/businesses/${business}/expenses/new`)
+  await page
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({
+      name: 'sample.xml',
+      mimeType: 'application/xml',
+      buffer: Buffer.from('<test><button>Embedded</button></test>'),
+    })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Download the XML file')
+  await expect(dialog.getByText('Embedded')).toHaveCount(0)
+  const image = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]!)
+  await dialog
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'example.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64') })
+  await expect(dialog.locator('canvas')).toBeVisible()
 })

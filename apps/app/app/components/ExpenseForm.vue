@@ -7,7 +7,6 @@ import {
   type Business,
   type ExpenseCategory,
   type ExpenseProposal,
-  type Receipt,
 } from '@solobill/api-client'
 
 // Books the money paid for a receipt. The rates follow the VAT regime of the end of the service
@@ -15,7 +14,8 @@ import {
 // A received e-invoice proposes what it says. The person still chooses the category and the account.
 const props = defineProps<{
   business: Business
-  receipt: Receipt
+  receiptId: string
+  initialReceipt: string
   proposal?: ExpenseProposal
   /** The bank transaction that paid. Its rest, day, text and account fill the form. */
   transaction?: BankTransaction
@@ -134,7 +134,11 @@ const typed = () =>
   ])
 const untouched = typed()
 const dirty = computed(
-  () => !saved.value && (account.value !== initialAccount.value || typed() !== untouched),
+  () =>
+    !saved.value &&
+    (props.receiptId !== props.initialReceipt ||
+      account.value !== initialAccount.value ||
+      typed() !== untouched),
 )
 const { open: leaving, leave } = useUnsavedGuard(dirty)
 
@@ -162,7 +166,7 @@ function check() {
 }
 
 async function submit() {
-  if (!check()) {
+  if (!props.receiptId || !check()) {
     await nextTick()
     form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
@@ -172,7 +176,7 @@ async function submit() {
       description: description.value.trim(),
       payment_date: date.value,
       money_account_id: account.value,
-      receipt_id: props.receipt.id,
+      receipt_id: props.receiptId,
       ...(paid ? { bank_transaction_id: paid.id } : {}),
       ...(from.value ? { service_date_from: from.value, service_date_to: to.value } : {}),
       lines: lines.value.map((entry) => ({
@@ -313,10 +317,11 @@ async function submit() {
 
     <ProblemAlert :error="failure ?? accounts.error.value ?? periods.error.value" />
     <div>
-      <UiButton type="submit" class="max-md:h-11" :disabled="busy || !account || !regime">
+      <UiButton type="submit" class="max-md:h-11" :disabled="busy || !account || !regime || !receiptId">
         {{ t('expenses.book') }}
       </UiButton>
     </div>
+    <NuxtLink class="underline" :to="donePath">{{ t('dialog.cancel') }}</NuxtLink>
     <ConfirmDialog
       v-model:open="leaving"
       :title="t('unsaved.title')"

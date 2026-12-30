@@ -307,7 +307,7 @@ export function useFileStoreQuery() {
   })
 }
 
-/** The receipts without an expense. They are read only while the file store is ready. */
+/** The unbooked receipts. They are read only while the file store is ready. */
 export function useOpenReceiptsQuery(businessId: string, ready: MaybeRefOrGetter<boolean>) {
   const { $api } = useNuxtApp()
   return useQuery({
@@ -329,6 +329,7 @@ export function useReceiptQuery(businessId: string, receiptId: MaybeRefOrGetter<
   const { $api } = useNuxtApp()
   return useQuery({
     key: () => ['receipts', businessId, toValue(receiptId)],
+    enabled: () => !!toValue(receiptId),
     query: async ({ signal }) =>
       body(
         await $api.GET('/v1/businesses/{business_id}/receipts/{receipt_id}', {
@@ -344,6 +345,7 @@ export function useReceivedEInvoiceQuery(businessId: string, receiptId: MaybeRef
   const { $api } = useNuxtApp()
   return useQuery({
     key: () => ['receipts', businessId, toValue(receiptId), 'e-invoice'],
+    enabled: () => !!toValue(receiptId),
     query: async ({ signal }) =>
       body(
         await $api.GET('/v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice', {
@@ -755,5 +757,19 @@ export function useHandoverKeys(businessId: string) {
       )
       return keys.filter((key) => key.scope === 'quote-handover:' + businessId)
     },
+  })
+}
+
+export function useBookingQuery(businessId: string, id: string) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: ['booking', businessId, id],
+    query: async ({ signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/bookings/{booking_id}', {
+          params: { path: { business_id: businessId, booking_id: id } },
+          signal,
+        }),
+      ),
   })
 }

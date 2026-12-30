@@ -76,7 +76,11 @@ function pay(id: string, openCents: number) {
 const payInvoice = (suggestion: BankSuggestion) => pay(suggestion.invoice!.id, suggestion.invoice!.open_cents)
 
 const choosingInvoice = ref(false)
-const recordingIncome = ref(false)
+const income = () =>
+  navigateTo({
+    path: localePath(`/businesses/${businessId}/other-income/new`),
+    query: { transaction: transactionId },
+  })
 const choosingReceipt = ref(false)
 const uploading = ref(false)
 const ready = computed(() => store.data.value?.state === 'ready')
@@ -112,7 +116,13 @@ const reasons = (suggestion: BankSuggestion) =>
           <li v-for="booking in bookings" :key="booking.id" class="flex flex-col gap-3 p-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex min-w-0 flex-col">
-                <span class="font-medium break-words">{{ booking.description }}</span>
+                <NuxtLink
+                  v-if="booking.kind !== 'payment'"
+                  class="font-medium break-words underline"
+                  :to="localePath(`/businesses/${businessId}/bookings/${booking.id}`)"
+                  >{{ booking.description }}</NuxtLink><span v-else class="font-medium break-words">{{
+                  booking.description
+                }}</span>
                 <span class="text-sm text-muted-foreground">
                   {{ t(`bank.kind.${booking.kind}`) }} · {{ day(booking.payment_date) }}
                 </span>
@@ -190,7 +200,7 @@ const reasons = (suggestion: BankSuggestion) =>
           <UiButton variant="outline" class="max-md:h-11" @click="choosingInvoice = true">
             {{ rest < 0 ? t('bank.refundInvoice') : t('bank.payInvoice') }}
           </UiButton>
-          <UiButton v-if="rest > 0" variant="outline" class="max-md:h-11" @click="recordingIncome = true">
+          <UiButton v-if="rest > 0" variant="outline" class="max-md:h-11" @click="income()">
             {{ t('otherIncome.record') }}
           </UiButton>
           <UiButton
@@ -237,12 +247,7 @@ const reasons = (suggestion: BankSuggestion) =>
           :open-cents="invoice.openCents"
           :transaction="transaction"
         />
-        <OtherIncomeDialog
-          v-if="recordingIncome"
-          v-model:open="recordingIncome"
-          :business="business.data.value"
-          :transaction="transaction"
-        />
+
         <ReceiptChooseDialog
           v-model:open="choosingReceipt"
           :business-id="businessId"
