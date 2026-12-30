@@ -85,3 +85,11 @@ test('checkDocs reports a missing page, an extra page and an incomplete page', (
     'extra.md: in the translation but not in the source',
   ])
 })
+
+test('a translated screenshot has the matching name and locale', () => {
+  const page = '![Review](/import/en-US-compare.png)'
+  assert.deepEqual(compareStructure('p.md', page, '![Prüfen](/import/de-DE-compare.png)'), [])
+  for (const wrong of [page, '', '![Prüfen](/import/de-DE-select.png)']) {
+    assert.equal(compareStructure('p.md', page, wrong).length, 1)
+  }
+})
