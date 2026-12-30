@@ -38,7 +38,7 @@ it('switching to a quote excludes payments without losing the invoice edits', ()
     kind: 'quote',
     fields: { customer: 'new', due_date: '2025-03-01', status: 'open' },
     customer: { reference: 'C1' },
-    payments: [{ amount: '20' }],
+    payments: [{ reference: ' P1 ', amount: '20' }],
     warnings: [],
     sources: {},
     confirmed: true,
@@ -47,5 +47,5 @@ it('switching to a quote excludes payments without losing the invoice edits', ()
   expect(reviewedDocument(d).fields.due_date).toBeUndefined()
   d.kind = 'invoice'
   expect(reviewedDocument(d).fields.status).toBeUndefined()
-  expect(reviewedDocument(d).payments).toEqual([{ amount: '20' }])
+  expect(reviewedDocument(d).payments).toEqual([{ reference: 'P1', amount: '20' }])
 })

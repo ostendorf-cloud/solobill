@@ -121,7 +121,7 @@ function addPayment() {
   if (!d) return
   let n = 1
   const prefix = 'P-' + d.id.slice(0, 12) + '-'
-  while (d.payments.some((p) => p.reference === prefix + n)) n++
+  while (d.payments.some((p) => p.reference?.trim() === prefix + n)) n++
   d.payments.push({
     reference: prefix + n,
     amount: '',
@@ -134,7 +134,7 @@ function payment(ref: string) {
   return selected.value
     .filter((d) => d.kind === 'invoice')
     .flatMap((d) => d.payments)
-    .find((p) => p.reference === ref)
+    .find((p) => p.reference?.trim() === ref)
 }
 function chooseIncome(reference: string, value: string) {
   const row = payment(reference)

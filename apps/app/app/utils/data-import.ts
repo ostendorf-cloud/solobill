@@ -61,5 +61,7 @@ export function reviewedDocument(d: import('@solobill/api-client').Schemas['PdfR
   const fields = Object.fromEntries(Object.entries(d.fields).filter(([key]) => !excluded.includes(key)))
   const customer = fields.customer === 'new' ? d.customer : {}
   if (fields.customer === 'new') fields.customer = d.customer.reference ?? ''
-  return { ...d, fields, customer, payments: d.kind === 'quote' ? [] : d.payments }
+  const payments =
+    d.kind === 'quote' ? [] : d.payments.map((p) => ({ ...p, reference: p.reference?.trim() ?? '' }))
+  return { ...d, fields, customer, payments }
 }

@@ -132,3 +132,102 @@ for (const kind of ['invoices', 'quotes']) {
     expect(saves).toBe(0)
   })
 }
+
+for (const german of [false, true]) {
+  const locale = german ? 'de-DE' : 'en-US'
+  test('save two reviewed documents in ' + locale, async ({ page }) => {
+    const documents = ['OLD-1', 'OLD-2'].map((number, i) => ({
+      id: String(i).repeat(64),
+      kind: 'invoice',
+      fields: {
+        number,
+        issue_date: '2025-03-04',
+        gross: '100',
+        net_0: '100',
+        sequence: String(i + 1),
+        sequence_year: '2025',
+      },
+      customer: { name: 'Example' },
+      confirmed: false,
+      sources: {},
+      warnings: [],
+      payments: i ? [] : [{ reference: ' P1 ', date: '2025-03-04', amount: '100', account: 'Bank' }],
+    }))
+    let saved = false
+    let checks = 0
+    const choice = german ? 'distinct' : '0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e'
+    await page.route(/\/invoices(\?.*)?$/, async (route) => {
+      if (!saved || route.request().resourceType() === 'document') return route.continue()
+      const response = await route.fetch()
+      const json = await response.json()
+      json.items = documents.map((d) => ({
+        ...json.items[0],
+        id: d.id,
+        number: d.fields.number,
+        issue_date: d.fields.issue_date,
+        imported: true,
+        state: 'issued',
+        gross_cents: 10000,
+      }))
+      await route.fulfill({ response, json })
+    })
+    await page.route('**/data-imports/pdfs/*', async (route) => {
+      const req = route.request()
+      if (req.url().endsWith('/preview')) return route.fulfill({ json: { documents } })
+      const form = req.postDataBuffer()!.toString()
+      expect(form).toContain('"reference":"P1"')
+      expect(form.match(/"confirmed":true/g)).toHaveLength(2)
+      if (checks) expect(form).toContain('"replace_income":"' + choice + '"')
+      if (req.url().endsWith('/check')) {
+        checks++
+        return route.fulfill({
+          json: {
+            tables: [{ table: 'invoices', rows: 2, new: 2, known: 0 }],
+            problems: [],
+            error_count: checks === 1 ? 1 : 0,
+            income_matches:
+              checks === 1
+                ? [
+                    {
+                      payment: 'P1',
+                      booking_id: '0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e',
+                      eligible: true,
+                      description: 'Workshop',
+                    },
+                  ]
+                : [],
+          },
+        })
+      }
+      expect(checks).toBe(2)
+      saved = true
+      await route.fulfill({ status: 201, json: { added: 2 } })
+    })
+    const pdfs = []
+    for (const d of documents) {
+      await page.setContent(
+        '<h1>Invoice ' + d.fields.number + '</h1><p>Example Studio · 2025-03-04 · EUR 100.00</p>',
+      )
+      pdfs.push({ name: d.fields.number + '.pdf', mimeType: 'application/pdf', buffer: await page.pdf() })
+    }
+    await page.goto('/' + locale + '/businesses/' + business + '/invoices')
+    await page.getByRole('link', { name: german ? 'PDFs importieren' : 'Import PDFs' }).click()
+    await page.getByLabel(german ? 'Original-PDFs' : 'Original PDFs').setInputFiles(pdfs)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button(german ? 'Dokumente prüfen' : 'Review documents').click()
+    for (const d of documents) {
+      await expect(page.getByLabel(german ? 'Belegnummer' : 'Document number')).toHaveValue(d.fields.number)
+      await button(german ? 'Dokument bestätigen' : 'Confirm document').click()
+    }
+    const check = button(german ? 'Auswahl prüfen' : 'Check selected documents')
+    await check.click()
+    await button(german ? 'Andere Zahlung' : 'Reverse matching other income').click()
+    await check.click()
+    const save = button(german ? 'Dauerhaft importieren' : 'Permanently import')
+    await expect(save).toBeVisible()
+    await expectAccessible(page)
+    await save.click()
+    await expect(page).toHaveURL(/\/invoices$/)
+    for (const d of documents) await expect(page.getByRole('main')).toContainText(d.fields.number)
+  })
+}
