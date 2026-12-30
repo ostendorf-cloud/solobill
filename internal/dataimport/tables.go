@@ -12,6 +12,7 @@ import (
 // The names of the tables.
 const (
 	Customers   = "customers"
+	Quotes      = "quotes"
 	Invoices    = "invoices"
 	Payments    = "payments"
 	OtherIncome = "other_income"
@@ -29,8 +30,9 @@ type Table struct {
 // Tables are the tables in the order they are read in.
 var Tables = []Table{
 	table(Customers, "reference;name;name_line2;street;postal_code;city;country_code;email;vat_id;language"),
+	table(Quotes, "number;customer;issue_date;valid_until;status;tax_case;net_19;vat_19;net_7;vat_7;net_0;gross;sequence;sequence_year;file"),
 	table(Invoices, "number;type;corrects;customer;issue_date;service_from;service_to;due_date;tax_case;"+
-		"net_19;vat_19;net_7;vat_7;net_0;gross;sequence;sequence_year;file"),
+		"net_19;vat_19;net_7;vat_7;net_0;gross;sequence;sequence_year;file;source_quote"),
 	table(Payments, "reference;invoice;date;amount;account;note;tax_year"),
 	table(OtherIncome, "reference;date;account;description;category;vat_rate;gross;service_from;service_to;tax_year;file"),
 	table(Expenses, "reference;date;account;description;category;vat_rate;gross;vat;service_from;service_to;file;tax_year"),

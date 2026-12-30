@@ -251,6 +251,15 @@ type draft struct {
 // prepare checks the VAT regime of a draft and builds its payload. A correction also gets its
 // number, which follows from the newest document of its chain.
 func (s *Service) prepare(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, today time.Time) (draft, error) {
+	if doc.SourceQuoteID != nil {
+		quote, err := q.GetDocument(ctx, sqlcgen.GetDocumentParams{BusinessID: business.ID, ID: *doc.SourceQuoteID, Types: Quotes.types()})
+		if err != nil {
+			return draft{}, fmt.Errorf("read source quote: %w", err)
+		}
+		if quote.Imported && quote.CustomerID != doc.CustomerID {
+			return draft{}, problem.New(http.StatusConflict, problem.Conflict, "The customer differs from the imported quote")
+		}
+	}
 	var out draft
 	var newest sqlcgen.NewestInChainRow
 	if doc.CorrectsID != nil {

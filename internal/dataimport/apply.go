@@ -49,7 +49,7 @@ type originalInvoice struct {
 
 // kinds of data_import_rows, by table.
 var kinds = map[string]string{
-	Customers: "customer", Invoices: "invoice", Payments: "payment", OtherIncome: "other_income", Expenses: "expense",
+	Customers: "customer", Quotes: "quote", Invoices: "invoice", Payments: "payment", OtherIncome: "other_income", Expenses: "expense",
 	Assets: "asset", Disposals: "disposal",
 }
 
@@ -142,6 +142,10 @@ func (r *run) loadKnown() error {
 	b := r.batch
 	for _, i := range b.customers {
 		want(Customers, i.ref)
+	}
+	for _, i := range b.quotes {
+		want(Quotes, i.ref)
+		want(Customers, i.data.Customer)
 	}
 	for _, i := range b.invoices {
 		want(Invoices, i.ref)

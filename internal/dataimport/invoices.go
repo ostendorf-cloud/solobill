@@ -24,7 +24,7 @@ import (
 // loadDocuments reads the documents that solobill holds under the numbers of the batch.
 func (r *run) loadDocuments() (map[string]sqlcgen.ListDocumentsByNumbersRow, error) {
 	set := map[string]bool{}
-	for _, i := range r.batch.invoices {
+	for _, i := range slices.Concat(r.batch.quotes, r.batch.invoices) {
 		set[i.ref], set[i.data.Corrects] = true, true
 	}
 	for _, i := range r.batch.payments {
@@ -75,13 +75,29 @@ func (r *run) invoices() error {
 	slices.SortStableFunc(ordered, func(a, b *item[invoiceData]) int {
 		return cmp.Or(cmp.Compare(later(a), later(b)), cmp.Compare(a.data.IssueDate, b.data.IssueDate))
 	})
-	return each(r, Invoices, ordered, func(i *item[invoiceData]) (*target, error) {
+	apply := func(i *item[invoiceData]) (*target, error) {
 		if _, taken := documents[i.ref]; taken {
 			r.fail(i.first(), "number", NumberTaken, i.ref)
 			return nil, nil
 		}
 		return r.invoice(i)
-	})
+	}
+	if len(r.batch.quotes) > 0 {
+		invoiceFormat := r.format
+		r.format, err = numbering.Parse(r.business.QuoteNumberFormat)
+		if err != nil {
+			return fmt.Errorf("read quote format: %w", err)
+		}
+		if err = each(r, Quotes, r.batch.quotes, apply); err != nil {
+			return err
+		}
+		if err = r.raise(docpayload.TypeOffer); err != nil {
+			return err
+		}
+		clear(r.sequences)
+		r.format = invoiceFormat
+	}
+	return each(r, Invoices, ordered, apply)
 }
 
 // invoiceByNumber returns the document a number stands for.
@@ -231,6 +247,20 @@ func (r *run) invoice(i *item[invoiceData]) (*target, error) {
 		IssueDate: &issued, IssuedAt: &r.now, IssuedBy: &r.user, Cancellation: d.Type == typeCancellation,
 		TaxCase: d.TaxCase,
 	}
+	if rec.table == Quotes {
+		p.Type, p.ValidUntil = docpayload.TypeOffer, d.ValidUntil
+		row.ValidUntil, row.ImportedQuoteStatus = optionalDay(d.ValidUntil), &d.Status
+	} else if d.SourceQuote != "" {
+		quote, err := r.q.AcceptedQuote(r.ctx, sqlcgen.AcceptedQuoteParams{BusinessID: r.businessID, CustomerID: buyer.ID, DisplayNumber: &d.SourceQuote})
+		if db.IsNoRows(err) {
+			r.fail(rec, "source_quote", ReferenceUnknown, "expected an accepted imported quote for this customer")
+			return nil, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("read accepted quote: %w", err)
+		}
+		row.SourceQuoteID = &quote
+	}
 	// A correction takes the VAT regime of its original and belongs to its number.
 	regimeDay := issued
 	var number int64
@@ -347,15 +377,16 @@ func (r *run) invoice(i *item[invoiceData]) (*target, error) {
 
 // counters raises the counter of each year to the highest sequence of the imported documents. It
 // never falls.
-func (r *run) counters() error {
+func (r *run) counters() error { return r.raise(docpayload.TypeInvoice) }
+func (r *run) raise(kind string) error {
 	for _, year := range slices.Sorted(maps.Keys(r.sequences)) {
 		id, err := uuid.NewV7()
 		if err != nil {
 			return fmt.Errorf("make an id: %w", err)
 		}
 		// No row comes back when the counter is higher already.
-		_, err = r.q.RaiseCounter(r.ctx, sqlcgen.RaiseCounterParams{ID: id, BusinessID: r.businessID, Year: year, LastNumber: r.sequences[year]})
-		if err != nil && !db.IsNoRows(err) {
+		err = r.q.RaiseImportedCounter(r.ctx, sqlcgen.RaiseImportedCounterParams{Type: kind, ID: id, BusinessID: r.businessID, Year: year, LastNumber: r.sequences[year]})
+		if err != nil {
 			return fmt.Errorf("raise the counter: %w", err)
 		}
 	}

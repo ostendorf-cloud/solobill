@@ -57,7 +57,16 @@ LIMIT 1000;
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
     service_date_to, due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload, frozen_payload_sha256, issue_date, issued_at, issued_by, corrects_id, correction_base_id,
-    correction_seq, cancellation, tax_case, tax_exemption_reason, imported)
+    correction_seq, cancellation, tax_case, tax_exemption_reason, imported, valid_until, imported_quote_status, source_quote_id)
 VALUES ($1, $2, sqlc.arg(type), 'issued', $3, $4, $5, $6, $7, $8, '', '', '', 1, $9, $10, $11, $12, $13, $14, $15, $16,
     sqlc.arg(corrects_id), sqlc.arg(correction_base_id), sqlc.arg(correction_seq), sqlc.arg(cancellation),
-    sqlc.arg(tax_case), sqlc.arg(tax_exemption_reason), true);
+    sqlc.arg(tax_case), sqlc.arg(tax_exemption_reason), true, sqlc.arg(valid_until), sqlc.arg(imported_quote_status), sqlc.arg(source_quote_id));
+
+-- name: AcceptedQuote :one
+SELECT id FROM documents WHERE business_id = $1 AND display_number = $2 AND customer_id = $3
+    AND imported_quote_status = 'accepted';
+
+-- name: RaiseImportedCounter :exec
+INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1,$2,$3,$4,$5)
+ON CONFLICT (business_id, type, year) DO UPDATE SET last_number = excluded.last_number, updated_at = now()
+    WHERE document_numbers.last_number < excluded.last_number;

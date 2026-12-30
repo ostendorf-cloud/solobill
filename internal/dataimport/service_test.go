@@ -147,10 +147,11 @@ func problems(r dataimport.Report) []string {
 
 // source is what a ZIP is made of: the rows of each table without its header, and other files.
 type source struct {
-	legacyIncome bool
-	tables       map[string][]string
-	files        map[string]string
-	folder       string
+	withQuoteLink bool
+	legacyIncome  bool
+	tables        map[string][]string
+	files         map[string]string
+	folder        string
 }
 
 func (s source) zip(t *testing.T) []byte {
@@ -170,6 +171,9 @@ func (s source) zip(t *testing.T) []byte {
 		rows, ok := s.tables[table.Name]
 		if !ok {
 			continue
+		}
+		if table.Name == dataimport.Invoices && !s.withQuoteLink {
+			table.Columns = table.Columns[:len(table.Columns)-1]
 		}
 		if s.legacyIncome && table.Name == dataimport.OtherIncome {
 			table.Columns = table.Columns[:len(table.Columns)-1]
@@ -234,6 +238,7 @@ func TestImportingThreeYears(t *testing.T) {
 	}
 	want := []dataimport.TableReport{
 		{Table: "customers", Rows: 1, New: 1},
+		{Table: "quotes"},
 		{Table: "invoices", Rows: 5, New: 5, SumCents: 119000 + 107100 + 11901 + 11900},
 		{Table: "payments", Rows: 2, New: 2, SumCents: 119000},
 		{Table: "other_income", Rows: 1, New: 1, SumCents: 11900},
@@ -299,7 +304,7 @@ func TestImportingThreeYears(t *testing.T) {
 	other.folder = "books/"
 	other.tables[dataimport.Payments][0] = "P1;RE-20240001;20.03.2024;1071,0;Bank;;"
 	report = b.check(other.zip(t))
-	if report.Errors() != 0 || report.Tables[2].Known != 2 || report.Tables[2].New != 0 || report.Tables[4].Known != 4 {
+	if report.Errors() != 0 || report.Tables[3].Known != 2 || report.Tables[3].New != 0 || report.Tables[5].Known != 4 {
 		t.Errorf("a second run: %v, %+v", problems(report), report.Tables)
 	}
 
@@ -337,7 +342,7 @@ func TestIncomeReceiptCompatibility(t *testing.T) {
 	}
 	s.legacyIncome = false
 	s.tables[dataimport.OtherIncome][0] += ";"
-	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[3].Known != 1 {
+	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[4].Known != 1 {
 		t.Fatalf("blank receipt: %+v", report)
 	}
 	s.tables[dataimport.OtherIncome][0] += "r.pdf"
@@ -379,5 +384,43 @@ func TestIncomeReceiptReplayAfterDetach(t *testing.T) {
 	s.files["workshop.pdf"] = "%PDF-1.7\nOther"
 	if diff := cmp.Diff([]string{"other_income:2::content_changed"}, problems(b.check(s.zip(t)))); diff != "" {
 		t.Error(diff)
+	}
+}
+
+func TestQuoteImport(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{withQuoteLink: true, tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20240001;;;C1;2024-03-01;;;;;100;19;;;;119;;;a.pdf;Q-1"},
+		dataimport.Quotes:    {"Q-1;C1;2024-02-01;2024-03-01;accepted;;100;19;;;;119;27;2024;q.pdf"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice", "q.pdf": "%PDF-1.7\nquote"}}
+	before := b.state()
+	for _, state := range []string{"declined", "open", "accepted"} {
+		s.tables[dataimport.Quotes][0] = "Q-1;C1;2024-02-01;2024-03-01;" + state + ";;100;19;;;;119;27;2024;q.pdf"
+		report := b.check(s.zip(t))
+		if (report.Errors() == 0) != (state == "accepted") {
+			t.Fatalf("%s: %+v", state, report)
+		}
+	}
+	if diff := cmp.Diff(before, b.state()); diff != "" {
+		t.Fatal(diff)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	var number int
+	var pdf []byte
+	if err := b.owner.QueryRow(t.Context(), `SELECT n.last_number,p.content FROM documents i JOIN documents q ON q.id=i.source_quote_id
+ JOIN document_numbers n ON n.business_id=q.business_id AND n.type=q.type AND n.year=q.number_year
+ JOIN document_pdfs p ON p.document_id=q.id WHERE q.imported_quote_status='accepted'`).Scan(&number, &pdf); err != nil || number != 27 || string(pdf) != s.files["q.pdf"] {
+		t.Fatalf("quote %d %q: %v", number, pdf, err)
+	}
+	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[1].Known != 1 {
+		t.Fatal(report)
+	}
+	s.files["q.pdf"] += "changed"
+	if report := b.check(s.zip(t)); report.Errors() == 0 {
+		t.Fatal("accepted a changed PDF")
 	}
 }

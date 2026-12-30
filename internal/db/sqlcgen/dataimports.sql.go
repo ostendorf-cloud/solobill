@@ -10,6 +10,24 @@ import (
 	"github.com/google/uuid"
 )
 
+const acceptedQuote = `-- name: AcceptedQuote :one
+SELECT id FROM documents WHERE business_id = $1 AND display_number = $2 AND customer_id = $3
+    AND imported_quote_status = 'accepted'
+`
+
+type AcceptedQuoteParams struct {
+	BusinessID    uuid.UUID
+	DisplayNumber *string
+	CustomerID    uuid.UUID
+}
+
+func (q *Queries) AcceptedQuote(ctx context.Context, arg AcceptedQuoteParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, acceptedQuote, arg.BusinessID, arg.DisplayNumber, arg.CustomerID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const findCustomerByAddress = `-- name: FindCustomerByAddress :one
 SELECT id FROM customers
 WHERE business_id = $1 AND archived_at IS NULL AND name = $2 AND street = $3 AND postal_code = $4 AND city = $5
@@ -126,10 +144,10 @@ const insertImportedDocument = `-- name: InsertImportedDocument :exec
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
     service_date_to, due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload, frozen_payload_sha256, issue_date, issued_at, issued_by, corrects_id, correction_base_id,
-    correction_seq, cancellation, tax_case, tax_exemption_reason, imported)
+    correction_seq, cancellation, tax_case, tax_exemption_reason, imported, valid_until, imported_quote_status, source_quote_id)
 VALUES ($1, $2, $17, 'issued', $3, $4, $5, $6, $7, $8, '', '', '', 1, $9, $10, $11, $12, $13, $14, $15, $16,
     $18, $19, $20, $21,
-    $22, $23, true)
+    $22, $23, true, $24, $25, $26)
 `
 
 type InsertImportedDocumentParams struct {
@@ -156,6 +174,9 @@ type InsertImportedDocumentParams struct {
 	Cancellation        bool
 	TaxCase             string
 	TaxExemptionReason  string
+	ValidUntil          *time.Time
+	ImportedQuoteStatus *string
+	SourceQuoteID       *uuid.UUID
 }
 
 // An imported document is issued from the start: it has no draft.
@@ -184,6 +205,9 @@ func (q *Queries) InsertImportedDocument(ctx context.Context, arg InsertImported
 		arg.Cancellation,
 		arg.TaxCase,
 		arg.TaxExemptionReason,
+		arg.ValidUntil,
+		arg.ImportedQuoteStatus,
+		arg.SourceQuoteID,
 	)
 	return err
 }
@@ -370,4 +394,29 @@ func (q *Queries) ListKnownImportRows(ctx context.Context, arg ListKnownImportRo
 		return nil, err
 	}
 	return items, nil
+}
+
+const raiseImportedCounter = `-- name: RaiseImportedCounter :exec
+INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1,$2,$3,$4,$5)
+ON CONFLICT (business_id, type, year) DO UPDATE SET last_number = excluded.last_number, updated_at = now()
+    WHERE document_numbers.last_number < excluded.last_number
+`
+
+type RaiseImportedCounterParams struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	Type       string
+	Year       int32
+	LastNumber int64
+}
+
+func (q *Queries) RaiseImportedCounter(ctx context.Context, arg RaiseImportedCounterParams) error {
+	_, err := q.db.Exec(ctx, raiseImportedCounter,
+		arg.ID,
+		arg.BusinessID,
+		arg.Type,
+		arg.Year,
+		arg.LastNumber,
+	)
+	return err
 }
