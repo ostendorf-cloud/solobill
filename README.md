@@ -51,6 +51,10 @@ On Kubernetes, [install Solobill with Helm](docs/01.getting-started/2.install-wi
 
 The [documentation](docs/index.md) covers setup, settings and operation, also [in German](docs/de/index.md).
 
+Owners can [connect Casecount](docs/02.guides/19.connect-casecount.md) to read customers and create quote drafts. Staff review the discount reasons and issue the quote in Solobill.
+
+Before enabling handovers, upgrade every API replica. Earlier versions cannot read frozen version 4 quotes. A schema rollback preserves request keys and reasons privately. Stop writes before rollback and restore this version before serving those quotes again.
+
 ## 🛠️ Development
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development tools and checks.
