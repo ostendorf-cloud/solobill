@@ -438,6 +438,7 @@ type Document struct {
 	PaymentTextOverride      bool
 	PaymentDateOverride      bool
 	DiscountReason           *string
+	ImportedQuoteStatus      *string
 }
 
 type DocumentLine struct {
@@ -517,6 +518,16 @@ type FiledStatement struct {
 	CreatedBy     uuid.UUID
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+}
+
+type HistoricalPayment struct {
+	ID          uuid.UUID
+	BusinessID  uuid.UUID
+	DocumentID  uuid.UUID
+	PaymentDate time.Time
+	AmountCents int64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 type Invitation struct {

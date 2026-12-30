@@ -73,7 +73,7 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 var tenantTables = []string{
 	"asset_disposals", "asset_reversals", "assets", "audit_events", "bank_applications", "bank_connection_accounts",
 	"bank_connections", "bank_imports", "bank_matches", "bank_sync_runs", "bank_transaction_marks", "bank_transactions", "booking_lines", "booking_receipt_changes", "bookings", "businesses", "customers", "data_import_rows", "data_imports", "document_lines", "document_numbers",
-	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "invitations", "mail_attempts", "mail_settings", "mail_templates", "manual_amounts", "memberships", "money_accounts", "payment_terms", "quote_requests", "tax_year_assignments",
+	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "historical_payments", "invitations", "mail_attempts", "mail_settings", "mail_templates", "manual_amounts", "memberships", "money_accounts", "payment_terms", "quote_requests", "tax_year_assignments",
 	"vat_regime_periods", "write_offs", "year_closings", "year_reopenings",
 }
 
@@ -304,6 +304,8 @@ func seededBusinesses(t *testing.T) dbtest.Database {
 	exec(t, connect(t, database.Owner), `INSERT INTO booking_receipt_changes (id, business_id, booking_id, revision, receipt_id, created_by)
 SELECT uuidv7(), business_id, id, 1, receipt_id, created_by FROM bookings WHERE kind = 'expense'`)
 	exec(t, connect(t, database.Owner), seedImports(bizA)+seedImports(bizB))
+	exec(t, connect(t, database.Owner), `INSERT INTO historical_payments (id,business_id,document_id,payment_date,amount_cents)
+SELECT uuidv7(),business_id,id,'2023-12-30',100 FROM documents WHERE state='issued' AND type='invoice'`)
 	for _, biz := range []string{bizA, bizB} {
 		exec(t, connect(t, database.Owner), `
 INSERT INTO documents (id,business_id,type,state,customer_id,vat_regime,language,payment_terms,notes,customer_reference,revision)

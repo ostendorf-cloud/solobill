@@ -990,7 +990,7 @@ SELECT id, business_id, type, state, customer_id, vat_regime, language, service_
     due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload_sha256, issue_date, issued_at, issued_by, created_at, updated_at, valid_until,
     source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation, discount_percent_permyriad,
-    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override, discount_reason
+    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override, discount_reason, imported_quote_status
 FROM documents WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -1046,6 +1046,7 @@ type ExportDocumentsRow struct {
 	PaymentTextOverride      bool
 	PaymentDateOverride      bool
 	DiscountReason           *string
+	ImportedQuoteStatus      *string
 }
 
 func (q *Queries) ExportDocuments(ctx context.Context, arg ExportDocumentsParams) ([]ExportDocumentsRow, error) {
@@ -1101,6 +1102,7 @@ func (q *Queries) ExportDocuments(ctx context.Context, arg ExportDocumentsParams
 			&i.PaymentTextOverride,
 			&i.PaymentDateOverride,
 			&i.DiscountReason,
+			&i.ImportedQuoteStatus,
 		); err != nil {
 			return nil, err
 		}
@@ -1217,6 +1219,47 @@ func (q *Queries) ExportFiles(ctx context.Context, arg ExportFilesParams) ([]Fil
 			&i.LockMode,
 			&i.RetainUntil,
 			&i.UploadedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const exportHistoricalPayments = `-- name: ExportHistoricalPayments :many
+SELECT id, business_id, document_id, payment_date, amount_cents, created_at, updated_at
+FROM historical_payments WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportHistoricalPaymentsParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+func (q *Queries) ExportHistoricalPayments(ctx context.Context, arg ExportHistoricalPaymentsParams) ([]HistoricalPayment, error) {
+	rows, err := q.db.Query(ctx, exportHistoricalPayments, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HistoricalPayment{}
+	for rows.Next() {
+		var i HistoricalPayment
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.DocumentID,
+			&i.PaymentDate,
+			&i.AmountCents,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {

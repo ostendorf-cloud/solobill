@@ -46,7 +46,7 @@ SELECT id, business_id, type, state, customer_id, vat_regime, language, service_
     due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload_sha256, issue_date, issued_at, issued_by, created_at, updated_at, valid_until,
     source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation, discount_percent_permyriad,
-    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override, discount_reason
+    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override, discount_reason, imported_quote_status
 FROM documents WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
@@ -93,6 +93,12 @@ LIMIT sqlc.arg(max_rows);
 SELECT id, business_id, booking_id, position, category, vat_rate_permyriad, net_cents, vat_cents, gross_cents,
     created_at, updated_at
 FROM booking_lines WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);
+
+-- name: ExportHistoricalPayments :many
+SELECT id, business_id, document_id, payment_date, amount_cents, created_at, updated_at
+FROM historical_payments WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
 
