@@ -97,7 +97,7 @@
     },
     "import": {
       "title": "Books from 2024 onward",
-      "text": "Owners import @:{'app.name'} CSV tables and original files."
+      "text": "Owners import invoice and quote PDFs from Lexware Office or Papierkram, or CSV tables and originals in a ZIP file."
     }
   },
   "how": {

@@ -97,7 +97,7 @@
     },
     "import": {
       "title": "Buchführung ab 2024",
-      "text": "Als Inhaber importierst du die CSV-Tabellen von @:{'app.name'} zusammen mit den Originaldateien."
+      "text": "Als Inhaber importierst du Rechnungen und Angebote als PDF aus Lexware Office oder Papierkram oder CSV-Tabellen mit Originalen als ZIP-Datei."
     }
   },
   "how": {
