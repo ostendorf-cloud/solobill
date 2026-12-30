@@ -69,14 +69,14 @@ async function reload() {
     @retry="retry"
   >
     <template v-if="invoice && !editable" #actions>
-      <UiButton class="max-md:h-11" :disabled="busy" @click="pdf">
+      <UiButton class="h-auto max-w-full whitespace-normal max-md:min-h-11" :disabled="busy" @click="pdf">
         <Download aria-hidden="true" />
         {{ invoice.state === 'issued' ? t('invoices.download') : t('invoices.preview') }}
       </UiButton>
       <UiButton
         v-if="invoice.state === 'issued' && invoice.e_invoice?.xrechnung.available"
         variant="outline"
-        class="max-md:h-11"
+        class="h-auto max-w-full whitespace-normal max-md:min-h-11"
         :disabled="busy"
         @click="xrechnung"
       >
@@ -84,11 +84,21 @@ async function reload() {
         {{ t('eInvoice.download') }}
       </UiButton>
       <template v-if="followable">
-        <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="follow('correct')">
+        <UiButton
+          variant="outline"
+          class="h-auto max-w-full whitespace-normal max-md:min-h-11"
+          :disabled="busy"
+          @click="follow('correct')"
+        >
           <PencilLine aria-hidden="true" />
           {{ t('corrections.start') }}
         </UiButton>
-        <UiButton variant="outline" class="max-md:h-11" :disabled="busy" @click="follow('cancel')">
+        <UiButton
+          variant="outline"
+          class="h-auto max-w-full whitespace-normal max-md:min-h-11"
+          :disabled="busy"
+          @click="follow('cancel')"
+        >
           <Ban aria-hidden="true" />
           {{ t('cancellations.start') }}
         </UiButton>

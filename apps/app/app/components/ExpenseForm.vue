@@ -207,7 +207,12 @@ async function submit() {
   />
   <div v-else-if="toRegister.length" class="flex flex-col items-start gap-4">
     <p>{{ t('expenses.assetNext') }}</p>
-    <UiButton v-for="entry in toRegister" :key="entry.position" as-child class="max-md:h-11">
+    <UiButton
+      v-for="entry in toRegister"
+      :key="entry.position"
+      as-child
+      class="h-auto max-w-full whitespace-normal max-md:min-h-11"
+    >
       <NuxtLink :to="registerPath(entry)">
         {{ t('expenses.register', { amount: money(entry.gross) }) }}
       </NuxtLink>
@@ -285,7 +290,7 @@ async function submit() {
         v-if="lines.length > 1"
         type="button"
         variant="outline"
-        class="self-start max-md:h-11"
+        class="self-start h-auto max-w-full whitespace-normal max-md:min-h-11"
         @click="lines.splice(index, 1)"
       >
         <Trash2 aria-hidden="true" />
@@ -297,7 +302,7 @@ async function submit() {
         v-if="lines.length < 50"
         type="button"
         variant="outline"
-        class="max-md:h-11"
+        class="h-auto max-w-full whitespace-normal max-md:min-h-11"
         @click="lines.push(line())"
       >
         <Plus aria-hidden="true" />
@@ -317,7 +322,11 @@ async function submit() {
 
     <ProblemAlert :error="failure ?? accounts.error.value ?? periods.error.value" />
     <div>
-      <UiButton type="submit" class="max-md:h-11" :disabled="busy || !account || !regime || !receiptId">
+      <UiButton
+        type="submit"
+        class="h-auto max-w-full whitespace-normal max-md:min-h-11"
+        :disabled="busy || !account || !regime || !receiptId"
+      >
         {{ t('expenses.book') }}
       </UiButton>
     </div>

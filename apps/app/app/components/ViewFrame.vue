@@ -41,7 +41,7 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
           <h1 tabindex="-1" class="text-xl font-semibold break-words outline-none">{{ title }}</h1>
           <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
         </div>
-        <div class="flex flex-wrap items-end gap-3">
+        <div class="flex min-w-0 flex-wrap items-end gap-3">
           <slot name="actions" />
         </div>
       </div>

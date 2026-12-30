@@ -64,7 +64,9 @@ function send() {
 </script>
 <template>
   <section class="min-w-0 space-y-4 rounded-lg border p-4 wrap-anywhere">
-    <UiButton :disabled="busy" variant="outline" @click="open">{{ t('mail.open') }}</UiButton>
+    <UiButton class="h-auto max-w-full whitespace-normal" :disabled="busy" variant="outline" @click="open">{{
+      t('mail.open')
+    }}</UiButton>
     <ProblemAlert :error="failure" />
     <p v-if="busy" role="status">{{ t('mail.wait') }}</p>
     <template v-if="history">

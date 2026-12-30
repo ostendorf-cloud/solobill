@@ -34,10 +34,20 @@ function upload(file?: File) {
       </div>
       <FileStoreNotice v-else :state="store.data.value?.state" />
       <div class="flex flex-wrap gap-2">
-        <UiButton v-if="ready" variant="outline" @click="choosing = true">{{
-          link ? t('viewer.replace') : t('viewer.choose')
-        }}</UiButton>
-        <UiButton v-if="link" variant="outline" @click="link = ''">{{ t('viewer.remove') }}</UiButton>
+        <UiButton
+          v-if="ready"
+          class="h-auto max-w-full whitespace-normal"
+          variant="outline"
+          @click="choosing = true"
+          >{{ link ? t('viewer.replace') : t('viewer.choose') }}</UiButton
+        >
+        <UiButton
+          v-if="link"
+          class="h-auto max-w-full whitespace-normal"
+          variant="outline"
+          @click="link = ''"
+          >{{ t('viewer.remove') }}</UiButton
+        >
       </div>
       <ReceiptChooseDialog
         v-model:open="choosing"
