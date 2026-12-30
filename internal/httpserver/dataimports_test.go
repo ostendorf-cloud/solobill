@@ -34,7 +34,7 @@ func importZIP(t *testing.T, tables map[string][]string, files map[string][]byte
 	}
 	for _, table := range dataimport.Tables {
 		if rows, ok := tables[table.Name]; ok {
-			if table.Name == dataimport.Payments || table.Name == dataimport.Invoices {
+			if table.Name == dataimport.Invoices || table.Name == dataimport.Payments && strings.Count(rows[0], ";") == 6 {
 				table.Columns = table.Columns[:len(table.Columns)-1]
 			}
 			write(table.Name+".csv", []byte(strings.Join(append([]string{strings.Join(table.Columns, ";")}, rows...), "\n")))
@@ -269,6 +269,11 @@ func (u reviewedPDF) encode(t *testing.T) (io.Reader, string) {
 func TestReviewPDF(t *testing.T) {
 	f := newFixture(t)
 	s := f.person(ada).shop()
+	b := s.books()
+	income := call[gen.Booking](s.person, "POST", s.base+"/other-income", object{
+		"description": "Workshop", "category": "small_business_income", "vat_rate_permyriad": 0, "gross_cents": 6000,
+		"payment_date": "2024-01-03", "money_account_id": b.account,
+	}, 201)
 	u := reviewedPDF{pdf: s.pdf(s.issue(s.draft(0)))}
 	path := s.base + "/data-imports/pdfs/"
 	post := http.MethodPost
@@ -279,12 +284,21 @@ func TestReviewPDF(t *testing.T) {
 	u.review = preview.Documents
 	d := &u.review[0]
 	d.Kind = "invoice"
-	d.Fields = gen.PdfFields{"number": "OLD-1", "customer": s.customer, "issue_date": f.today(), "net_0": "100", "gross": "100", "sequence": "22", "sequence_year": "2026"}
+	d.Fields = gen.PdfFields{"number": "OLD-1", "customer": s.customer, "issue_date": "2023-12-01", "net_0": "100", "gross": "100", "sequence": "22", "sequence_year": "2023"}
 	d.Customer = nil
+	d.Payments = []map[string]string{
+		{"reference": "H", "date": "2023-12-05", "amount": "40"},
+		{"reference": "B", "date": "2024-01-03", "amount": "60", "account": "Business account"},
+	}
 	if w := s.do(post, path+"commit", u); w.Code != http.StatusBadRequest {
 		t.Fatalf("unconfirmed: %d", w.Code)
 	}
 	d.Confirmed = true
+	match := call[gen.DataImportReport](s.person, post, path+"check", u, http.StatusOK)
+	if match.ErrorCount != 1 || match.IncomeMatches == nil || len(*match.IncomeMatches) != 1 || (*match.IncomeMatches)[0].BookingId != income.Id {
+		t.Fatal(match)
+	}
+	d.Payments[1]["replace_income"] = income.Id.String()
 	if r := call[gen.DataImportReport](s.person, post, path+"check", u, http.StatusOK); r.ErrorCount != 0 {
 		t.Fatal(r)
 	}
@@ -293,11 +307,33 @@ func TestReviewPDF(t *testing.T) {
 	if w := s.do(post, path+"commit", changed); w.Code != http.StatusBadRequest {
 		t.Fatalf("changed PDF: %d", w.Code)
 	}
-	if done := call[gen.DataImport](s.person, post, path+"commit", u, http.StatusCreated); done.Added != 1 {
+	if done := call[gen.DataImport](s.person, post, path+"commit", u, http.StatusCreated); done.Added != 3 {
 		t.Fatal(done)
 	}
 	refused(s.person, post, path+"commit", u, http.StatusConflict, gen.AlreadyImported)
-	zip := importZIP(t, map[string][]string{"invoices": {"OLD-1;;;" + s.customer + ";" + f.today() + ";;;;;;;;;100;100;22;2026;renamed.pdf"}}, map[string][]byte{"renamed.pdf": u.pdf})
+	list := call[gen.InvoiceList](s.person, "GET", s.base+"/invoices", nil, 200)
+	var imported gen.Invoice
+	for _, row := range list.Items {
+		if row.Number == "OLD-1" {
+			imported = call[gen.Invoice](s.person, "GET", s.base+"/invoices/"+row.Id.String(), nil, 200)
+		}
+	}
+	if imported.Settlement == nil || imported.Settlement.OpenCents != 0 || imported.Settlement.PaidCents != 10000 ||
+		imported.HistoricalPayments == nil || len(*imported.HistoricalPayments) != 1 || (*imported.HistoricalPayments)[0].AmountCents != 4000 {
+		t.Fatal(imported)
+	}
+	if !bytes.Equal(s.pdf(imported), u.pdf) {
+		t.Fatal("download changed the original")
+	}
+	w := s.do("GET", s.base+"/export", nil)
+	if w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	files := unzip(t, w.Body.Bytes())
+	if files["documents/"+imported.Id.String()+".pdf"] != string(u.pdf) {
+		t.Fatal("export changed the original")
+	}
+	zip := importZIP(t, map[string][]string{"invoices": {"OLD-1;;;" + s.customer + ";2023-12-01;;;;;;;;;100;100;22;2023;renamed.pdf"}, "payments": {"H;OLD-1;2023-12-05;40;;;;", "B;OLD-1;2024-01-03;60;Business account;;;" + income.Id.String()}}, map[string][]byte{"renamed.pdf": u.pdf})
 	refused(s.person, post, s.base+"/data-imports", upload{name: "old.zip", content: zip}, http.StatusConflict, gen.AlreadyImported)
 }
 
