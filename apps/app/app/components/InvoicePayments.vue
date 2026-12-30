@@ -108,7 +108,7 @@ async function reverse() {
     <div v-if="writes" class="flex flex-wrap gap-3">
       <UiButton
         v-if="payable"
-        class="max-md:h-11"
+        class="h-auto max-w-full whitespace-normal max-md:min-h-11"
         :disabled="busy || status !== 'content'"
         @click="pay(false)"
       >
@@ -118,7 +118,7 @@ async function reverse() {
       <UiButton
         v-if="settlement.paid_cents > 0"
         variant="outline"
-        class="max-md:h-11"
+        class="h-auto max-w-full whitespace-normal max-md:min-h-11"
         :disabled="busy || status !== 'content'"
         @click="pay(true)"
       >
@@ -128,7 +128,7 @@ async function reverse() {
       <UiButton
         v-if="settlement.open_cents > 0"
         variant="outline"
-        class="max-md:h-11"
+        class="h-auto max-w-full whitespace-normal max-md:min-h-11"
         :disabled="busy || status !== 'content'"
         @click="startWriteOff"
       >
@@ -164,7 +164,7 @@ async function reverse() {
             <UiButton
               v-if="writes && !booking.reversed && !booking.reverses_id"
               variant="outline"
-              class="max-md:h-11"
+              class="h-auto max-w-full whitespace-normal max-md:min-h-11"
               :disabled="busy"
               @click="reversing = { booking }"
             >
@@ -195,7 +195,7 @@ async function reverse() {
               <UiButton
                 v-if="writes && !entry.reversed && !entry.reverses_id"
                 variant="outline"
-                class="max-md:h-11"
+                class="h-auto max-w-full whitespace-normal max-md:min-h-11"
                 :disabled="busy"
                 @click="reversing = { writeOff: entry }"
               >

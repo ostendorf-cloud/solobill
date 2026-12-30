@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-// Chooses the receipt of an expense: a stored one, or a new one through the upload.
+// Chooses the receipt of a booking: a stored one, or a new one through the upload.
 const props = defineProps<{ businessId: string; ready: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ chosen: [receiptId: string]; upload: [] }>()

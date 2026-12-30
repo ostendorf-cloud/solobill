@@ -18,6 +18,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -382,7 +383,14 @@ func TestWhatAnExpenseRefuses(t *testing.T) {
 		})
 	}
 	call[gen.Booking](small.person, http.MethodPost, small.base+"/expenses", small.expense(theirs, line), http.StatusCreated)
-	call[gen.Booking](b.person, http.MethodPost, b.base+"/expenses", b.expense(mine, expenseLine("meals_non_deductible", 1900, 119)), http.StatusCreated)
+	booked := call[gen.Booking](b.person, http.MethodPost, b.base+"/expenses", b.expense(mine, expenseLine("meals_non_deductible", 1900, 119)), http.StatusCreated)
+	path := b.base + "/bookings/" + booked.Id.String()
+	for _, invalid := range []string{logoID, theirs, "00000000-0000-7000-8000-000000000001"} {
+		refused(b.person, http.MethodPut, path+"/receipt", object{"receipt_id": invalid}, http.StatusBadRequest, gen.InvalidRequest)
+	}
+	if saved := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK); saved.ReceiptId == nil || saved.ReceiptId.String() != mine {
+		t.Fatal("failed replacement lost the receipt")
+	}
 }
 
 func TestFilesOfAnotherBusinessDoNotExist(t *testing.T) {
@@ -496,4 +504,179 @@ func TestLogoPixelLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	refused(s.person, http.MethodPut, s.base+"/logo", upload{name: "logo.png", content: buf.Bytes()}, 400, gen.LogoTooManyPixels)
+}
+
+func TestReceiptChanges(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	first := b.receipt("first.pdf", aPDF).Id
+	second := b.receipt("second.pdf", aPDF).Id
+	income := call[gen.Booking](b.person, http.MethodPost, b.base+"/other-income", object{
+		"description": "Refund", "category": "vat_refund", "gross_cents": 100, "vat_rate_permyriad": 0, "payment_date": f.today(), "money_account_id": b.account, "receipt_id": first,
+	}, http.StatusCreated)
+	expense := call[gen.Booking](b.person, http.MethodPost, b.base+"/expenses", b.expense(first.String(), expenseLine("goods", 1900, 11900)), http.StatusCreated)
+	for _, entry := range []gen.Booking{income, expense} {
+		path := b.base + "/bookings/" + entry.Id.String()
+		for range 2 {
+			got := call[gen.Booking](b.person, http.MethodPut, path+"/receipt", object{"receipt_id": second}, http.StatusOK)
+			if got.ReceiptId == nil || *got.ReceiptId != second || got.GrossCents != entry.GrossCents {
+				t.Fatalf("replacement = %+v", got)
+			}
+		}
+		if w := b.do(http.MethodPut, path+"/receipt", object{}); w.Code != http.StatusBadRequest {
+			t.Fatalf("missing link = %d", w.Code)
+		}
+		want := http.StatusOK
+		if entry.Kind == "expense" {
+			want = http.StatusBadRequest
+		}
+		if w := b.do(http.MethodPut, path+"/receipt", object{"receipt_id": nil}); w.Code != want {
+			t.Fatalf("removal = %d %s", w.Code, w.Body)
+		}
+		saved := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK)
+		if entry.Kind == "expense" && (saved.ReceiptId == nil || *saved.ReceiptId != second) || entry.Kind == "other_income" && saved.ReceiptId != nil {
+			t.Fatalf("saved = %+v", saved)
+		}
+		reversed := call[gen.Booking](b.person, http.MethodPost, path+"/reverse", nil, http.StatusCreated)
+		if !cmp.Equal(saved.ReceiptId, reversed.ReceiptId) {
+			t.Error("wrong receipt on reversal")
+		}
+		if w := b.do(http.MethodPut, path+"/receipt", object{"receipt_id": first}); w.Code != http.StatusConflict {
+			t.Fatalf("reversed = %d", w.Code)
+		}
+	}
+}
+
+func TestConcurrentReceiptReplacementAndReversal(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	initial := b.spent("2025-03-02", "goods", 1900, 1190)
+	replacement := b.receipt("replacement.pdf", aPDF)
+	path := b.base + "/bookings/" + initial.Id.String()
+	var group sync.WaitGroup
+	var changed, reversed *httptest.ResponseRecorder
+	group.Go(func() { changed = b.do(http.MethodPut, path+"/receipt", object{"receipt_id": replacement.Id}) })
+	group.Go(func() { reversed = b.do(http.MethodPost, path+"/reverse", nil) })
+	group.Wait()
+	if reversed.Code != http.StatusCreated {
+		t.Fatalf("reversal = %d", reversed.Code)
+	}
+	var reversal gen.Booking
+	if err := json.Unmarshal(reversed.Body.Bytes(), &reversal); err != nil {
+		t.Fatal(err)
+	}
+	want := initial.ReceiptId
+	switch changed.Code {
+	case http.StatusOK:
+		want = &replacement.Id
+		event := string(f.changes(b.id, "booking.receipt_changed"))
+		if !strings.Contains(event, initial.ReceiptId.String()) || !strings.Contains(event, replacement.Id.String()) {
+			t.Errorf("audit event = %s", event)
+		}
+	case http.StatusConflict:
+	default:
+		t.Fatalf("replacement = %d", changed.Code)
+	}
+	saved := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK)
+	if !saved.Reversed || !cmp.Equal(want, saved.ReceiptId) || !cmp.Equal(want, reversal.ReceiptId) {
+		t.Error("original and reversal do not have the receipt at reversal")
+	}
+}
+
+func TestReceiptLinks(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	first := b.receipt("first.pdf", aPDF).Id
+	second := b.receipt("second.pdf", aPDF).Id
+	income := b.earned(f.today(), "vat_refund", 0, 100)
+	expense := call[gen.Booking](b.person, http.MethodPost, b.base+"/expenses", b.expense(first.String(), expenseLine("goods", 1900, 11900)), http.StatusCreated)
+	path := func(entry gen.Booking) string { return b.base + "/bookings/" + entry.Id.String() + "/receipt" }
+	set := func(entry gen.Booking, id any) {
+		t.Helper()
+		call[gen.Booking](b.person, http.MethodPut, path(entry), object{"receipt_id": id}, http.StatusOK)
+	}
+	check := func(want int) {
+		t.Helper()
+		got := call[gen.ReceiptList](b.person, http.MethodGet, b.base+"/receipts?booked=true", nil, http.StatusOK)
+		if len(got.Items) != want {
+			t.Fatalf("booked = %v, want %d", got.Items, want)
+		}
+	}
+	set(income, first)
+	check(1)
+	set(expense, second)
+	check(2)
+	set(income, nil)
+	check(1)
+	reversal := call[gen.Booking](b.person, http.MethodPost, b.base+"/bookings/"+expense.Id.String()+"/reverse", nil, http.StatusCreated)
+	payment := b.pay(b.issued(b.twoRates(1900)), 10000)
+	for _, entry := range []gen.Booking{payment, reversal} {
+		refused(b.person, http.MethodPut, path(entry), object{"receipt_id": first}, http.StatusConflict, gen.Conflict)
+	}
+}
+
+func TestReceiptPreservesPurchaseAndMatch(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	day := "2026-03-01"
+	booking := b.bought(day, 1900, 100000)
+	asset := b.record(fromPurchase("linear", day, 36, booking, 50000))
+	b.importCSV(bankLine(day, "-1000.00", "Provider", "purchase"))
+	transaction := b.transaction("purchase")
+	b.match(booking, transaction)
+	before := b.purchases()
+	replacement := b.receipt("new.pdf", aPDF)
+	call[gen.Booking](b.person, http.MethodPut, b.base+"/bookings/"+booking.Id.String()+"/receipt", object{"receipt_id": replacement.Id}, http.StatusOK)
+	got := call[gen.AssetDetail](b.person, http.MethodGet, b.base+"/assets/"+asset.Asset.Id.String(), nil, http.StatusOK)
+	if !cmp.Equal(asset, got) || !cmp.Equal(before, b.purchases()) {
+		t.Fatal("the purchase changed")
+	}
+	detail := b.detail(transaction)
+	if len(detail.Bookings) != 1 || detail.Bookings[0].Id != booking.Id || !cmp.Equal(detail.Bookings[0].ReceiptId, &replacement.Id) {
+		t.Fatalf("match = %+v", detail.Bookings)
+	}
+	b.rest(transaction, "0 settled none")
+}
+
+func TestCompetingReceiptChangesAndClose(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	initial := b.spent("2025-03-02", "goods", 1900, 1190)
+	path := b.base + "/bookings/" + initial.Id.String()
+	change := func(file gen.Receipt) *httptest.ResponseRecorder {
+		return b.do(http.MethodPut, path+"/receipt", object{"receipt_id": file.Id})
+	}
+	first, second := b.receipt("a.pdf", aPDF), b.receipt("b.pdf", aPDF)
+	var group sync.WaitGroup
+	var a, c *httptest.ResponseRecorder
+	group.Go(func() { a = change(first) })
+	group.Go(func() { c = change(second) })
+	group.Wait()
+	if a.Code != http.StatusOK || c.Code != http.StatusOK {
+		t.Fatalf("changes = %d, %d", a.Code, c.Code)
+	}
+	saved := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK)
+	if !cmp.Equal(saved.ReceiptId, &first.Id) && !cmp.Equal(saved.ReceiptId, &second.Id) {
+		t.Fatal("neither change persisted")
+	}
+	figures := b.check(2025).FiguresSha256
+	third := b.receipt("c.pdf", aPDF)
+	group.Go(func() { a = change(third) })
+	group.Go(func() {
+		c = b.do(http.MethodPost, b.year(2025)+"/close", object{"figures_sha256": figures, "note": "filed"})
+	})
+	group.Wait()
+	if c.Code != http.StatusCreated {
+		t.Fatalf("close = %s", c.Body)
+	}
+	if a.Code == http.StatusOK {
+		saved.ReceiptId = &third.Id
+	} else if a.Code != http.StatusConflict || !strings.Contains(a.Body.String(), "year_closed") {
+		t.Fatalf("change = %s", a.Body)
+	}
+	refused(b.person, http.MethodPut, path+"/receipt", object{"receipt_id": initial.ReceiptId}, http.StatusConflict, gen.YearClosed)
+	got := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK)
+	if !cmp.Equal(saved.ReceiptId, got.ReceiptId) {
+		t.Fatal("receipt changed after close")
+	}
 }

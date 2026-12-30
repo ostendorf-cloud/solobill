@@ -303,6 +303,17 @@ type BookingLine struct {
 	UpdatedAt        time.Time
 }
 
+type BookingReceiptChange struct {
+	ID         uuid.UUID
+	BusinessID uuid.UUID
+	BookingID  uuid.UUID
+	Revision   int32
+	ReceiptID  *uuid.UUID
+	CreatedBy  uuid.UUID
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
 type Business struct {
 	ID                  uuid.UUID
 	LegalName           string
@@ -329,6 +340,13 @@ type Business struct {
 	LogoFileID          *uuid.UUID
 	ContactName         string
 	Owner               string
+}
+
+type CurrentBookingReceipt struct {
+	BusinessID uuid.UUID
+	ID         uuid.UUID
+	Active     bool
+	ReceiptID  *uuid.UUID
 }
 
 type Customer struct {

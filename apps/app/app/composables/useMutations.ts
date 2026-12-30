@@ -282,13 +282,15 @@ export function useMutations() {
   }
 
   // What is paid and open changes with every booking and write-off.
-  // So do the receipts without an expense.
+  // So do unbooked receipts and the year-end checks.
   const booked = () =>
     refresh(
       'invoice',
       'invoices',
       'payments',
       'writeOffs',
+      'booking',
+      'tax-year',
       'otherIncome',
       'expenses',
       'receipts',
@@ -386,6 +388,13 @@ export function useMutations() {
     await booked()
   }
 
+  async function setBookingReceipt(businessId: string, id: string, receipt: string) {
+    await $api.PUT('/v1/businesses/{business_id}/bookings/{booking_id}/receipt', {
+      params: { path: { business_id: businessId, booking_id: id } },
+      body: { receipt_id: receipt || null },
+    })
+    await booked()
+  }
   async function recordOtherIncome(businessId: string, input: OtherIncomeInput) {
     await $api.POST('/v1/businesses/{business_id}/other-income', {
       params: { path: { business_id: businessId } },
@@ -651,6 +660,7 @@ export function useMutations() {
     setMoneyAccountArchived,
     recordPayment,
     recordOtherIncome,
+    setBookingReceipt,
     reverseBooking,
     writeOffInvoice,
     reverseWriteOff,

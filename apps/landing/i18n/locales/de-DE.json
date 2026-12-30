@@ -73,7 +73,7 @@
     },
     "payments": {
       "title": "Zahlungen und Ausgaben",
-      "text": "Teilzahlungen und bezahlte Ausgaben mit Beleg erfassen. Anlagen linear oder degressiv abschreiben."
+      "text": "Teilzahlungen und bezahlte Ausgaben mit Beleg erfassen. Sonstige Einnahmen mit oder ohne Beleg buchen. Anlagen linear oder degressiv abschreiben."
     },
     "taxYears": {
       "title": "EÜR und AVEÜR",

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { fileURLToPath } from 'node:url'
 import { releaseInfo } from '../version'
 export default defineNuxtConfig({
   appConfig: { release: releaseInfo(process.env.VERSION) },
@@ -32,6 +33,10 @@ export default defineNuxtConfig({
   // has one origin, as in an installation.
   nitro: {
     compressPublicAssets: true,
+    publicAssets: ['standard_fonts', 'cmaps', 'iccs', 'wasm'].map((name) => ({
+      dir: fileURLToPath(new URL('./node_modules/pdfjs-dist/' + name + '/', import.meta.url)),
+      baseURL: '/pdfjs/' + name,
+    })),
     devProxy: {
       '/v1': { target: 'http://127.0.0.1:8080/v1' },
       '/local-provider': { target: 'http://127.0.0.1:8090' },

@@ -186,6 +186,7 @@ func (a *api) RecordOtherIncome(ctx context.Context, req gen.RecordOtherIncomeRe
 		return nil, err
 	}
 	v, err := a.books.RecordIncome(ctx, req.BusinessId, userFrom(ctx).ID, bookkeeping.Income{
+		ReceiptID:   b.ReceiptId,
 		Description: b.Description, Category: string(b.Category), VATRatePermyriad: b.VatRatePermyriad,
 		GrossCents: b.GrossCents, PaymentDate: b.PaymentDate.Time, MoneyAccountID: b.MoneyAccountId,
 		ServiceFrom: day(b.ServiceDateFrom), ServiceTo: day(b.ServiceDateTo), BankTransactionID: b.BankTransactionId,
@@ -234,4 +235,26 @@ func (a *api) ReverseWriteOff(ctx context.Context, req gen.ReverseWriteOffReques
 		return nil, err
 	}
 	return gen.ReverseWriteOff201JSONResponse(writeOffOf(v)), nil
+}
+
+// GetBooking implements gen.StrictServerInterface.
+func (a *api) GetBooking(ctx context.Context, req gen.GetBookingRequestObject) (gen.GetBookingResponseObject, error) {
+	b, err := a.books.Booking(ctx, req.BusinessId, userFrom(ctx).ID, req.BookingId)
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetBooking200JSONResponse(bookingOf(b)), nil
+}
+
+// SetBookingReceipt implements gen.StrictServerInterface.
+func (a *api) SetBookingReceipt(ctx context.Context, req gen.SetBookingReceiptRequestObject) (gen.SetBookingReceiptResponseObject, error) {
+	in, err := body(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	b, err := a.books.SetReceipt(ctx, req.BusinessId, userFrom(ctx).ID, req.BookingId, in.ReceiptId)
+	if err != nil {
+		return nil, err
+	}
+	return gen.SetBookingReceipt200JSONResponse(bookingOf(b)), nil
 }

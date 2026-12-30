@@ -41,12 +41,35 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
           <h1 tabindex="-1" class="text-xl font-semibold break-words outline-none">{{ title }}</h1>
           <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
         </div>
-        <div class="flex flex-wrap items-end gap-3">
+        <div class="flex min-w-0 flex-wrap items-end gap-3">
           <slot name="actions" />
         </div>
       </div>
     </header>
+    <UiAlert v-if="error && status === 'content'" variant="destructive" role="alert">
+      <CircleAlert />
+      <UiAlertDescription>
+        <p>{{ errorText }}</p>
+        <UiButton variant="outline" size="sm" class="mt-3 text-foreground max-md:h-11" @click="emit('retry')">
+          {{ t('states.retry') }}
+        </UiButton>
+      </UiAlertDescription>
+    </UiAlert>
+    <CustomPageFrame
+      v-if="$slots.document && status === 'content'"
+      kind="split"
+      class="lg:[&>div>div:first-child]:sticky [&>div>div:first-child]:top-4"
+    >
+      <slot name="document" />
+      <template #aside>
+        <div class="flex min-w-0 flex-col gap-5">
+          <slot />
+          <slot name="aside" />
+        </div>
+      </template>
+    </CustomPageFrame>
     <component
+      v-else
       :is="framedForm && status === 'content' ? 'div' : CustomPageFrame"
       :kind="$slots.aside ? 'split' : 'full'"
     >
@@ -86,20 +109,6 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
           </UiEmptyContent>
         </UiEmpty>
         <template v-else>
-          <UiAlert v-if="error" variant="destructive" role="alert">
-            <CircleAlert />
-            <UiAlertDescription>
-              <p>{{ errorText }}</p>
-              <UiButton
-                variant="outline"
-                size="sm"
-                class="mt-3 text-foreground max-md:h-11"
-                @click="emit('retry')"
-              >
-                {{ t('states.retry') }}
-              </UiButton>
-            </UiAlertDescription>
-          </UiAlert>
           <slot />
         </template>
       </div>

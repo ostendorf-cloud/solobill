@@ -462,6 +462,48 @@ func (q *Queries) ExportBookingLines(ctx context.Context, arg ExportBookingLines
 	return items, nil
 }
 
+const exportBookingReceiptChanges = `-- name: ExportBookingReceiptChanges :many
+SELECT id, business_id, booking_id, revision, receipt_id, created_by, created_at, updated_at
+FROM booking_receipt_changes WHERE business_id = $1 AND id > $2::uuid
+ORDER BY id
+LIMIT $3
+`
+
+type ExportBookingReceiptChangesParams struct {
+	BusinessID uuid.UUID
+	After      uuid.UUID
+	MaxRows    int32
+}
+
+func (q *Queries) ExportBookingReceiptChanges(ctx context.Context, arg ExportBookingReceiptChangesParams) ([]BookingReceiptChange, error) {
+	rows, err := q.db.Query(ctx, exportBookingReceiptChanges, arg.BusinessID, arg.After, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BookingReceiptChange{}
+	for rows.Next() {
+		var i BookingReceiptChange
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.BookingID,
+			&i.Revision,
+			&i.ReceiptID,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const exportBookings = `-- name: ExportBookings :many
 SELECT id, business_id, kind, document_id, money_account_id, payment_date, service_date_from, service_date_to,
     gross_cents, line_count, description, reverses_id, created_by, created_at, updated_at, receipt_id
@@ -1431,7 +1473,7 @@ func (q *Queries) ExportTaxYearAssignments(ctx context.Context, arg ExportTaxYea
 }
 
 const exportTaxYears = `-- name: ExportTaxYears :many
-SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year FROM bookings
+SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year, receipt_id FROM current_booking_receipts
 WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -1444,8 +1486,9 @@ type ExportTaxYearsParams struct {
 }
 
 type ExportTaxYearsRow struct {
-	ID      uuid.UUID
-	TaxYear int32
+	ID        uuid.UUID
+	TaxYear   int32
+	ReceiptID *uuid.UUID
 }
 
 // The year each booking counts in.
@@ -1458,7 +1501,7 @@ func (q *Queries) ExportTaxYears(ctx context.Context, arg ExportTaxYearsParams) 
 	items := []ExportTaxYearsRow{}
 	for rows.Next() {
 		var i ExportTaxYearsRow
-		if err := rows.Scan(&i.ID, &i.TaxYear); err != nil {
+		if err := rows.Scan(&i.ID, &i.TaxYear, &i.ReceiptID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1520,6 +1563,7 @@ WHERE u.id > $2::uuid AND u.id IN (
     SELECT m.user_id FROM memberships m WHERE m.business_id = $1
     UNION SELECT e.actor_id FROM audit_events e WHERE e.business_id = $1
     UNION SELECT d.issued_by FROM documents d WHERE d.business_id = $1 AND d.issued_by IS NOT NULL
+    UNION SELECT c.created_by FROM booking_receipt_changes c WHERE c.business_id = $1
     UNION SELECT b.created_by FROM bookings b WHERE b.business_id = $1
     UNION SELECT w.created_by FROM write_offs w WHERE w.business_id = $1
     UNION SELECT f.uploaded_by FROM files f WHERE f.business_id = $1

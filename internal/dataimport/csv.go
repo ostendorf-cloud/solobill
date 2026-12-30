@@ -63,7 +63,7 @@ func readTable(t Table, content []byte, report *Report) (rows []*record, ok bool
 		seen[column] = true
 	}
 	for _, column := range t.Columns {
-		if !seen[column] {
+		if !seen[column] && (t.Name != OtherIncome || column != "file") {
 			fail(1, column, ColumnMissing, "")
 			ok = false
 		}

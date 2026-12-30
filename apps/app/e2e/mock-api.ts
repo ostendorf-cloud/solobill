@@ -923,7 +923,12 @@ function importReport(name: string): Schemas['DataImportReport'] {
     sum_cents: cents,
   })
   return {
-    tables: [table('customers', 1, 0), table('invoices', 2, 23800), table('payments', 0, 0)],
+    tables: [
+      table('customers', 1, 0),
+      table('invoices', 2, 23800),
+      table('payments', 0, 0),
+      table('other_income', 1, 11900),
+    ],
     problems: failed
       ? [
           {
@@ -1436,8 +1441,15 @@ createServer(async (request, response) => {
   }
   if (resource === 'bookings' || resource === 'write-offs') {
     if (resource === 'bookings') {
-      const original = state.bookings.find((item) => item.id === itemId)
+      const original = state.bookings.find((item) => item.id === itemId?.toLowerCase())
       if (!original) return problem(response, 404, 'not_found')
+      if (method === 'GET') return send(response, 200, original)
+      if (action === 'receipt') {
+        const input = (await read(request)) as { receipt_id: string | null }
+        if (input.receipt_id) original.receipt_id = input.receipt_id
+        else delete original.receipt_id
+        return send(response, 200, original)
+      }
       if (original.reversed) return problem(response, 409, 'already_reversed')
       original.reversed = true
       const { id: of, reversed: _, ...fields } = original

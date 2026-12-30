@@ -90,6 +90,11 @@ async function reverse() {
     @retry="retry"
   >
     <template v-if="writes" #actions>
+      <UiButton as-child variant="outline"
+        ><NuxtLink :to="localePath(`/businesses/${businessId}/expenses/new`)">{{
+          t('viewer.choose')
+        }}</NuxtLink></UiButton
+      >
       <UiButton class="max-md:h-11" :disabled="!ready" @click="uploading = true">
         <Upload aria-hidden="true" />
         {{ t('receipts.upload') }}
@@ -142,7 +147,11 @@ async function reverse() {
         class="flex flex-wrap items-center justify-between gap-3 p-4"
       >
         <div class="flex min-w-0 flex-col">
-          <span class="font-semibold break-words">{{ booking.description }}</span>
+          <NuxtLink
+            class="font-semibold break-words underline"
+            :to="localePath(`/businesses/${businessId}/bookings/${booking.id}`)"
+            >{{ booking.description }}</NuxtLink
+          >
           <span class="text-sm break-words">{{ facts(booking) }}</span>
           <span class="text-sm text-muted-foreground">{{ day(booking.payment_date) }}</span>
         </div>

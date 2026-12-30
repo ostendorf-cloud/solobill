@@ -72,7 +72,7 @@ INSERT INTO login_attempts (id, state_hash, nonce_hash, cookie_hash, locale, exp
 
 var tenantTables = []string{
 	"asset_disposals", "asset_reversals", "assets", "audit_events", "bank_applications", "bank_connection_accounts",
-	"bank_connections", "bank_imports", "bank_matches", "bank_sync_runs", "bank_transaction_marks", "bank_transactions", "booking_lines", "bookings", "businesses", "customers", "data_import_rows", "data_imports", "document_lines", "document_numbers",
+	"bank_connections", "bank_imports", "bank_matches", "bank_sync_runs", "bank_transaction_marks", "bank_transactions", "booking_lines", "booking_receipt_changes", "bookings", "businesses", "customers", "data_import_rows", "data_imports", "document_lines", "document_numbers",
 	"document_pdfs", "document_xmls", "documents", "filed_statements", "files", "invitations", "mail_attempts", "mail_settings", "mail_templates", "manual_amounts", "memberships", "money_accounts", "payment_terms", "quote_requests", "tax_year_assignments",
 	"vat_regime_periods", "write_offs", "year_closings", "year_reopenings",
 }
@@ -301,6 +301,8 @@ func TestSchemaRules(t *testing.T) {
 func seededBusinesses(t *testing.T) dbtest.Database {
 	t.Helper()
 	database := seededConnections(t)
+	exec(t, connect(t, database.Owner), `INSERT INTO booking_receipt_changes (id, business_id, booking_id, revision, receipt_id, created_by)
+SELECT uuidv7(), business_id, id, 1, receipt_id, created_by FROM bookings WHERE kind = 'expense'`)
 	exec(t, connect(t, database.Owner), seedImports(bizA)+seedImports(bizB))
 	for _, biz := range []string{bizA, bizB} {
 		exec(t, connect(t, database.Owner), `
@@ -370,6 +372,8 @@ func TestRowLevelSecurity(t *testing.T) {
 func TestWhatNeverChanges(t *testing.T) {
 	t.Parallel()
 	database := seededAssets(t)
+	exec(t, connect(t, database.Owner), `INSERT INTO booking_receipt_changes (id, business_id, booking_id, revision, receipt_id, created_by)
+SELECT uuidv7(), business_id, id, 1, receipt_id, created_by FROM bookings WHERE kind = 'expense'`)
 	const issued, pdf, period, event = "14000000-0000-7000-8000-00000000000a", "19000000-0000-7000-8000-00000000000a",
 		"12000000-0000-7000-8000-00000000000a", "20000000-0000-7000-8000-00000000000a"
 	statements := []string{
@@ -406,6 +410,9 @@ func TestWhatNeverChanges(t *testing.T) {
 		"DELETE FROM write_offs WHERE business_id = '" + bizA + "'",
 		"TRUNCATE bookings CASCADE",
 		"TRUNCATE booking_lines",
+		"TRUNCATE booking_receipt_changes",
+		"UPDATE booking_receipt_changes SET revision = 2",
+		"DELETE FROM booking_receipt_changes",
 		"TRUNCATE write_offs",
 		"UPDATE files SET original_name = 'x' WHERE business_id = '" + bizA + "'",
 		"DELETE FROM files WHERE business_id = '" + bizA + "'",

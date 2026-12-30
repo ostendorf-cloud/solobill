@@ -168,6 +168,7 @@ WHERE u.id > sqlc.arg(after)::uuid AND u.id IN (
     SELECT m.user_id FROM memberships m WHERE m.business_id = $1
     UNION SELECT e.actor_id FROM audit_events e WHERE e.business_id = $1
     UNION SELECT d.issued_by FROM documents d WHERE d.business_id = $1 AND d.issued_by IS NOT NULL
+    UNION SELECT c.created_by FROM booking_receipt_changes c WHERE c.business_id = $1
     UNION SELECT b.created_by FROM bookings b WHERE b.business_id = $1
     UNION SELECT w.created_by FROM write_offs w WHERE w.business_id = $1
     UNION SELECT f.uploaded_by FROM files f WHERE f.business_id = $1
@@ -201,7 +202,7 @@ SELECT asset_schedule FROM year_closings WHERE business_id = $1 AND id = $2;
 
 -- name: ExportTaxYears :many
 -- The year each booking counts in.
-SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year FROM bookings
+SELECT id, solobill_tax_year(business_id, id)::integer AS tax_year, receipt_id FROM current_booking_receipts
 WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
@@ -257,3 +258,9 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: ExportFiledFigures :one
 SELECT figures FROM filed_statements WHERE business_id = $1 AND id = $2;
+
+-- name: ExportBookingReceiptChanges :many
+SELECT id, business_id, booking_id, revision, receipt_id, created_by, created_at, updated_at
+FROM booking_receipt_changes WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
+ORDER BY id
+LIMIT sqlc.arg(max_rows);

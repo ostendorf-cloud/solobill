@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -105,5 +106,126 @@ func TestFilesMigrationKeepsTheRowsAndStopsTheWayDown(t *testing.T) {
 	exec(t, conn, seedFiles(bizA))
 	if err := down(); err == nil || !strings.Contains(err.Error(), "cannot go back") {
 		t.Errorf("down with files = %v", err)
+	}
+}
+
+const (
+	beforeBookingReceipts = 20261230001954
+	beforeValidation      = 20261230003000
+)
+
+func TestBookingReceiptMigration(t *testing.T) {
+	t.Parallel()
+	database := seededFiles(t)
+	conn := connect(t, database.Owner)
+	down := func() error { return db.MigrateDown(t.Context(), database.Owner, beforeBookingReceipts) }
+	up := func() error { return db.Migrate(t.Context(), database.Owner, slog.New(slog.DiscardHandler)) }
+	snapshot := func() (string, string) {
+		var rows []string
+		for _, query := range []string{
+			"SELECT to_jsonb(b)::text FROM bookings b ORDER BY id",
+			"SELECT to_jsonb(l)::text FROM booking_lines l ORDER BY id",
+			"SELECT to_jsonb(f)::text FROM files f ORDER BY id",
+		} {
+			rows = append(rows, column(t, conn, query)...)
+		}
+		data := strings.Join(rows, "\n")
+		rows = nil
+		for _, query := range []string{
+			"SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname='bookings_receipt'",
+			"SELECT pg_get_functiondef('solobill_delete_business(uuid,uuid)'::regprocedure)",
+			"SELECT relname FROM pg_class WHERE relname LIKE '%booking_receipt%' ORDER BY relname",
+			"SELECT pg_get_triggerdef(oid) FROM pg_trigger WHERE tgrelid='bookings'::regclass AND NOT tgisinternal ORDER BY tgname",
+		} {
+			rows = append(rows, column(t, conn, query)...)
+		}
+		return data, strings.Join(rows, "\n")
+	}
+	if err := down(); err != nil {
+		t.Fatal(err)
+	}
+	exec(t, conn, yearBooking(1, "2025-01-01", ""))
+	before, old := snapshot()
+	if err := up(); err != nil {
+		t.Fatal(err)
+	}
+	after, current := snapshot()
+	if after != before {
+		t.Fatal("up changed seeded rows")
+	}
+	if err := down(); err != nil {
+		t.Fatal(err)
+	}
+	if data, schema := snapshot(); data != before || schema != old {
+		t.Fatal("down did not restore the previous schema and rows")
+	}
+	if err := up(); err != nil {
+		t.Fatal(err)
+	}
+	if data, schema := snapshot(); data != before || schema != current {
+		t.Fatal("second up differs")
+	}
+	// The previous writer omits receipt_id for income and supplies it for expenses.
+	app := appOf(t, database.App)
+	exec(t, app, yearBooking(2, "2025-03-01", ""))
+	exec(t, app, "BEGIN; "+expense("-100", "paper", "'"+fileA+"'", "NULL")+"; "+line(lineID, nextID, "1", "goods", "0", "-100", "0", "-100")+"; COMMIT")
+	linked := strings.Replace(yearBooking(3, "2025-04-01", ""), "reverses_id, created_by", "receipt_id, reverses_id, created_by", 1)
+	exec(t, app, strings.Replace(linked, "'d', NULL", "'d', '"+fileA+"', NULL", 1))
+	if err := down(); err == nil || !strings.Contains(err.Error(), "cannot go back") {
+		t.Errorf("rollback with initial income receipt = %v", err)
+	}
+}
+
+func TestReceiptMigrationLocks(t *testing.T) {
+	t.Parallel()
+	database := seededFiles(t)
+	if err := db.MigrateDown(t.Context(), database.Owner, beforeValidation); err != nil {
+		t.Fatal(err)
+	}
+	owner := connect(t, database.Owner)
+	writer := appOf(t, database.App)
+	done := make(chan error, 1)
+	wait := func(mode string) {
+		t.Helper()
+		deadline := time.After(10 * time.Second)
+		for {
+			select {
+			case err := <-done:
+				t.Fatalf("migration did not wait: %v", err)
+			case <-deadline:
+				t.Fatalf("migration never waited for %s", mode)
+			default:
+			}
+			var waiting bool
+			if err := owner.QueryRow(t.Context(), "SELECT EXISTS (SELECT FROM pg_locks WHERE relation='bookings'::regclass AND database=(SELECT oid FROM pg_database WHERE datname=current_database()) AND mode=$1 AND NOT granted)", mode).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			if waiting {
+				return
+			}
+		}
+	}
+	exec(t, owner, "BEGIN; LOCK bookings IN SHARE UPDATE EXCLUSIVE MODE")
+	go func() { done <- db.Migrate(t.Context(), database.Owner, slog.New(slog.DiscardHandler)) }()
+	wait("ShareUpdateExclusiveLock")
+	exec(t, writer, "SET lock_timeout='2s'; SELECT id FROM bookings")
+	exec(t, writer, yearBooking(1, "2025-01-01", ""))
+	exec(t, owner, "COMMIT")
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.MigrateDown(t.Context(), database.Owner, beforeValidation); err != nil {
+		t.Fatal(err)
+	}
+	exec(t, writer, `BEGIN; INSERT INTO booking_receipt_changes (id,business_id,booking_id,revision,receipt_id,created_by)
+ SELECT uuidv7(),business_id,id,1,receipt_id,created_by FROM bookings WHERE kind='expense'`)
+	go func() { done <- db.MigrateDown(t.Context(), database.Owner, beforeBookingReceipts) }()
+	wait("AccessExclusiveLock")
+	exec(t, writer, "COMMIT")
+	if err := <-done; err == nil || !strings.Contains(err.Error(), "cannot go back") {
+		t.Errorf("rollback with history = %v", err)
+	}
+	if len(column(t, writer, "SELECT id::text FROM booking_receipt_changes")) != 1 {
+		t.Fatal("lost the revision")
 	}
 }

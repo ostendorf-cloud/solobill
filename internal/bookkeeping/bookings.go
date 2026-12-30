@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/ostendorf-cloud/solobill/internal/audit"
+	"github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/problem"
@@ -40,7 +41,7 @@ type Booking struct {
 	// DocumentID is the original invoice of a payment.
 	DocumentID     *uuid.UUID
 	MoneyAccountID uuid.UUID
-	// ReceiptID is the file of an expense.
+	// ReceiptID is the current file of an expense or other income.
 	ReceiptID              *uuid.UUID
 	PaymentDate            time.Time
 	ServiceFrom, ServiceTo *time.Time
@@ -168,4 +169,52 @@ func reversal(b Booking) Booking {
 		}
 	}
 	return out
+}
+
+// Booking reads a saved entry with its current receipt.
+func (s *Service) Booking(ctx context.Context, businessID, user, id uuid.UUID) (Booking, error) {
+	var b Booking
+	err := s.tx(ctx, businessID, user, business.ReadOnly, func(q *sqlcgen.Queries) error {
+		var err error
+		b, err = getBooking(ctx, q, businessID, id)
+		return err
+	})
+	return b, err
+}
+
+// SetReceipt appends a link while holding the same lock as reversal and closing.
+func (s *Service) SetReceipt(ctx context.Context, businessID, user, id uuid.UUID, receipt *uuid.UUID) (Booking, error) {
+	var b Booking
+	err := s.write(ctx, businessID, user, func(q *sqlcgen.Queries) error {
+		var err error
+		b, err = getBooking(ctx, q, businessID, id)
+		if err != nil {
+			return err
+		}
+		if b.Reversed || b.ReversesID != nil || b.Kind == KindPayment {
+			return conflict(problem.Conflict, "Only active expenses and other income accept receipts")
+		}
+		if receipt == nil && b.Kind == KindExpense {
+			return problem.Invalid("receipt_id", "an expense requires a receipt")
+		}
+		if receipt != nil {
+			if err := usableReceipt(ctx, q, businessID, *receipt); err != nil {
+				return err
+			}
+		}
+		if receipt == b.ReceiptID || receipt != nil && b.ReceiptID != nil && *receipt == *b.ReceiptID {
+			return nil
+		}
+		change, err := newID()
+		if err != nil {
+			return err
+		}
+		if err := q.ChangeBookingReceipt(ctx, sqlcgen.ChangeBookingReceiptParams{ID: change, BusinessID: businessID, BookingID: id, ReceiptID: receipt, CreatedBy: user}); err != nil {
+			return fmt.Errorf("change the receipt: %w", err)
+		}
+		changes := map[string]any{"old_receipt_id": b.ReceiptID, "receipt_id": receipt}
+		b.ReceiptID = receipt
+		return audit.Record(ctx, q, audit.Event{Business: businessID, Actor: user, Action: "booking.receipt_changed", Entity: "booking", EntityID: id, Changes: changes})
+	})
+	return b, err
 }

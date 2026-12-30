@@ -151,6 +151,9 @@ test('an expense takes a receipt and the values of the transaction', async ({ pa
   await page.getByRole('button', { name: 'Book expense' }).click()
   await expect(page).toHaveURL(/\/bank\/[^/]+$/)
   await expect(page.getByRole('main')).toContainText('Settled')
+  await page.getByRole('link', { name: 'Max Mustermann, Pocket money', exact: true }).click()
+  await expect(page.getByText('paper.pdf', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save receipt' })).toBeDisabled()
 })
 
 test.describe('a refused file', () => {
