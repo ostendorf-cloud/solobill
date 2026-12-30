@@ -7,7 +7,12 @@ const { t } = useI18n()
 const { time } = useFormat()
 const keys = useHandoverKeys(props.businessId)
 const items = computed(() => keys.data.value ?? [])
-const search = ref('')
+const route = useRoute()
+const router = useRouter()
+const search = computed({
+  get: () => (typeof route.query.keyName === 'string' ? route.query.keyName : ''),
+  set: (value: string) => void router.replace({ query: { ...route.query, keyName: value || undefined } }),
+})
 const visibleKeys = computed(() => {
   const term = search.value.trim().toLowerCase()
   if (items.value.length <= 10 || !term) return items.value
