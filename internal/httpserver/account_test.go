@@ -1249,3 +1249,33 @@ func TestHandoverKeys(t *testing.T) {
 		t.Error("revoked key still listed")
 	}
 }
+
+func TestHandoverProofAndExpiry(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	input := object{"name": "Casecount", "scope": "quote-handover:" + s.id, "expires_at": f.clock.Now().Add(time.Minute)}
+	for _, r := range []request{
+		{origin: appURL}, {cookies: s.cookies, origin: "https://other.example.com"}, {cookies: s.cookies, origin: appURL, csrf: "invalid"},
+	} {
+		r.method, r.path, r.body = http.MethodPost, keysPath, input
+		if got := f.do(r).Code; got != 401 && got != 403 {
+			t.Fatalf("unproven key creation = %d", got)
+		}
+	}
+	var grant struct{ Secret string }
+	w := s.do(http.MethodPost, keysPath, input)
+	if w.Code != 201 || json.Unmarshal(w.Body.Bytes(), &grant) != nil || grant.Secret == "" {
+		t.Fatalf("create expiring key = %d", w.Code)
+	}
+	f.clock.Advance(time.Minute)
+	if got := s.handover(grant.Secret, uuid.NewString(), []byte("{}")).Code; got != 401 {
+		t.Fatalf("expired key = %d", got)
+	}
+	f.clock.Advance(time.Hour)
+	delete(input, "expires_at")
+	w = s.do(http.MethodPost, keysPath, input)
+	if w.Code != 403 || problemCode(w) != "fresh_authentication_required" {
+		t.Errorf("stale proof = %d %s", w.Code, problemCode(w))
+	}
+}

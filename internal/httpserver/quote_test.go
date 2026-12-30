@@ -280,3 +280,38 @@ func TestQuoteHandover(t *testing.T) {
 		t.Error("replayed with revoked key")
 	}
 }
+
+func TestConcurrentDifferentQuoteInputs(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	_, token := s.key()
+	key := uuid.NewString()
+	results := make(chan int, 2)
+	for _, language := range []string{"de-DE", "en-US"} {
+		input := s.quoteInput()
+		input["language"] = language
+		data, err := json.Marshal(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		go func() { results <- s.handover(token, key, data).Code }()
+	}
+	first, second := <-results, <-results
+	if !(first == 200 && second == 409 || first == 409 && second == 200) {
+		t.Fatalf("different inputs = %d and %d", first, second)
+	}
+	other := s.person.shop()
+	_, secondKey := other.key()
+	input := other.quoteInput()
+	data, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w := other.handover(secondKey, key, data); w.Code != 200 {
+		t.Fatalf("second business = %d", w.Code)
+	}
+	if f.rows("SELECT count(*)::text FROM documents WHERE type='offer'")[0] != "2" {
+		t.Fatal("expected one draft per business")
+	}
+}
