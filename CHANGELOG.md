@@ -1,5 +1,26 @@
 # Changelog
 
+## [v0.7.0](https://github.com/ostendorf-cloud/solobill/compare/v0.6.0...v0.7.0) (2026-12-30)
+
+### Breaking Changes
+
+- **accounts:** confirm account deletion by email ([#55](https://github.com/ostendorf-cloud/solobill/pull/55))
+
+### Features
+
+- add receipts for other income and preview documents beside bookings ([#61](https://github.com/ostendorf-cloud/solobill/pull/61))
+- **quotes:** accept quote handovers from Casecount ([#60](https://github.com/ostendorf-cloud/solobill/pull/60))
+
+### Bug Fixes
+
+- **web:** complete provider sign-in and adopt responsive page frames ([#59](https://github.com/ostendorf-cloud/solobill/pull/59))
+- **web:** show bank and receipt upload limits in MiB ([#58](https://github.com/ostendorf-cloud/solobill/pull/58))
+- **deps:** update vue-router to v5.7.7 ([#57](https://github.com/ostendorf-cloud/solobill/pull/57))
+- **web:** protect form edits and restore list retries ([#54](https://github.com/ostendorf-cloud/solobill/pull/54))
+- **deps:** update @pinia/colada to v2.0.4 ([#53](https://github.com/ostendorf-cloud/solobill/pull/53))
+- **ci:** read Postgres image from Compose and omit sqlc versions ([#49](https://github.com/ostendorf-cloud/solobill/pull/49))
+- **deps:** update minor and patch updates ([#41](https://github.com/ostendorf-cloud/solobill/pull/41))
+
 ## [v0.6.0](https://github.com/ostendorf-cloud/solobill/compare/v0.5.0...v0.6.0) (2026-12-29)
 
 ### Features
