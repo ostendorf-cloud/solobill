@@ -3,7 +3,6 @@
 -- +goose Up
 ALTER TABLE bookings DROP CONSTRAINT bookings_receipt,
     ADD CONSTRAINT bookings_receipt CHECK (kind = 'other_income' OR (kind = 'expense') = (receipt_id IS NOT NULL)) NOT VALID;
-ALTER TABLE bookings VALIDATE CONSTRAINT bookings_receipt;
 
 CREATE TABLE booking_receipt_changes (
     id uuid PRIMARY KEY,
@@ -143,6 +142,7 @@ END $$;
 -- +goose StatementEnd
 
 -- +goose Down
+LOCK TABLE bookings, booking_receipt_changes IN ACCESS EXCLUSIVE MODE;
 -- +goose StatementBegin
 DO $$
 BEGIN
