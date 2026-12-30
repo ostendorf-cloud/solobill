@@ -424,3 +424,30 @@ func TestQuoteImport(t *testing.T) {
 		t.Fatal("accepted a changed PDF")
 	}
 }
+
+func TestHistoricalSettlement(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := source{tables: map[string][]string{
+		dataimport.Customers: batch().tables[dataimport.Customers],
+		dataimport.Invoices:  {"RE-20230001;;;C1;2023-03-01;;;;;100;19;;;;119;;;a.pdf"},
+		dataimport.Payments:  {"H;RE-20230001;2023-12-01;40;;;", "B;RE-20230001;2024-01-03;79;Bank;;"},
+	}, files: map[string]string{"a.pdf": "%PDF-1.7\ninvoice"}}
+	if report := b.check(s.zip(t)); report.Errors() != 0 {
+		t.Fatal(report)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	var historical, booked, vat int
+	if err := b.owner.QueryRow(t.Context(), `SELECT (SELECT sum(amount_cents) FROM historical_payments),sum(gross_cents),sum(vat_cents) FROM booking_lines`).Scan(&historical, &booked, &vat); err != nil || historical != 4000 || booked != 7900 || vat != 1261 {
+		t.Fatalf("history %d, booked %d, VAT %d: %v", historical, booked, vat, err)
+	}
+	if report := b.check(s.zip(t)); report.Errors() != 0 || report.Tables[3].Known != 2 {
+		t.Fatal(report)
+	}
+	s.tables[dataimport.Payments] = []string{"more;RE-20230001;2023-12-02;1;;;"}
+	if report := b.check(s.zip(t)); report.Errors() != 1 {
+		t.Fatal(report)
+	}
+}

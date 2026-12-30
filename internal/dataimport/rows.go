@@ -65,11 +65,28 @@ func (r *run) payments() error {
 	return each(r, Payments, ordered, func(i *item[paymentData]) (*target, error) {
 		rec, d := i.first(), i.data
 		invoice, ok := r.invoiceByNumber(rec, "invoice", d.Invoice)
+		paid := day(d.Date)
+		if paid.Year() < firstYear && d.TaxYear < firstYear {
+			if !ok {
+				return nil, nil
+			}
+			if d.TaxYear != 0 {
+				neighbor, valid := neighborYear(paid)
+				if !valid || d.TaxYear != paid.Year() && d.TaxYear != neighbor {
+					r.fail(rec, "tax_year", ValueInvalid, "invalid assignment for this date")
+					return nil, nil
+				}
+			}
+			id, err := bookkeeping.RecordHistoricalIn(r.ctx, r.q, r.businessID, invoice, paid, d.Amount)
+			if err != nil {
+				return nil, r.refuse(rec, RuleRefused, err)
+			}
+			return &target{id: id}, r.record("payment.imported", "historical_payment", id, map[string]any{"date": d.Date, "amount_cents": d.Amount})
+		}
 		account, found, err := r.account(rec, d.Account)
 		if err != nil {
 			return nil, err
 		}
-		paid := day(d.Date)
 		if !ok || !found || !r.countsIn(rec, paid, d.TaxYear) {
 			return nil, nil
 		}

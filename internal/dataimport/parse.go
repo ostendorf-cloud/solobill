@@ -402,8 +402,11 @@ func (b *batch) parseBookings(a *archive, report *Report) {
 		c := cells{r, report}
 		i := &item[paymentData]{ref: c.reference(), rows: []*record{r}, data: paymentData{
 			Invoice: c.required("invoice"), Date: c.requiredDate("date"), Amount: c.requiredCents("amount"),
-			Account: c.required("account"), Note: c.text("note"), TaxYear: c.year("tax_year"),
+			Account: c.text("account"), Note: c.text("note"), TaxYear: c.year("tax_year"),
 		}}
+		if !r.broken && (day(i.data.Date).Year() >= firstYear || i.data.TaxYear >= firstYear) {
+			c.required("account")
+		}
 		if i.data.Amount == 0 && !r.broken {
 			c.fail("amount", ValueInvalid, "not 0")
 		}

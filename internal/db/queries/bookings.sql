@@ -78,6 +78,15 @@ WHERE business_id = $1 AND booking_id = ANY(sqlc.arg(booking_ids)::uuid[])
 ORDER BY booking_id DESC, position
 LIMIT 10000;
 
+-- name: ListHistoricalPayments :many
+SELECT id, business_id, document_id, payment_date, amount_cents, created_at, updated_at
+FROM historical_payments WHERE business_id = $1 AND document_id = $2
+ORDER BY payment_date, id LIMIT 10001;
+
+-- name: InsertHistoricalPayment :exec
+INSERT INTO historical_payments (id,business_id,document_id,payment_date,amount_cents)
+VALUES ($1,$2,$3,$4,$5);
+
 -- name: InvoiceBalance :many
 -- What is booked for one invoice, per category and rate, reversals included.
 SELECT l.category, l.vat_rate_permyriad, sum(l.vat_cents)::bigint AS vat_cents, sum(l.gross_cents)::bigint AS gross_cents
@@ -90,8 +99,10 @@ LIMIT 100;
 -- name: InvoiceSums :many
 -- What is paid and what is entered as written off, for each of the original invoices.
 SELECT d.id,
-    COALESCE((SELECT sum(b.gross_cents) FROM bookings b
-        WHERE b.business_id = d.business_id AND b.document_id = d.id), 0)::bigint AS paid_cents,
+    (COALESCE((SELECT sum(b.gross_cents) FROM bookings b
+        WHERE b.business_id = d.business_id AND b.document_id = d.id), 0)
+     + COALESCE((SELECT sum(h.amount_cents) FROM historical_payments h
+        WHERE h.business_id = d.business_id AND h.document_id = d.id), 0))::bigint AS paid_cents,
     COALESCE((SELECT sum(w.amount_cents) FROM write_offs w
         WHERE w.business_id = d.business_id AND w.document_id = d.id), 0)::bigint AS written_off_cents
 FROM documents d

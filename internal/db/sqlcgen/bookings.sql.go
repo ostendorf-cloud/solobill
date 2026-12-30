@@ -232,6 +232,30 @@ func (q *Queries) InsertBookingLine(ctx context.Context, arg InsertBookingLinePa
 	return err
 }
 
+const insertHistoricalPayment = `-- name: InsertHistoricalPayment :exec
+INSERT INTO historical_payments (id,business_id,document_id,payment_date,amount_cents)
+VALUES ($1,$2,$3,$4,$5)
+`
+
+type InsertHistoricalPaymentParams struct {
+	ID          uuid.UUID
+	BusinessID  uuid.UUID
+	DocumentID  uuid.UUID
+	PaymentDate time.Time
+	AmountCents int64
+}
+
+func (q *Queries) InsertHistoricalPayment(ctx context.Context, arg InsertHistoricalPaymentParams) error {
+	_, err := q.db.Exec(ctx, insertHistoricalPayment,
+		arg.ID,
+		arg.BusinessID,
+		arg.DocumentID,
+		arg.PaymentDate,
+		arg.AmountCents,
+	)
+	return err
+}
+
 const insertMoneyAccount = `-- name: InsertMoneyAccount :exec
 INSERT INTO money_accounts (id, business_id, type, name) VALUES ($1, $2, $3, $4)
 `
@@ -334,8 +358,10 @@ func (q *Queries) InvoiceBalance(ctx context.Context, arg InvoiceBalanceParams) 
 
 const invoiceSums = `-- name: InvoiceSums :many
 SELECT d.id,
-    COALESCE((SELECT sum(b.gross_cents) FROM bookings b
-        WHERE b.business_id = d.business_id AND b.document_id = d.id), 0)::bigint AS paid_cents,
+    (COALESCE((SELECT sum(b.gross_cents) FROM bookings b
+        WHERE b.business_id = d.business_id AND b.document_id = d.id), 0)
+     + COALESCE((SELECT sum(h.amount_cents) FROM historical_payments h
+        WHERE h.business_id = d.business_id AND h.document_id = d.id), 0))::bigint AS paid_cents,
     COALESCE((SELECT sum(w.amount_cents) FROM write_offs w
         WHERE w.business_id = d.business_id AND w.document_id = d.id), 0)::bigint AS written_off_cents
 FROM documents d
@@ -432,6 +458,45 @@ func (q *Queries) ListExpenses(ctx context.Context, arg ListExpensesParams) ([]L
 			&i.CreatedAt,
 			&i.ReceiptID,
 			&i.Reversed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHistoricalPayments = `-- name: ListHistoricalPayments :many
+SELECT id, business_id, document_id, payment_date, amount_cents, created_at, updated_at
+FROM historical_payments WHERE business_id = $1 AND document_id = $2
+ORDER BY payment_date, id LIMIT 10001
+`
+
+type ListHistoricalPaymentsParams struct {
+	BusinessID uuid.UUID
+	DocumentID uuid.UUID
+}
+
+func (q *Queries) ListHistoricalPayments(ctx context.Context, arg ListHistoricalPaymentsParams) ([]HistoricalPayment, error) {
+	rows, err := q.db.Query(ctx, listHistoricalPayments, arg.BusinessID, arg.DocumentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HistoricalPayment{}
+	for rows.Next() {
+		var i HistoricalPayment
+		if err := rows.Scan(
+			&i.ID,
+			&i.BusinessID,
+			&i.DocumentID,
+			&i.PaymentDate,
+			&i.AmountCents,
+			&i.CreatedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}

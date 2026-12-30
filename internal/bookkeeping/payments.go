@@ -178,7 +178,83 @@ func balanceOf(ctx context.Context, q *sqlcgen.Queries, businessID, original uui
 	if err != nil {
 		return nil, fmt.Errorf("read what is booked: %w", err)
 	}
-	return rows, nil
+	history, err := q.ListHistoricalPayments(ctx, sqlcgen.ListHistoricalPaymentsParams{BusinessID: businessID, DocumentID: original})
+	if err != nil {
+		return nil, fmt.Errorf("read historical payments: %w", err)
+	}
+	if len(history) == 0 {
+		return rows, nil
+	}
+	if len(history) > 10000 {
+		return nil, conflict(problem.Conflict, "Too many historical payments")
+	}
+	chain, err := documents(ctx, q, businessID, original)
+	if err != nil {
+		return nil, err
+	}
+	var prior []sqlcgen.InvoiceBalanceRow
+	for _, h := range history {
+		doc, ok := splitDocument(chain, h.PaymentDate)
+		if !ok {
+			return nil, conflict(problem.Conflict, "The invoice has nothing to pay")
+		}
+		lines, err := split(doc.payload, prior, h.AmountCents)
+		if err != nil {
+			return nil, fmt.Errorf("allocate historical payment: %w", err)
+		}
+		for _, l := range lines {
+			prior = addBalance(prior, sqlcgen.InvoiceBalanceRow{Category: l.Category, VatRatePermyriad: l.VATRatePermyriad, VatCents: l.VATCents, GrossCents: l.GrossCents})
+		}
+	}
+	for _, row := range rows {
+		prior = addBalance(prior, row)
+	}
+	return prior, nil
+}
+
+func addBalance(rows []sqlcgen.InvoiceBalanceRow, line sqlcgen.InvoiceBalanceRow) []sqlcgen.InvoiceBalanceRow {
+	for i, r := range rows {
+		if r.Category == line.Category && r.VatRatePermyriad == line.VatRatePermyriad {
+			rows[i].GrossCents += line.GrossCents
+			rows[i].VatCents += line.VatCents
+			return rows
+		}
+	}
+	return append(rows, line)
+}
+
+// RecordHistoricalIn records a settlement before the books began, without a cash movement.
+func RecordHistoricalIn(ctx context.Context, q *sqlcgen.Queries, business, document uuid.UUID, paid time.Time, amount int64) (uuid.UUID, error) {
+	original, err := originalOf(ctx, q, business, document)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if err = lock(ctx, q, business, original); err != nil {
+		return uuid.Nil, err
+	}
+	chain, err := documents(ctx, q, business, original)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	doc, ok := splitDocument(chain, paid)
+	if !ok || amount <= 0 || paid.Year() >= 2024 || paid.Before(*chain[len(chain)-1].IssueDate) {
+		return uuid.Nil, conflict(problem.Conflict, "Expected a positive payment from issue until the end of 2023")
+	}
+	balance, err := balanceOf(ctx, q, business, original)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if amount > doc.payload.Totals.GrandTotalCents-paidOf(balance) {
+		return uuid.Nil, conflict(problem.Conflict, "Historical payment exceeds the invoice balance")
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("make payment id: %w", err)
+	}
+	if err = q.InsertHistoricalPayment(ctx, sqlcgen.InsertHistoricalPaymentParams{ID: id, BusinessID: business, DocumentID: original, PaymentDate: paid, AmountCents: amount}); err != nil {
+		return uuid.Nil, fmt.Errorf("store historical payment: %w", err)
+	}
+	return id, nil
 }
 
 func refundTooHigh() error {
