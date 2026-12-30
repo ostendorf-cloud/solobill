@@ -9,9 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/google/uuid"
-
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/uuid"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 )
@@ -218,6 +217,14 @@ func TestQuoteHandover(t *testing.T) {
 	if first.Code != 200 || second.Code != 200 || first.Body.String() != second.Body.String() {
 		t.Fatalf("concurrent handover = %d %s, %d %s", first.Code, first.Body, second.Code, second.Body)
 	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(original, &fields); err != nil {
+		t.Fatal(err)
+	}
+	reordered := []byte(`{"lines":` + string(fields["lines"]) + `,"language":"en-US","customer_id":` + string(fields["customer_id"]) + `,"discount":{"reason":"Volume","percent_permyriad":1000}}`)
+	if w := s.handover(token, key, reordered); w.Code != 200 || w.Body.String() != first.Body.String() {
+		t.Fatalf("reordered input = %d %s", w.Code, w.Body)
+	}
 	var receipt map[string]string
 	if err := json.Unmarshal(first.Body.Bytes(), &receipt); err != nil || len(receipt) != 2 {
 		t.Fatalf("receipt = %s", first.Body)
@@ -273,7 +280,9 @@ func TestQuoteHandover(t *testing.T) {
 	if w := s.handover(token, gone, data()); w.Code != 409 {
 		t.Error("changed input after deletion")
 	}
-	s.do("POST", s.base+"/customers/"+s.customer+"/archive", nil)
+	if got := s.do("POST", s.base+"/customers/"+s.customer+"/archive", nil).Code; got >= 300 {
+		t.Fatalf("archive customer = %d", got)
+	}
 	replay()
 	s.do("DELETE", keysPath+"/"+id, nil)
 	if s.handover(token, key, original).Code != 401 {
@@ -298,10 +307,10 @@ func TestConcurrentDifferentQuoteInputs(t *testing.T) {
 		go func() { results <- s.handover(token, key, data).Code }()
 	}
 	first, second := <-results, <-results
-	if !(first == 200 && second == 409 || first == 409 && second == 200) {
+	if min(first, second) != http.StatusOK || max(first, second) != http.StatusConflict {
 		t.Fatalf("different inputs = %d and %d", first, second)
 	}
-	other := s.person.shop()
+	other := s.shop()
 	_, secondKey := other.key()
 	input := other.quoteInput()
 	data, err := json.Marshal(input)
