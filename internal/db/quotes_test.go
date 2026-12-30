@@ -195,3 +195,24 @@ SELECT uuidv7(),business_id,id,sha256('input'),id FROM documents WHERE type='off
 		t.Error("deletion lost a reservation")
 	}
 }
+
+func TestDeleteBusinessDuringQuoteRollback(t *testing.T) {
+	t.Parallel()
+	database := seeded(t)
+	conn := connect(t, database.Owner)
+	exec(t, conn, insert(quoteA, "offer", "discount_amount_cents,discount_reason", "10,'Loyalty'"))
+	exec(t, conn, `INSERT INTO quote_requests (id,business_id,request_key,request_digest,document_id)
+ SELECT uuidv7(),business_id,id,sha256('input'),id FROM documents WHERE type='offer'`)
+	if err := db.MigrateDown(t.Context(), database.Owner, 20261229160100); err != nil {
+		t.Fatal(err)
+	}
+	exec(t, conn, `INSERT INTO account_deletion_confirmations (id,user_id,business_ids) VALUES (uuidv7(),'`+userID+`',ARRAY['`+bizA+`'::uuid]);
+ INSERT INTO accounts_go.account_deletions (account_id,requested_at) VALUES ('`+userID+`',now());
+ SELECT solobill_delete_business('`+bizA+`','`+userID+`')`)
+	if got := column(t, conn, "SELECT id::text FROM solobill_handover.requests UNION ALL SELECT id::text FROM solobill_handover.documents"); len(got) != 0 {
+		t.Error("private handover rows outlived their business")
+	}
+	if err := db.Migrate(t.Context(), database.Owner, slog.New(slog.DiscardHandler)); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -165,6 +165,36 @@ CREATE TABLE solobill_handover.document_lines AS
     FROM document_lines WHERE discount_reason IS NOT NULL;
 DROP TRIGGER clear_reason ON document_lines;
 ALTER TABLE document_lines DROP COLUMN discount_reason;
+ALTER TABLE solobill_handover.requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE solobill_handover.requests FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant ON solobill_handover.requests USING (business_id = solobill_current_business())
+    WITH CHECK (business_id = solobill_current_business());
+CREATE INDEX ON solobill_handover.requests (business_id);
+ALTER TABLE solobill_handover.documents ENABLE ROW LEVEL SECURITY;
+ALTER TABLE solobill_handover.documents FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant ON solobill_handover.documents USING (business_id = solobill_current_business())
+    WITH CHECK (business_id = solobill_current_business());
+CREATE INDEX ON solobill_handover.documents (business_id);
+ALTER TABLE solobill_handover.document_lines ENABLE ROW LEVEL SECURITY;
+ALTER TABLE solobill_handover.document_lines FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant ON solobill_handover.document_lines USING (business_id = solobill_current_business())
+    WITH CHECK (business_id = solobill_current_business());
+CREATE INDEX ON solobill_handover.document_lines (business_id);
+-- Empty installations must still support a rollback all the way to an empty database.
+-- +goose StatementBegin
+DO $$
+BEGIN
+    IF EXISTS (SELECT FROM solobill_handover.requests) OR EXISTS (SELECT FROM solobill_handover.documents)
+        OR EXISTS (SELECT FROM solobill_handover.document_lines) THEN
+        ALTER TABLE solobill_handover.requests ADD FOREIGN KEY (business_id) REFERENCES public.businesses (id) ON DELETE CASCADE;
+        ALTER TABLE solobill_handover.documents ADD FOREIGN KEY (business_id) REFERENCES public.businesses (id) ON DELETE CASCADE;
+        ALTER TABLE solobill_handover.document_lines ADD FOREIGN KEY (business_id) REFERENCES public.businesses (id) ON DELETE CASCADE;
+    ELSE
+        DROP TABLE solobill_handover.documents, solobill_handover.document_lines, solobill_handover.requests;
+        DROP SCHEMA solobill_handover;
+    END IF;
+END $$;
+-- +goose StatementEnd
 DROP TABLE quote_requests;
 DROP FUNCTION solobill_check_request(), solobill_clear_reason();
 
