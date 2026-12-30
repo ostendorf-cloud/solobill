@@ -658,6 +658,9 @@ func readDiscount(path string, d *gen.QuoteDiscount, required bool) (docpayload.
 }
 
 func quoteDraftOf(b gen.QuoteInput, required bool) (invoice.Draft, error) {
+	if b.Lines == nil {
+		return invoice.Draft{}, problem.Invalid("lines", "supply an array")
+	}
 	d := invoice.Draft{
 		CustomerID: b.CustomerId, ValidUntil: day(b.ValidUntil), Notes: value(b.Notes),
 		Subject: value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: make([]invoice.Line, len(b.Lines)),

@@ -203,11 +203,38 @@ func TestQuoteHandover(t *testing.T) {
 			t.Errorf("header = %d %s", w.Code, w.Body)
 		}
 	}
-	for _, discount := range []object{{"reason": "X"}, {"amount_cents": 5}, {"amount_cents": 5, "reason": " "}, {"amount_cents": 10, "percent_permyriad": 100, "reason": "X"}, {"amount_cents": 999999, "reason": "X"}} {
-		in["discount"] = discount
-		if w := s.handover(token, key, data()); w.Code != 400 {
-			t.Fatalf("invalid discount = %d %s", w.Code, w.Body)
+	invalid := func(w *httptest.ResponseRecorder, path string) {
+		t.Helper()
+		var got gen.Problem
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || w.Code != 400 || got.Code != gen.InvalidRequest || got.Errors == nil || len(*got.Errors) != 1 || (*got.Errors)[0].Field != path || (*got.Errors)[0].Code != "invalid" {
+			t.Fatalf("want invalid %s, got %d %s", path, w.Code, w.Body)
 		}
+	}
+	lines := in["lines"]
+	delete(in, "lines")
+	invalid(s.handover(token, key, data()), "lines")
+	in["lines"] = nil
+	invalid(s.handover(token, key, data()), "lines")
+	in["lines"] = lines
+	for path, target := range map[string]object{"discount": in, "lines[0].discount": line} {
+		saved := target["discount"]
+		for _, tc := range []struct {
+			discount object
+			suffix   string
+		}{
+			{object{"reason": "X"}, ""},
+			{object{"amount_cents": 5}, ".reason"},
+			{object{"amount_cents": 5, "reason": " "}, ".reason"},
+			{object{"amount_cents": 10, "percent_permyriad": 100, "reason": "X"}, ""},
+			{object{"amount_cents": 999999, "reason": "X"}, ".amount_cents"},
+		} {
+			target["discount"] = tc.discount
+			invalid(s.handover(token, key, data()), path+tc.suffix)
+			if tc.discount["reason"] == " " {
+				invalid(s.do("POST", s.base+"/quotes", in), path+tc.suffix)
+			}
+		}
+		target["discount"] = saved
 	}
 	results := make(chan *httptest.ResponseRecorder, 2)
 	for range 2 {
@@ -284,7 +311,9 @@ func TestQuoteHandover(t *testing.T) {
 		t.Fatalf("archive customer = %d", got)
 	}
 	replay()
-	s.do("DELETE", keysPath+"/"+id, nil)
+	if got := s.do("DELETE", keysPath+"/"+id, nil).Code; got != http.StatusNoContent {
+		t.Fatalf("revoke = %d", got)
+	}
 	if s.handover(token, key, original).Code != 401 {
 		t.Error("replayed with revoked key")
 	}
@@ -322,5 +351,20 @@ func TestConcurrentDifferentQuoteInputs(t *testing.T) {
 	}
 	if f.rows("SELECT count(*)::text FROM documents WHERE type='offer'")[0] != "2" {
 		t.Fatal("expected one draft per business")
+	}
+}
+
+func TestEmptyQuoteLines(t *testing.T) {
+	t.Parallel()
+	s := newFixture(t).person(ada).shop()
+	_, token := s.key()
+	in := s.quoteInput()
+	in["lines"] = []object{}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if w := s.handover(token, uuid.NewString(), raw); w.Code != 200 {
+		t.Fatalf("empty array = %d %s", w.Code, w.Body)
 	}
 }
