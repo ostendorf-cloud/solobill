@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import { readFile } from 'node:fs/promises'
+import { sampleDocument } from './document.ts'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 import type { Page } from '@playwright/test'
 
@@ -100,6 +101,14 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
 
   const saved = await (await update).json()
   expect(saved.service_date_from).toBe('2026-03-01')
+  const original = sampleDocument()
+  await page.route('**/invoices/*/pdf', (route) =>
+    route.fulfill({
+      body: original,
+      contentType: 'application/pdf',
+      headers: { 'Content-Disposition': 'attachment; filename=RE-20260001.pdf' },
+    }),
+  )
   const issue = page.waitForRequest('**/issue')
   await page.getByRole('button', { name: 'Issue invoice' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click()
@@ -108,11 +117,15 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0)
   await expectAccessible(page)
 
+  if (page.viewportSize()!.width < 768) await page.getByRole('button', { name: 'Document preview' }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Remove link' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Rotate clockwise' }).click()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download PDF' }).click()
   const file = await download
   expect(file.suggestedFilename()).toBe('RE-20260001.pdf')
-  expect(await readFile(await file.path(), 'utf8')).toMatch(/^%PDF/)
+  expect((await readFile(await file.path())).equals(original)).toBe(true)
 })
 
 test('German input is read as German and unsaved input is not lost silently', async ({
