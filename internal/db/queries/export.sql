@@ -46,14 +46,14 @@ SELECT id, business_id, type, state, customer_id, vat_regime, language, service_
     due_date, payment_terms, notes, customer_reference, revision, number, number_year, display_number,
     frozen_payload_sha256, issue_date, issued_at, issued_by, created_at, updated_at, valid_until,
     source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation, discount_percent_permyriad,
-    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
+    discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override, discount_reason
 FROM documents WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
 
 -- name: ExportDocumentLines :many
 SELECT id, business_id, document_id, position, description, quantity_thousandths, unit, unit_price_cents,
-    vat_rate_permyriad, created_at, updated_at, discount_percent_permyriad, discount_amount_cents
+    vat_rate_permyriad, created_at, updated_at, discount_percent_permyriad, discount_amount_cents, discount_reason
 FROM document_lines WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);

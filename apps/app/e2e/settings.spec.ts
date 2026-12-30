@@ -14,6 +14,147 @@ test.describe('settings and roles', () => {
     await signIn(context)
   })
 
+  test('only the creator sees the one-time handover key', async ({ page, request }) => {
+    const scope = 'quote-handover:' + ids.business
+    const metadata = {
+      id: crypto.randomUUID(),
+      scope,
+      name: 'Casecount',
+      created_at: '2026-03-01T10:00:00Z',
+      updated_at: '2026-03-01T10:00:00Z',
+    }
+    let active = false
+    await page.route('**/v1/accounts/current/api-keys**', async (route) => {
+      const req = route.request()
+      if (req.method() === 'POST') {
+        expect(req.postDataJSON()).toEqual({ scope, name: 'Casecount' })
+        active = true
+        return route.fulfill({ status: 201, json: { key: metadata, secret: 'demo value' } })
+      }
+      if (req.method() === 'DELETE') {
+        expect(req.url()).toContain(metadata.id)
+        active = false
+        return route.fulfill({ status: 204 })
+      }
+      return route.fulfill({
+        json: {
+          items: [
+            ...(active ? [metadata] : []),
+            {
+              ...metadata,
+              id: crypto.randomUUID(),
+              name: 'Elsewhere',
+              scope: 'quote-handover:' + crypto.randomUUID(),
+            },
+          ],
+          next_cursor: '',
+        },
+      })
+    })
+    const path = `/en-US/businesses/${ids.business}/settings?tab=handover`
+    await page.goto(path)
+    await expect(page.getByText('No keys yet')).toBeVisible()
+    await expect(page.getByText('Elsewhere')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Create key' }).press('Enter')
+    await page.getByLabel('Key name').fill('Casecount')
+    await expectAccessible(page)
+    await page.getByRole('dialog').getByRole('button', { name: 'Create key' }).click()
+    await expect(page.getByText('demo value')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByText('demo value')).toHaveCount(0)
+    await page.reload()
+    await expect(page.getByText('demo value')).toHaveCount(0)
+    await page.getByRole('button', { name: /Revoke key/ }).click()
+    await expectAccessible(page)
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke key' }).click()
+    await expect(page.getByText('No keys yet')).toBeVisible()
+    await request.post(`${apiOrigin}/__mock/role?role=read_only`)
+    await page.reload()
+    await expect(page.getByRole('link', { name: 'Quote handover' })).toHaveCount(0)
+  })
+
+  test('searches eleven handover keys within the current business', async ({ page }) => {
+    const items = Array.from({ length: 12 }, (_, i) => ({
+      id: crypto.randomUUID(),
+      scope: 'quote-handover:' + (i === 11 ? crypto.randomUUID() : ids.business),
+      name: i === 11 ? 'Other business' : 'Office ' + i,
+      created_at: '2026-03-01T10:00:00Z',
+    }))
+    await page.route('**/v1/accounts/current/api-keys**', (route) =>
+      route.fulfill({ json: { items, next_cursor: '' } }),
+    )
+    await page.goto(`/en-US/businesses/${ids.business}/settings?tab=handover`)
+    const revoke = page.getByRole('button', { name: /Revoke key/ })
+    await expect(revoke).toHaveCount(11)
+    const search = page.getByLabel('Search keys by name')
+    await search.fill('office 10')
+    await expect(revoke).toHaveCount(1)
+    await expect(revoke).toHaveAccessibleName(/Office 10/)
+    await expect(page).toHaveURL((url) => url.searchParams.get('keyName') === 'office 10')
+    await page.reload()
+    await expect(search).toHaveValue('office 10')
+    await expect(revoke).toHaveCount(1)
+    await expect(revoke).toHaveAccessibleName(/Office 10/)
+    await search.fill('Other business')
+    await expect(page.getByText('No matching keys.')).toBeVisible()
+    await expect(revoke).toHaveCount(0)
+    await search.clear()
+    await expect(page).toHaveURL(/settings\?tab=handover$/)
+    await expect(revoke).toHaveCount(11)
+  })
+
+  test.describe('handover proof', () => {
+    test.use({ allowStatuses: [401, 403, 404] })
+    for (const [locale, create, label, stale, failed] of [
+      ['en-US', 'Create key', 'Key name', 'Your sign-in was too long ago', 'Passkey verification failed'],
+      [
+        'de-DE',
+        'Schlüssel erstellen',
+        'Name des Schlüssels',
+        'Deine Anmeldung ist zu lange her',
+        'Die Bestätigung mit dem Passkey ist fehlgeschlagen',
+      ],
+    ] as const) {
+      test(`retains the key form after failed proof in ${locale}`, async ({ page }) => {
+        let retry = false
+        await page.route('**/v1/accounts/current/api-keys**', (route) => {
+          if (route.request().method() === 'GET')
+            return route.fulfill({ json: { items: [], next_cursor: '' } })
+          if (retry) return route.fulfill({ status: 201, json: { secret: 'demo value' } })
+          return route.fulfill({
+            status: 403,
+            contentType: 'application/problem+json',
+            json: { status: 403, code: 'fresh_authentication_required', detail: 'Forbidden' },
+          })
+        })
+        await page.route('**/credential-changes/passkeys/begin', (route) =>
+          route.fulfill({
+            status: 403,
+            contentType: 'application/problem+json',
+            json: { status: 403, code: 'forbidden', detail: 'Forbidden' },
+          }),
+        )
+        await page.goto(`/${locale}/businesses/${ids.business}/settings?tab=handover`)
+        await page.getByRole('button', { name: create }).click()
+        const dialog = page.getByRole('dialog')
+        const input = dialog.getByLabel(label)
+        await input.fill('Office')
+        const submit = dialog.getByRole('button', { name: create })
+        await submit.click()
+        await expect(dialog.getByRole('alert')).toContainText(stale)
+        await expect(input).toHaveValue('Office')
+        await dialog.getByRole('combobox').selectOption('passkey')
+        await submit.click()
+        await expect(dialog.getByRole('alert')).toContainText(failed)
+        await expect(input).toHaveValue('Office')
+        await dialog.getByRole('combobox').selectOption('recent')
+        retry = true
+        await submit.click()
+        await expect(page.getByText('demo value')).toBeVisible()
+      })
+    }
+  })
+
   test('an owner tests the saved relay without seeing the password', async ({ page }) => {
     await page.route('**/mail-settings', (route) =>
       route.fulfill({

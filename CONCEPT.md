@@ -18,6 +18,8 @@ Owners and members can download an issued invoice or quote or email the same PDF
 
 A quote has a number series of its own and a validity date, and becomes a draft invoice on request. Lines and whole documents can have a discount, as a percentage or an amount. A correction replaces an issued invoice with a document of its own, and a cancellation cancels it in full.
 
+An owner can give Casecount a key to read customers and create quote drafts for one business. Each handover creates at most one draft. Staff can edit the discounts and their reasons before they issue the quote. The quote PDF shows the reasons. An invoice made from the quote takes the discounts without their reasons.
+
 A person records payments and refunds on a money account, also in parts, writes off a rest and records income without an invoice. A booking is never changed: a reversal undoes it.
 
 A person books each expense by category and VAT rate with its receipt.

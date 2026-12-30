@@ -5,6 +5,7 @@ import { units, type TaxCase, type VatRegime } from '@solobill/api-client'
 
 // The lines in the form of a draft.
 const props = defineProps<{
+  quote?: boolean
   regime: VatRegime | null
   /** A line outside the domestic case has no VAT rate. */
   taxCase: TaxCase
@@ -72,8 +73,11 @@ function remove(index: number) {
         />
       </div>
       <DiscountFields
+        v-model:reason="line.discountReason"
         v-model:kind="line.discountKind"
         v-model:value="line.discount"
+        :reason-label="quote ? t('discount.lineReason') : undefined"
+        :reason-error="errorOf(`lines[${index}].discount.reason`)"
         :label="t('discount.line')"
         :error="errorOf(`lines[${index}].discount`)"
       />

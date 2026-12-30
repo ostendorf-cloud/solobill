@@ -7,6 +7,8 @@ import (
 	"context"
 	"mime"
 
+	"github.com/ostendorf-cloud/solobill/internal/problem"
+
 	"github.com/google/uuid"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
@@ -63,7 +65,27 @@ func (a *api) CreateQuote(ctx context.Context, req gen.CreateQuoteRequestObject)
 	if err != nil {
 		return nil, err
 	}
-	v, err := a.quotes.Create(ctx, req.BusinessId, userFrom(ctx).ID, quoteDraftOf(b), may(ctx, req.BusinessId, business.Member))
+	user := userFrom(ctx)
+	d, err := quoteDraftOf(b, user.Handover)
+	if err != nil {
+		return nil, err
+	}
+	if user.Handover {
+		key := req.Params.IdempotencyKey
+		if key == nil || *key == uuid.Nil {
+			return nil, problem.Invalid("Idempotency-Key", "supply one UUID")
+		}
+		id, err := a.quotes.Handover(ctx, req.BusinessId, user.ID, *key, d)
+		if err != nil {
+			return nil, err
+		}
+		locale := d.Language
+		if locale == "" {
+			locale = "de-DE"
+		}
+		return gen.CreateQuote200JSONResponse{QuoteId: id, ReviewUrl: a.AppURL + "/" + locale + "/businesses/" + req.BusinessId.String() + "/quotes/" + id.String()}, nil
+	}
+	v, err := a.quotes.Create(ctx, req.BusinessId, user.ID, d, may(ctx, req.BusinessId, business.Member))
 	if err != nil {
 		return nil, err
 	}
@@ -85,11 +107,14 @@ func (a *api) UpdateQuote(ctx context.Context, req gen.UpdateQuoteRequestObject)
 	if err != nil {
 		return nil, err
 	}
-	d := quoteDraftOf(gen.QuoteInput{
+	d, err := quoteDraftOf(gen.QuoteInput{
 		CustomerId: b.CustomerId, ValidUntil: b.ValidUntil, Notes: b.Notes, Subject: b.Subject, CustomerReference: b.CustomerReference,
 		Lines: b.Lines, Discount: b.Discount, Language: (*gen.QuoteInputLanguage)(b.Language),
 		TaxCase: (*gen.QuoteInputTaxCase)(b.TaxCase), TaxExemptionReason: b.TaxExemptionReason,
-	})
+	}, false)
+	if err != nil {
+		return nil, err
+	}
 	v, err := a.quotes.Update(ctx, req.BusinessId, userFrom(ctx).ID, req.QuoteId, b.Revision, d, may(ctx, req.BusinessId, business.Member))
 	if err != nil {
 		return nil, err

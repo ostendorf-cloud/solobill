@@ -84,11 +84,16 @@ func (s *Service) Get(ctx context.Context, business, id uuid.UUID, allowed tenan
 
 // Frozen reads the payload of an issued document and checks it against its hash.
 func Frozen(payload, hash []byte) (docpayload.FrozenPayloadV3, error) {
+	p, err := readFrozen(payload, hash)
+	return p.FrozenPayloadV3, err
+}
+
+func readFrozen(payload, hash []byte) (docpayload.FrozenPayloadV4, error) {
 	sum := sha256.Sum256(payload)
 	if !bytes.Equal(sum[:], hash) {
-		return docpayload.FrozenPayloadV3{}, errors.New("the frozen payload does not match its hash")
+		return docpayload.FrozenPayloadV4{}, errors.New("the frozen payload does not match its hash")
 	}
-	return docpayload.Unmarshal(payload)
+	return docpayload.Read(payload)
 }
 
 func (s *Service) read(ctx context.Context, q *sqlcgen.Queries, business, id uuid.UUID) (View, error) {
@@ -135,12 +140,15 @@ func (s *Service) settle(ctx context.Context, q *sqlcgen.Queries, business uuid.
 
 // showFrozen fills the view of an issued document from its payload.
 func showFrozen(view *View, doc sqlcgen.GetDocumentRow) error {
-	p, err := Frozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
+	p, err := readFrozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
 	if err != nil {
 		return err
 	}
 	view.Number, view.CustomerName, view.Totals = p.Number, p.Customer.Name, p.Totals
 	view.Draft.Discount = p.DocumentDiscount
+	if p.Reasons != nil {
+		view.Draft.DiscountReason = p.Reasons.Document
+	}
 	view.Draft.TaxCase, view.Draft.TaxExemptionReason = p.TaxCase, p.TaxExemptionReason
 	view.Draft.BuyerReference = p.EInvoice.BuyerReference
 	// An imported document has no e-invoice: its PDF is the original.
@@ -156,6 +164,9 @@ func showFrozen(view *View, doc sqlcgen.GetDocumentRow) error {
 			Description: l.Description, QuantityThousandths: l.QuantityThousandths, Unit: l.Unit,
 			UnitPriceCents: l.UnitPriceCents, VATRatePermyriad: l.VATRatePermyriad, Discount: l.LineDiscount,
 		})
+		if p.Reasons != nil {
+			view.Draft.Lines[i].DiscountReason = p.Reasons.Lines[i]
+		}
 	}
 	if c := p.Corrects; c != nil {
 		id, errID := uuid.Parse(c.ID)
@@ -229,7 +240,7 @@ func (s *Service) showFormats(ctx context.Context, q *sqlcgen.Queries, business 
 	if err != nil {
 		return err
 	}
-	view.EInvoice = availability(p)
+	view.EInvoice = availability(p.FrozenPayloadV3)
 	return nil
 }
 
@@ -291,7 +302,7 @@ func lines(ctx context.Context, q *sqlcgen.Queries, business, id uuid.UUID) ([]L
 		out[i] = Line{
 			Description: r.Description, QuantityThousandths: r.QuantityThousandths, Unit: r.Unit,
 			UnitPriceCents: r.UnitPriceCents, VATRatePermyriad: r.VatRatePermyriad,
-			Discount: docpayload.Discount{PercentPermyriad: r.DiscountPercentPermyriad, AmountCents: r.DiscountAmountCents},
+			DiscountReason: r.DiscountReason, Discount: docpayload.Discount{PercentPermyriad: r.DiscountPercentPermyriad, AmountCents: r.DiscountAmountCents},
 		}
 	}
 	return out, nil
@@ -368,7 +379,7 @@ func summaries(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, kind
 			CreatedAt: r.CreatedAt,
 		}
 		if r.State == StateIssued {
-			p, err := docpayload.Unmarshal(r.FrozenPayload)
+			p, err := docpayload.Read(r.FrozenPayload)
 			if err != nil {
 				return nil, fmt.Errorf("read a frozen document: %w", err)
 			}

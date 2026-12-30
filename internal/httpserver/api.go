@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -403,13 +404,20 @@ func customerFields(b gen.CustomerInput) customer.Fields {
 	return f
 }
 
+func customerRole(ctx context.Context) business.Role {
+	if userFrom(ctx).Handover {
+		return business.Owner
+	}
+	return business.ReadOnly
+}
+
 // ListCustomers implements gen.StrictServerInterface.
 func (a *api) ListCustomers(ctx context.Context, req gen.ListCustomersRequestObject) (gen.ListCustomersResponseObject, error) {
 	p, err := pageOf(req.Params.Limit, req.Params.Cursor)
 	if err != nil {
 		return nil, err
 	}
-	found, err := a.customers.List(ctx, req.BusinessId, userFrom(ctx).ID, newestFirst(p), p.Rows())
+	found, err := a.customers.List(ctx, req.BusinessId, userFrom(ctx).ID, newestFirst(p), p.Rows(), customerRole(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -436,7 +444,7 @@ func (a *api) CreateCustomer(ctx context.Context, req gen.CreateCustomerRequestO
 
 // GetCustomer implements gen.StrictServerInterface.
 func (a *api) GetCustomer(ctx context.Context, req gen.GetCustomerRequestObject) (gen.GetCustomerResponseObject, error) {
-	v, err := a.customers.Get(ctx, req.BusinessId, userFrom(ctx).ID, req.CustomerId)
+	v, err := a.customers.Get(ctx, req.BusinessId, userFrom(ctx).ID, req.CustomerId, customerRole(ctx))
 	if err != nil {
 		return nil, err
 	}
@@ -570,11 +578,15 @@ func quoteOf(v invoice.View) gen.Quote {
 	for i, r := range v.Invoices {
 		invoices[i] = referenceOf(r)
 	}
+	lines := make([]gen.QuoteLine, len(d.Lines))
+	for i, l := range linesOf(v) {
+		lines[i] = gen.QuoteLine{Position: l.Position, Description: l.Description, QuantityThousandths: l.QuantityThousandths, Unit: gen.QuoteLineUnit(l.Unit), UnitPriceCents: l.UnitPriceCents, VatRatePermyriad: l.VatRatePermyriad, NetCents: l.NetCents, Discount: quoteDiscount(d.Lines[i].Discount, d.Lines[i].DiscountReason)}
+	}
 	out := gen.Quote{
 		Id: v.ID, State: gen.QuoteState(v.State), Revision: v.Revision, VatRegime: gen.QuoteVatRegime(v.VATRegime),
 		Number: v.Number, IssueDate: dateOf(v.IssueDate), ValidUntil: dateOf(d.ValidUntil), CustomerId: d.CustomerID,
 		CustomerName: v.CustomerName, Language: gen.QuoteLanguage(d.Language), Notes: d.Notes,
-		Subject: &d.Subject, CustomerReference: d.CustomerReference, Lines: linesOf(v), Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals),
+		Subject: &d.Subject, CustomerReference: d.CustomerReference, Lines: lines, Discount: quoteDiscount(d.Discount, d.DiscountReason), Totals: totalsOf(v.Totals),
 		Invoices: invoices, TaxCase: gen.QuoteTaxCase(d.TaxCase), TaxExemptionReason: d.TaxExemptionReason,
 	}
 	if v.SaveRegime != "" {
@@ -616,16 +628,60 @@ func draftOf(b gen.InvoiceInput) invoice.Draft {
 	return d
 }
 
-func quoteDraftOf(b gen.QuoteInput) invoice.Draft {
+func quoteDiscount(d docpayload.Discount, reason *string) *gen.QuoteDiscount {
+	if (d == docpayload.Discount{}) {
+		return nil
+	}
+	return &gen.QuoteDiscount{PercentPermyriad: d.PercentPermyriad, AmountCents: d.AmountCents, Reason: reason}
+}
+
+func readDiscount(path string, d *gen.QuoteDiscount, required bool) (docpayload.Discount, *string, error) {
+	var out docpayload.Discount
+	if d == nil {
+		return out, nil, nil
+	}
+	if (d.AmountCents == nil) == (d.PercentPermyriad == nil) {
+		return out, nil, problem.Invalid(path, "supply a percentage or an amount")
+	}
+	out.AmountCents, out.PercentPermyriad = d.AmountCents, d.PercentPermyriad
+	if d.Reason == nil && !required {
+		return out, nil, nil
+	}
+	reason := strings.TrimSpace(value(d.Reason))
+	if reason == "" {
+		return out, nil, problem.Invalid(path+".reason", "give a discount reason")
+	}
+	if err := problem.Text(path+".reason", reason, 1000); err != nil {
+		return out, nil, err
+	}
+	return out, &reason, nil
+}
+
+func quoteDraftOf(b gen.QuoteInput, required bool) (invoice.Draft, error) {
+	if b.Lines == nil {
+		return invoice.Draft{}, problem.Invalid("lines", "supply an array")
+	}
 	d := invoice.Draft{
 		CustomerID: b.CustomerId, ValidUntil: day(b.ValidUntil), Notes: value(b.Notes),
-		Subject: value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
+		Subject: value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: make([]invoice.Line, len(b.Lines)),
+	}
+	var err error
+	d.Discount, d.DiscountReason, err = readDiscount("discount", b.Discount, required)
+	if err != nil {
+		return d, err
+	}
+	for i, l := range b.Lines {
+		discount, reason, err := readDiscount(fmt.Sprintf("lines[%d].discount", i), l.Discount, required)
+		if err != nil {
+			return d, err
+		}
+		d.Lines[i] = invoice.Line{Description: l.Description, QuantityThousandths: l.QuantityThousandths, Unit: string(l.Unit), UnitPriceCents: l.UnitPriceCents, VATRatePermyriad: l.VatRatePermyriad, Discount: discount, DiscountReason: reason}
 	}
 	if b.Language != nil {
 		d.Language = string(*b.Language)
 	}
 	taxFields(&d, b.TaxCase, b.TaxExemptionReason, nil)
-	return d
+	return d, nil
 }
 
 // ListInvoices implements gen.StrictServerInterface.

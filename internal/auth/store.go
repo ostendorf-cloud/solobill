@@ -24,6 +24,7 @@ import (
 // library is everything the store of accounts-go offers to the parts that solobill switches on.
 type library interface {
 	accounts.TOTPStore
+	accounts.APIKeyStore
 	accounts.PasskeyStore
 	accounts.OIDCReturnStore
 	accounts.ProfileStore
@@ -394,4 +395,42 @@ func (s *Service) leave(ctx context.Context, businessID, id uuid.UUID) error {
 		}
 		return business.EndMembership(ctx, q, businessID, id, id)
 	})
+}
+
+const handover = "quote-handover:"
+
+func (s *Service) ownsScope(ctx context.Context, user uuid.UUID, scope string) bool {
+	id, err := uuid.Parse(strings.TrimPrefix(scope, handover))
+	if err != nil || scope != handover+id.String() {
+		return false
+	}
+	return db.InBusinessTx(ctx, s.o.Pool, id, func(q *sqlcgen.Queries) error {
+		return business.Allow(id, user, business.Owner)(ctx, q)
+	}) == nil
+}
+
+func (s *Service) grantKey(ctx context.Context, a accounts.Account, scope string, _ *time.Time) bool {
+	return s.ownsScope(ctx, a.ID, scope)
+}
+
+func (s *Service) useKey(ctx context.Context, a accounts.Account, k accounts.APIKey, channel, permission string) bool {
+	switch permission {
+	case "getCustomer", "listCustomers", "createQuote":
+		return k.Scope == handover+channel && s.ownsScope(ctx, a.ID, k.Scope)
+	}
+	return false
+}
+
+// RemoveAPIKey checks the stored scope because accounts-go only checks the creator.
+func (t *store) RemoveAPIKey(ctx context.Context, c accounts.Credential, h [32]byte, clock accounts.Clock, id uuid.UUID) error {
+	scope, err := sqlcgen.New(t.s.o.Pool).ActiveKeyScope(ctx, sqlcgen.ActiveKeyScopeParams{AccountID: c.ID, ID: id})
+	switch {
+	case db.IsNoRows(err):
+		return nil
+	case err != nil:
+		return fmt.Errorf("read the key scope: %w", err)
+	case !t.s.ownsScope(ctx, c.ID, scope):
+		return accounts.ErrForbidden
+	}
+	return t.library.RemoveAPIKey(ctx, c, h, clock, id) //nolint:wrapcheck // The library reads its own errors.
 }

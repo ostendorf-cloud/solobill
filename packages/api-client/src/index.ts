@@ -216,19 +216,19 @@ export const manualAmountKeys = [
 /** Error thrown for every answer that is not successful. Carries the status and, when the API sent one, the problem. */
 export class ApiError extends Error {
   readonly status: number
-  readonly problem: Problem | null
+  readonly problem: Problem | Schemas['AccountProblem'] | null
 
   /** The stable name of the error, or null when the API sent no problem. */
-  get code(): ErrorCode | null {
+  get code(): ErrorCode | Schemas['AccountProblem']['code'] | null {
     return this.problem?.code ?? null
   }
 
   /** The fields the API named, empty when it named none. */
   get fields(): FieldError[] {
-    return this.problem?.errors ?? []
+    return this.problem && 'errors' in this.problem ? (this.problem.errors ?? []) : []
   }
 
-  constructor(status: number, message: string, problem: Problem | null) {
+  constructor(status: number, message: string, problem: ApiError['problem']) {
     super(message)
     this.name = 'ApiError'
     this.status = status
@@ -242,9 +242,16 @@ function isProblem(value: unknown): value is Problem {
   return typeof v.title === 'string' && typeof v.status === 'number'
 }
 
+function isAccountProblem(value: unknown): value is Schemas['AccountProblem'] {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  return typeof v.status === 'number' && typeof v.code === 'string' && typeof v.detail === 'string'
+}
+
 /** Maps a failed response body to a typed error. A body that is no problem keeps only the status. */
 export function toApiError(status: number, body: unknown): ApiError {
   if (isProblem(body)) return new ApiError(status, body.title, body)
+  if (isAccountProblem(body)) return new ApiError(status, body.detail, body)
   return new ApiError(status, `Request failed with status ${status}`, null)
 }
 

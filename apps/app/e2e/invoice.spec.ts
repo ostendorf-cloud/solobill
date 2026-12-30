@@ -160,15 +160,30 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
   await page.getByRole('textbox', { name: 'Discount in percent' }).fill('10')
   await page.getByRole('combobox', { name: 'Discount on the whole document' }).selectOption('amount')
   await page.getByRole('textbox', { name: 'Discount (EUR)' }).fill('100')
+  await page.getByLabel('Reason for line discount').fill('Volume')
+  await page.getByLabel('Reason for document discount').fill('Loyalty')
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Draft quote' })).toBeVisible()
+  await expect(page.getByLabel('Reason for line discount')).toHaveValue('Volume')
+  await page.getByLabel('Reason for document discount').fill('Returning customer')
+  await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByRole('main')).toContainText('€952.00')
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Issue quote' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue quote' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Quote AN-20260001' })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('Discount 10%')
+  const reason = page.getByText('Returning customer', { exact: true })
+  await expect(reason).toBeVisible()
+  expect(
+    await reason.evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      return range.getClientRects().length
+    }),
+  ).toBe(1)
+  await expect(page.getByRole('main')).toContainText('Volume')
   await expectAccessible(page)
 
   await page.getByRole('button', { name: 'Create invoice' }).click()

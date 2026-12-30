@@ -2,9 +2,13 @@
 <script setup lang="ts">
 // The discount of a line or of a whole document: none, a percentage or an amount. The error is a
 // message key.
-defineProps<{ label: string; error?: string }>()
+defineProps<{ label: string; error?: string; reasonLabel?: string; reasonError?: string }>()
 const kind = defineModel<DiscountKind>('kind', { required: true })
 const value = defineModel<string>('value', { required: true })
+const reason = defineModel<string>('reason', { default: '' })
+watch(kind, (next) => {
+  if (next === 'none') reason.value = ''
+})
 const { t } = useI18n()
 
 const options = computed(() => [
@@ -29,6 +33,14 @@ const options = computed(() => [
       inputmode="decimal"
       :label="kind === 'percent' ? t('discount.percentValue') : t('discount.amountValue')"
       :error="error"
+    />
+    <TextField
+      v-if="reasonLabel && kind !== 'none'"
+      v-model="reason"
+      class="sm:col-span-2"
+      :label="reasonLabel"
+      :error="reasonError"
+      :maxlength="1000"
     />
   </div>
 </template>

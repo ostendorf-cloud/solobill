@@ -110,9 +110,9 @@ func get(ctx context.Context, q *sqlcgen.Queries, businessID, id uuid.UUID) (Vie
 }
 
 // List returns up to limit customers older than before, the newest first.
-func (s *Service) List(ctx context.Context, businessID, user, before uuid.UUID, limit int32) ([]View, error) {
+func (s *Service) List(ctx context.Context, businessID, user, before uuid.UUID, limit int32, need business.Role) ([]View, error) {
 	var out []View
-	err := s.tx(ctx, businessID, business.Allow(businessID, user, business.ReadOnly), func(q *sqlcgen.Queries) error {
+	err := s.tx(ctx, businessID, business.Allow(businessID, user, need), func(q *sqlcgen.Queries) error {
 		rows, err := q.ListCustomers(ctx, sqlcgen.ListCustomersParams{BusinessID: businessID, Before: before, MaxRows: limit})
 		if err != nil {
 			return fmt.Errorf("list the customers: %w", err)
@@ -127,9 +127,9 @@ func (s *Service) List(ctx context.Context, businessID, user, before uuid.UUID, 
 }
 
 // Get reads one customer.
-func (s *Service) Get(ctx context.Context, businessID, user, id uuid.UUID) (View, error) {
+func (s *Service) Get(ctx context.Context, businessID, user, id uuid.UUID, need business.Role) (View, error) {
 	var out View
-	err := s.tx(ctx, businessID, business.Allow(businessID, user, business.ReadOnly), func(q *sqlcgen.Queries) error {
+	err := s.tx(ctx, businessID, business.Allow(businessID, user, need), func(q *sqlcgen.Queries) error {
 		var err error
 		out, err = get(ctx, q, businessID, id)
 		return err

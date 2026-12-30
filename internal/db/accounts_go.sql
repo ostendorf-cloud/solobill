@@ -64,3 +64,16 @@ CREATE TABLE accounts_go.account_mail_tokens (
     expires_at timestamptz NOT NULL,
     PRIMARY KEY (account_id, purpose)
 );
+
+CREATE TABLE accounts_go.api_keys (
+    id uuid PRIMARY KEY,
+    account_id uuid NOT NULL,
+    name text NOT NULL,
+    scope text NOT NULL,
+    token_hash bytea NOT NULL,
+    created_at timestamptz NOT NULL,
+    updated_at timestamptz NOT NULL,
+    last_used_at timestamptz,
+    revoked_at timestamptz,
+    expires_at timestamptz
+);

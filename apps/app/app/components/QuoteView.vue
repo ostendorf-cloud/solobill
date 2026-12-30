@@ -27,6 +27,9 @@ const facts = computed(() => {
       : []),
     { label: t('fields.documentSubject'), value: quote.subject ?? '' },
     { label: t('fields.customerReference'), value: quote.customer_reference },
+    ...(quote.discount?.reason
+      ? [{ label: t('discount.documentReason'), value: quote.discount.reason }]
+      : []),
     { label: t('fields.notes'), value: quote.notes },
   ]
 })
@@ -34,6 +37,7 @@ const facts = computed(() => {
 
 <template>
   <DocumentView
+    quote
     :facts="facts"
     :lines="quote.lines"
     :totals="quote.totals"

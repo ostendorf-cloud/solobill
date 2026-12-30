@@ -33,7 +33,7 @@ type File struct {
 func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allowed tenant.Check) (File, error) {
 	var (
 		file    File
-		payload docpayload.FrozenPayloadV3
+		payload docpayload.FrozenPayloadV4
 		isDraft bool
 	)
 	err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
@@ -61,7 +61,7 @@ func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allo
 		if file.Content, err = stored(ctx, q, businessID, id); err != nil || file.Content != nil {
 			return err
 		}
-		payload, err = Frozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
+		payload, err = readFrozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
 		return err
 	})
 	if err != nil || file.Content != nil {
@@ -75,7 +75,7 @@ func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allo
 		}
 	}
 	// Outside a transaction: a render takes a while and needs no row.
-	content, err := s.Renderer.RenderPayload(ctx, payload, isDraft, logo)
+	content, err := s.Renderer.RenderDocument(ctx, payload, isDraft, logo)
 	if err != nil {
 		var invalid *pdf.InvalidPayloadError
 		if isDraft && errors.As(err, &invalid) {

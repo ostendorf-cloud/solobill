@@ -88,8 +88,8 @@ func Today(now time.Time) time.Time {
 
 // Renderer makes PDFs from payloads. *pdf.Renderer is one.
 type Renderer interface {
-	CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV3) (map[string]string, error)
-	RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV3, draft bool, logo []byte) ([]byte, error)
+	CheckDocument(ctx context.Context, p docpayload.FrozenPayloadV4) (map[string]string, error)
+	RenderDocument(ctx context.Context, p docpayload.FrozenPayloadV4, draft bool, logo []byte) ([]byte, error)
 }
 
 // Logos reads the logo a payload names by its hash. *vault.Vault is one.
@@ -149,6 +149,7 @@ type Line struct {
 	UnitPriceCents      int64
 	VATRatePermyriad    int32
 	Discount            docpayload.Discount
+	DiscountReason      *string
 }
 
 // Draft is what a person enters. A quote has a validity date and no service period, due date or
@@ -168,6 +169,7 @@ type Draft struct {
 	BuyerReference string
 	Lines          []Line
 	Discount       docpayload.Discount
+	DiscountReason *string
 }
 
 // Reference names another document. A draft has no number and no issue date.

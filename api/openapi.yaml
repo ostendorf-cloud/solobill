@@ -26,6 +26,132 @@ tags:
   - { name: taxYears, description: "The income surplus statement, closing a year and the export for a tax audit." }
   - { name: dataImports, description: "The import of the books of earlier years." }
 paths:
+  /v1/accounts/current/api-keys:
+    get:
+      tags: [accounts]
+      operationId: ListAPIKeys
+      summary: List your API keys
+      description: Return unrevoked keys in UUID order, including expired keys. Omit cursor for the first page.
+      security:
+        - session: []
+      parameters:
+        - name: limit
+          in: query
+          description: Maximum number of keys to return.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 64
+            default: 64
+          example: 10
+        - name: cursor
+          in: query
+          description: The nonempty next_cursor from the previous page.
+          schema:
+            type: string
+          example: 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+      responses:
+        '200':
+          description: One page of public metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIKeys'
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+    post:
+      tags: [accounts]
+      operationId: CreateAPIKey
+      summary: Create an API key
+      description: |
+        Supply a nonblank name and scope without control characters and an optional future expiry.
+        Only a current owner can grant quote-handover:<business_uuid>. Other scopes return 403.
+        Supply the trusted Origin and session CSRF proof. Copy the secret once.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/APIKeyInput'
+      responses:
+        '201':
+          description: Public metadata and the one-time bearer.
+          headers:
+            Cache-Control:
+              description: Prevent storage of the secret.
+              schema:
+                type: string
+                enum: [no-store]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/APIKeyGrant'
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '409':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '415':
+          $ref: '#/components/responses/AccountProblem'
+        '429':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
+  /v1/accounts/current/api-keys/{id}:
+    delete:
+      tags: [accounts]
+      operationId: RevokeAPIKey
+      summary: Revoke an API key
+      description: Supply the trusted Origin and session CSRF proof. Only the creating account while still an owner can revoke. Ignore absent, revoked and foreign IDs.
+      security:
+        - session: []
+          csrf: []
+      parameters:
+        - $ref: '#/components/parameters/origin'
+        - name: id
+          in: path
+          required: true
+          description: Key UUID.
+          schema:
+            type: string
+            format: uuid
+          example: 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+      responses:
+        '204':
+          description: No matching active key remains for this account.
+        '400':
+          $ref: '#/components/responses/AccountProblem'
+        '401':
+          $ref: '#/components/responses/AccountProblem'
+        '403':
+          $ref: '#/components/responses/AccountProblem'
+        '404':
+          $ref: '#/components/responses/AccountProblem'
+        '413':
+          $ref: '#/components/responses/AccountProblem'
+        '500':
+          $ref: '#/components/responses/AccountProblem'
   /v1/accounts/current/profile:
     get:
       operationId: getProfile
@@ -1708,6 +1834,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listCustomers
+      security: [{ session: [] }, { handoverKey: [] }]
       tags: [customers]
       summary: List the customers
       description: Newest first, archived ones included.
@@ -1744,6 +1871,7 @@ paths:
       - { $ref: "#/components/parameters/customer_id" }
     get:
       operationId: getCustomer
+      security: [{ session: [] }, { handoverKey: [] }]
       tags: [customers]
       summary: Read a customer
       description: One customer.
@@ -2003,12 +2131,26 @@ paths:
       operationId: createQuote
       tags: [quotes]
       summary: Create a draft
-      description: Owners and members. The draft takes the VAT regime of today.
+      security: [{ session: [], csrf: [] }, { handoverKey: [] }]
+      description: |
+        Owners and members can save drafts with a session. The draft takes today's VAT regime.
+        A handover key requires a UUID and a reason on every discount. Repeat the same key and input
+        to get the same receipt, even after issue. Changed input returns 409 idempotency_conflict.
+        An identical retry after deletion returns 410 quote_gone. Review requires sign-in.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: One UUID per handover. Required only for bearer requests.
+          schema: { type: string, format: uuid }
+          example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
       requestBody:
         description: Choose a customer and supply the draft lines and any validity date.
         required: true
         content: { application/json: { schema: { $ref: "#/components/schemas/QuoteInput" } } }
       responses:
+        "200":
+          description: Handover receipt for a new or repeated request.
+          content: { application/json: { schema: { $ref: "#/components/schemas/QuoteReceipt" } } }
         "201":
           description: Created.
           content: { application/json: { schema: { $ref: "#/components/schemas/Quote" } } }
@@ -2017,6 +2159,7 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/quotes/{quote_id}:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -3850,6 +3993,10 @@ paths:
         "503": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
+    handoverKey:
+      type: http
+      scheme: bearer
+      description: A quote-handover key of a current owner for this business. Never combine with a session.
     session:
       type: apiKey
       in: cookie
@@ -4809,6 +4956,92 @@ components:
       type: string
       pattern: "^[0-9]{6}$"
       example: "123456"
+    APIKeyInput:
+      type: object
+      additionalProperties: false
+      required: [name, scope]
+      properties:
+        challenge:
+          $ref: '#/components/schemas/ChallengeValue'
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: synthetic example
+        totp_code:
+          $ref: '#/components/schemas/AuthenticatorCode'
+        recovery_code:
+          type: string
+          description: Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+          minLength: 10
+          maxLength: 64
+          example: abcde-23456
+        name:
+          type: string
+          minLength: 1
+          example: Reports
+        scope:
+          type: string
+          minLength: 1
+          example: "quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+        expires_at:
+          type: string
+          format: date-time
+          example: '2031-01-01T00:00:00Z'
+    APIKey:
+      type: object
+      required: [id, name, scope, created_at, updated_at]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          example: Reports
+        scope:
+          type: string
+          minLength: 1
+          example: "quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+        expires_at:
+          type: string
+          format: date-time
+          example: '2031-01-01T00:00:00Z'
+        id:
+          type: string
+          format: uuid
+          example: 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+        created_at:
+          type: string
+          format: date-time
+          example: '2030-01-01T00:00:00Z'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2030-01-01T00:00:00Z'
+        last_used_at:
+          type: string
+          format: date-time
+          example: '2030-01-01T00:00:00Z'
+    APIKeys:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/APIKey'
+        next_cursor:
+          type: string
+          description: Empty on the final page.
+          example: ''
+    APIKeyGrant:
+      type: object
+      required: [key, secret]
+      properties:
+        key:
+          $ref: '#/components/schemas/APIKey'
+        secret:
+          type: string
+          description: Copy once. Never log this value.
+          example: redacted
     CredentialOperation:
       type: string
       enum:
@@ -4820,6 +5053,7 @@ components:
       - setup_totp
       - disable_totp
       - regenerate_codes
+      - create_api_key
       example: register_passkey
     Email:
       type: string
@@ -4885,6 +5119,8 @@ components:
             - vat_regime_missing
             - vat_regime_mismatch
             - draft_changed
+            - idempotency_conflict
+            - quote_gone
             - not_draft
             - validation_failed
             - last_owner
@@ -6015,6 +6251,88 @@ components:
       properties:
         revision: { type: integer, format: int64, example: 1 }
       required: [revision]
+    QuoteReceipt:
+      type: object
+      required: [quote_id, review_url]
+      properties:
+        quote_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        review_url: { type: string, format: uri, example: "https://app.example.com/de-DE/businesses/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e/quotes/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f" }
+    QuoteDiscount:
+      type: object
+      description: Supply exactly one percentage or amount. A handover key also requires a reason.
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 1000, description: Nonblank after trimming., example: Volume discount }
+        percent_permyriad: { type: integer, format: int32, minimum: 1, maximum: 10000, description: "1000 is 10 %.", example: 1000 }
+        amount_cents: { type: integer, format: int64, minimum: 1, maximum: 10000000000, example: 2500 }
+    QuoteLineInput:
+      type: object
+      description: One line of a draft.
+      properties:
+        description: { type: string, maxLength: 1000, example: Consulting }
+        quantity_thousandths:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000
+          description: "2500 is 2.5."
+          example: 2500
+        unit:
+          type: string
+          enum: [piece, hour, day, month, kilometer, flat_rate]
+          description: The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+          example: hour
+        unit_price_cents:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 10000000000
+          example: 9000
+        vat_rate_permyriad:
+          type: integer
+          format: int32
+          description: "1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700."
+          example: 1900
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
+      required: [description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad]
+    QuoteLine:
+      type: object
+      description: One line with its net amount.
+      properties:
+        description: { type: string, maxLength: 1000, example: Consulting }
+        quantity_thousandths:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 1000000000
+          description: "2500 is 2.5."
+          example: 2500
+        unit:
+          type: string
+          enum: [piece, hour, day, month, kilometer, flat_rate]
+          description: The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+          example: hour
+        unit_price_cents:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 10000000000
+          example: 9000
+        vat_rate_permyriad:
+          type: integer
+          format: int32
+          description: "1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700."
+          example: 1900
+        position: { type: integer, format: int32, example: 1 }
+        net_cents: { type: integer, format: int64, example: 22500, description: After the discount of the line. }
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
+      required:
+        - description
+        - quantity_thousandths
+        - unit
+        - unit_price_cents
+        - vat_rate_permyriad
+        - position
+        - net_cents
     QuoteInput:
       type: object
       description: A draft of a quote. The language is the one of the customer when it is left out.
@@ -6027,8 +6345,8 @@ components:
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
-        lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
-        discount: { $ref: "#/components/schemas/Discount" }
+        lines: { type: array, items: { $ref: "#/components/schemas/QuoteLineInput" }, maxItems: 200 }
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
       required: [customer_id, lines]
     QuoteUpdate:
       type: object
@@ -6042,8 +6360,8 @@ components:
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
-        lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
-        discount: { $ref: "#/components/schemas/Discount" }
+        lines: { type: array, items: { $ref: "#/components/schemas/QuoteLineInput" }, maxItems: 200 }
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
         revision: { type: integer, format: int64, example: 1 }
       required: [customer_id, lines, revision]
     Quote:
@@ -6065,8 +6383,8 @@ components:
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
         tax_exemption_reason: { type: string, maxLength: 1000, example: "", description: The printed reason of the case exempt. }
-        lines: { type: array, items: { $ref: "#/components/schemas/Line" } }
-        discount: { $ref: "#/components/schemas/Discount" }
+        lines: { type: array, items: { $ref: "#/components/schemas/QuoteLine" } }
+        discount: { $ref: "#/components/schemas/QuoteDiscount" }
         totals: { $ref: "#/components/schemas/Totals" }
         invoices: { type: array, items: { $ref: "#/components/schemas/DocumentReference" }, description: "The invoices made from the quote, the newest first." }
         save_vat_regime:

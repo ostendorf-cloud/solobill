@@ -11,7 +11,12 @@ describe('settings', () => {
           ['business', 'business', 'vat', 'numbers'],
           ['accounts', 'accounts'],
           ['members', 'members'],
-          ...(role === 'owner' ? [['mail', 'mail']] : []),
+          ...(role === 'owner'
+            ? [
+                ['handover', 'handover'],
+                ['mail', 'mail'],
+              ]
+            : []),
           ['import', 'import'],
           ['data', 'export'],
         ])

@@ -91,7 +91,7 @@ const getDocument = `-- name: GetDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
+    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 `
 
@@ -129,6 +129,7 @@ type GetDocumentRow struct {
 	Cancellation             bool
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	DiscountReason           *string
 	BuyerReference           string
 	TaxCase                  string
 	TaxExemptionReason       string
@@ -173,6 +174,7 @@ func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDo
 		&i.Cancellation,
 		&i.DiscountPercentPermyriad,
 		&i.DiscountAmountCents,
+		&i.DiscountReason,
 		&i.BuyerReference,
 		&i.TaxCase,
 		&i.TaxExemptionReason,
@@ -250,12 +252,12 @@ func (q *Queries) HasIssuedDocument(ctx context.Context, arg HasIssuedDocumentPa
 const insertDocument = `-- name: InsertDocument :exec
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
     service_date_to, due_date, payment_terms, notes, customer_reference, revision, valid_until, source_quote_id,
-    corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents,
+    corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents, discount_reason,
     buyer_reference, tax_case, tax_exemption_reason, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override)
 VALUES ($1, $2, $12, 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $13,
     $14, $15, $16, $17,
-    $18, $19, $20, $21,
-    $22, $23, $24, $25, $26, $27, $28, $29)
+    $18, $19, $20, $21, $22,
+    $23, $24, $25, $26, $27, $28, $29, $30)
 `
 
 type InsertDocumentParams struct {
@@ -278,6 +280,7 @@ type InsertDocumentParams struct {
 	Cancellation             bool
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	DiscountReason           *string
 	BuyerReference           string
 	TaxCase                  string
 	TaxExemptionReason       string
@@ -311,6 +314,7 @@ func (q *Queries) InsertDocument(ctx context.Context, arg InsertDocumentParams) 
 		arg.Cancellation,
 		arg.DiscountPercentPermyriad,
 		arg.DiscountAmountCents,
+		arg.DiscountReason,
 		arg.BuyerReference,
 		arg.TaxCase,
 		arg.TaxExemptionReason,
@@ -357,8 +361,8 @@ func (q *Queries) InsertDocumentXML(ctx context.Context, arg InsertDocumentXMLPa
 
 const insertLine = `-- name: InsertLine :exec
 INSERT INTO document_lines (id, business_id, document_id, position, description, quantity_thousandths, unit,
-    unit_price_cents, vat_rate_permyriad, discount_percent_permyriad, discount_amount_cents)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+    unit_price_cents, vat_rate_permyriad, discount_percent_permyriad, discount_amount_cents, discount_reason)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 `
 
 type InsertLineParams struct {
@@ -373,6 +377,7 @@ type InsertLineParams struct {
 	VatRatePermyriad         int32
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	DiscountReason           *string
 }
 
 func (q *Queries) InsertLine(ctx context.Context, arg InsertLineParams) error {
@@ -388,6 +393,7 @@ func (q *Queries) InsertLine(ctx context.Context, arg InsertLineParams) error {
 		arg.VatRatePermyriad,
 		arg.DiscountPercentPermyriad,
 		arg.DiscountAmountCents,
+		arg.DiscountReason,
 	)
 	return err
 }
@@ -639,7 +645,7 @@ func (q *Queries) ListInvoicesOfQuote(ctx context.Context, arg ListInvoicesOfQuo
 
 const listLines = `-- name: ListLines :many
 SELECT position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad,
-    discount_percent_permyriad, discount_amount_cents
+    discount_percent_permyriad, discount_amount_cents, discount_reason
 FROM document_lines WHERE business_id = $1 AND document_id = $2
 ORDER BY position
 LIMIT 200
@@ -659,6 +665,7 @@ type ListLinesRow struct {
 	VatRatePermyriad         int32
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	DiscountReason           *string
 }
 
 func (q *Queries) ListLines(ctx context.Context, arg ListLinesParams) ([]ListLinesRow, error) {
@@ -679,6 +686,7 @@ func (q *Queries) ListLines(ctx context.Context, arg ListLinesParams) ([]ListLin
 			&i.VatRatePermyriad,
 			&i.DiscountPercentPermyriad,
 			&i.DiscountAmountCents,
+			&i.DiscountReason,
 		); err != nil {
 			return nil, err
 		}
@@ -750,7 +758,7 @@ const lockDocument = `-- name: LockDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
+    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 FOR UPDATE
 `
@@ -789,6 +797,7 @@ type LockDocumentRow struct {
 	Cancellation             bool
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	DiscountReason           *string
 	BuyerReference           string
 	TaxCase                  string
 	TaxExemptionReason       string
@@ -833,6 +842,7 @@ func (q *Queries) LockDocument(ctx context.Context, arg LockDocumentParams) (Loc
 		&i.Cancellation,
 		&i.DiscountPercentPermyriad,
 		&i.DiscountAmountCents,
+		&i.DiscountReason,
 		&i.BuyerReference,
 		&i.TaxCase,
 		&i.TaxExemptionReason,
@@ -907,6 +917,27 @@ func (q *Queries) NextNumber(ctx context.Context, arg NextNumberParams) (int64, 
 	return last_number, err
 }
 
+const quoteRequest = `-- name: QuoteRequest :one
+SELECT request_digest, document_id FROM quote_requests WHERE business_id = $1 AND request_key = $2
+`
+
+type QuoteRequestParams struct {
+	BusinessID uuid.UUID
+	RequestKey uuid.UUID
+}
+
+type QuoteRequestRow struct {
+	RequestDigest []byte
+	DocumentID    *uuid.UUID
+}
+
+func (q *Queries) QuoteRequest(ctx context.Context, arg QuoteRequestParams) (QuoteRequestRow, error) {
+	row := q.db.QueryRow(ctx, quoteRequest, arg.BusinessID, arg.RequestKey)
+	var i QuoteRequestRow
+	err := row.Scan(&i.RequestDigest, &i.DocumentID)
+	return i, err
+}
+
 const raiseCounter = `-- name: RaiseCounter :one
 INSERT INTO document_numbers (id, business_id, type, year, last_number) VALUES ($1, $2, 'invoice', $3, $4)
 ON CONFLICT (business_id, type, year) DO UPDATE SET last_number = excluded.last_number, updated_at = now()
@@ -933,12 +964,39 @@ func (q *Queries) RaiseCounter(ctx context.Context, arg RaiseCounterParams) (int
 	return last_number, err
 }
 
+const reserveQuote = `-- name: ReserveQuote :execrows
+INSERT INTO quote_requests (id, business_id, request_key, request_digest, document_id)
+VALUES ($1, $2, $3, $4, $5) ON CONFLICT (business_id, request_key) DO NOTHING
+`
+
+type ReserveQuoteParams struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	RequestKey    uuid.UUID
+	RequestDigest []byte
+	DocumentID    *uuid.UUID
+}
+
+func (q *Queries) ReserveQuote(ctx context.Context, arg ReserveQuoteParams) (int64, error) {
+	result, err := q.db.Exec(ctx, reserveQuote,
+		arg.ID,
+		arg.BusinessID,
+		arg.RequestKey,
+		arg.RequestDigest,
+		arg.DocumentID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const updateDraft = `-- name: UpdateDraft :exec
 UPDATE documents SET customer_id = $3, vat_regime = $4, language = $5, service_date_from = $6, service_date_to = $7,
     due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, valid_until = $12,
     discount_percent_permyriad = $13,
-    discount_amount_cents = $14, buyer_reference = $15,
-    tax_case = $16, tax_exemption_reason = $17, subject = $18, payment_term_id = $19, payment_days = $20, payment_date = $21, cash_account_id = $22, payment_text_override = $23, payment_date_override = $24, revision = revision + 1, updated_at = now()
+    discount_amount_cents = $14, discount_reason = $15, buyer_reference = $16,
+    tax_case = $17, tax_exemption_reason = $18, subject = $19, payment_term_id = $20, payment_days = $21, payment_date = $22, cash_account_id = $23, payment_text_override = $24, payment_date_override = $25, revision = revision + 1, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft'
 `
 
@@ -957,6 +1015,7 @@ type UpdateDraftParams struct {
 	ValidUntil               *time.Time
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	DiscountReason           *string
 	BuyerReference           string
 	TaxCase                  string
 	TaxExemptionReason       string
@@ -985,6 +1044,7 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) error 
 		arg.ValidUntil,
 		arg.DiscountPercentPermyriad,
 		arg.DiscountAmountCents,
+		arg.DiscountReason,
 		arg.BuyerReference,
 		arg.TaxCase,
 		arg.TaxExemptionReason,

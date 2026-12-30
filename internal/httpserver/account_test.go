@@ -102,8 +102,6 @@ func TestTheOfferedMethods(t *testing.T) {
 	owner := f.person(ada)
 	for _, r := range []request{
 		{method: http.MethodPost, path: "/v1/accounts", body: signup},
-		{method: http.MethodGet, path: "/v1/accounts/current/api-keys"},
-		{method: http.MethodPost, path: "/v1/accounts/current/api-keys", body: object{"name": "n", "scope": "s"}},
 		{method: http.MethodPost, path: "/v1/password-resets", body: object{"email": ada}},
 		{method: http.MethodPost, path: "/v1/email-sign-ins", body: object{"email": ada}},
 		{method: http.MethodPost, path: "/v1/invitations", body: object{}},
@@ -856,7 +854,7 @@ func TestTheAccountRoutesOfTheContract(t *testing.T) {
 		case strings.TrimSpace(line) == "- accounts" || strings.TrimSpace(line) == "tags: [accounts]":
 			routes++
 			at := strings.NewReplacer("{provider}", auth.ProviderID, "{credentialId}", "AQID",
-				"{account_id}", uuid.NewString(), "{picture_version}", uuid.NewString()).Replace(path)
+				"{id}", uuid.NewString(), "{account_id}", uuid.NewString(), "{picture_version}", uuid.NewString()).Replace(path)
 			w := f.do(request{method: method, path: at, origin: appURL, body: object{}, client: fmt.Sprintf("192.0.2.%d", routes)})
 			if w.Code == http.StatusNotFound || w.Code == http.StatusMethodNotAllowed || w.Code >= 500 {
 				t.Errorf("%s %s = %d %s", method, path, w.Code, w.Body)
@@ -1219,5 +1217,65 @@ func TestInvitationDuringAccountDeletion(t *testing.T) {
 	}
 	if exists := len(f.rows("SELECT id::text FROM businesses WHERE id=$1", owner.id)) != 0; exists != joined {
 		t.Fatal("unexpected business after cleanup")
+	}
+}
+
+const keysPath = "/v1/accounts/current/api-keys"
+
+func TestHandoverKeys(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	input := object{"name": "Casecount", "scope": "quote-handover:" + s.id}
+	if w := s.do(http.MethodPost, keysPath, object{"name": "Casecount", "scope": "quote-handover:" + uuid.NewString()}); w.Code != http.StatusForbidden {
+		t.Fatalf("grant outside the business = %d", w.Code)
+	}
+	w := s.do(http.MethodPost, keysPath, input)
+	var grant struct {
+		Key    struct{ ID string }
+		Secret string
+	}
+	if w.Code != http.StatusCreated || w.Header().Get("Cache-Control") != "no-store" || json.Unmarshal(w.Body.Bytes(), &grant) != nil || grant.Secret == "" || grant.Key.ID == "" {
+		t.Fatalf("grant = %d %s", w.Code, problemCode(w))
+	}
+	list := s.do(http.MethodGet, keysPath, nil)
+	if list.Code != http.StatusOK || strings.Contains(list.Body.String(), grant.Secret) || !strings.Contains(list.Body.String(), grant.Key.ID) {
+		t.Error("expected key metadata only")
+	}
+	if got := s.do(http.MethodDelete, keysPath+"/"+grant.Key.ID, nil).Code; got != http.StatusNoContent {
+		t.Fatalf("revoke = %d", got)
+	}
+	if strings.Contains(s.do(http.MethodGet, keysPath, nil).Body.String(), grant.Key.ID) {
+		t.Error("revoked key still listed")
+	}
+}
+
+func TestHandoverProofAndExpiry(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	input := object{"name": "Casecount", "scope": "quote-handover:" + s.id, "expires_at": f.clock.Now().Add(time.Minute)}
+	for _, r := range []request{
+		{origin: appURL}, {cookies: s.cookies, origin: "https://other.example.com"}, {cookies: s.cookies, origin: appURL, csrf: "invalid"},
+	} {
+		r.method, r.path, r.body = http.MethodPost, keysPath, input
+		if got := f.do(r).Code; got != 401 && got != 403 {
+			t.Fatalf("unproven key creation = %d", got)
+		}
+	}
+	var grant struct{ Secret string }
+	w := s.do(http.MethodPost, keysPath, input)
+	if w.Code != 201 || json.Unmarshal(w.Body.Bytes(), &grant) != nil || grant.Secret == "" {
+		t.Fatalf("create expiring key = %d", w.Code)
+	}
+	f.clock.Advance(time.Minute)
+	if got := s.handover(grant.Secret, uuid.NewString(), []byte("{}")).Code; got != 401 {
+		t.Fatalf("expired key = %d", got)
+	}
+	f.clock.Advance(time.Hour)
+	delete(input, "expires_at")
+	w = s.do(http.MethodPost, keysPath, input)
+	if w.Code != 403 || problemCode(w) != "fresh_authentication_required" {
+		t.Errorf("stale proof = %d %s", w.Code, problemCode(w))
 	}
 }

@@ -1,6 +1,52 @@
 // Generated from api/openapi.yaml by `task generate:web-client`. Do not edit.
 
 export interface paths {
+    "/v1/accounts/current/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List your API keys
+         * @description Return unrevoked keys in UUID order, including expired keys. Omit cursor for the first page.
+         */
+        get: operations["ListAPIKeys"];
+        put?: never;
+        /**
+         * Create an API key
+         * @description Supply a nonblank name and scope without control characters and an optional future expiry.
+         *     Only a current owner can grant quote-handover:<business_uuid>. Other scopes return 403.
+         *     Supply the trusted Origin and session CSRF proof. Copy the secret once.
+         */
+        post: operations["CreateAPIKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/accounts/current/api-keys/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke an API key
+         * @description Supply the trusted Origin and session CSRF proof. Only the creating account while still an owner can revoke. Ignore absent, revoked and foreign IDs.
+         */
+        delete: operations["RevokeAPIKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/accounts/current/profile": {
         parameters: {
             query?: never;
@@ -1420,7 +1466,10 @@ export interface paths {
         put?: never;
         /**
          * Create a draft
-         * @description Owners and members. The draft takes the VAT regime of today.
+         * @description Owners and members can save drafts with a session. The draft takes today's VAT regime.
+         *     A handover key requires a UUID and a reason on every discount. Repeat the same key and input
+         *     to get the same receipt, even after issue. Changed input returns 409 idempotency_conflict.
+         *     An identical retry after deletion returns 410 quote_gone. Review requires sign-in.
          */
         post: operations["createQuote"];
         delete?: never;
@@ -4097,11 +4146,78 @@ export interface components {
          * @example 123456
          */
         AuthenticatorCode: string;
+        APIKeyInput: {
+            challenge?: components["schemas"]["ChallengeValue"];
+            /** @example synthetic example */
+            current_password?: string;
+            totp_code?: components["schemas"]["AuthenticatorCode"];
+            /**
+             * @description Ten or twenty Crockford characters after removing ASCII spaces and hyphens.
+             * @example abcde-23456
+             */
+            recovery_code?: string;
+            /** @example Reports */
+            name: string;
+            /** @example quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e */
+            scope: string;
+            /**
+             * Format: date-time
+             * @example 2031-01-01T00:00:00Z
+             */
+            expires_at?: string;
+        };
+        APIKey: {
+            /** @example Reports */
+            name: string;
+            /** @example quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e */
+            scope: string;
+            /**
+             * Format: date-time
+             * @example 2031-01-01T00:00:00Z
+             */
+            expires_at?: string;
+            /**
+             * Format: uuid
+             * @example 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @example 2030-01-01T00:00:00Z
+             */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @example 2030-01-01T00:00:00Z
+             */
+            updated_at: string;
+            /**
+             * Format: date-time
+             * @example 2030-01-01T00:00:00Z
+             */
+            last_used_at?: string;
+        };
+        APIKeys: {
+            items: components["schemas"]["APIKey"][];
+            /**
+             * @description Empty on the final page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        APIKeyGrant: {
+            key: components["schemas"]["APIKey"];
+            /**
+             * @description Copy once. Never log this value.
+             * @example redacted
+             */
+            secret: string;
+        };
         /**
          * @example register_passkey
          * @enum {string}
          */
-        CredentialOperation: "register_passkey" | "remove_passkey" | "link_oidc" | "unlink_oidc" | "change_password" | "setup_totp" | "disable_totp" | "regenerate_codes";
+        CredentialOperation: "register_passkey" | "remove_passkey" | "link_oidc" | "unlink_oidc" | "change_password" | "setup_totp" | "disable_totp" | "regenerate_codes" | "create_api_key";
         /**
          * @description At most 254 UTF-8 bytes before trimming whitespace.
          * @example reader@example.com
@@ -4138,7 +4254,7 @@ export interface components {
              * @example vat_regime_mismatch
              * @enum {string}
              */
-            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "logo_unreadable" | "logo_not_printable" | "logo_too_many_pixels" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed" | "bank_file_unreadable" | "bank_file_columns" | "bank_file_account" | "bank_file_currency" | "already_imported" | "already_matched" | "import_refused" | "import_unreadable" | "filed_figures_differ" | "bank_connection_off" | "bank_application_missing" | "bank_application_exists" | "bank_application_in_use" | "bank_application_rejected" | "bank_application_unreadable" | "bank_unknown" | "bank_unavailable" | "bank_rate_limited" | "bank_connection_not_active" | "bank_account_mismatch" | "bank_sync_limit" | "push_off";
+            code: "invalid_request" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "too_large" | "rate_limited" | "unavailable" | "internal" | "vat_regime_missing" | "vat_regime_mismatch" | "draft_changed" | "idempotency_conflict" | "quote_gone" | "not_draft" | "validation_failed" | "last_owner" | "already_member" | "already_invited" | "number_series_locked" | "number_series_lower" | "number_format_locked" | "number_taken" | "archived" | "not_issued" | "not_an_e_invoice" | "invoice_canceled" | "correction_base_changed" | "already_reversed" | "refund_too_high" | "open_amount_changed" | "file_store_unavailable" | "logo_unreadable" | "logo_not_printable" | "logo_too_many_pixels" | "file_type_not_allowed" | "pool_mixed" | "asset_exists" | "asset_disposed" | "asset_limit_reached" | "year_closed" | "year_not_closable" | "figures_changed" | "bank_file_unreadable" | "bank_file_columns" | "bank_file_account" | "bank_file_currency" | "already_imported" | "already_matched" | "import_refused" | "import_unreadable" | "filed_figures_differ" | "bank_connection_off" | "bank_application_missing" | "bank_application_exists" | "bank_application_in_use" | "bank_application_rejected" | "bank_application_unreadable" | "bank_unknown" | "bank_unavailable" | "bank_rate_limited" | "bank_connection_not_active" | "bank_account_mismatch" | "bank_sync_limit" | "push_off";
             /** @example Save the draft again. */
             detail?: string;
             errors?: components["schemas"]["FieldError"][];
@@ -6284,6 +6400,106 @@ export interface components {
              */
             revision: number;
         };
+        QuoteReceipt: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            quote_id: string;
+            /**
+             * Format: uri
+             * @example https://app.example.com/de-DE/businesses/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e/quotes/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f
+             */
+            review_url: string;
+        };
+        /** @description Supply exactly one percentage or amount. A handover key also requires a reason. */
+        QuoteDiscount: {
+            /**
+             * @description Nonblank after trimming.
+             * @example Volume discount
+             */
+            reason?: string;
+            /**
+             * Format: int32
+             * @description 1000 is 10 %.
+             * @example 1000
+             */
+            percent_permyriad?: number;
+            /**
+             * Format: int64
+             * @example 2500
+             */
+            amount_cents?: number;
+        };
+        /** @description One line of a draft. */
+        QuoteLineInput: {
+            /** @example Consulting */
+            description: string;
+            /**
+             * Format: int64
+             * @description 2500 is 2.5.
+             * @example 2500
+             */
+            quantity_thousandths: number;
+            /**
+             * @description The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+             * @example hour
+             * @enum {string}
+             */
+            unit: "piece" | "hour" | "day" | "month" | "kilometer" | "flat_rate";
+            /**
+             * Format: int64
+             * @example 9000
+             */
+            unit_price_cents: number;
+            /**
+             * Format: int32
+             * @description 1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700.
+             * @example 1900
+             */
+            vat_rate_permyriad: number;
+            discount?: components["schemas"]["QuoteDiscount"];
+        };
+        /** @description One line with its net amount. */
+        QuoteLine: {
+            /** @example Consulting */
+            description: string;
+            /**
+             * Format: int64
+             * @description 2500 is 2.5.
+             * @example 2500
+             */
+            quantity_thousandths: number;
+            /**
+             * @description The unit. The e-invoice codes are piece C62, hour HUR, day DAY, month MON, kilometer KMT and flat_rate LS.
+             * @example hour
+             * @enum {string}
+             */
+            unit: "piece" | "hour" | "day" | "month" | "kilometer" | "flat_rate";
+            /**
+             * Format: int64
+             * @example 9000
+             */
+            unit_price_cents: number;
+            /**
+             * Format: int32
+             * @description 1900 is 19 %. kleinunternehmer allows 0, standard allows 1900 and 700.
+             * @example 1900
+             */
+            vat_rate_permyriad: number;
+            /**
+             * Format: int32
+             * @example 1
+             */
+            position: number;
+            /**
+             * Format: int64
+             * @description After the discount of the line.
+             * @example 22500
+             */
+            net_cents: number;
+            discount?: components["schemas"]["QuoteDiscount"];
+        };
         /** @description A draft of a quote. The language is the one of the customer when it is left out. */
         QuoteInput: {
             /**
@@ -6319,8 +6535,8 @@ export interface components {
              * @example
              */
             tax_exemption_reason?: string;
-            lines: components["schemas"]["LineInput"][];
-            discount?: components["schemas"]["Discount"];
+            lines: components["schemas"]["QuoteLineInput"][];
+            discount?: components["schemas"]["QuoteDiscount"];
         };
         /** @description A draft of a quote and the revision the person saw. */
         QuoteUpdate: {
@@ -6357,8 +6573,8 @@ export interface components {
              * @example
              */
             tax_exemption_reason?: string;
-            lines: components["schemas"]["LineInput"][];
-            discount?: components["schemas"]["Discount"];
+            lines: components["schemas"]["QuoteLineInput"][];
+            discount?: components["schemas"]["QuoteDiscount"];
             /**
              * Format: int64
              * @example 1
@@ -6431,8 +6647,8 @@ export interface components {
              * @example
              */
             tax_exemption_reason: string;
-            lines: components["schemas"]["Line"][];
-            discount?: components["schemas"]["Discount"];
+            lines: components["schemas"]["QuoteLine"][];
+            discount?: components["schemas"]["QuoteDiscount"];
             totals: components["schemas"]["Totals"];
             /** @description The invoices made from the quote, the newest first. */
             invoices: components["schemas"]["DocumentReference"][];
@@ -7593,6 +7809,119 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ListAPIKeys: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Maximum number of keys to return.
+                 * @example 10
+                 */
+                limit?: number;
+                /**
+                 * @description The nonempty next_cursor from the previous page.
+                 * @example 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+                 */
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of public metadata. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIKeys"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    CreateAPIKey: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["APIKeyInput"];
+            };
+        };
+        responses: {
+            /** @description Public metadata and the one-time bearer. */
+            201: {
+                headers: {
+                    /** @description Prevent storage of the secret. */
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APIKeyGrant"];
+                };
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            409: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            415: components["responses"]["AccountProblem"];
+            429: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
+    RevokeAPIKey: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description The address of the web app, which the browser sends.
+                 * @example https://app.example.com
+                 */
+                Origin: components["parameters"]["origin"];
+            };
+            path: {
+                /**
+                 * @description Key UUID.
+                 * @example 54e54171-64ac-4739-a5b1-bb88ee9a78a3
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No matching active key remains for this account. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AccountProblem"];
+            401: components["responses"]["AccountProblem"];
+            403: components["responses"]["AccountProblem"];
+            404: components["responses"]["AccountProblem"];
+            413: components["responses"]["AccountProblem"];
+            500: components["responses"]["AccountProblem"];
+        };
+    };
     getProfile: {
         parameters: {
             query?: never;
@@ -10425,7 +10754,13 @@ export interface operations {
     createQuote: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /**
+                 * @description One UUID per handover. Required only for bearer requests.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 /**
                  * @description The business.
@@ -10442,6 +10777,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description Handover receipt for a new or repeated request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteReceipt"];
+                };
+            };
             /** @description Created. */
             201: {
                 headers: {
@@ -10456,6 +10800,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            410: components["responses"]["Problem"];
         };
     };
     getQuote: {

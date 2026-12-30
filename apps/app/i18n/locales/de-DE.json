@@ -276,6 +276,8 @@
       "unavailable": "Der Server kann das gerade nicht ausführen. Versuche es in ein paar Minuten erneut.",
       "vatRegimeMissing": "Für diesen Tag gilt kein Umsatzsteuer-Zeitraum. Ein Inhaber muss unter Einstellungen, Umsatzsteuer einen anlegen.",
       "vatRegimeMismatch": "Die Umsatzsteuer-Regelung hat sich seit dem Speichern geändert. Speichere den Entwurf erneut, prüfe die Summen und stelle ihn dann aus.",
+      "idempotencyConflict": "Dieser Anfrageschlüssel wurde für ein anderes Angebot verwendet.",
+      "quoteGone": "Dieser Entwurf wurde gelöscht.",
       "draftChanged": "Jemand anderes hat diesen Entwurf inzwischen gespeichert. Lade ihn neu und wiederhole deine Änderungen.",
       "notDraft": "Dieses Dokument ist schon ausgestellt und lässt sich nicht mehr ändern.",
       "validationFailed": "Das Dokument lässt sich noch nicht ausstellen. Ergänze oder korrigiere diese Felder.",
@@ -675,6 +677,8 @@
     "imported": "Importiert"
   },
   "discount": {
+    "lineReason": "Grund für den Positionsrabatt",
+    "documentReason": "Grund für den Gesamtrabatt",
     "line": "Rabatt auf die Position",
     "document": "Rabatt auf das ganze Dokument",
     "none": "Kein Rabatt",
@@ -1611,5 +1615,29 @@
     "remove": "Bedingung entfernen",
     "save": "Zahlungsbedingungen speichern",
     "saved": "Zahlungsbedingungen gespeichert."
+  },
+  "handover": {
+    "search": "Schlüssel nach Namen suchen",
+    "noMatch": "Keine passenden Schlüssel.",
+    "passkeyFailed": "Die Bestätigung mit dem Passkey ist fehlgeschlagen. Versuche es erneut oder melde dich erneut an und nutze die aktuelle Anmeldung.",
+    "title": "Angebotsübergabe",
+    "description": "Mit einem Schlüssel kann Casecount Kunden dieses Unternehmens lesen und Angebotsentwürfe anlegen. Nur du kannst deine Schlüssel widerrufen, solange du Inhaber bist.",
+    "create": "Schlüssel erstellen",
+    "empty": "Noch keine Schlüssel",
+    "creator": "Du siehst nur Schlüssel, die du selbst für dieses Unternehmen erstellt hast.",
+    "created": "Erstellt am {date}",
+    "expires": "Gültig bis {date}",
+    "used": "Zuletzt verwendet am {date}",
+    "revoke": "Schlüssel widerrufen",
+    "proof": "Nutze eine aktuelle Anmeldung oder einen Passkey. Liegt deine Anmeldung länger zurück, melde dich erneut an.",
+    "name": "Name des Schlüssels",
+    "expiry": "Ablauf in Ortszeit (optional)",
+    "otp": "Nur wenn du eine Authenticator-App verwendest.",
+    "copy": "Schlüssel kopieren",
+    "once": "Hinterlege den Schlüssel sicher in Casecount. Nach dem Schließen kannst du ihn nicht mehr sehen.",
+    "copied": "Schlüssel kopiert.",
+    "manual": "Markiere den Schlüssel und kopiere ihn von Hand.",
+    "confirm": "{name} widerrufen?",
+    "stop": "Casecount verliert mit diesem Schlüssel sofort den Zugriff. Bestehende Angebote bleiben in Solobill."
   }
 }

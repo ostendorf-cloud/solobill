@@ -51,6 +51,7 @@ var exceptions = map[string]string{
 // internalTables have a business_id and are not exported: they hold how solobill reaches the bank,
 // not books.
 var internalTables = map[string]string{
+	"quote_requests":           "retry metadata for quote creation",
 	"mail_settings":            "relay credentials",
 	"mail_templates":           "private correspondence defaults",
 	"mail_attempts":            "temporary correspondence history",
@@ -209,9 +210,29 @@ func TestEveryColumnOfEveryTableIsExported(t *testing.T) {
 func TestTheArchive(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
+	if _, err := f.owner.Exec(t.Context(), `INSERT INTO customers (id,business_id,name,name_line2,street,postal_code,city,country_code,email,vat_id,language)
+ VALUES (uuidv7(),'`+bizA+`','C','','','','','DE','','','de-DE');
+ INSERT INTO documents (id,business_id,type,state,customer_id,vat_regime,language,payment_terms,notes,customer_reference,revision,discount_amount_cents,discount_reason)
+ SELECT uuidv7(),business_id,'offer','draft',id,'kleinunternehmer','de-DE','','','',1,10,'Volume' FROM customers;
+ INSERT INTO document_lines (id,business_id,document_id,position,description,quantity_thousandths,unit,unit_price_cents,vat_rate_permyriad,discount_amount_cents,discount_reason)
+ SELECT uuidv7(),business_id,id,1,'service',1000,'hour',100,0,5,'Service' FROM documents`); err != nil {
+		t.Fatal(err)
+	}
 	files, names, err := f.export(t)
 	if err != nil {
 		t.Fatal(err)
+	}
+
+	for file, want := range map[string]string{"documents.csv": "Volume", "document_lines.csv": "Service"} {
+		reader := csv.NewReader(bytes.NewReader(files[file]))
+		reader.Comma = ';'
+		rows, err := reader.ReadAll()
+		if err != nil || len(rows) != 2 {
+			t.Fatalf("%s rows = %v, %v", file, rows, err)
+		}
+		if i := slices.Index(rows[0], "discount_reason"); i < 0 || rows[1][i] != want {
+			t.Errorf("%s missing reason %q: %v", file, want, rows)
+		}
 	}
 
 	// index.xml names every CSV and its columns in order.

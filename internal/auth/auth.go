@@ -142,6 +142,10 @@ func New(o Options) (*Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("set up the accounts: %w", err)
 	}
+	service, err = service.WithAPIKeys(accounts.APIKeyConfig{Prefix: "solobill_", Create: s.grantKey, Use: s.useKey})
+	if err != nil {
+		return nil, fmt.Errorf("set up API keys: %w", err)
+	}
 	// Nobody else sees a name or a picture.
 	service, err = service.WithProfiles(func(_ context.Context, viewer accounts.Account, target uuid.UUID) bool { return viewer.ID == target })
 	if err != nil {
@@ -414,8 +418,9 @@ func (s *Service) join(ctx context.Context, userID uuid.UUID, i sqlcgen.OpenInvi
 
 // User is a signed-in person.
 type User struct {
-	ID    uuid.UUID
-	Email string
+	Handover bool
+	ID       uuid.UUID
+	Email    string
 	// Name is what the provider said before the shared accounts, empty for everyone who came later.
 	Name string
 	csrf [sha256.Size]byte
@@ -479,4 +484,24 @@ func (s *Service) Profile(ctx context.Context, id uuid.UUID) (accounts.ProfileEx
 		return p, fmt.Errorf("read the profile: %w", err)
 	}
 	return p, nil
+}
+
+// AuthenticateKey accepts one bearer without a browser session.
+func (s *Service) AuthenticateKey(r *http.Request, permission string) (User, error) {
+	values := r.Header.Values("Authorization")
+	if len(values) != 1 || len(r.CookiesNamed(s.names.session)) != 0 || len(r.CookiesNamed(sessionCookie)) != 0 {
+		return User{}, ErrUnauthenticated
+	}
+	scheme, token, ok := strings.Cut(values[0], " ")
+	if !ok || !strings.EqualFold(scheme, "Bearer") {
+		return User{}, ErrUnauthenticated
+	}
+	p, err := s.current.Load().service.VerifyAPIKey(r.Context(), token, r.PathValue("business_id"), permission)
+	if errors.Is(err, accounts.ErrUnauthorized) {
+		return User{}, ErrUnauthenticated
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("verify API key: %w", err)
+	}
+	return User{ID: p.Account.ID, Handover: true}, nil
 }

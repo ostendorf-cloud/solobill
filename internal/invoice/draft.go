@@ -3,7 +3,10 @@
 package invoice
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -144,12 +147,12 @@ func (s *Service) regimeDay(ctx context.Context, q *sqlcgen.Queries, business uu
 
 // Create adds a draft.
 func (s *Service) Create(ctx context.Context, business, actor uuid.UUID, d Draft, allowed tenant.Check) (View, error) {
-	return s.save(ctx, business, actor, uuid.Nil, 0, d, allowed)
+	return s.save(ctx, business, actor, uuid.Nil, 0, d, allowed, nil)
 }
 
 // Update replaces a draft that has the given revision.
 func (s *Service) Update(ctx context.Context, business, actor, id uuid.UUID, revision int64, d Draft, allowed tenant.Check) (View, error) {
-	return s.save(ctx, business, actor, id, revision, d, allowed)
+	return s.save(ctx, business, actor, id, revision, d, allowed, nil)
 }
 
 // taxCase is the tax case of the draft: a field that is left out is the domestic one.
@@ -189,11 +192,26 @@ func keepsChain(before sqlcgen.LockDocumentRow, d Draft) error {
 	return nil
 }
 
-func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revision int64, d Draft, allowed tenant.Check) (View, error) {
+func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revision int64, d Draft, allowed tenant.Check, request *handover) (View, error) {
 	var view View
 	err := db.InBusinessTx(ctx, s.Pool, business, func(q *sqlcgen.Queries) error {
 		if err := allowed(ctx, q); err != nil {
 			return err
+		}
+		if request != nil {
+			row, err := q.QuoteRequest(ctx, sqlcgen.QuoteRequestParams{BusinessID: business, RequestKey: request.key})
+			switch {
+			case db.IsNoRows(err):
+			case err != nil:
+				return fmt.Errorf("read quote request: %w", err)
+			case !bytes.Equal(row.RequestDigest, request.digest[:]):
+				return problem.New(http.StatusConflict, problem.IdempotencyConflict, "This key was used for different input")
+			case row.DocumentID == nil:
+				return problem.New(http.StatusGone, problem.QuoteGone, "The draft was deleted")
+			default:
+				view.ID = *row.DocumentID
+				return nil
+			}
 		}
 		before := sqlcgen.LockDocumentRow{Type: docpayload.TypeInvoice}
 		if s.Kind == Quotes {
@@ -265,7 +283,7 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 				PaymentDateOverride: d.PaymentDateOverride,
 				PaymentTerms:        d.PaymentTerms,
 				Notes:               d.Notes, CustomerReference: d.CustomerReference, ValidUntil: d.ValidUntil,
-				DiscountPercentPermyriad: d.Discount.PercentPermyriad, DiscountAmountCents: d.Discount.AmountCents,
+				DiscountReason: d.DiscountReason, DiscountPercentPermyriad: d.Discount.PercentPermyriad, DiscountAmountCents: d.Discount.AmountCents,
 				BuyerReference: d.BuyerReference, TaxCase: d.TaxCase, TaxExemptionReason: d.TaxExemptionReason,
 			})
 			if err == nil {
@@ -277,11 +295,24 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 		if err != nil {
 			return fmt.Errorf("store the draft: %w", err)
 		}
+		if request != nil {
+			n, err := q.ReserveQuote(ctx, sqlcgen.ReserveQuoteParams{ID: uuid.Must(uuid.NewV7()), BusinessID: business, RequestKey: request.key, RequestDigest: request.digest[:], DocumentID: &id})
+			if err != nil {
+				return fmt.Errorf("reserve quote request: %w", err)
+			}
+			if n == 0 {
+				return errConcurrentHandover
+			}
+		}
 		err = audit.Record(ctx, q, audit.Event{
 			Business: business, Actor: actor, Action: action, Entity: name, EntityID: id, Changes: changes,
 		})
 		if err != nil {
 			return err
+		}
+		if request != nil {
+			view.ID = id
+			return nil
 		}
 		view, err = s.read(ctx, q, business, id)
 		return err
@@ -303,6 +334,7 @@ func insert(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, d Draft
 	with.PaymentDateOverride = d.PaymentDateOverride
 	with.Subject = d.Subject
 	with.ValidUntil = d.ValidUntil
+	with.DiscountReason = d.DiscountReason
 	with.DiscountPercentPermyriad, with.DiscountAmountCents = d.Discount.PercentPermyriad, d.Discount.AmountCents
 	with.BuyerReference, with.TaxCase, with.TaxExemptionReason = d.BuyerReference, d.taxCase(), d.TaxExemptionReason
 	if err := q.InsertDocument(ctx, with); err != nil {
@@ -320,7 +352,7 @@ func replaceLines(ctx context.Context, q *sqlcgen.Queries, business, id uuid.UUI
 			ID: uuid.Must(uuid.NewV7()), BusinessID: business, DocumentID: id, Position: int32(i) + 1, //nolint:gosec // At most MaxLines.
 			Description: l.Description, QuantityThousandths: l.QuantityThousandths, Unit: l.Unit,
 			UnitPriceCents: l.UnitPriceCents, VatRatePermyriad: l.VATRatePermyriad,
-			DiscountPercentPermyriad: l.Discount.PercentPermyriad, DiscountAmountCents: l.Discount.AmountCents,
+			DiscountReason: l.DiscountReason, DiscountPercentPermyriad: l.Discount.PercentPermyriad, DiscountAmountCents: l.Discount.AmountCents,
 		})
 		if err != nil {
 			return fmt.Errorf("store a line: %w", err)
@@ -344,9 +376,9 @@ func draftOf(doc sqlcgen.LockDocumentRow, entered []Line) Draft {
 		},
 		PaymentTerms: doc.PaymentTerms,
 		Notes:        doc.Notes, CustomerReference: doc.CustomerReference,
-		Lines:    entered,
-		Discount: docpayload.Discount{PercentPermyriad: doc.DiscountPercentPermyriad, AmountCents: doc.DiscountAmountCents},
-		TaxCase:  doc.TaxCase, TaxExemptionReason: doc.TaxExemptionReason, BuyerReference: doc.BuyerReference,
+		Lines:          entered,
+		DiscountReason: doc.DiscountReason, Discount: docpayload.Discount{PercentPermyriad: doc.DiscountPercentPermyriad, AmountCents: doc.DiscountAmountCents},
+		TaxCase: doc.TaxCase, TaxExemptionReason: doc.TaxExemptionReason, BuyerReference: doc.BuyerReference,
 	}
 }
 
@@ -356,7 +388,7 @@ func (d Draft) audited(regime string) map[string]any {
 		"customer_id": d.CustomerID, "language": d.Language, "service_date_from": date(d.ServiceDateFrom),
 		"service_date_to": date(d.ServiceDateTo), "due_date": date(d.DueDate), "valid_until": date(d.ValidUntil),
 		"subject": d.Subject, "payment_choice": d.Choice, "payment_terms": d.PaymentTerms, "notes": d.Notes, "customer_reference": d.CustomerReference,
-		"vat_regime": regime, "discount": d.Discount,
+		"vat_regime": regime, "discount": d.Discount, "discount_reason": d.DiscountReason,
 		"tax_case": d.TaxCase, "tax_exemption_reason": d.TaxExemptionReason, "buyer_reference": d.BuyerReference,
 		// Copied into a list that is never nil, so that no line and an empty list count as the same.
 		"lines": append([]Line{}, d.Lines...),
@@ -411,4 +443,29 @@ func (s *Service) Delete(ctx context.Context, business, actor, id uuid.UUID, all
 		name := entity(doc.Type)
 		return audit.Record(ctx, q, audit.Event{Business: business, Actor: actor, Action: name + ".deleted", Entity: name, EntityID: id})
 	})
+}
+
+type handover struct {
+	key    uuid.UUID
+	digest [sha256.Size]byte
+}
+
+var errConcurrentHandover = errors.New("another request reserved this key")
+
+// Handover hashes the entered values before the customer or tax regime supplies defaults.
+func (s *Service) Handover(ctx context.Context, business, actor, key uuid.UUID, d Draft) (uuid.UUID, error) {
+	data, err := json.Marshal(d)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("encode quote input: %w", err)
+	}
+	request := handover{key: key, digest: sha256.Sum256(data)}
+	create := func() (View, error) {
+		return s.save(ctx, business, actor, uuid.Nil, 0, d, tenant.Allow(business, actor, tenant.Owner), &request)
+	}
+	v, err := create()
+	if errors.Is(err, errConcurrentHandover) {
+		// The losing draft has rolled back. Read the winner in a new transaction.
+		v, err = create()
+	}
+	return v.ID, err
 }

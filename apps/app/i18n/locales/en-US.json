@@ -276,6 +276,8 @@
       "unavailable": "The server cannot do this right now. Try again in a few minutes.",
       "vatRegimeMissing": "No VAT period applies to this day. An owner has to add one under Settings, VAT periods.",
       "vatRegimeMismatch": "The VAT regime has changed since the draft was saved. Save the draft again, check the totals and issue it.",
+      "idempotencyConflict": "This request key was used for a different quote.",
+      "quoteGone": "This draft was deleted.",
       "draftChanged": "Someone else saved this draft in the meantime. Load it again, then repeat your changes.",
       "notDraft": "This document is already issued and cannot be changed.",
       "validationFailed": "This cannot be issued yet. Fill in or correct these fields.",
@@ -675,6 +677,8 @@
     "imported": "Imported"
   },
   "discount": {
+    "lineReason": "Reason for line discount",
+    "documentReason": "Reason for document discount",
     "line": "Line discount",
     "document": "Discount on the whole document",
     "none": "No discount",
@@ -1611,5 +1615,29 @@
     "remove": "Remove term",
     "save": "Save payment terms",
     "saved": "Payment terms saved."
+  },
+  "handover": {
+    "search": "Search keys by name",
+    "noMatch": "No matching keys.",
+    "passkeyFailed": "Passkey verification failed. Try again or sign in again and use your recent sign-in.",
+    "title": "Quote handover",
+    "description": "A key lets Casecount read customers and create quote drafts for this business. Only you can revoke your keys while you remain an owner.",
+    "create": "Create key",
+    "empty": "No keys yet",
+    "creator": "You see only keys you created for this business.",
+    "created": "Created {date}",
+    "expires": "Expires {date}",
+    "used": "Last used {date}",
+    "revoke": "Revoke key",
+    "proof": "Use a recent sign-in or a passkey. If your sign-in has expired, sign in again before creating a key.",
+    "name": "Key name",
+    "expiry": "Expiry in local time (optional)",
+    "otp": "Only if you use an authenticator app.",
+    "copy": "Copy key",
+    "once": "Store this key securely in Casecount. Once you close this window you cannot see it again.",
+    "copied": "Key copied.",
+    "manual": "Select the key and copy it manually.",
+    "confirm": "Revoke {name}?",
+    "stop": "Casecount immediately loses access with this key. Existing quotes stay in Solobill."
   }
 }

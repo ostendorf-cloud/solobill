@@ -42,6 +42,19 @@ type AccountsGoAccountMailToken struct {
 	ExpiresAt time.Time
 }
 
+type AccountsGoApiKey struct {
+	ID         uuid.UUID
+	AccountID  uuid.UUID
+	Name       string
+	Scope      string
+	TokenHash  []byte
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	LastUsedAt *time.Time
+	RevokedAt  *time.Time
+	ExpiresAt  *time.Time
+}
+
 type AccountsGoOidcIdentity struct {
 	Issuer    string
 	Subject   string
@@ -406,6 +419,7 @@ type Document struct {
 	CashAccountID            *uuid.UUID
 	PaymentTextOverride      bool
 	PaymentDateOverride      bool
+	DiscountReason           *string
 }
 
 type DocumentLine struct {
@@ -422,6 +436,7 @@ type DocumentLine struct {
 	UpdatedAt                time.Time
 	DiscountPercentPermyriad *int32
 	DiscountAmountCents      *int64
+	DiscountReason           *string
 }
 
 type DocumentNumber struct {
@@ -612,6 +627,16 @@ type PushSubscription struct {
 	Locale    string
 	CreatedAt time.Time
 	UpdatedAt time.Time
+}
+
+type QuoteRequest struct {
+	ID            uuid.UUID
+	BusinessID    uuid.UUID
+	RequestKey    uuid.UUID
+	RequestDigest []byte
+	DocumentID    *uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 type SolobillInitialTerm struct {

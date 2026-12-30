@@ -48,6 +48,9 @@ func (s *Service) FromQuote(ctx context.Context, business, actor, quoteID uuid.U
 		if err != nil {
 			return d, with, err
 		}
+		for i := range entered {
+			entered[i].DiscountReason = nil
+		}
 		from := draftOf(quote, entered)
 		d = Draft{
 			Subject: from.Subject, CustomerID: from.CustomerID, Language: from.Language, CustomerReference: from.CustomerReference,

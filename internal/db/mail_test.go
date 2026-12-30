@@ -21,7 +21,7 @@ func TestMailMigrationAndExpiry(t *testing.T) {
 	database := seededConnections(t)
 	owner := connect(t, database.Owner)
 	ctx := t.Context()
-	const documents = "SELECT (to_jsonb(d) - ARRAY['subject','payment_term_id','payment_days','payment_date','cash_account_id','payment_text_override','payment_date_override'])::text FROM documents d ORDER BY id"
+	const documents = "SELECT (to_jsonb(d) - ARRAY['subject','payment_term_id','payment_days','payment_date','cash_account_id','payment_text_override','payment_date_override', 'discount_reason'])::text FROM documents d ORDER BY id"
 	before := column(t, owner, documents)
 	if err := db.MigrateDown(ctx, database.Owner, prior); err != nil {
 		t.Fatal(err)

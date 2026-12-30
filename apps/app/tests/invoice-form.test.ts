@@ -128,6 +128,26 @@ describe('discounts', () => {
 })
 
 describe('toQuoteInput', () => {
+  it('keeps reasons on quotes and drops them when removing a discount', () => {
+    const values = {
+      ...emptyQuote('de-DE'),
+      customerId: 'c1',
+      discountKind: 'percent' as const,
+      discount: '10',
+      discountReason: ' Volume ',
+    }
+    Object.assign(values.lines[0]!, {
+      price: '100',
+      discountKind: 'amount',
+      discount: '2',
+      discountReason: 'Service',
+    })
+    const saved = toQuoteInput(values, 'standard', 'de-DE').input
+    expect(saved?.discount).toEqual({ percent_permyriad: 1000, reason: 'Volume' })
+    expect(saved?.lines[0]?.discount).toEqual({ amount_cents: 200, reason: 'Service' })
+    values.lines[0]!.discountKind = 'none'
+    expect(toQuoteInput(values, 'standard', 'de-DE').input?.lines[0]).not.toHaveProperty('discount')
+  })
   it('sends the validity date and no service period', () => {
     const values = { ...emptyQuote('de-DE'), customerId: 'c1', validUntil: '2026-12-31' }
     values.lines[0]!.price = '1'
