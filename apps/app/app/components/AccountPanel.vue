@@ -46,7 +46,7 @@ const dialogOpen = computed(() =>
     (state.selected &&
       !deleting.value &&
       state.selected.action !== 'logout' &&
-      state.selected.action !== 'link_oidc') ||
+      !(state.pending && state.selected.action === 'link_oidc' && !state.verified)) ||
     codes.value,
   ),
 )

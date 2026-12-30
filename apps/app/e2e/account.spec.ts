@@ -177,6 +177,38 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await expect(button(page, text.clearName)).toBeHidden()
     })
 
+    test('can cancel and retry linking a provider after recent authentication expires', async ({
+      page,
+      context,
+      request,
+    }) => {
+      await request.post(`${apiOrigin}/__mock/account?password&unlinked`)
+      await signIn(context)
+      let refusals = 0
+      await page.route('**/v1/accounts/current/oidc/start', async (route) => {
+        if (route.request().postDataJSON().current_password === 'correct horse battery') {
+          return route.continue()
+        }
+        refusals++
+        await route.fulfill({ status: 403, json: { code: 'fresh_authentication_required' } })
+      })
+      await page.goto(`/${locale}/account`)
+      const connect = button(page, locale === 'en-US' ? /^Connect/ : /^Verbinden:/)
+      const dialog = page.getByRole('dialog')
+      const password = dialog.locator('input[type=password]')
+      await connect.click()
+      await expect(password).toBeVisible()
+      await page.keyboard.press('Escape')
+      await button(page, text.setUp).click()
+      await expect(dialog.getByRole('button', { name: text.setUp, exact: true })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await connect.click()
+      await password.fill('correct horse battery')
+      await password.press('Enter')
+      await expect(button(page, locale === 'en-US' ? /^Disconnect/ : /^Trennen:/)).toBeVisible()
+      expect(refusals).toBe(2)
+    })
+
     test('downloads the own data', async ({ page, context }) => {
       await signIn(context)
       await page.goto(`/${locale}/account`)
