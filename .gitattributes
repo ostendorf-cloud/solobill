@@ -3,6 +3,7 @@
 * text=auto eol=lf
 
 *.png binary
+apps/app/e2e/locked.pdf binary
 *.jpg binary
 *.ico binary
 *.woff2 binary
