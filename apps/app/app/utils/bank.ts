@@ -56,7 +56,7 @@ export function invoicesFor(items: InvoiceSummary[], restCents: number): Invoice
   })
 }
 
-/** The receipts to choose from: the ones without an expense first. */
+/** The receipts to choose from: unbooked receipts first. */
 export function receiptsToChoose(items: Receipt[]): Receipt[] {
   return [...items].sort((a, b) => Number(a.booked) - Number(b.booked))
 }
