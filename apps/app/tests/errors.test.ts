@@ -20,6 +20,12 @@ describe('errorMessageKey', () => {
     expect(errorMessageKey(problem('last_owner'))).toBe('errors.code.lastOwner')
   })
 
+  it('recognizes an account problem without a title', () => {
+    const error = toApiError(403, { status: 403, code: 'fresh_authentication_required', detail: 'Forbidden' })
+    expect(errorMessageKey(error)).toBe('account.problems.freshAuthenticationRequired')
+    expect(error.fields).toEqual([])
+  })
+
   it('names the texts of corrections', () => {
     expect(errorMessageKey(problem('correction_base_changed'))).toBe('errors.code.correctionBaseChanged')
     expect(errorMessageKey(problem('invoice_canceled'))).toBe('errors.code.invoiceCanceled')

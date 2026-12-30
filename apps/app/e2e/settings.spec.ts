@@ -123,11 +123,16 @@ test.describe('settings and roles', () => {
           if (retry) return route.fulfill({ status: 201, json: { secret: 'demo value' } })
           return route.fulfill({
             status: 403,
-            json: { status: 403, title: 'Proof required', code: 'fresh_authentication_required' },
+            contentType: 'application/problem+json',
+            json: { status: 403, code: 'fresh_authentication_required', detail: 'Forbidden' },
           })
         })
         await page.route('**/credential-changes/passkeys/begin', (route) =>
-          route.fulfill({ status: 403, json: { status: 403, title: 'Proof failed', code: 'forbidden' } }),
+          route.fulfill({
+            status: 403,
+            contentType: 'application/problem+json',
+            json: { status: 403, code: 'forbidden', detail: 'Forbidden' },
+          }),
         )
         await page.goto(`/${locale}/businesses/${ids.business}/settings?tab=handover`)
         await page.getByRole('button', { name: create }).click()
