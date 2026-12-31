@@ -345,6 +345,49 @@ function summaries(items: (Invoice | Quote)[]) {
   }))
 }
 
+function layoutSeed() {
+  const ids = seed(true)
+  const account = id()
+  state.accounts.push({ id: account, name: 'Studio', type: 'bank', archived: false })
+  importFile(account, 'demo.xml')
+  const transaction = state.transactions[0]!
+  transaction.purpose = 'Studio'.repeat(24)
+  const offer = quote(
+    {
+      customer_id: ids.customer,
+      lines: [
+        {
+          description: 'Consulting',
+          quantity_thousandths: 1000,
+          unit: 'hour',
+          unit_price_cents: 9000,
+          vat_rate_permyriad: 1900,
+        },
+      ],
+    },
+    state.businesses[0]!,
+  )
+  state.quotes.push(offer)
+  const asset = entry({
+    name: 'Laptop',
+    asset_group: 'office_equipment',
+    method: 'linear',
+    useful_life_months: 36,
+    acquired_on: '2025-01-01',
+    opening: { cost_cents: 150000, opening_year: 2026, opening_value_cents: 100000 },
+  })
+  state.assets.push(asset)
+  const expense = booking({
+    kind: 'expense',
+    money_account_id: account,
+    description: 'Studio',
+    gross_cents: 9000,
+  })
+  booking({ kind: 'other_income', money_account_id: account, description: 'Workshop', gross_cents: 12000 })
+  state.pushKey = 'AQIDBA'
+  return { ...ids, transaction: transaction.id, quote: offer.id, asset: asset.asset.id, booking: expense.id }
+}
+
 function seed(demo: boolean) {
   if (demo) state.me = { ...state.me, name: 'Demo', email: 'demo@example.com' }
   const company = business({
@@ -1118,6 +1161,7 @@ createServer(async (request, response) => {
 
   if (path === '/health') return send(response, 200, {})
   if (path === '/__mock/reset') return ((state = empty()), resetAccount(), send(response, 200, {}))
+  if (path === '/__mock/layout') return send(response, 200, layoutSeed())
   if (path === '/__mock/seed') return send(response, 200, seed(url.searchParams.has('demo')))
   if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
   if (path === '/__mock/account') return (setAccount(url.searchParams), send(response, 200, {}))

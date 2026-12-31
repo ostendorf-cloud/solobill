@@ -269,18 +269,7 @@
     ".prettierrc.json",
     "build/app/**"
   ],
-  "web-e2e": [
-    "apps/version.ts",
-    "apps/app/**",
-    "packages/**",
-    "package.json",
-    "pnpm-lock.yaml",
-    "pnpm-workspace.yaml",
-    ".prettierignore",
-    ".prettierrc.json",
-    "build/app/**",
-    "api/**"
-  ],
+  "web-e2e": ["**"],
   "web-format": [
     "apps/**",
     "packages/**",

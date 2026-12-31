@@ -61,6 +61,10 @@ class Affected(unittest.TestCase):
 
 
 class CheckJobs(unittest.TestCase):
+    def test_docs_alone_run_web_e2e(self) -> None:
+        checks = affected_checks.load_map(ROOT)
+        self.assertIn("web-e2e", affected_checks.affected(checks, ["docs/guide.md"]))
+
     def test_image_sign_in_inputs(self) -> None:
         checks = affected_checks.load_map(ROOT)
         for path in [
@@ -91,6 +95,13 @@ class CheckJobs(unittest.TestCase):
 
 
 class Main(unittest.TestCase):
+    def setUp(self) -> None:
+        # Temporary repositories must be independent of the calling worktree.
+        self.enterContext(unittest.mock.patch.dict(os.environ))
+        for name in list(os.environ):
+            if name.startswith("GIT_"):
+                del os.environ[name]
+
     def write_map(self, root: Path, name: str, data: object) -> None:
         directory = root / ".github"
         directory.mkdir(exist_ok=True)
