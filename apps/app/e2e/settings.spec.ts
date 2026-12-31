@@ -192,7 +192,7 @@ test.describe('settings and roles', () => {
   })
 
   test('a queued relay change keeps its password through refusal and retry', async ({ page }) => {
-    const gate = Promise.withResolvers<void>()
+    const gate = Promise.withResolvers<boolean>()
     const writes: string[] = []
     const relay = {
       enabled: true,
@@ -209,6 +209,7 @@ test.describe('settings and roles', () => {
     await page.route('**/mail-settings', async (route) => {
       if (route.request().method() === 'PUT') {
         const { password, ...next } = route.request().postDataJSON()
+        expect(password === 'demo').toBe(true)
         writes.push(next.username)
         if (writes.length === 1) await gate.promise
         if (writes.length === 2 || (next.username !== relay.username && password !== 'demo')) {
@@ -233,7 +234,7 @@ test.describe('settings and roles', () => {
     const username = page.getByLabel('Username')
     await username.fill('studio')
     await username.blur()
-    gate.resolve()
+    gate.resolve(true)
     const retry = page.getByRole('button', { name: 'Try again' })
     await expect(retry).toBeVisible()
     await expect(password).toHaveValue('demo')

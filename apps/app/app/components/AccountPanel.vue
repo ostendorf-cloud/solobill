@@ -126,7 +126,6 @@ const dialogOpen = computed(() =>
       v-if="mode === 'account' || (account && methods && deleting)"
       :loading="!state.snapshot && (state.pending || !state.message)"
       :error="!state.snapshot ? state.message : undefined"
-      @retry="state.reload"
       :profile="
         account
           ? {
@@ -150,6 +149,7 @@ const dialogOpen = computed(() =>
       }"
       :panels="panels"
       :second-factor-enabled="methods?.totp_enabled"
+      @retry="state.reload"
     >
       <template #profile>
         <p>{{ t('account.profile.text') }}</p>

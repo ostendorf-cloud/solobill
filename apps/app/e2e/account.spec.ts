@@ -545,7 +545,7 @@ test.describe('account loading', () => {
   }) => {
     await signIn(context)
     await page.goto('/en-US/')
-    const gate = Promise.withResolvers<void>()
+    const gate = Promise.withResolvers<boolean>()
     await page.route(
       '**/v1/accounts/current/sign-in-methods',
       async (route) => {
@@ -561,7 +561,7 @@ test.describe('account loading', () => {
     await page.getByRole('link', { name: 'Your account' }).press('Enter')
     const title = heading(page, 'Your account')
     await expect(title).toBeFocused()
-    gate.resolve()
+    gate.resolve(true)
     await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
     await expect(title).toBeFocused()
     await button(page, 'Try again').press('Enter')
