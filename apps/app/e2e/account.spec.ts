@@ -513,8 +513,10 @@ test('the sidebar menu works by keyboard', async ({ page, context, request }) =>
   await signIn(context)
   await page.goto(`/en-US/businesses/${business}/customers`)
   async function open() {
-    if (page.viewportSize()!.width < 768 && !(await page.getByRole('dialog').isVisible()))
+    if (page.viewportSize()!.width < 768) {
+      await expect(page.getByRole('dialog')).toHaveCount(0)
       await button(page, 'Toggle the sidebar').press('Enter')
+    }
     await page.getByRole('button', { name: /erika@example.com/i }).press('Enter')
     await expect(page.getByRole('menu')).toBeVisible()
   }
@@ -522,12 +524,14 @@ test('the sidebar menu works by keyboard', async ({ page, context, request }) =>
   await expectAccessible(page)
   await page.getByRole('menuitem', { name: 'Settings' }).press('Enter')
   await expect(page).toHaveURL(new RegExp('/settings$'))
+  await expect(page.getByLabel('Legal name')).toBeVisible()
   await open()
   await page.getByRole('menuitem', { name: 'Your account' }).press('Enter')
   await expect(page).toHaveURL(/en-US\/account$/)
   await page.getByRole('main').getByRole('button', { name: 'Light', exact: true }).press('Enter')
   await expect(page.locator('html')).not.toHaveClass(/dark/)
   await page.goBack()
+  await expect(page.getByLabel('Legal name')).toBeVisible()
   await open()
   await page.getByRole('menuitem', { name: 'Sign out' }).press('Enter')
   await expect(page).toHaveURL(/en-US\/sign-in$/)
