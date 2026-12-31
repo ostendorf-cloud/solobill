@@ -89,14 +89,16 @@ function save() {
         ...(secret ? { password: secret } : {}),
       })
       original.value = JSON.stringify(next)
+      const live = settings.value
       if (
-        current === revision &&
-        password.value === secret &&
-        JSON.stringify(settings.value) === JSON.stringify(draft)
-      )
-        password.value = ''
-      if (JSON.stringify(settings.value) === JSON.stringify(draft)) settings.value = next
-      else if (settings.value) settings.value.configured = next.configured
+        live &&
+        live.port === port &&
+        live.encryption === encryption &&
+        fields.every((field) => live[field] === draft[field])
+      ) {
+        if (current === revision && password.value === secret) password.value = ''
+        settings.value = next
+      } else if (settings.value) settings.value.configured = next.configured
       saved.value = true
     })
   })
