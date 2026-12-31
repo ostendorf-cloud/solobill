@@ -4,7 +4,7 @@ import type { LocationQuery } from 'vue-router'
 export function settingsGroups(role: string | undefined, push: boolean) {
   const owner = role === 'owner'
   return [
-    { id: 'general', cards: owner && push ? ['appearance', 'notifications'] : ['appearance'] },
+    ...(owner && push ? [{ id: 'general' as const, cards: ['notifications'] }] : []),
     { id: 'business', cards: ['business', 'vat', 'numbers'] },
     { id: 'accounts', cards: ['accounts'] },
     { id: 'members', cards: ['members'] },
@@ -14,13 +14,19 @@ export function settingsGroups(role: string | undefined, push: boolean) {
           { id: 'mail' as const, cards: ['mail'] },
         ]
       : []),
-    // The shared data group always puts export first.
     { id: 'import', cards: ['import'] },
-    { id: 'data', cards: ['export'] },
+    { id: 'data', cards: ['business-export'] },
   ] as const
 }
 
-export function oldSettingsAddress({ path, query }: { path: string; query: LocationQuery }) {
+export function oldSettingsAddress(
+  { path, query, hash }: { path: string; query: LocationQuery; hash?: string },
+  accountPath: string,
+) {
+  if (hash === '#appearance' || query.tab === 'appearance')
+    return { path: accountPath, query: { ...query, tab: undefined }, hash: '#appearance' }
+  if (hash === '#export' || query.tab === 'export')
+    return { path, query: { ...query, tab: 'data' }, hash: '#business-export' }
   const tab = query.tab
   if (typeof tab !== 'string') return
   const group = settingsGroups('owner', true).find((item) => item.cards.some((card) => card === tab))

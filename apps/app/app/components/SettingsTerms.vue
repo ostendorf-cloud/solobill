@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
+import { settingsQueue } from '../utils/settings-save'
 import type { Schemas } from '@solobill/api-client'
 
 const props = defineProps<{ businessId: string }>()
@@ -7,14 +8,16 @@ const { t } = useI18n()
 const notify = useNotify()
 const terms = useTermsQuery(props.businessId)
 const { saveTerms } = useMutations()
+const { enqueue, pending } = settingsQueue()
 const { busy, run, failure } = useAction()
 type Term = Schemas['PaymentTerm']
+const creating = ref(false)
 const rows = ref<Term[]>([])
 const baseline = ref('[]')
 const hasChanges = computed(() => JSON.stringify(rows.value) !== baseline.value)
 const changed = defineModel<boolean>('dirty')
 watchEffect(() => {
-  changed.value = hasChanges.value
+  changed.value = hasChanges.value || pending.value > 0
 })
 onUnmounted(() => {
   changed.value = false
@@ -26,13 +29,14 @@ function load(items: Term[]) {
 watch(
   terms.data,
   (items) => {
-    if (items && !hasChanges.value) load(items)
+    if (items && !hasChanges.value && !pending.value) load(items)
   },
   { immediate: true },
 )
 function move(i: number, by: number) {
   const item = rows.value.splice(i, 1)[0]!
   rows.value.splice(i + by, 0, item)
+  void submit()
 }
 function makeDefault(index: number) {
   rows.value.forEach((item, i) => {
@@ -41,10 +45,24 @@ function makeDefault(index: number) {
 }
 function remove(index: number) {
   if (rows.value.splice(index, 1)[0]?.is_default) makeDefault(0)
+  void submit()
 }
-async function submit() {
-  if (await run(async () => load(await saveTerms(props.businessId, rows.value))))
-    notify.success(t('terms.saved'))
+async function submit(create = false) {
+  if (!create && rows.value.some((row) => !row.id)) return
+  if (creating.value) return
+  creating.value = rows.value.some((row) => !row.id)
+  const draft = rows.value.map((row) => ({ ...row }))
+  await enqueue(async () => {
+    if (
+      await run(async () => {
+        const saved = await saveTerms(props.businessId, draft)
+        baseline.value = JSON.stringify(saved)
+        if (JSON.stringify(rows.value) === JSON.stringify(draft)) load(saved)
+      })
+    )
+      notify.success(t('terms.saved'))
+    creating.value = false
+  })
 }
 const tokens = { days: '{days}', date: '{due_date}' }
 function setKind(row: Term, kind: string) {
@@ -56,8 +74,13 @@ function setKind(row: Term, kind: string) {
 <template>
   <CustomSettingsCard :title="t('terms.title')" :description="t('terms.hint', tokens)">
     <ProblemAlert :error="failure ?? terms.error.value" />
-    <form v-if="terms.data.value" class="flex flex-col gap-6" @submit.prevent="submit">
-      <fieldset v-for="(row, i) in rows" :key="row.id ?? i" class="grid gap-3">
+    <form
+      v-if="terms.data.value"
+      class="flex flex-col gap-6"
+      @submit.prevent="submit(true)"
+      @change="submit()"
+    >
+      <fieldset v-for="(row, i) in rows" :key="row.id ?? i" :disabled="creating" class="grid gap-3">
         <legend class="font-semibold">{{ row.name || t('terms.add') }}</legend>
         <TextField v-model="row.name" :label="t('terms.name')" :maxlength="80" />
         <SelectField
@@ -85,9 +108,16 @@ function setKind(row: Term, kind: string) {
           <UiButton type="button" variant="outline" :disabled="i === rows.length - 1" @click="move(i, 1)">{{
             t('terms.down')
           }}</UiButton>
-          <UiButton type="button" variant="outline" :disabled="row.is_default" @click="makeDefault(i)">{{
-            row.is_default ? t('terms.standard') : t('terms.choose')
-          }}</UiButton>
+          <UiButton
+            type="button"
+            variant="outline"
+            :disabled="row.is_default"
+            @click="
+              makeDefault(i)
+              submit()
+            "
+            >{{ row.is_default ? t('terms.standard') : t('terms.choose') }}</UiButton
+          >
           <UiButton type="button" variant="outline" :disabled="rows.length === 1" @click="remove(i)">{{
             t('terms.remove')
           }}</UiButton>
@@ -96,11 +126,13 @@ function setKind(row: Term, kind: string) {
       <UiButton
         type="button"
         variant="outline"
-        :disabled="rows.length >= 100"
+        :disabled="rows.length >= 100 || busy || rows.some((row) => !row.id)"
         @click="rows.push({ kind: 'days', days: 14, name: '', text_de: '', text_en: '', is_default: false })"
         >{{ t('terms.add') }}</UiButton
       >
-      <UiButton type="submit" :disabled="busy || !hasChanges">{{ t('terms.save') }}</UiButton>
+      <UiButton v-if="failure || rows.some((row) => !row.id)" type="submit" :disabled="busy || !hasChanges">{{
+        failure ? t('states.retry') : t('terms.save')
+      }}</UiButton>
     </form>
   </CustomSettingsCard>
 </template>

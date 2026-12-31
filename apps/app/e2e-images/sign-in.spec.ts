@@ -32,9 +32,7 @@ function observe(page: Page) {
 async function account(page: Page, suffix = '') {
   await page.goto('/en-US/account' + suffix)
   await expect(page.getByRole('heading', { name: 'Your account', exact: true })).toBeVisible()
-  await expect(
-    page.getByRole('region', { name: 'Sign-in and security' }).getByText(email, { exact: true }),
-  ).toBeVisible()
+  await expect(page.getByRole('main').getByText(email, { exact: true })).toBeVisible()
 }
 
 async function session(page: Page) {
@@ -77,8 +75,9 @@ test('provider and password sign-in through the built images', async ({ fresh })
     await provider.click()
     await expect(page.getByRole('heading', { name: 'Your businesses' })).toBeVisible()
     await account(page, '/')
+    await page.getByRole('button', { name: 'Password', exact: true }).click()
     await page.getByRole('button', { name: 'Set password', exact: true }).click()
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('dialog').last()
     await dialog.getByLabel(/^New password/).fill(password)
     await dialog.getByRole('button', { name: 'Set password', exact: true }).click()
     await expect(page).toHaveURL(/\/en-US\/sign-in\/?$/)

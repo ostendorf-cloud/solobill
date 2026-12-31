@@ -3,12 +3,12 @@
 import { settingsLabels } from '#ui/settings'
 definePageMeta({
   middleware(to) {
-    const address = oldSettingsAddress(to)
+    const address = oldSettingsAddress(to, useLocalePath()('/account'))
     if (address) return navigateTo(address, { replace: true })
   },
 })
 const { t, locale } = useI18n()
-const { languages, language } = useAppearance()
+
 const businessId = useBusinessId().value
 useHead({ title: () => t('nav.settings') })
 const business = useBusinessQuery(businessId)
@@ -18,6 +18,7 @@ const labels = computed(() => settingsLabels[locale.value])
 const names = computed(() => ({
   general: labels.value.general,
   data: labels.value.data,
+  'business-export': t('export.download'),
   business: t('settings.tabs.business'),
   vat: t('settings.tabs.vat'),
   numbers: t('settings.tabs.numbers'),
@@ -51,6 +52,7 @@ function download() {
 <template>
   <div>
     <CustomSettingsPage
+      app-only
       :labels="labels"
       :groups="groups"
       :card-labels="names"
@@ -58,9 +60,6 @@ function download() {
       :error="status === 'error' ? t(errorMessageKey(error), errorMessageParams(error)) : undefined"
       @retry="retry"
     >
-      <template #appearance
-        ><CustomSettingsAppearance v-model:locale="language" :locales="languages" :labels="labels"
-      /></template>
       <template #notifications><SettingsPush :labels="labels" /></template>
       <template #business
         ><SettingsBusiness
@@ -88,18 +87,19 @@ function download() {
       <template #import
         ><SettingsImport v-if="business.data.value" :business="business.data.value"
       /></template>
-      <template #export
-        ><CustomSettingsExport
-          :labels="labels"
-          :actions="[
-            {
-              id: 'export',
-              label: t('export.download'),
-              description: [t('export.text'), t('export.formulas')].join(' '),
-            },
-          ]"
-          @export="download"
-      /></template>
+      <template #business-export>
+        <CustomSettingsCard :title="labels.export">
+          <CustomSettingsRow>
+            <p>{{ t('export.text') }}</p>
+            <p>{{ t('export.formulas') }}</p>
+            <template #control>
+              <UiButton class="h-auto min-h-11 max-w-full whitespace-normal" @click="download">{{
+                t('export.download')
+              }}</UiButton>
+            </template>
+          </CustomSettingsRow>
+        </CustomSettingsCard>
+      </template>
     </CustomSettingsPage>
     <ConfirmDialog
       v-model:open="open"

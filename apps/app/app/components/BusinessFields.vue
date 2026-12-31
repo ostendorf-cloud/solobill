@@ -7,6 +7,7 @@ const props = defineProps<{ values: BusinessValues; errors: Record<string, strin
 const { t } = useI18n()
 const { languages } = useAppearance()
 
+const rows = inject('settingsRows', false)
 const values = toRef(props, 'values')
 const languageOptions = computed(() =>
   apiLanguages.map((code) => ({
@@ -28,7 +29,7 @@ const languageOptions = computed(() =>
     />
     <TextField v-model="values.street" :label="t('fields.street')" :maxlength="80" />
     <TextField v-model="values.line2" :label="t('fields.line2')" :maxlength="80" />
-    <div class="grid gap-4 sm:grid-cols-[10rem_1fr]">
+    <div class="grid gap-4" :class="{ 'sm:grid-cols-[10rem_1fr]': !rows }">
       <TextField v-model="values.postal_code" :label="t('fields.postalCode')" :maxlength="20" />
       <TextField v-model="values.city" :label="t('fields.city')" :maxlength="80" />
     </div>

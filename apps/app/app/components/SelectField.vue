@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const model = defineModel<string>({ required: true })
-const { t } = useI18n()
+
 const id = useId()
 const describedBy = computed(
   () =>
@@ -18,8 +18,7 @@ const describedBy = computed(
 </script>
 
 <template>
-  <UiField :data-invalid="!!error">
-    <UiFieldLabel :for="id">{{ label }}</UiFieldLabel>
+  <FieldLayout :id="id" :label="label" :hint="hint" :error="error">
     <UiNativeSelect
       :id="id"
       v-model="model"
@@ -31,7 +30,5 @@ const describedBy = computed(
         {{ option.label }}
       </UiNativeSelectOption>
     </UiNativeSelect>
-    <UiFieldDescription v-if="hint" :id="`${id}-hint`">{{ hint }}</UiFieldDescription>
-    <UiFieldError v-if="error" :id="`${id}-error`" :errors="[t(error)]" />
-  </UiField>
+  </FieldLayout>
 </template>

@@ -1,11 +1,14 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
+import { settingsQueue } from '../utils/settings-save'
 import type { Business } from '@solobill/api-client'
 
 const props = defineProps<{ business: Business }>()
 const { t } = useI18n()
+provide('settingsRows', true)
 const notify = useNotify()
 const { updateBusiness } = useMutations()
+const { enqueue, pending } = settingsQueue()
 const { busy, failure, run } = useAction()
 const { languages } = useAppearance()
 
@@ -16,7 +19,7 @@ const hasChanges = computed(() => JSON.stringify(values.value) !== baseline.valu
 const changed = defineModel<boolean>('dirty')
 const termsDirty = ref(false)
 watchEffect(() => {
-  changed.value = hasChanges.value || termsDirty.value
+  changed.value = hasChanges.value || pending.value > 0 || termsDirty.value
 })
 onUnmounted(() => {
   changed.value = false
@@ -33,14 +36,19 @@ async function submit() {
     form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
-  const done = await run(async () => {
-    const saved = await updateBusiness(props.business.id!, toBusinessInput(values.value))
-    values.value = businessValues(saved)
-    baseline.value = JSON.stringify(values.value)
+  const draft = { ...values.value }
+  await enqueue(async () => {
+    const done = await run(async () => {
+      const saved = await updateBusiness(props.business.id!, toBusinessInput(draft))
+      const next = businessValues(saved)
+      baseline.value = JSON.stringify(next)
+      if (JSON.stringify(values.value) === JSON.stringify(draft)) values.value = next
+    })
+    if (JSON.stringify(values.value) !== JSON.stringify(draft) && hasChanges.value) return
+    if (done) return notify.success(t('business.saved'))
+    await nextTick()
+    form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   })
-  if (done) return notify.success(t('business.saved'))
-  await nextTick()
-  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
 }
 // A field the API refused is marked like one the form refused.
 const shown = computed(() => ({ ...fieldErrors(failure.value), ...errors.value }))
@@ -79,11 +87,18 @@ const labels: Record<(typeof businessFields)[number], string> = {
 <template>
   <SettingsLogo :business="business" class="mb-6" />
   <CustomSettingsCard :title="t('settings.tabs.business')">
-    <form v-if="manages" ref="form" novalidate class="flex flex-col gap-6" @submit.prevent="submit">
+    <form
+      v-if="manages"
+      ref="form"
+      novalidate
+      class="flex flex-col gap-6"
+      @submit.prevent="submit"
+      @change="submit"
+    >
       <BusinessFields :values="values" :errors="shown" />
       <ProblemAlert :error="failure" />
-      <div>
-        <UiButton type="submit" class="max-md:h-11" :disabled="busy">{{ t('business.save') }}</UiButton>
+      <div v-if="failure">
+        <UiButton type="submit" class="max-md:h-11" :disabled="busy">{{ t('states.retry') }}</UiButton>
       </div>
     </form>
     <FactList v-else :items="facts" />

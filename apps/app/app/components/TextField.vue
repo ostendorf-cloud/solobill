@@ -24,7 +24,7 @@ const props = withDefaults(
 )
 
 const model = defineModel<string>({ required: true })
-const { t } = useI18n()
+
 const id = useId()
 const describedBy = computed(
   () =>
@@ -33,8 +33,7 @@ const describedBy = computed(
 </script>
 
 <template>
-  <UiField :data-invalid="!!error">
-    <UiFieldLabel :for="id">{{ label }}</UiFieldLabel>
+  <FieldLayout :id="id" :label="label" :hint="hint" :error="error">
     <UiTextarea
       v-if="multiline"
       :id="id"
@@ -58,7 +57,5 @@ const describedBy = computed(
       :aria-describedby="describedBy"
       @update:model-value="model = String($event ?? '')"
     />
-    <UiFieldDescription v-if="hint" :id="`${id}-hint`">{{ hint }}</UiFieldDescription>
-    <UiFieldError v-if="error" :id="`${id}-error`" :errors="[t(error)]" />
-  </UiField>
+  </FieldLayout>
 </template>

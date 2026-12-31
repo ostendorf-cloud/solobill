@@ -56,7 +56,11 @@ const active = (path: string) => route.path === to(path) || route.path.startsWit
           <nav :aria-label="t('nav.label')">
             <UiSidebarMenu>
               <UiSidebarMenuItem v-for="item in items" :key="item.path">
-                <UiSidebarMenuButton as-child :is-active="active(item.path)" class="max-md:h-11">
+                <UiSidebarMenuButton
+                  as-child
+                  :is-active="active(item.path)"
+                  class="h-auto min-h-9 max-md:min-h-11"
+                >
                   <NuxtLink :to="to(item.path)">
                     <component :is="item.icon" aria-hidden="true" />
                     <span>{{ t(item.labelKey) }}</span>
@@ -64,7 +68,7 @@ const active = (path: string) => route.path === to(path) || route.path.startsWit
                 </UiSidebarMenuButton>
               </UiSidebarMenuItem>
               <UiSidebarMenuItem>
-                <UiSidebarMenuButton as-child class="max-md:h-11">
+                <UiSidebarMenuButton as-child class="h-auto min-h-9 max-md:min-h-11">
                   <NuxtLink :to="localePath('/')">
                     <ArrowLeftRight aria-hidden="true" />
                     <span>{{ t('nav.businesses') }}</span>

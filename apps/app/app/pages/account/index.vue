@@ -10,13 +10,12 @@ useHead({ title: () => t('account.title') })
 </script>
 
 <template>
-  <CustomPageFrame kind="full">
+  <CustomPageFrame kind="settings">
     <div class="flex flex-col gap-6">
       <NuxtLink :to="localePath('/')" class="flex items-center gap-2 self-start py-1 underline">
         <ArrowLeft class="size-4" aria-hidden="true" />
         {{ t('account.back') }}
       </NuxtLink>
-      <h1 tabindex="-1" class="text-xl font-semibold outline-none">{{ t('account.title') }}</h1>
       <AccountPanel mode="account" />
       <LegalLinks />
     </div>
