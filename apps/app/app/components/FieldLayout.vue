@@ -10,7 +10,7 @@ const { t } = useI18n()
       <UiFieldLabel :for="id">{{ label }}</UiFieldLabel>
       <UiFieldDescription v-if="hint" :id="`${id}-hint`">{{ hint }}</UiFieldDescription>
       <template #control
-        ><div class="w-72 max-w-full"><slot /></div
+        ><div class="flex w-72 max-w-full justify-end"><slot /></div
       ></template>
     </CustomSettingsRow>
     <template v-else>

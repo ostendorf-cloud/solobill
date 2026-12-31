@@ -293,7 +293,12 @@ test.describe('settings and roles', () => {
 
     await expect(page.getByText('No counter yet')).toBeVisible()
     await page.getByRole('button', { name: 'Enter last number' }).click()
-    await page.getByRole('dialog').getByRole('textbox', { name: 'Last number used' }).fill('9')
+    const lastNumber = page.getByRole('dialog').getByRole('textbox', { name: 'Last number used' })
+    await lastNumber.fill('0')
+    await page.getByRole('dialog').getByRole('button', { name: 'Save number' }).click()
+    await expect(lastNumber).toHaveAttribute('aria-invalid', 'true')
+    await expect(lastNumber).toHaveValue('0')
+    await lastNumber.fill('9')
     await page.getByRole('dialog').getByRole('button', { name: 'Save number' }).click()
     await expect(page.getByRole('main')).toContainText('Last number: 9')
     await expectAccessible(page)
@@ -538,7 +543,10 @@ test.describe('notifications', () => {
     await request.post(`${apiOrigin}/__mock/push`)
     await request.post(`${apiOrigin}/__mock/role?role=member`)
     await page.goto(settings())
-    await expect(page.getByRole('link', { name: 'Business data', exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('link', { name: 'Business data', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
     await expect(page.getByRole('heading', { name: 'Notifications' })).toHaveCount(0)
   })
 })

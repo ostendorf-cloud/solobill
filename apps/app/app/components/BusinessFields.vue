@@ -18,7 +18,7 @@ const languageOptions = computed(() =>
 </script>
 
 <template>
-  <fieldset class="flex flex-col gap-4">
+  <fieldset class="flex min-w-0 flex-col gap-4">
     <legend class="mb-3 font-semibold">{{ t('business.section.address') }}</legend>
     <TextField
       v-model="values.legal_name"
@@ -29,7 +29,7 @@ const languageOptions = computed(() =>
     />
     <TextField v-model="values.street" :label="t('fields.street')" :maxlength="80" />
     <TextField v-model="values.line2" :label="t('fields.line2')" :maxlength="80" />
-    <div class="grid gap-4" :class="{ 'sm:grid-cols-[10rem_1fr]': !rows }">
+    <div class="grid min-w-0 grid-cols-1 gap-4" :class="{ 'sm:grid-cols-[10rem_1fr]': !rows }">
       <TextField v-model="values.postal_code" :label="t('fields.postalCode')" :maxlength="20" />
       <TextField v-model="values.city" :label="t('fields.city')" :maxlength="80" />
     </div>
@@ -41,7 +41,7 @@ const languageOptions = computed(() =>
       :maxlength="2"
     />
   </fieldset>
-  <fieldset class="flex flex-col gap-4">
+  <fieldset class="flex min-w-0 flex-col gap-4">
     <legend class="mb-3 font-semibold">{{ t('business.section.tax') }}</legend>
     <TextField
       v-model="values.tax_number"
@@ -57,13 +57,13 @@ const languageOptions = computed(() =>
       :maxlength="80"
     />
   </fieldset>
-  <fieldset class="flex flex-col gap-4">
+  <fieldset class="flex min-w-0 flex-col gap-4">
     <legend class="mb-3 font-semibold">{{ t('business.section.payment') }}</legend>
     <TextField v-model="values.bank_name" :label="t('fields.bankName')" :maxlength="80" />
     <TextField v-model="values.iban" :label="t('fields.iban')" :maxlength="80" />
     <TextField v-model="values.bic" :label="t('fields.bic')" :maxlength="80" />
   </fieldset>
-  <fieldset class="flex flex-col gap-4">
+  <fieldset class="flex min-w-0 flex-col gap-4">
     <legend class="mb-3 font-semibold">{{ t('business.section.contact') }}</legend>
     <TextField v-model="values.owner" :label="t('fields.owner')" :maxlength="80" />
     <TextField
@@ -82,7 +82,7 @@ const languageOptions = computed(() =>
     <TextField v-model="values.phone" type="tel" inputmode="tel" :label="t('fields.phone')" :maxlength="80" />
     <TextField v-model="values.website" inputmode="url" :label="t('fields.website')" :maxlength="80" />
   </fieldset>
-  <fieldset class="flex flex-col gap-4">
+  <fieldset class="flex min-w-0 flex-col gap-4">
     <legend class="mb-3 font-semibold">{{ t('business.section.invoices') }}</legend>
     <TextField
       v-model="values.invoice_number_format"

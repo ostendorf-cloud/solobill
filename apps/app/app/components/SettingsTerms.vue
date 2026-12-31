@@ -43,6 +43,10 @@ function makeDefault(index: number) {
     item.is_default = i === index
   })
 }
+function chooseDefault(index: number) {
+  makeDefault(index)
+  void submit()
+}
 function remove(index: number) {
   if (rows.value.splice(index, 1)[0]?.is_default) makeDefault(0)
   void submit()
@@ -80,7 +84,12 @@ function setKind(row: Term, kind: string) {
       @submit.prevent="submit(true)"
       @change="submit()"
     >
-      <fieldset v-for="(row, i) in rows" :key="row.id ?? i" :disabled="creating" class="grid gap-3">
+      <fieldset
+        v-for="(row, i) in rows"
+        :key="row.id ?? i"
+        :disabled="creating"
+        class="grid min-w-0 grid-cols-1 gap-3"
+      >
         <legend class="font-semibold">{{ row.name || t('terms.add') }}</legend>
         <TextField v-model="row.name" :label="t('terms.name')" :maxlength="80" />
         <SelectField
@@ -101,23 +110,18 @@ function setKind(row: Term, kind: string) {
         />
         <TextField v-model="row.text_de" multiline :label="t('terms.de')" :maxlength="1000" />
         <TextField v-model="row.text_en" multiline :label="t('terms.en')" :maxlength="1000" />
-        <div class="flex flex-wrap gap-2">
+        <div
+          class="flex flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:max-w-full [&_button]:whitespace-normal"
+        >
           <UiButton type="button" variant="outline" :disabled="i === 0" @click="move(i, -1)">{{
             t('terms.up')
           }}</UiButton>
           <UiButton type="button" variant="outline" :disabled="i === rows.length - 1" @click="move(i, 1)">{{
             t('terms.down')
           }}</UiButton>
-          <UiButton
-            type="button"
-            variant="outline"
-            :disabled="row.is_default"
-            @click="
-              makeDefault(i)
-              submit()
-            "
-            >{{ row.is_default ? t('terms.standard') : t('terms.choose') }}</UiButton
-          >
+          <UiButton type="button" variant="outline" :disabled="row.is_default" @click="chooseDefault(i)">{{
+            row.is_default ? t('terms.standard') : t('terms.choose')
+          }}</UiButton>
           <UiButton type="button" variant="outline" :disabled="rows.length === 1" @click="remove(i)">{{
             t('terms.remove')
           }}</UiButton>
