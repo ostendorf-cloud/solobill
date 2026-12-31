@@ -20,21 +20,22 @@ const receipts = useOpenReceiptsQuery(businessId, ready)
 const items = computed(() => query.data.value ?? [])
 const open = computed(() => (ready.value ? (receipts.data.value ?? []) : []))
 const writes = computed(() => canWrite(business.data.value?.role))
-const listStatus = useViewState(query, () => items.value.length + open.value.length)
-const status = computed(() => {
+const error = computed(
+  () => query.error.value ?? business.error.value ?? store.error.value ?? receipts.error.value,
+)
+const status = computed<ViewStatus>(() => {
   const waiting =
+    query.status.value === 'pending' ||
     business.status.value === 'pending' ||
     store.status.value === 'pending' ||
     (ready.value && receipts.status.value === 'pending')
   if (waiting) return 'loading'
-  // The notice about the store is content too.
-  return listStatus.value === 'empty' && !ready.value ? 'content' : listStatus.value
+  if (items.value.length || open.value.length || (store.data.value && !ready.value)) return 'content'
+  return error.value ? 'error' : 'empty'
 })
-const error = computed(
-  () => query.error.value ?? business.error.value ?? store.error.value ?? receipts.error.value,
-)
 function retry() {
   void query.refetch()
+  void business.refetch()
   void store.refetch()
   if (ready.value) void receipts.refetch()
 }

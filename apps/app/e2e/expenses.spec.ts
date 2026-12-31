@@ -264,6 +264,42 @@ test('income accepts a receipt later and detaches it only on confirmation', asyn
   await expectAccessible(page)
 })
 
+test.describe('booking lists recover when business details fail', () => {
+  test.use({ allowStatuses: [401, 500] })
+
+  for (const [resource, actionRole, actionName] of [
+    ['other-income', 'button', 'Record income'],
+    ['expenses', 'link', 'Choose a receipt'],
+    ['assets', 'link', 'Bought before you used Solobill'],
+  ] as const) {
+    test(`retry business details on ${resource}`, async ({ page }) => {
+      const path = `/businesses/${business}`
+      const url = '/v1' + path
+      let failing = true
+      await page.route(url, (route) =>
+        failing
+          ? route.fulfill({
+              status: 500,
+              contentType: 'application/problem+json',
+              json: { title: 'Internal error', status: 500, code: 'internal' },
+            })
+          : route.continue(),
+      )
+      await page.goto('/en-US' + path + '/' + resource)
+      const main = page.getByRole('main')
+      const retry = main.getByRole('button', { name: 'Try again' })
+      const action = main.getByRole(actionRole, { name: actionName }).first()
+      await expect(retry).toBeVisible()
+      await expect(action).toBeHidden()
+
+      failing = false
+      await retry.press('Enter')
+      await expect(action).toBeVisible()
+      await expect(retry).toBeHidden()
+    })
+  }
+})
+
 test('clearing an expense requires a replacement before saving', async ({ page, request }) => {
   await upload(page, request)
   await page.getByRole('textbox', { name: 'Description' }).fill('Paper')

@@ -34,14 +34,14 @@ const figures = useDepreciationQuery(businessId, year)
 const items = computed(() => assets.data.value ?? [])
 const waiting = computed(() => purchases.data.value ?? [])
 const writes = computed(() => canWrite(business.data.value?.role))
-const listStatus = useViewState(assets, () => items.value.length + waiting.value.length)
-const status = computed(() =>
-  business.status.value === 'pending' || purchases.status.value === 'pending' ? 'loading' : listStatus.value,
-)
-const error = computed(() => assets.error.value ?? business.error.value ?? purchases.error.value)
+const combined = useCombinedState(assets, business, purchases)
+const status = computed<ViewStatus>(() => {
+  if (combined.status.value === 'loading') return 'loading'
+  if (items.value.length || waiting.value.length) return 'content'
+  return combined.status.value === 'error' ? 'error' : 'empty'
+})
 function retry() {
-  void assets.refetch()
-  void purchases.refetch()
+  combined.retry()
   void figures.refetch()
 }
 const sums = computed(() => figures.data.value?.categories ?? [])
@@ -66,7 +66,7 @@ const facts = (asset: Asset) =>
     :title="t('assets.title')"
     :description="t('assets.text')"
     :status="status"
-    :error="error"
+    :error="combined.error.value"
     :empty-title="t('assets.empty.title')"
     :empty-text="writes ? t('assets.empty.text') : t('assets.empty.readOnly')"
     @retry="retry"
