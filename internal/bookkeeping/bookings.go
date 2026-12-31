@@ -107,9 +107,17 @@ var errReversed = errors.New("the booking is reversed already")
 
 // insert writes a booking with its lines and the event of it, and reads it back.
 func insert(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, action string, b Booking) (Booking, error) {
-	id, err := newID()
+	id, err := insertBooking(ctx, q, businessID, user, action, b)
 	if err != nil {
 		return Booking{}, err
+	}
+	return getBooking(ctx, q, businessID, id)
+}
+
+func insertBooking(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID, action string, b Booking) (uuid.UUID, error) {
+	id, err := newID()
+	if err != nil {
+		return uuid.Nil, err
 	}
 	n, err := q.InsertBooking(ctx, sqlcgen.InsertBookingParams{
 		ID: id, BusinessID: businessID, Kind: b.Kind, DocumentID: b.DocumentID, MoneyAccountID: b.MoneyAccountID,
@@ -118,23 +126,23 @@ func insert(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID,
 		ReceiptID: b.ReceiptID,
 	})
 	if err != nil {
-		return Booking{}, fmt.Errorf("store the booking: %w", err)
+		return uuid.Nil, fmt.Errorf("store the booking: %w", err)
 	}
 	if n == 0 {
-		return Booking{}, errReversed
+		return uuid.Nil, errReversed
 	}
 	recorded := make([]map[string]any, len(b.Lines))
 	for i, l := range b.Lines {
 		lineID, err := newID()
 		if err != nil {
-			return Booking{}, err
+			return uuid.Nil, err
 		}
 		err = q.InsertBookingLine(ctx, sqlcgen.InsertBookingLineParams{
 			ID: lineID, BusinessID: businessID, BookingID: id, Position: int32(i) + 1, Category: l.Category, //nolint:gosec // A few lines.
 			VatRatePermyriad: l.VATRatePermyriad, NetCents: l.NetCents, VatCents: l.VATCents, GrossCents: l.GrossCents,
 		})
 		if err != nil {
-			return Booking{}, fmt.Errorf("store a line of the booking: %w", err)
+			return uuid.Nil, fmt.Errorf("store a line of the booking: %w", err)
 		}
 		recorded[i] = map[string]any{"category": l.Category, "vat_rate_permyriad": l.VATRatePermyriad, "gross_cents": l.GrossCents}
 	}
@@ -152,9 +160,9 @@ func insert(ctx context.Context, q *sqlcgen.Queries, businessID, user uuid.UUID,
 	}
 	err = audit.Record(ctx, q, audit.Event{Business: businessID, Actor: user, Action: action, Entity: "booking", EntityID: id, Changes: changes})
 	if err != nil {
-		return Booking{}, err
+		return uuid.Nil, err
 	}
-	return getBooking(ctx, q, businessID, id)
+	return id, nil
 }
 
 // reversal negates the head and every line of a booking.

@@ -253,7 +253,7 @@ func accountFixture(t *testing.T, conns int32, mail *accounts.MailConfig, change
 			return connections.EndConsents(ctx, b, user, whole, accepted)
 		},
 		Pool: pool, Logger: logger, Issuer: server.URL, ClientID: "solobill", ClientSecret: "stub-secret", ProviderName: "Stub", ProviderKind: "keycloak",
-		AllowedEmails: []string{ada, bob}, AppURL: appURL, SessionTTL: 800 * 24 * time.Hour, Now: f.clock.Now,
+		AllowedEmails: []string{ada, bob, "third@example.com"}, AppURL: appURL, SessionTTL: 800 * 24 * time.Hour, Now: f.clock.Now,
 		Keys: auth.Keys{Current: "1", ByName: map[string][]byte{"1": bytes.Repeat([]byte("k"), 32)}}, Transport: f.provider.Transport,
 	})
 	if err != nil {

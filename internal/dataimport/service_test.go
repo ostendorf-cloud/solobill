@@ -770,3 +770,115 @@ func TestConcurrentReplacement(t *testing.T) {
 		t.Fatal(importErr, reverseErr, b.state())
 	}
 }
+
+const historicalOverflow = "Historical payment exceeds the invoice balance"
+
+func checkPaymentRefusals(t *testing.T, report dataimport.Report, firstRow int, reasons ...string) {
+	t.Helper()
+	var want, got []dataimport.Problem
+	for i, reason := range reasons {
+		want = append(want, dataimport.Problem{
+			Table: dataimport.Payments, Row: firstRow + i, Severity: dataimport.SeverityError,
+			Code: dataimport.RuleRefused, Detail: reason,
+		})
+	}
+	for _, p := range report.Problems {
+		if p.Severity == dataimport.SeverityError {
+			got = append(got, p)
+		}
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("payment refusals (-want +got):\n%s", diff)
+	}
+}
+
+func TestBatchMatchesSinglePayments(t *testing.T) {
+	t.Parallel()
+	grouped, single := newBooks(t), newBooks(t)
+	s := historicalSource()
+	s.tables[dataimport.Invoices] = append(s.tables[dataimport.Invoices],
+		"RE-20230002;;;C1;2023-03-01;;;;;100;19;;;;119;;;b.pdf",
+		"RE-20230001-1;correction;RE-20230001;C1;2023-12-23;;;;;50;9.50;;;;59.50;;;d.pdf")
+	rows := []string{
+		"A;RE-20230001;2023-12-21;1;;;",
+		"B;RE-20230001;2023-12-22;0.04;Bank;;2024",
+		"C;RE-20230002;2023-12-22;118;;;",
+		"D;RE-20230001;2023-12-22;0.05;;;",
+		"E;RE-20230001-1;2023-12-23;58.41;;;",
+		"F;RE-20230002;2024-01-15;1;Bank;;",
+		"G;RE-20230001;2024-01-15;0.03;Bank;;",
+		"H;RE-20230001;2024-01-15;-59.53;Bank;;",
+	}
+	for _, row := range rows {
+		s.tables[dataimport.Payments] = []string{row}
+		if _, err := single.add(s.zip(t)); err != nil {
+			t.Fatal(row, err, problems(single.check(s.zip(t))))
+		}
+	}
+	rows[6], rows[7] = rows[7], rows[6]
+	s.tables[dataimport.Payments] = rows
+	if r := grouped.check(s.zip(t)); r.Errors() != 0 {
+		t.Fatal(problems(r))
+	}
+	if _, err := grouped.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	lines := func(b books) [][]any {
+		t.Helper()
+		q, err := b.owner.Query(t.Context(), "SELECT category,vat_rate_permyriad,gross_cents,vat_cents FROM booking_lines ORDER BY gross_cents,vat_cents")
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := pgx.CollectRows(q, func(r pgx.CollectableRow) ([]any, error) { return r.Values() })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	if diff := cmp.Diff(lines(single), lines(grouped)); diff != "" {
+		t.Fatal(diff)
+	}
+	before := grouped.state()
+	invalid := []string{"I;RE-20230002;2023-12-24;0.01;;;", "J;RE-20230001;2024-01-16;-0.01;Bank;;"}
+	reasons := []string{historicalOverflow, "Less than nothing would be paid"}
+	for i, row := range invalid {
+		s.tables[dataimport.Payments] = []string{row}
+		checkPaymentRefusals(t, single.check(s.zip(t)), 2, reasons[i])
+		if _, err := single.add(s.zip(t)); code(err) != problem.ImportRefused {
+			t.Fatal(row, err)
+		}
+	}
+	s.tables[dataimport.Payments] = append(rows, invalid...)
+	checkPaymentRefusals(t, grouped.check(s.zip(t)), 10, reasons...)
+	if _, err := grouped.add(s.zip(t)); code(err) != problem.ImportRefused {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(before, grouped.state()); diff != "" {
+		t.Fatal(diff)
+	}
+}
+
+func TestHeadroomAfterReversal(t *testing.T) {
+	t.Parallel()
+	b := newBooks(t)
+	s := historicalSource()
+	s.tables[dataimport.Payments] = []string{"booked;RE-20230001;2024-01-15;100;Bank;;"}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	var id uuid.UUID
+	if err := b.owner.QueryRow(t.Context(), "SELECT id FROM bookings").Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	s.tables[dataimport.Payments] = []string{"early;RE-20230001;2023-12-01;19;;;", "later;RE-20230001;2023-12-02;100;;;"}
+	checkPaymentRefusals(t, b.check(s.zip(t)), 3, historicalOverflow)
+	if _, err := b.service.Books.ReverseBooking(t.Context(), business, person, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.add(s.zip(t)); err != nil {
+		t.Fatal(err)
+	}
+	if got := b.state()["historical_payments"]; got != 2 {
+		t.Fatal(got)
+	}
+}

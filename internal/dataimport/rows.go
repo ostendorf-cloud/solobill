@@ -50,20 +50,22 @@ func (r *run) customers() error {
 	})
 }
 
+type receiptKey struct {
+	date   string
+	amount int64
+}
+
 func (r *run) payments() error {
-	// By date, and the payments of a day before its refunds.
 	// A second table in this ZIP may also count the same receipt. Its booking
 	// has no stable ID until commit, so the owner must remove it or confirm both.
-	type receiptKey struct {
-		date   string
-		amount int64
-	}
 	incoming := map[receiptKey]string{}
 	for _, income := range r.batch.incomes {
 		if _, known := r.known[OtherIncome][income.ref]; !known && !income.broken() {
 			incoming[receiptKey{income.data.Date, income.data.Gross}] = income.ref
 		}
 	}
+	// Under the business lock payments can remove matching income but never create it.
+	unmatched := map[receiptKey]bool{}
 	ordered := slices.Clone(r.batch.payments)
 	refund := func(i *item[paymentData]) int {
 		if i.data.Amount < 0 {
@@ -74,6 +76,22 @@ func (r *run) payments() error {
 	slices.SortStableFunc(ordered, func(a, b *item[paymentData]) int {
 		return cmp.Or(cmp.Compare(a.data.Date, b.data.Date), cmp.Compare(refund(a), refund(b)))
 	})
+	batch := bookkeeping.PaymentBatch{Proposed: make(map[uuid.UUID][]time.Time)}
+	for _, item := range ordered {
+		d := item.data
+		if item.broken() || d.TaxYear >= firstYear {
+			continue
+		}
+		paid := day(d.Date)
+		if paid.Year() >= firstYear {
+			continue
+		}
+		id := r.known[Invoices][d.Invoice].EntityID
+		if t := r.targets[Invoices][d.Invoice]; t != nil {
+			id = t.id
+		}
+		batch.Proposed[id] = append(batch.Proposed[id], paid)
+	}
 	return each(r, Payments, ordered, func(i *item[paymentData]) (*target, error) {
 		rec, d := i.first(), i.data
 		invoice, ok := r.invoiceByNumber(rec, "invoice", d.Invoice)
@@ -93,7 +111,7 @@ func (r *run) payments() error {
 					return nil, nil
 				}
 			}
-			id, err := bookkeeping.RecordHistoricalIn(r.ctx, r.q, r.businessID, invoice, paid, d.Amount)
+			id, err := batch.RecordHistoricalIn(r.ctx, r.q, r.businessID, invoice, paid, d.Amount)
 			if err != nil {
 				return nil, r.refuse(rec, RuleRefused, err)
 			}
@@ -110,30 +128,34 @@ func (r *run) payments() error {
 			r.fail(rec, "replace_income", RuleRefused, "matching other_income row "+ref+" in this ZIP: remove it or confirm distinct")
 			return nil, nil
 		}
-		if ok, err := r.checkIncome(i); err != nil || !ok {
+		if ok, err := r.checkIncome(i, unmatched); err != nil || !ok {
 			return nil, err
 		}
-		booked, err := r.s.Books.RecordPaymentIn(r.ctx, r.q, r.businessID, r.user, invoice, bookkeeping.Payment{
+		bookingID, err := batch.RecordPaymentIn(r.ctx, r.s.Books, r.q, r.businessID, r.user, invoice, bookkeeping.Payment{
 			Refund: d.Amount < 0, AmountCents: max(d.Amount, -d.Amount), PaymentDate: paid, MoneyAccountID: account, Note: d.Note,
 		})
 		if err != nil {
 			return nil, r.refuse(rec, RuleRefused, err)
 		}
-		if ok, err = r.assign(rec, booked.ID, d.TaxYear); !ok {
+		if ok, err = r.assign(rec, bookingID, d.TaxYear); !ok {
 			return nil, err
 		}
-		return &target{id: booked.ID}, nil
+		return &target{id: bookingID}, nil
 	})
 }
 
-func (r *run) checkIncome(i *item[paymentData]) (bool, error) {
+func (r *run) checkIncome(i *item[paymentData], unmatched map[receiptKey]bool) (bool, error) {
 	d := i.data
-	if d.Amount < 0 && d.Replace == "" {
+	key := receiptKey{d.Date, d.Amount}
+	if (d.Amount < 0 || unmatched[key]) && d.Replace == "" {
 		return true, nil
 	}
 	rows, err := r.q.MatchingIncome(r.ctx, sqlcgen.MatchingIncomeParams{BusinessID: r.businessID, PaymentDate: day(d.Date), GrossCents: d.Amount})
 	if err != nil {
 		return false, fmt.Errorf("read matching income: %w", err)
+	}
+	if len(rows) == 0 {
+		unmatched[key] = true
 	}
 	if len(rows)+len(r.report.Matches) > MaxProblems {
 		r.fail(i.first(), "replace_income", RuleRefused, "too many matches, split the import")

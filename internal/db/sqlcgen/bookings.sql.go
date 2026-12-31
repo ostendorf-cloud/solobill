@@ -150,7 +150,7 @@ func (q *Queries) GetWriteOff(ctx context.Context, arg GetWriteOffParams) (GetWr
 	return i, err
 }
 
-const historicalPaymentPeaks = `-- name: HistoricalPaymentPeaks :many
+const historicalHeadroom = `-- name: HistoricalHeadroom :many
 WITH movements AS (
     SELECT id, payment_date, amount_cents AS amount FROM historical_payments
     WHERE business_id = $1 AND document_id = $2
@@ -159,52 +159,61 @@ WITH movements AS (
     WHERE b.business_id = $1 AND b.document_id = $2 AND b.reverses_id IS NULL
       AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
     UNION ALL
-    SELECT NULL::uuid, $3::date, 0
+    SELECT DISTINCT NULL::uuid, unnest($3::date[]), 0
 ), balances AS (
-    SELECT payment_date, amount, sum(amount) OVER (ORDER BY payment_date, id) AS settled
+    SELECT id, payment_date, amount, sum(amount) OVER (ORDER BY payment_date, id) AS settled
     FROM movements
+), limits AS (
+    SELECT unnest($4::date[]) AS day, unnest($5::bigint[]) AS ceiling,
+           generate_subscripts($4::date[], 1) AS priority
 ), periods AS (
-    SELECT day, lead(day) OVER (ORDER BY day) AS next_day
-    FROM (SELECT DISTINCT unnest($4::date[]) AS day) dates
+    SELECT day, ceiling, lead(day) OVER (ORDER BY day) AS next_day
+    FROM (SELECT DISTINCT ON (day) day, ceiling FROM limits ORDER BY day, priority) dates
+), room AS (
+    SELECT b.id, b.payment_date, p.ceiling - b.settled AS available,
+        min(p.ceiling - b.settled) FILTER (WHERE b.amount > 0) OVER (
+            ORDER BY b.payment_date DESC
+        ) AS future
+    FROM periods p JOIN balances b ON b.payment_date >= p.day AND (p.next_day IS NULL OR b.payment_date < p.next_day)
 )
-SELECT p.day::date AS since, max(b.settled)::bigint AS peak,
+SELECT payment_date::date AS proposed_day, least(available, future)::bigint AS remaining,
     (SELECT count(*) FROM historical_payments h WHERE h.business_id = $1 AND h.document_id = $2) AS entries
-FROM periods p JOIN balances b ON b.payment_date >= p.day AND (p.next_day IS NULL OR b.payment_date < p.next_day)
-WHERE b.payment_date >= $3::date AND b.amount >= 0
-GROUP BY p.day ORDER BY p.day
-LIMIT 1000
+FROM room WHERE id IS NULL ORDER BY payment_date
+LIMIT 10000
 `
 
-type HistoricalPaymentPeaksParams struct {
+type HistoricalHeadroomParams struct {
 	BusinessID uuid.UUID
 	DocumentID uuid.UUID
-	Paid       time.Time
+	Proposed   []time.Time
 	IssueDates []time.Time
+	Totals     []int64
 }
 
-type HistoricalPaymentPeaksRow struct {
-	Since   time.Time
-	Peak    int64
-	Entries int64
+type HistoricalHeadroomRow struct {
+	ProposedDay time.Time
+	Remaining   int64
+	Entries     int64
 }
 
 // Include the proposed day even if no money moved then. Only payments can
 // raise the balance, so a later refund cannot hide an earlier peak.
-func (q *Queries) HistoricalPaymentPeaks(ctx context.Context, arg HistoricalPaymentPeaksParams) ([]HistoricalPaymentPeaksRow, error) {
-	rows, err := q.db.Query(ctx, historicalPaymentPeaks,
+func (q *Queries) HistoricalHeadroom(ctx context.Context, arg HistoricalHeadroomParams) ([]HistoricalHeadroomRow, error) {
+	rows, err := q.db.Query(ctx, historicalHeadroom,
 		arg.BusinessID,
 		arg.DocumentID,
-		arg.Paid,
+		arg.Proposed,
 		arg.IssueDates,
+		arg.Totals,
 	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []HistoricalPaymentPeaksRow{}
+	items := []HistoricalHeadroomRow{}
 	for rows.Next() {
-		var i HistoricalPaymentPeaksRow
-		if err := rows.Scan(&i.Since, &i.Peak, &i.Entries); err != nil {
+		var i HistoricalHeadroomRow
+		if err := rows.Scan(&i.ProposedDay, &i.Remaining, &i.Entries); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

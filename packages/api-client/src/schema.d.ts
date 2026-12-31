@@ -3067,7 +3067,7 @@ export interface paths {
         put?: never;
         /**
          * Check a ZIP of earlier years
-         * @description Owners. Applies every row and returns all problems. It stores nothing. At most 90 MiB, 2,000 entries including directories and 400 MiB unpacked, and 400 MiB of PDFs over the new invoices, counted once for each invoice. One check or import runs at a time.
+         * @description Owners. Applies every row and returns all problems. It stores nothing. At most 90 MiB, 2,000 entries including directories and 400 MiB unpacked, and 400 MiB of PDFs over the new invoices, counted once for each invoice. After upload, the server processes one ZIP check or import at a time.
          */
         post: operations["checkDataImport"];
         delete?: never;

@@ -676,3 +676,142 @@ func TestReviewExtraction(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestConcurrentUploads(t *testing.T) {
+	f := newFixture(t)
+	a, b := f.person(ada).shop(), f.person(bob).shop()
+	other := a.shop()
+	third := f.person("third@example.com").shop()
+	zipBody := upload{name: "data.zip", content: importZIP(t, map[string][]string{"customers": {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"}}, nil)}
+	preview := reviewedPDF{pdf: a.pdf(a.issue(a.draft(0)))}
+	review := func(s shop) reviewedPDF {
+		t.Helper()
+		u := preview
+		u.review = call[gen.PdfPreview](s.person, "POST", s.base+"/data-imports/pdfs/preview", u, 200).Documents
+		d := &u.review[0]
+		d.Kind = "invoice"
+		d.Confirmed = true
+		d.Customer = nil
+		d.Fields = gen.PdfFields{"number": "OLD-1", "customer": s.customer, "issue_date": "2023-12-01", "net_0": "100", "gross": "100", "sequence": "22", "sequence_year": "2023"}
+		return u
+	}
+	left, right := review(a), review(b)
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	type form interface {
+		encode(*testing.T) (io.Reader, string)
+	}
+	for _, tc := range []struct {
+		path        string
+		left, right form
+		status      int
+	}{
+		{"/check", zipBody, zipBody, 200}, {"", zipBody, zipBody, 201}, {"/pdfs/preview", preview, preview, 200}, {"/pdfs/check", left, right, 200}, {"/pdfs/commit", left, right, 201},
+	} {
+		t.Run("import"+tc.path, func(t *testing.T) {
+			path := "/data-imports" + tc.path
+			requestFor := func(s shop, body io.Reader, contentType string) *http.Request {
+				t.Helper()
+				req := httptest.NewRequestWithContext(t.Context(), "POST", appURL+s.base+path, body)
+				req.Header.Set("Content-Type", contentType)
+				req.Header.Set("Origin", appURL)
+				s.sign(req)
+				return req
+			}
+			body, ct := tc.left.encode(t)
+			data, err := io.ReadAll(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			at := bytes.LastIndex(data, []byte("filename="))
+			if at < 0 {
+				t.Fatal("missing file")
+			}
+			at += bytes.Index(data[at:], []byte("\r\n\r\n")) + 12
+			noRead := uploadBoundary(func() { t.Error("read before authorization or admission") })
+			unauthorized := requestFor(a, noRead, ct)
+			unauthorized.Header.Del("Cookie")
+			b.sign(unauthorized)
+			rec := httptest.NewRecorder()
+			f.handler.ServeHTTP(rec, unauthorized)
+			var denial gen.Problem
+			if rec.Code != 404 || json.Unmarshal(rec.Body.Bytes(), &denial) != nil || denial.Code != gen.NotFound {
+				t.Fatalf("foreign upload %d %s", rec.Code, rec.Body)
+			}
+			reached, release, finished := make(chan struct{}), make(chan struct{}), make(chan struct{})
+			gate := uploadBoundary(func() { close(reached); <-release })
+			req := requestFor(a, io.MultiReader(bytes.NewReader(data[:at]), gate, bytes.NewReader(data[at:])), ct)
+			first := httptest.NewRecorder()
+			go func() { defer close(finished); f.handler.ServeHTTP(first, req) }()
+			defer func() {
+				close(release)
+				<-finished
+				if first.Code != tc.status {
+					t.Errorf("first upload %d %s", first.Code, first.Body)
+				}
+				if files, err := os.ReadDir(dir); err != nil || len(files) != 0 {
+					t.Errorf("temporary files %v %v", files, err)
+				}
+			}()
+			select {
+			case <-reached:
+			case <-finished:
+				t.Fatal("first upload ended before gate")
+			}
+			duplicate := httptest.NewRecorder()
+			f.handler.ServeHTTP(duplicate, requestFor(other, noRead, ct))
+			if duplicate.Code != 503 || json.Unmarshal(duplicate.Body.Bytes(), &denial) != nil || denial.Code != gen.Unavailable {
+				t.Fatalf("duplicate %d %s", duplicate.Code, duplicate.Body)
+			}
+			if strings.Contains(path, "pdfs") {
+				refused(other.person, "POST", other.base+"/data-imports/check", zipBody, 503, gen.Unavailable)
+			} else {
+				refused(other.person, "POST", other.base+"/data-imports/pdfs/preview", preview, 503, gen.Unavailable)
+			}
+			secondBody, secondType := tc.right.encode(t)
+			probe := uploadBoundary(func() {
+				refused(third.person, "POST", third.base+"/data-imports/check", zipBody, 503, gen.Unavailable)
+			})
+			second := httptest.NewRecorder()
+			f.handler.ServeHTTP(second, requestFor(b, io.MultiReader(probe, secondBody), secondType))
+			if second.Code != tc.status {
+				t.Fatalf("second upload %d %s", second.Code, second.Body)
+			}
+		})
+	}
+}
+
+func TestProcessingContention(t *testing.T) {
+	f := newFixture(t)
+	a, b := f.person(ada).shop(), f.person(bob).shop()
+	preview := reviewedPDF{pdf: a.pdf(a.issue(a.draft(0)))}
+	u := preview
+	u.review = call[gen.PdfPreview](a.person, "POST", a.base+"/data-imports/pdfs/preview", u, 200).Documents
+	d := &u.review[0]
+	d.Kind = "invoice"
+	d.Confirmed = true
+	d.Customer = nil
+	d.Fields = gen.PdfFields{"number": "OLD-1", "customer": a.customer, "issue_date": "2023-12-01", "net_0": "100", "gross": "100", "sequence": "22", "sequence_year": "2023"}
+	z := upload{name: "test.zip", content: importZIP(t, map[string][]string{"customers": {"C1;Example GmbH;;Musterweg 1;12345;Musterstadt;;;;"}}, nil)}
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	reached := false
+	f.queries.set(func(ctx context.Context, sql string) context.Context {
+		if strings.Contains(sql, "LockBusiness") {
+			f.queries.set(nil)
+			reached = true
+			refused(b.person, "POST", b.base+"/data-imports/check", z, 503, gen.Unavailable)
+			refused(b.person, "POST", b.base+"/data-imports/pdfs/preview", preview, 503, gen.Unavailable)
+		}
+		return ctx
+	})
+	call[gen.DataImportReport](a.person, "POST", a.base+"/data-imports/pdfs/check", u, 200)
+	if !reached {
+		t.Fatal("missing business lock")
+	}
+	call[gen.PdfPreview](b.person, "POST", b.base+"/data-imports/pdfs/preview", preview, 200)
+	call[gen.DataImportReport](b.person, "POST", b.base+"/data-imports/check", z, 200)
+	if files, err := os.ReadDir(dir); err != nil || len(files) != 0 {
+		t.Fatalf("temporary files %v %v", files, err)
+	}
+}
