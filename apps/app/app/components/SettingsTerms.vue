@@ -47,9 +47,14 @@ function chooseDefault(index: number) {
   makeDefault(index)
   void submit()
 }
+const removing = ref<number>()
+function requestRemoval(index: number) {
+  if (rows.value[index]?.id) removing.value = index
+  else remove(index)
+}
 function remove(index: number) {
   if (rows.value.splice(index, 1)[0]?.is_default) makeDefault(0)
-  void submit()
+  if (hasChanges.value) void submit()
 }
 async function submit(create = false) {
   if (!create && rows.value.some((row) => !row.id)) return
@@ -122,9 +127,13 @@ function setKind(row: Term, kind: string) {
           <UiButton type="button" variant="outline" :disabled="row.is_default" @click="chooseDefault(i)">{{
             row.is_default ? t('terms.standard') : t('terms.choose')
           }}</UiButton>
-          <UiButton type="button" variant="outline" :disabled="rows.length === 1" @click="remove(i)">{{
-            t('terms.remove')
-          }}</UiButton>
+          <UiButton
+            type="button"
+            variant="outline"
+            :disabled="rows.length === 1"
+            @click="requestRemoval(i)"
+            >{{ t('terms.remove') }}</UiButton
+          >
         </div>
       </fieldset>
       <UiButton
@@ -138,5 +147,13 @@ function setKind(row: Term, kind: string) {
         failure ? t('states.retry') : t('terms.save')
       }}</UiButton>
     </form>
+    <ConfirmDialog
+      :open="removing !== undefined"
+      :title="t('terms.confirmRemoval', { name: rows[removing ?? -1]?.name })"
+      :description="t('terms.consequences')"
+      :confirm-label="t('terms.remove')"
+      @update:open="removing = undefined"
+      @confirm="remove(removing!)"
+    />
   </CustomSettingsCard>
 </template>

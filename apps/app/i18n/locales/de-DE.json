@@ -1619,6 +1619,8 @@
     }
   },
   "terms": {
+    "confirmRemoval": "„{name}“ entfernen?",
+    "consequences": "Für Kunden mit dieser Zahlungsbedingung gilt danach wieder der Standard des Unternehmens. Gespeicherte Entwürfe behalten ihre Auswahl.",
     "choice": "Zahlungsbedingung",
     "fallback": "Standard des Unternehmens",
     "manual": "Eigener Text",

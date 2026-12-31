@@ -191,6 +191,58 @@ test.describe('settings and roles', () => {
     }
   })
 
+  test('a queued relay change keeps its password through refusal and retry', async ({ page }) => {
+    const gate = Promise.withResolvers<void>()
+    const writes: string[] = []
+    const relay = {
+      enabled: true,
+      configured: true,
+      host: 'smtp.example.org',
+      port: 587,
+      encryption: 'starttls',
+      sender: 'shop@example.org',
+      username: 'shop',
+      sender_name: 'Shop',
+      reply_to: '',
+      bcc: '',
+    }
+    await page.route('**/mail-settings', async (route) => {
+      if (route.request().method() === 'PUT') {
+        const { password, ...next } = route.request().postDataJSON()
+        writes.push(next.username)
+        if (writes.length === 1) await gate.promise
+        if (writes.length === 2 || (next.username !== relay.username && password !== 'demo')) {
+          return route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            json: { status: 404, code: 'not_found', detail: 'Not found' },
+          })
+        }
+        Object.assign(relay, next)
+      }
+      return route.fulfill({ json: relay })
+    })
+    await page.route('**/mail-templates/**', (route) =>
+      route.fulfill({ json: { subject: 'Invoice', body: 'Hello' } }),
+    )
+    await page.goto('/en-US/businesses/' + ids.business + '/settings?tab=mail')
+    const password = page.getByLabel('SMTP password')
+    await password.fill('demo')
+    await password.blur()
+    await expect.poll(() => writes.length).toBe(1)
+    const username = page.getByLabel('Username')
+    await username.fill('studio')
+    await username.blur()
+    gate.resolve()
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible()
+    await expect(password).toHaveValue('demo')
+    await retry.click()
+    await expect(password).toHaveValue('')
+    await expect(retry).toHaveCount(0)
+    expect(writes).toEqual(['shop', 'studio', 'studio'])
+  })
+
   test('an owner tests the saved relay without seeing the password', async ({ page }) => {
     await page.route('**/mail-settings', (route) =>
       route.fulfill({
@@ -580,4 +632,30 @@ test('owners can reorder terms with the keyboard', async ({ page, context, reque
   await expect(first).toHaveValue('Bar')
   await expect(page.getByText('Payment terms saved.').first()).toBeVisible()
   await expectAccessible(page)
+})
+
+test('only confirmed removal of a stored term writes the list', async ({ page, context, request }) => {
+  const { business } = await (await request.post(apiOrigin + '/__mock/seed')).json()
+  await signIn(context)
+  let writes = 0
+  page.on('request', (req) => {
+    if (req.method() === 'PUT' && req.url().endsWith('/payment-terms')) writes++
+  })
+  await page.goto('/en-US/businesses/' + business + '/settings?tab=business')
+  const remove = page.getByRole('button', { name: 'Remove term' })
+  await page.getByRole('button', { name: 'Add payment term' }).click()
+  await remove.last().click()
+  await expect(remove).toHaveCount(2)
+  await remove.first().click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('business default')
+  await dialog.getByText('Cancel').click()
+  await expect(remove).toHaveCount(2)
+  expect(writes).toBe(0)
+  await remove.first().click()
+  await dialog.getByText('Remove term', { exact: true }).click()
+  await expect(page.getByText('Payment terms saved.')).toBeVisible()
+  await page.reload()
+  await expect(remove).toHaveCount(1)
+  expect(writes).toBe(1)
 })

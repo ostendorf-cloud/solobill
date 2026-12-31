@@ -1619,6 +1619,8 @@
     }
   },
   "terms": {
+    "confirmRemoval": "Remove “{name}”?",
+    "consequences": "Customers using this term will return to the business default. Existing drafts keep their saved choice.",
     "choice": "Payment term",
     "fallback": "Business default",
     "manual": "Manual entry",

@@ -10,6 +10,7 @@ const relay = useAction()
 const templateFailures = shallowReactive(new Map<string, unknown>())
 const { enqueue, pending } = settingsQueue()
 const settings = ref<Schemas['MailSettings']>()
+let revision = 0
 const password = ref('')
 const result = ref<Schemas['MailResult']>()
 const kind = ref<'invoice' | 'quote'>('invoice')
@@ -66,6 +67,7 @@ function save() {
   if (!settings.value) return
   const draft = { ...settings.value }
   const secret = password.value
+  const current = ++revision
   if (!Number.isInteger(draft.port) || draft.port < 1 || draft.port > 65535) {
     const port = document.getElementById(portId)
     if (port instanceof HTMLInputElement) port.reportValidity()
@@ -84,10 +86,15 @@ function save() {
         bcc,
         port,
         encryption,
-        ...(secret && password.value === secret ? { password: secret } : {}),
+        ...(secret ? { password: secret } : {}),
       })
       original.value = JSON.stringify(next)
-      if (password.value === secret) password.value = ''
+      if (
+        current === revision &&
+        password.value === secret &&
+        JSON.stringify(settings.value) === JSON.stringify(draft)
+      )
+        password.value = ''
       if (JSON.stringify(settings.value) === JSON.stringify(draft)) settings.value = next
       else if (settings.value) settings.value.configured = next.configured
       saved.value = true
