@@ -25,13 +25,18 @@ func TestLargePayments(t *testing.T) {
 				if _, err := b.add(s.zip(t)); err != nil {
 					t.Fatal(err)
 				}
-				row := ";RE-20230001;2023-12-01;0.01;;;"
-				if booked {
-					b.exec("INSERT INTO historical_payments(id,business_id,document_id,payment_date,amount_cents) SELECT gen_random_uuid(),business_id,id,'2023-12-01',1 FROM documents CROSS JOIN generate_series(1,$1::int)", n)
-					row = ";RE-20230001;2024-01-11;0.01;Bank;;"
+				rows := make([]string, n)
+				for i := range rows {
+					rows[i] = "H" + itoa(i) + ";RE-20230001;2023-12-01;0.01;;;"
 				}
-				for i := range n {
-					s.tables[dataimport.Payments] = append(s.tables[dataimport.Payments], "P"+itoa(i)+row)
+				s.tables[dataimport.Payments] = rows
+				if booked {
+					if setup, err := b.add(s.zip(t)); err != nil || int(setup.Added) != n {
+						t.Fatalf("historical setup added %d, import %v", setup.Added, err)
+					}
+					for i := range rows {
+						rows[i] = "P" + itoa(i) + ";RE-20230001;2024-01-11;0.01;Bank;;"
+					}
 				}
 				content := s.zip(t)
 				ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)

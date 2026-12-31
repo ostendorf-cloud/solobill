@@ -771,6 +771,27 @@ func TestConcurrentReplacement(t *testing.T) {
 	}
 }
 
+const historicalOverflow = "Historical payment exceeds the invoice balance"
+
+func checkPaymentRefusals(t *testing.T, report dataimport.Report, firstRow int, reasons ...string) {
+	t.Helper()
+	var want, got []dataimport.Problem
+	for i, reason := range reasons {
+		want = append(want, dataimport.Problem{
+			Table: dataimport.Payments, Row: firstRow + i, Severity: dataimport.SeverityError,
+			Code: dataimport.RuleRefused, Detail: reason,
+		})
+	}
+	for _, p := range report.Problems {
+		if p.Severity == dataimport.SeverityError {
+			got = append(got, p)
+		}
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("payment refusals (-want +got):\n%s", diff)
+	}
+}
+
 func TestBatchMatchesSinglePayments(t *testing.T) {
 	t.Parallel()
 	grouped, single := newBooks(t), newBooks(t)
@@ -818,10 +839,17 @@ func TestBatchMatchesSinglePayments(t *testing.T) {
 		t.Fatal(diff)
 	}
 	before := grouped.state()
-	s.tables[dataimport.Payments] = append(rows, "I;RE-20230002;2023-12-24;0.01;;;", "J;RE-20230001;2024-01-16;-0.01;Bank;;")
-	if r := grouped.check(s.zip(t)); r.Errors() != 2 {
-		t.Fatal(problems(r))
+	invalid := []string{"I;RE-20230002;2023-12-24;0.01;;;", "J;RE-20230001;2024-01-16;-0.01;Bank;;"}
+	reasons := []string{historicalOverflow, "Less than nothing would be paid"}
+	for i, row := range invalid {
+		s.tables[dataimport.Payments] = []string{row}
+		checkPaymentRefusals(t, single.check(s.zip(t)), 2, reasons[i])
+		if _, err := single.add(s.zip(t)); code(err) != problem.ImportRefused {
+			t.Fatal(row, err)
+		}
 	}
+	s.tables[dataimport.Payments] = append(rows, invalid...)
+	checkPaymentRefusals(t, grouped.check(s.zip(t)), 10, reasons...)
 	if _, err := grouped.add(s.zip(t)); code(err) != problem.ImportRefused {
 		t.Fatal(err)
 	}
@@ -843,9 +871,7 @@ func TestHeadroomAfterReversal(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.tables[dataimport.Payments] = []string{"early;RE-20230001;2023-12-01;19;;;", "later;RE-20230001;2023-12-02;100;;;"}
-	if report := b.check(s.zip(t)); report.Errors() != 1 {
-		t.Fatal(report)
-	}
+	checkPaymentRefusals(t, b.check(s.zip(t)), 3, historicalOverflow)
 	if _, err := b.service.Books.ReverseBooking(t.Context(), business, person, id); err != nil {
 		t.Fatal(err)
 	}
