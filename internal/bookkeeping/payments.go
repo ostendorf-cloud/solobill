@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -175,43 +176,129 @@ func paidOf(balance []sqlcgen.InvoiceBalanceRow) int64 {
 
 const maxHistoricalPayments = 10000
 
-func balanceOf(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUID) ([]sqlcgen.InvoiceBalanceRow, error) {
-	rows, err := q.InvoiceBalance(ctx, sqlcgen.InvoiceBalanceParams{BusinessID: businessID, OriginalID: original})
+// PaymentBatch belongs to one locked transaction. Rows arrive in date order,
+// with refunds last on each day. Only the current chain retains frozen payloads.
+type PaymentBatch struct {
+	Proposed              map[uuid.UUID][]time.Time
+	invoices              map[uuid.UUID]*paymentState
+	current, lastDocument uuid.UUID
+	chain                 []issued
+}
+
+type paymentState struct {
+	booked, prior, balance []sqlcgen.InvoiceBalanceRow
+	loaded                 bool
+	tail                   map[time.Time]int64
+	room                   map[time.Time]int64
+	entries, delta         int64
+}
+
+func (batch *PaymentBatch) invoice(ctx context.Context, q *sqlcgen.Queries, business, document uuid.UUID) (uuid.UUID, *paymentState, error) {
+	if batch.chain != nil && batch.lastDocument == document {
+		return batch.current, batch.invoices[batch.current], nil
+	}
+	original, err := originalOf(ctx, q, business, document)
 	if err != nil {
-		return nil, fmt.Errorf("read what is booked: %w", err)
+		return uuid.Nil, nil, err
 	}
-	history, err := q.ListHistoricalPayments(ctx, sqlcgen.ListHistoricalPaymentsParams{BusinessID: businessID, DocumentID: original})
-	if err != nil {
-		return nil, fmt.Errorf("read historical payments: %w", err)
-	}
-	if len(history) == 0 {
-		return rows, nil
-	}
-	if len(history) > maxHistoricalPayments {
-		return nil, conflict(problem.Conflict, "Too many historical payments")
-	}
-	chain, err := documents(ctx, q, businessID, original)
-	if err != nil {
-		return nil, err
-	}
-	var prior []sqlcgen.InvoiceBalanceRow
-	for _, h := range history {
-		doc, ok := splitDocument(chain, h.PaymentDate)
-		if !ok {
-			return nil, conflict(problem.Conflict, "The invoice has nothing to pay")
+	state := batch.invoices[original]
+	if state == nil {
+		if err = lock(ctx, q, business, original); err != nil {
+			return uuid.Nil, nil, err
 		}
-		lines, err := split(doc.payload, prior, h.AmountCents)
+		if batch.invoices == nil {
+			batch.invoices = make(map[uuid.UUID]*paymentState)
+		}
+		state = &paymentState{}
+		batch.invoices[original] = state
+	}
+	if batch.current != original {
+		chain, err := documents(ctx, q, business, original)
 		if err != nil {
-			return nil, fmt.Errorf("allocate historical payment: %w", err)
+			return uuid.Nil, nil, err
 		}
-		for _, l := range lines {
-			prior = addBalance(prior, sqlcgen.InvoiceBalanceRow{Category: l.Category, VatRatePermyriad: l.VATRatePermyriad, VatCents: l.VATCents, GrossCents: l.GrossCents})
+		batch.current, batch.chain = original, chain
+	}
+	batch.lastDocument = document
+	return original, state, nil
+}
+
+func advance(rows []sqlcgen.InvoiceBalanceRow, lines []Line) []sqlcgen.InvoiceBalanceRow {
+	for _, l := range lines {
+		rows = addBalance(rows, sqlcgen.InvoiceBalanceRow{Category: l.Category, VatRatePermyriad: l.VATRatePermyriad, VatCents: l.VATCents, GrossCents: l.GrossCents})
+	}
+	return rows
+}
+
+func allocate(chain []issued, prior []sqlcgen.InvoiceBalanceRow, day time.Time, amount int64) ([]sqlcgen.InvoiceBalanceRow, error) {
+	doc, ok := splitDocument(chain, day)
+	if !ok {
+		return nil, conflict(problem.Conflict, "The invoice has nothing to pay")
+	}
+	lines, err := split(doc.payload, prior, amount)
+	if err != nil {
+		return nil, fmt.Errorf("allocate historical payment: %w", err)
+	}
+	return advance(prior, lines), nil
+}
+
+func balanceOf(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUID) ([]sqlcgen.InvoiceBalanceRow, error) {
+	return new(paymentState).readBalance(ctx, q, businessID, original, nil, time.Time{})
+}
+
+func (state *paymentState) readBalance(ctx context.Context, q *sqlcgen.Queries, businessID, original uuid.UUID, chain []issued, paid time.Time) ([]sqlcgen.InvoiceBalanceRow, error) {
+	if state.balance != nil {
+		return state.balance, nil
+	}
+	if !state.loaded {
+		rows, err := q.InvoiceBalance(ctx, sqlcgen.InvoiceBalanceParams{BusinessID: businessID, OriginalID: original})
+		if err != nil {
+			return nil, fmt.Errorf("read what is booked: %w", err)
+		}
+		history, err := q.ListHistoricalPayments(ctx, sqlcgen.ListHistoricalPaymentsParams{BusinessID: businessID, DocumentID: original})
+		if err != nil {
+			return nil, fmt.Errorf("read historical payments: %w", err)
+		}
+
+		if len(history) > maxHistoricalPayments {
+			return nil, conflict(problem.Conflict, "Too many historical payments")
+		}
+		if len(history) > 0 && chain == nil {
+			chain, err = documents(ctx, q, businessID, original)
+			if err != nil {
+				return nil, err
+			}
+		}
+		var prior []sqlcgen.InvoiceBalanceRow
+		tail := map[time.Time]int64{}
+		for _, h := range history {
+			if !paid.IsZero() && !h.PaymentDate.Before(paid) {
+				tail[h.PaymentDate] += h.AmountCents
+				continue
+			}
+			prior, err = allocate(chain, prior, h.PaymentDate, h.AmountCents)
+			if err != nil {
+				return nil, err
+			}
+		}
+		state.booked, state.prior, state.tail, state.loaded = rows, prior, tail, true
+	}
+	// A December booking assigned to January can precede historical rows.
+	// SplitPayment targets cumulative totals, so each remaining day needs
+	// just one split against the document effective on that day.
+	balance := slices.Clone(state.prior)
+	for _, day := range slices.SortedFunc(maps.Keys(state.tail), time.Time.Compare) {
+		var err error
+		balance, err = allocate(chain, balance, day, state.tail[day])
+		if err != nil {
+			return nil, err
 		}
 	}
-	for _, row := range rows {
-		prior = addBalance(prior, row)
+	for _, row := range state.booked {
+		balance = addBalance(balance, row)
 	}
-	return prior, nil
+	state.balance = balance
+	return balance, nil
 }
 
 func addBalance(rows []sqlcgen.InvoiceBalanceRow, line sqlcgen.InvoiceBalanceRow) []sqlcgen.InvoiceBalanceRow {
@@ -226,40 +313,43 @@ func addBalance(rows []sqlcgen.InvoiceBalanceRow, line sqlcgen.InvoiceBalanceRow
 }
 
 // RecordHistoricalIn records a settlement before the books began, without a cash movement.
-func RecordHistoricalIn(ctx context.Context, q *sqlcgen.Queries, business, document uuid.UUID, paid time.Time, amount int64) (uuid.UUID, error) {
-	original, err := originalOf(ctx, q, business, document)
+func (batch *PaymentBatch) RecordHistoricalIn(ctx context.Context, q *sqlcgen.Queries, business, document uuid.UUID, paid time.Time, amount int64) (uuid.UUID, error) {
+	original, state, err := batch.invoice(ctx, q, business, document)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if err = lock(ctx, q, business, original); err != nil {
-		return uuid.Nil, err
-	}
-	chain, err := documents(ctx, q, business, original)
-	if err != nil {
-		return uuid.Nil, err
-	}
+	chain := batch.chain
 	index := slices.IndexFunc(chain, func(d issued) bool { return !d.IssueDate.After(paid) })
 	if index < 0 || amount <= 0 || paid.Year() >= 2024 {
 		return uuid.Nil, conflict(problem.Conflict, "Expected a positive payment from issue until the end of 2023")
 	}
-	dates := make([]time.Time, len(chain))
-	for i, doc := range chain {
-		dates[i] = *doc.IssueDate
-	}
-	peaks, err := q.HistoricalPaymentPeaks(ctx, sqlcgen.HistoricalPaymentPeaksParams{
-		BusinessID: business, DocumentID: original, Paid: paid, IssueDates: dates,
-	})
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("read prior settlements: %w", err)
-	}
-	for _, period := range peaks {
-		if period.Entries >= maxHistoricalPayments {
-			return uuid.Nil, conflict(problem.Conflict, "Too many historical payments")
+
+	if state.room == nil {
+		params := sqlcgen.HistoricalHeadroomParams{BusinessID: business, DocumentID: original, Proposed: []time.Time{paid}}
+		for _, doc := range chain {
+			params.IssueDates = append(params.IssueDates, *doc.IssueDate)
+			params.Totals = append(params.Totals, doc.payload.Totals.GrandTotalCents)
+			params.Proposed = append(params.Proposed, batch.Proposed[doc.ID]...)
 		}
-		effective := slices.IndexFunc(chain, func(d issued) bool { return !d.IssueDate.After(period.Since) })
-		if amount > chain[effective].payload.Totals.GrandTotalCents-period.Peak {
-			return uuid.Nil, conflict(problem.Conflict, "Historical payment exceeds the invoice balance")
+		rows, err := q.HistoricalHeadroom(ctx, params)
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("read prior settlements: %w", err)
 		}
+		state.room = make(map[time.Time]int64, len(rows))
+		for _, row := range rows {
+			state.room[row.ProposedDay] = row.Remaining
+			state.entries = row.Entries
+		}
+	}
+	if state.entries >= maxHistoricalPayments {
+		return uuid.Nil, conflict(problem.Conflict, "Too many historical payments")
+	}
+	remaining, ok := state.room[paid]
+	if !ok {
+		return uuid.Nil, errors.New("missing historical payment date")
+	}
+	if amount > remaining-state.delta {
+		return uuid.Nil, conflict(problem.Conflict, "Historical payment exceeds the invoice balance")
 	}
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -267,6 +357,12 @@ func RecordHistoricalIn(ctx context.Context, q *sqlcgen.Queries, business, docum
 	}
 	if err = q.InsertHistoricalPayment(ctx, sqlcgen.InsertHistoricalPaymentParams{ID: id, BusinessID: business, DocumentID: original, PaymentDate: paid, AmountCents: amount}); err != nil {
 		return uuid.Nil, fmt.Errorf("store historical payment: %w", err)
+	}
+	state.entries++
+	state.delta += amount
+	if state.loaded {
+		state.tail[paid] += amount
+		state.balance = nil
 	}
 	return id, nil
 }
@@ -398,39 +494,54 @@ func (s *Service) RecordPaymentIn(ctx context.Context, q *sqlcgen.Queries, busin
 }
 
 func recordPayment(ctx context.Context, q *sqlcgen.Queries, businessID, user, documentID uuid.UUID, p Payment) (Booking, error) {
-	var out Booking
-	original, err := originalOf(ctx, q, businessID, documentID)
+	id, err := new(PaymentBatch).recordPayment(ctx, q, businessID, user, documentID, p)
 	if err != nil {
 		return Booking{}, err
 	}
-	if err := lock(ctx, q, businessID, original); err != nil {
+	out, err := getBooking(ctx, q, businessID, id)
+	if err != nil {
 		return Booking{}, err
+	}
+	return out, matchNew(ctx, q, businessID, user, out, p.BankTransactionID)
+}
+
+// RecordPaymentIn books against the balances of earlier accepted rows in this transaction.
+func (batch *PaymentBatch) RecordPaymentIn(ctx context.Context, s *Service, q *sqlcgen.Queries, businessID, user, documentID uuid.UUID, p Payment) (uuid.UUID, error) {
+	if err := s.checkPayment(p); err != nil {
+		return uuid.Nil, err
+	}
+	if p.BankTransactionID != nil {
+		return uuid.Nil, errors.New("imported payment cannot match a bank transaction")
+	}
+	return batch.recordPayment(ctx, q, businessID, user, documentID, p)
+}
+
+func (batch *PaymentBatch) recordPayment(ctx context.Context, q *sqlcgen.Queries, businessID, user, documentID uuid.UUID, p Payment) (uuid.UUID, error) {
+	original, state, err := batch.invoice(ctx, q, businessID, documentID)
+	if err != nil {
+		return uuid.Nil, err
 	}
 	if err := usableAccount(ctx, q, businessID, p.MoneyAccountID); err != nil {
-		return Booking{}, err
+		return uuid.Nil, err
 	}
-	balance, err := balanceOf(ctx, q, businessID, original)
+	balance, err := state.readBalance(ctx, q, businessID, original, batch.chain, p.PaymentDate)
 	if err != nil {
-		return Booking{}, err
+		return uuid.Nil, err
 	}
 	amount, action := p.AmountCents, "payment.recorded"
 	if p.Refund {
 		amount, action = -amount, "refund.recorded"
 		if paidOf(balance)+amount < 0 {
-			return Booking{}, refundTooHigh()
+			return uuid.Nil, refundTooHigh()
 		}
 	}
-	chain, err := documents(ctx, q, businessID, original)
-	if err != nil {
-		return Booking{}, err
-	}
-	doc, ok := splitDocument(chain, p.PaymentDate)
+	doc, ok := splitDocument(batch.chain, p.PaymentDate)
 	if !ok {
-		return Booking{}, conflict(problem.Conflict, "The invoice has nothing to pay")
+		return uuid.Nil, conflict(problem.Conflict, "The invoice has nothing to pay")
 	}
 	lines, err := split(doc.payload, balance, amount)
 	if err != nil {
-		return Booking{}, fmt.Errorf("split the payment: %w", err)
+		return uuid.Nil, fmt.Errorf("split the payment: %w", err)
 	}
 	b := Booking{
 		Kind: KindPayment, DocumentID: &original, MoneyAccountID: p.MoneyAccountID, PaymentDate: p.PaymentDate,
@@ -440,12 +551,19 @@ func recordPayment(ctx context.Context, q *sqlcgen.Queries, businessID, user, do
 		from, errFrom := time.Parse(docpayload.DateLayout, period.From)
 		to, errTo := time.Parse(docpayload.DateLayout, period.To)
 		if err := errors.Join(errFrom, errTo); err != nil {
-			return Booking{}, fmt.Errorf("read the service period: %w", err)
+			return uuid.Nil, fmt.Errorf("read the service period: %w", err)
 		}
 		b.ServiceFrom, b.ServiceTo = &from, &to
 	}
-	if out, err = insert(ctx, q, businessID, user, action, b); err != nil {
-		return Booking{}, err
+	id, err := insertBooking(ctx, q, businessID, user, action, b)
+	if err != nil {
+		return uuid.Nil, err
 	}
-	return out, matchNew(ctx, q, businessID, user, out, p.BankTransactionID)
+
+	state.booked = advance(state.booked, lines)
+	state.balance = advance(balance, lines)
+	if state.room != nil {
+		state.delta += amount
+	}
+	return id, nil
 }
