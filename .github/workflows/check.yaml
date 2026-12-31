@@ -595,7 +595,7 @@ jobs:
     needs: affected
     if: ${{ !cancelled() && (needs.affected.result != 'success' || contains(fromJSON(needs.affected.outputs.checks), 'web-e2e')) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -604,6 +604,13 @@ jobs:
       - run: task check:web-e2e
         env:
           VERSION: '7.8.9'
+          LAYOUT_PICTURES: ${{ runner.temp }}/layout
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: layout-review
+          path: ${{ runner.temp }}/layout
+          if-no-files-found: warn
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
