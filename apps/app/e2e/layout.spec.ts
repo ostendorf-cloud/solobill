@@ -334,33 +334,58 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
         await request.post(apiOrigin + '/__mock/account?totp')
       }
       const start = state === 'factor' ? signInPath : routes['account/index.vue'] + '?panel=delete'
-      let mode = ''
+      async function openCallback(p: Page) {
+        if (state === 'factor') {
+          await provider.click()
+          await expect(
+            p.getByRole('heading', {
+              name: locale === 'en-US' ? 'Finish sign-in' : 'Anmeldung abschließen',
+            }),
+          ).toBeVisible()
+        } else {
+          await p
+            .getByRole('button', {
+              name: locale === 'en-US' ? 'Delete account' : 'Konto löschen',
+              exact: true,
+            })
+            .click()
+          await p.getByRole('dialog').getByRole('button', { name: 'Example ID', exact: true }).click()
+          await expect(p.getByRole('dialog').getByRole('checkbox')).toBeVisible()
+        }
+        await expect(p).toHaveURL(callback)
+      }
       try {
         await checkLayout(secure, [start], async (p, _, theme) => {
-          mode = theme
-          if (state === 'factor') {
-            await provider.click()
-            await expect(
-              p.getByRole('heading', {
-                name: locale === 'en-US' ? 'Finish sign-in' : 'Anmeldung abschließen',
-              }),
-            ).toBeVisible()
-          } else {
-            await p
-              .getByRole('button', {
-                name: locale === 'en-US' ? 'Delete account' : 'Konto löschen',
-                exact: true,
-              })
-              .click()
-            await p.getByRole('dialog').getByRole('button', { name: 'Example ID', exact: true }).click()
-            await expect(p.getByRole('dialog').getByRole('checkbox')).toBeVisible()
-          }
-          await expect(p).toHaveURL(callback)
+          await openCallback(p)
           await capture(p, 'return-' + state, theme)
         })
       } catch (error) {
-        await secure.screenshot({ path: info.outputPath(locale + '-return-' + state + '-' + mode + '.png') })
-        throw error
+        const message = error instanceof Error ? error.message : String(error)
+        const findings = message.split('\n').filter((line) => line.startsWith(start + ' '))
+        if (!findings.length) {
+          await secure.screenshot({ path: info.outputPath(locale + '-return-' + state + '-setup.png') })
+          throw error
+        }
+        const captured = new Set<string>()
+        for (const line of findings) {
+          const match = line.slice(start.length).match(/^ (\d+)px (light|dark) /)
+          if (!match) throw error
+          const width = Number(match[1])
+          const mode = match[2] === 'dark' ? 'dark' : 'light'
+          failures.push(callback + ' ' + state + line.slice(start.length))
+          const file = [locale, 'return', state, mode, width].join('-') + '.png'
+          if (captured.has(file)) continue
+          captured.add(file)
+          await secure.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' })
+          await secure.setViewportSize({ width: 390, height: 900 })
+          await secure.goto(start)
+          await openCallback(secure)
+          await secure.setViewportSize({ width, height: 900 })
+          await secure.screenshot({
+            path: info.outputPath(file),
+            animations: 'disabled',
+          })
+        }
       }
     }
   })
