@@ -49,7 +49,7 @@ watch(
         </header>
         <div class="w-full flex-1 p-4 md:p-8">
           <BankConsentBanner v-if="businessId" :key="businessId" :business-id="businessId" />
-          <slot />
+          <CustomPageFrame kind="full"><slot /></CustomPageFrame>
         </div>
       </UiSidebarInset>
       <!-- At the top, so that a message never covers the buttons below a form. -->

@@ -16,7 +16,7 @@ test('page frames use the available width and stack at narrow widths', async ({ 
     await page.goto(path)
     await expect(main.getByText(ready, { exact: false }).first()).toBeVisible()
     await expectAccessible(page)
-    for (const width of [390, 1280, 1920, 2560]) {
+    for (const width of [360, 390, 1280, 1440, 1920, 2560]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1080 })
       await page.emulateMedia({ colorScheme: 'light' })
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
@@ -26,10 +26,19 @@ test('page frames use the available width and stack at narrow widths', async ({ 
           .boundingBox()
         const right = await main.getByRole('heading', { name: 'Turn of the year', exact: true }).boundingBox()
         expect(right!.x > left!.x + left!.width).toBe(width >= 1280)
-        if (width === 390) expect(right!.y).toBeGreaterThan(left!.y)
+        if (width <= 390) expect(right!.y).toBeGreaterThan(left!.y)
       }
-      if (name === 'customers')
-        expect((await main.locator('section').first().boundingBox())!.width).toBeGreaterThan(width - 350)
+      if (name !== 'sign-in') {
+        const kind = name === 'customers' ? 'full' : name === 'settings' ? 'settings' : 'split'
+        const frame = main.locator(`[data-layout-frame="${kind}"]`).first()
+        const area = (await main.boundingBox())!
+        const box = (await frame.boundingBox())!
+        expect(box.width).toBeCloseTo(
+          Math.min(kind === 'settings' ? 880 : 1280, area.width - (width < 768 ? 32 : 64)),
+          0,
+        )
+        expect(box.x + box.width / 2).toBeCloseTo(area.x + area.width / 2, 0)
+      }
       if (process.env.FRAME_PICTURES)
         await page.screenshot({
           path: process.env.FRAME_PICTURES + '/' + name + '-' + width + '.png',
