@@ -111,6 +111,7 @@ type ReviewedArchive struct {
 // archive is an uploaded ZIP. It lies in a temporary file, so it is not held in memory, and no name
 // in it ever becomes a path on the disk.
 type archive struct {
+	size              int64
 	selectedCustomers map[string]bool
 	sum               []byte
 	temp              *os.File
@@ -136,9 +137,22 @@ func (a *archive) close() {
 	_ = os.Remove(a.temp.Name())
 }
 
-// open writes the upload to a temporary file and reads every entry once, which checks the limits
-// against the bytes and not against what the headers say.
-func open(upload io.Reader) (_ *archive, err error) {
+// LimitedWriter refuses overflow before it reaches temporary storage.
+type LimitedWriter struct {
+	Writer    io.Writer
+	Remaining int64
+}
+
+func (w *LimitedWriter) Write(b []byte) (int, error) {
+	if int64(len(b)) > w.Remaining {
+		return 0, tooLarge()
+	}
+	n, err := w.Writer.Write(b)
+	w.Remaining -= int64(n)
+	return n, err
+}
+
+func stage(upload io.Reader) (_ *archive, err error) {
 	temp, err := os.CreateTemp("", "solobill-import-*.zip")
 	if err != nil {
 		return nil, fmt.Errorf("make a temporary file: %w", err)
@@ -153,27 +167,33 @@ func open(upload io.Reader) (_ *archive, err error) {
 		}
 	}()
 	hash := sha256.New()
-	size, err := io.Copy(io.MultiWriter(temp, hash), io.LimitReader(upload, MaxArchiveSize+1))
+	size, err := io.Copy(&LimitedWriter{Writer: io.MultiWriter(temp, hash), Remaining: MaxArchiveSize}, io.LimitReader(upload, MaxArchiveSize+1))
 	var maxBytes *http.MaxBytesError
-	if errors.As(err, &maxBytes) || size > MaxArchiveSize {
+	var refusal *problem.Error
+	if errors.As(err, &maxBytes) || errors.As(err, &refusal) {
 		return nil, tooLarge()
 	}
 	if err != nil {
 		return nil, unreadable("the upload broke off")
 	}
 	a.sum = hash.Sum(nil)
-	directory := &budgetReader{r: temp, left: maxDirectory}
-	z, err := zip.NewReader(directory, size)
+	a.size = size
+	return a, nil
+}
+
+func (a *archive) inspect() error {
+	directory := &budgetReader{r: a.temp, left: maxDirectory}
+	z, err := zip.NewReader(directory, a.size)
 	if errors.Is(err, errDirectory) {
-		return nil, unreadable(errDirectory.Error())
+		return unreadable(errDirectory.Error())
 	}
 	if err != nil {
-		return nil, unreadable("not a ZIP file")
+		return unreadable("not a ZIP file")
 	}
 	// The entries are unpacked through the same reader, within their own limits.
 	directory.lifted = true
 	if len(z.File) > MaxEntries {
-		return nil, unreadable(fmt.Sprintf("more than %d entries", MaxEntries))
+		return unreadable(fmt.Sprintf("more than %d entries", MaxEntries))
 	}
 	unpacked := int64(0)
 	for _, f := range z.File {
@@ -182,17 +202,17 @@ func open(upload io.Reader) (_ *archive, err error) {
 			continue
 		}
 		if a.files[name] != nil {
-			return nil, unreadable("two entries have the same name")
+			return unreadable("two entries have the same name")
 		}
 		e := &entry{name: name, file: f}
 		if e.size, err = measure(f, MaxUnpackedSize-unpacked, &e.sum); err != nil {
-			return nil, err
+			return err
 		}
 		unpacked += e.size
 		a.files[name] = e
 		a.names = append(a.names, name)
 	}
-	return a, a.findFolder()
+	return a.findFolder()
 }
 
 func ignored(name string) bool {

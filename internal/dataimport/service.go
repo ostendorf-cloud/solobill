@@ -44,7 +44,9 @@ type Service struct {
 	Now    func() time.Time
 
 	// running lets one check or import run at a time in this process.
-	running sync.Mutex
+	running   sync.Mutex
+	admission sync.Mutex
+	active    map[uuid.UUID]bool
 }
 
 // Import is one import that was carried out.
@@ -62,16 +64,56 @@ func (s *Service) Allowed(ctx context.Context, businessID, user uuid.UUID) error
 	return db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error { return check(ctx, q) })
 }
 
-// start checks the role, takes the turn and opens the archive. done gives both back.
-func (s *Service) start(ctx context.Context, businessID, user uuid.UUID, upload io.Reader) (a *archive, done func(), err error) {
+// Upload reserves capacity for one request by an authorized owner.
+type Upload struct {
+	service          *Service
+	businessID, user uuid.UUID
+}
+
+// Reserve holds one of two slots through cleanup, including any PDF conversion.
+func (s *Service) Reserve(ctx context.Context, businessID, user uuid.UUID) (*Upload, error) {
 	if err := s.Allowed(ctx, businessID, user); err != nil {
+		return nil, err
+	}
+	s.admission.Lock()
+	defer s.admission.Unlock()
+	if s.active[user] || len(s.active) >= 2 {
+		return nil, busy()
+	}
+	if s.active == nil {
+		s.active = make(map[uuid.UUID]bool)
+	}
+	s.active[user] = true
+	return &Upload{s, businessID, user}, nil
+}
+
+// Release returns the slot after all temporary files have been removed.
+func (u *Upload) Release() {
+	s := u.service
+	s.admission.Lock()
+	defer s.admission.Unlock()
+	delete(s.active, u.user)
+}
+
+func busy() error {
+	return problem.New(http.StatusServiceUnavailable, problem.Unavailable, "Another import is running")
+}
+
+func (s *Service) start(ctx context.Context, upload io.Reader) (*archive, func(), error) {
+	a, err := stage(upload)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err = ctx.Err(); err != nil {
+		a.close()
 		return nil, nil, err
 	}
 	if !s.running.TryLock() {
-		return nil, nil, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "Another import is running")
+		a.close()
+		return nil, nil, busy()
 	}
-	a, err = open(upload)
-	if err != nil {
+	if err = a.inspect(); err != nil {
+		a.close()
 		s.running.Unlock()
 		return nil, nil, err
 	}
@@ -137,7 +179,18 @@ func (r *run) result() Report {
 // Check reads the archive and applies every row, returns all problems and stores nothing, neither
 // in the database nor in the file store.
 func (s *Service) Check(ctx context.Context, businessID, user uuid.UUID, upload io.Reader) (Report, error) {
-	a, done, err := s.start(ctx, businessID, user, upload)
+	u, err := s.Reserve(ctx, businessID, user)
+	if err != nil {
+		return Report{}, err
+	}
+	defer u.Release()
+	return u.Check(ctx, upload)
+}
+
+// Check runs a dry run under the existing reservation.
+func (u *Upload) Check(ctx context.Context, upload io.Reader) (Report, error) {
+	s, businessID, user := u.service, u.businessID, u.user
+	a, done, err := s.start(ctx, upload)
 	if err != nil {
 		return Report{}, err
 	}
@@ -175,7 +228,18 @@ func (r *run) verdict() error {
 // Import checks the archive again. With one error it writes nothing. Else it uploads the receipts
 // of the new expenses and then writes everything in one transaction.
 func (s *Service) Import(ctx context.Context, businessID, user uuid.UUID, name string, upload io.Reader) (Import, error) {
-	a, done, err := s.start(ctx, businessID, user, upload)
+	u, err := s.Reserve(ctx, businessID, user)
+	if err != nil {
+		return Import{}, err
+	}
+	defer u.Release()
+	return u.Import(ctx, name, upload)
+}
+
+// Import checks and commits under the existing reservation.
+func (u *Upload) Import(ctx context.Context, name string, upload io.Reader) (Import, error) {
+	s, businessID, user := u.service, u.businessID, u.user
+	a, done, err := s.start(ctx, upload)
 	if err != nil {
 		return Import{}, err
 	}

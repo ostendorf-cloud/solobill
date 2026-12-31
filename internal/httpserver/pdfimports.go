@@ -37,6 +37,9 @@ const (
 )
 
 type pdfUpload struct {
+	slot                   *dataimport.Upload
+	locked                 bool
+	raw                    []byte
 	originals, archiveFile *os.File
 	files                  []*io.SectionReader
 	lists                  [][]byte
@@ -45,18 +48,16 @@ type pdfUpload struct {
 }
 
 func (a *api) startPDFUpload(ctx context.Context, business uuid.UUID) (*pdfUpload, error) {
-	if err := a.imports.Allowed(ctx, business, userFrom(ctx).ID); err != nil {
+	slot, err := a.imports.Reserve(ctx, business, userFrom(ctx).ID)
+	if err != nil {
 		return nil, err
-	}
-	if !a.pdfReview.TryLock() {
-		return nil, problem.New(http.StatusServiceUnavailable, problem.Unavailable, "Another PDF review is running")
 	}
 	originals, err := os.CreateTemp("", "solobill-pdfs-*")
 	if err != nil {
-		a.pdfReview.Unlock()
+		slot.Release()
 		return nil, fmt.Errorf("create PDF upload: %w", err)
 	}
-	return &pdfUpload{originals: originals}, nil
+	return &pdfUpload{slot: slot, originals: originals}, nil
 }
 
 func (a *api) finishPDFUpload(u *pdfUpload) {
@@ -66,7 +67,10 @@ func (a *api) finishPDFUpload(u *pdfUpload) {
 			_ = os.Remove(f.Name())
 		}
 	}
-	a.pdfReview.Unlock()
+	if u.locked {
+		a.pdfReview.Unlock()
+	}
+	u.slot.Release()
 }
 
 func (u *pdfUpload) receive(ctx context.Context, body *multipart.Reader, preview bool) error {
@@ -92,8 +96,10 @@ func (u *pdfUpload) receive(ctx context.Context, body *multipart.Reader, preview
 			if len(u.files) >= dataimport.MaxReviewPDFs {
 				return large
 			}
-			n, err := io.Copy(u.originals, io.LimitReader(p, receipt.MaxSize+1))
-			if n > receipt.MaxSize || offset+n > dataimport.MaxArchiveSize || errors.As(err, &size) {
+			limit := min(receipt.MaxSize, dataimport.MaxArchiveSize-offset)
+			n, err := io.Copy(&dataimport.LimitedWriter{Writer: u.originals, Remaining: limit}, io.LimitReader(p, limit+1))
+			var refusal *problem.Error
+			if errors.As(err, &refusal) || errors.As(err, &size) {
 				return large
 			}
 			if err != nil || n == 0 {
@@ -118,9 +124,10 @@ func (u *pdfUpload) receive(ctx context.Context, body *multipart.Reader, preview
 			}
 			u.source = string(b)
 		case "review":
-			if preview || u.review != nil || json.Unmarshal(b, &u.review) != nil || len(u.review) == 0 {
+			if preview || u.raw != nil {
 				return invalid
 			}
+			u.raw = b
 		case "lists":
 			if !preview {
 				return invalid
@@ -133,7 +140,7 @@ func (u *pdfUpload) receive(ctx context.Context, body *multipart.Reader, preview
 			return invalid
 		}
 	}
-	if u.source != "lexoffice" && u.source != "papierkram" || len(u.files) == 0 || !preview && len(u.review) != len(u.files) {
+	if u.source != "lexoffice" && u.source != "papierkram" || len(u.files) == 0 || !preview && u.raw == nil {
 		return invalid
 	}
 	return nil
@@ -144,6 +151,14 @@ func (a *api) readPDFs(ctx context.Context, u *pdfUpload, body *multipart.Reader
 		return err
 	}
 	invalid := problem.Invalid("files", "Expected original PDFs, source and matching review")
+	if !a.pdfReview.TryLock() {
+		return problem.New(http.StatusServiceUnavailable, problem.Unavailable, "Another PDF review is running")
+	}
+	u.locked = true
+	if !preview && (json.Unmarshal(u.raw, &u.review) != nil || len(u.review) != len(u.files)) {
+		return invalid
+	}
+	u.raw = nil
 	var largest int64
 	for _, file := range u.files {
 		largest = max(largest, file.Size())
@@ -211,7 +226,7 @@ func (a *api) CheckPdfImport(ctx context.Context, req gen.CheckPdfImportRequestO
 	if err != nil {
 		return nil, err
 	}
-	r, err := a.imports.Check(ctx, req.BusinessId, userFrom(ctx).ID, content)
+	r, err := u.slot.Check(ctx, content)
 	if err != nil {
 		return nil, err
 	}
@@ -228,7 +243,7 @@ func (a *api) CommitPdfImport(ctx context.Context, req gen.CommitPdfImportReques
 	if err != nil {
 		return nil, err
 	}
-	v, err := a.imports.Import(ctx, req.BusinessId, userFrom(ctx).ID, "documents.zip", content)
+	v, err := u.slot.Import(ctx, "documents.zip", content)
 	if err != nil {
 		return nil, err
 	}
@@ -250,7 +265,7 @@ func (u *pdfUpload) archive(ctx context.Context) (io.Reader, error) {
 		return nil, fmt.Errorf("create reviewed archive: %w", err)
 	}
 	u.archiveFile = f
-	z := zip.NewWriter(f)
+	z := zip.NewWriter(&dataimport.LimitedWriter{Writer: f, Remaining: dataimport.MaxArchiveSize})
 	tables := map[string][]map[string]string{}
 	selected := map[string]bool{}
 	customers := map[string]map[string]string{}

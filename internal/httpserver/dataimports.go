@@ -68,14 +68,16 @@ func (d templateDownload) VisitGetDataImportTemplateResponse(w http.ResponseWrit
 // CheckDataImport implements gen.StrictServerInterface.
 func (a *api) CheckDataImport(ctx context.Context, req gen.CheckDataImportRequestObject) (gen.CheckDataImportResponseObject, error) {
 	// Nothing of the body is read for a person who may not import.
-	if err := a.imports.Allowed(ctx, req.BusinessId, userFrom(ctx).ID); err != nil {
+	u, err := a.imports.Reserve(ctx, req.BusinessId, userFrom(ctx).ID)
+	if err != nil {
 		return nil, err
 	}
+	defer u.Release()
 	_, content, err := uploadPart(req.Body)
 	if err != nil {
 		return nil, err
 	}
-	report, err := a.imports.Check(ctx, req.BusinessId, userFrom(ctx).ID, content)
+	report, err := u.Check(ctx, content)
 	if err != nil {
 		return nil, err
 	}
@@ -84,14 +86,16 @@ func (a *api) CheckDataImport(ctx context.Context, req gen.CheckDataImportReques
 
 // ImportData implements gen.StrictServerInterface.
 func (a *api) ImportData(ctx context.Context, req gen.ImportDataRequestObject) (gen.ImportDataResponseObject, error) {
-	if err := a.imports.Allowed(ctx, req.BusinessId, userFrom(ctx).ID); err != nil {
+	u, err := a.imports.Reserve(ctx, req.BusinessId, userFrom(ctx).ID)
+	if err != nil {
 		return nil, err
 	}
+	defer u.Release()
 	name, content, err := uploadPart(req.Body)
 	if err != nil {
 		return nil, err
 	}
-	v, err := a.imports.Import(ctx, req.BusinessId, userFrom(ctx).ID, name, content)
+	v, err := u.Import(ctx, name, content)
 	if err != nil {
 		return nil, err
 	}
