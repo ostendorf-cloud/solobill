@@ -536,3 +536,35 @@ test('the sidebar menu works by keyboard', async ({ page, context, request }) =>
   await page.getByRole('menuitem', { name: 'Sign out' }).press('Enter')
   await expect(page).toHaveURL(/en-US\/sign-in$/)
 })
+
+test.describe('account loading', () => {
+  test.use({ allowStatuses: [401, 403] })
+  test('keyboard navigation focuses the account heading through failure and retry', async ({
+    page,
+    context,
+  }) => {
+    await signIn(context)
+    await page.goto('/en-US/')
+    const gate = Promise.withResolvers<void>()
+    await page.route(
+      '**/v1/accounts/current/sign-in-methods',
+      async (route) => {
+        await gate.promise
+        await route.fulfill({
+          status: 403,
+          contentType: 'application/problem+json',
+          json: { status: 403, code: 'forbidden', detail: 'Forbidden' },
+        })
+      },
+      { times: 1 },
+    )
+    await page.getByRole('link', { name: 'Your account' }).press('Enter')
+    const title = heading(page, 'Your account')
+    await expect(title).toBeFocused()
+    gate.resolve()
+    await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
+    await expect(title).toBeFocused()
+    await button(page, 'Try again').press('Enter')
+    await expect(button(page, 'Profile')).toBeVisible()
+  })
+})

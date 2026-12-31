@@ -111,20 +111,32 @@ const dialogOpen = computed(() =>
     </div>
   </div>
   <div v-else class="flex min-w-0 flex-col gap-8" @click.capture="rememberTrigger">
-    <p role="status" class="empty:hidden">{{ dialogOpen ? '' : state.message }}</p>
-    <UiButton v-if="!state.snapshot && !state.pending" class="self-start max-md:h-11" @click="state.reload">{{
-      labels.retry
-    }}</UiButton>
+    <p v-if="state.snapshot || mode !== 'account'" role="status" class="empty:hidden">
+      {{ dialogOpen ? '' : state.message }}
+    </p>
+    <UiButton
+      v-if="mode !== 'account' && !state.snapshot && !state.pending"
+      class="self-start max-md:h-11"
+      @click="state.reload"
+      >{{ labels.retry }}</UiButton
+    >
 
     <component
       :is="mode === 'account' ? CustomAccountPage : ReturnPanel"
-      v-if="account && methods && (mode === 'account' || deleting)"
-      :profile="{
-        id: account.id,
-        name: account.displayName ?? '',
-        email: account.email,
-        pictureUrl: account.pictureUrl,
-      }"
+      v-if="mode === 'account' || (account && methods && deleting)"
+      :loading="!state.snapshot && (state.pending || !state.message)"
+      :error="!state.snapshot ? state.message : undefined"
+      @retry="state.reload"
+      :profile="
+        account
+          ? {
+              id: account.id,
+              name: account.displayName ?? '',
+              email: account.email,
+              pictureUrl: account.pictureUrl,
+            }
+          : undefined
+      "
       :labels="{
         title: t('account.title'),
         signIn: t('account.security.title'),
@@ -137,12 +149,12 @@ const dialogOpen = computed(() =>
         retry: labels.retry,
       }"
       :panels="panels"
-      :second-factor-enabled="methods.totp_enabled"
+      :second-factor-enabled="methods?.totp_enabled"
     >
       <template #profile>
         <p>{{ t('account.profile.text') }}</p>
         <CustomProfileEditor
-          v-if="labels.editor"
+          v-if="account && labels.editor"
           :key="account.id"
           :account="account"
           :state="state"
@@ -152,7 +164,7 @@ const dialogOpen = computed(() =>
       </template>
       <template v-for="group in groups" :key="group.id" #[group.id]>
         <template v-if="group.id === 'linked-sign-ins'">
-          <ul v-if="methods.identities.items.length" class="divide-y rounded-lg border bg-card">
+          <ul v-if="methods?.identities.items.length" class="divide-y rounded-lg border bg-card">
             <li
               v-for="identity in methods.identities.items"
               :key="`${identity.provider?.id}/${identity.subject}`"
@@ -164,7 +176,7 @@ const dialogOpen = computed(() =>
           </ul>
         </template>
         <template v-if="group.id === 'second-factor'">
-          <p v-if="methods.totp_enabled" class="text-sm">
+          <p v-if="methods?.totp_enabled" class="text-sm">
             {{ t('account.state.remaining', { count: methods.recovery_codes_remaining }) }}
           </p>
         </template>
@@ -181,7 +193,7 @@ const dialogOpen = computed(() =>
         />
       </template>
       <template #appearance>
-        <div id="appearance" class="divide-y">
+        <div id="appearance" data-ui-account-part="appearance" class="divide-y">
           <CustomSettingsRow
             >{{ t('preferences.language')
             }}<template #control
@@ -206,7 +218,13 @@ const dialogOpen = computed(() =>
       <template #export>
         <p class="text-sm">{{ t('account.download.text') }}</p>
         <ProblemAlert :error="failure" />
-        <UiButton variant="outline" class="self-start max-md:h-11" :disabled="busy" @click="run(download)">
+        <UiButton
+          variant="outline"
+          class="self-start max-md:h-11"
+          :disabled="busy"
+          data-ui-account-part="export"
+          @click="run(download)"
+        >
           <Download aria-hidden="true" />
           {{ t('account.download.button') }}
         </UiButton>
@@ -224,15 +242,20 @@ const dialogOpen = computed(() =>
         >
           <template #export>
             <AccountDeletionBusinesses v-model="confirmed" :businesses="businesses" />
-            <UiButton variant="outline" :disabled="busy" @click="run(download)">{{
-              t('account.download.button')
-            }}</UiButton>
+            <UiButton
+              variant="outline"
+              :disabled="busy"
+              data-ui-account-part="export"
+              @click="run(download)"
+              >{{ t('account.download.button') }}</UiButton
+            >
             <ProblemAlert :error="failure" />
           </template>
         </CustomAccountDeletion>
         <UiButton
           v-if="ready && needsEmail && blocked === t('account.deletion.email')"
           :disabled="busy"
+          data-ui-account-part="delete"
           @click="run(sendMail)"
           >{{ labels.sendMail }}</UiButton
         >
