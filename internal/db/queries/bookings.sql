@@ -174,3 +174,13 @@ LIMIT sqlc.arg(max_rows);
 INSERT INTO booking_receipt_changes (id, business_id, booking_id, revision, receipt_id, created_by)
 SELECT $1, $2, $3, COALESCE(max(revision), 0) + 1, sqlc.narg(receipt_id), $4
 FROM booking_receipt_changes WHERE business_id = $2 AND booking_id = $3;
+
+-- name: SumCashByQuarter :many
+-- What moved in the calendar quarters of the days, by the payment date, per category. A reversal is a
+-- booking of its own on the day of the one it reverses, so both together add nothing.
+SELECT extract(quarter FROM b.payment_date)::integer AS quarter, l.category, sum(l.gross_cents)::bigint AS gross_cents
+FROM booking_lines l JOIN bookings b ON b.business_id = l.business_id AND b.id = l.booking_id
+WHERE l.business_id = $1 AND b.payment_date BETWEEN sqlc.arg(first_day)::date AND sqlc.arg(last_day)::date
+GROUP BY 1, l.category
+ORDER BY 1, l.category
+LIMIT 1000;

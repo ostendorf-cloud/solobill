@@ -11,6 +11,7 @@ tags:
   - { name: accounts, description: "Sign-in, the session and the own account, served by accounts-go. Its errors carry `code` and `detail`." }
   - { name: account, description: The signed-in person. }
   - { name: businesses, description: Businesses. }
+  - { name: overview, description: "How a business stands today and what waits for a person." }
   - { name: members, description: Members and invitations. }
   - { name: vat, description: VAT periods. }
   - { name: numbers, description: Invoice numbers. }
@@ -1932,6 +1933,24 @@ paths:
         "400": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/overview:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    get:
+      operationId: getOverview
+      tags: [overview]
+      summary: Read the overview of a business
+      description: "Every member, also one who may only read. What customers owe, what was paid in the calendar year of today, whether the year before is closed, and the tasks that wait for a person. Sums and counts cover everything and do not depend on the page of tasks."
+      parameters:
+        - { $ref: "#/components/parameters/limit" }
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: The overview with one page of tasks.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Overview" } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/invoices:
     parameters:
@@ -6213,6 +6232,84 @@ components:
         written_off_cents: { type: integer, format: int64, example: 0 }
         open_cents: { type: integer, format: int64, example: 12600, description: Negative when a refund is due. }
       required: [paid_cents, written_off_cents, open_cents]
+    Overview:
+      type: object
+      description: How a business stands today.
+      properties:
+        today: { type: string, format: date, example: "2026-12-31", description: The calendar day in Germany that due dates and the year are measured with. }
+        open: { $ref: "#/components/schemas/OverviewBalance" }
+        overdue: { $ref: "#/components/schemas/OverviewBalance" }
+        oldest_overdue_days: { type: integer, format: int32, example: 17, description: "For how many days the longest overdue invoice is overdue, 0 without one." }
+        year: { type: integer, format: int32, example: 2026, description: The calendar year of today. }
+        income_cents: { type: integer, format: int64, example: 4831000, description: "What was received in the year, gross, by the payment date. A refund to a customer lowers it." }
+        expense_cents: { type: integer, format: int64, example: 984217, description: "What was spent in the year, gross, by the payment date, with the full price of an asset." }
+        quarters: { type: array, minItems: 4, maxItems: 4, description: The four calendar quarters. They add up to the amounts of the year., items: { $ref: "#/components/schemas/OverviewQuarter" } }
+        previous_year: { $ref: "#/components/schemas/OverviewYear" }
+        open_bank_transaction_count: { type: integer, format: int32, example: 2, description: Every bank transaction that is not settled. }
+        task_count: { type: integer, format: int32, example: 4, description: Every task, on all pages. }
+        items: { type: array, description: "One page of tasks: payments to match, expenses to record, overdue invoices and the drafts.", items: { $ref: "#/components/schemas/OverviewTask" } }
+        next_cursor: { type: string, description: Empty on the last page., example: "" }
+      required: [today, open, overdue, oldest_overdue_days, year, income_cents, expense_cents, quarters, previous_year, open_bank_transaction_count, task_count, items, next_cursor]
+    OverviewBalance:
+      type: object
+      description: "Invoices that count, with a positive open amount, of every year. A refund that is due is not among them."
+      properties:
+        count: { type: integer, format: int32, example: 3 }
+        open_cents: { type: integer, format: int64, example: 700018 }
+      required: [count, open_cents]
+    OverviewQuarter:
+      type: object
+      description: What was paid in a calendar quarter, gross. A side is below 0 when more was paid back than paid.
+      properties:
+        quarter: { type: integer, format: int32, minimum: 1, maximum: 4, example: 1 }
+        income_cents: { type: integer, format: int64, example: 966200 }
+        expense_cents: { type: integer, format: int64, example: 196843 }
+      required: [quarter, income_cents, expense_cents]
+    OverviewYear:
+      type: object
+      description: The tax year before the one of today.
+      properties:
+        year: { type: integer, format: int32, example: 2025 }
+        closed: { type: boolean, example: false, description: False for a reopened year too. }
+        closed_at: { type: string, format: date-time, example: "2026-02-01T09:15:00Z", description: Left out while the year is open. }
+      required: [year, closed]
+    OverviewTask:
+      type: object
+      description: "One thing that waits for a person. A task never books anything: it names the record where the person decides."
+      properties:
+        kind: { type: string, enum: [match_payment, record_expense, overdue_invoice, drafts], example: match_payment }
+        transaction: { $ref: "#/components/schemas/OverviewTransaction" }
+        invoice: { $ref: "#/components/schemas/OverviewInvoice" }
+        drafts: { $ref: "#/components/schemas/OverviewDrafts" }
+      required: [kind]
+    OverviewTransaction:
+      type: object
+      description: "The open bank transaction of the kinds match_payment and record_expense."
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
+        booking_date: { type: string, format: date, example: "2026-12-28" }
+        rest_cents: { type: integer, format: int64, example: 428400, description: "The part without a booking, below 0 for money that went out." }
+        counterparty_name: { type: string, example: Beispiel GmbH, description: Empty when the bank names none. }
+      required: [id, booking_date, rest_cents, counterparty_name]
+    OverviewInvoice:
+      type: object
+      description: "The invoice that is first among the suggestions for a payment, or an overdue one. An overdue invoice with such a payment has only the task to match it."
+      properties:
+        id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: The document that counts, the original or its newest correction. }
+        number: { type: string, example: RE-20260003 }
+        customer_name: { type: string, example: Muster & Partner }
+        open_cents: { type: integer, format: int64, example: 243058 }
+        due_date: { type: string, format: date, example: "2026-12-14", description: Left out for an invoice without one. }
+        overdue_days: { type: integer, format: int32, example: 17, description: 0 until the day after the due date. }
+      required: [id, number, customer_name, open_cents, overdue_days]
+    OverviewDrafts:
+      type: object
+      description: "All drafts of invoices and corrections, as one task."
+      properties:
+        count: { type: integer, format: int32, example: 2 }
+        customer_count: { type: integer, format: int32, example: 2 }
+        customer_names: { type: array, maxItems: 3, items: { type: string }, example: [Testbäckerei Mustermann, Beispiel GmbH], description: "At most 3 customers, the one of the newest edit first." }
+      required: [count, customer_count, customer_names]
     InvoiceSummary:
       type: object
       description: An invoice in a list.
@@ -6230,7 +6327,11 @@ components:
         superseded: { type: boolean, example: false, description: A newer correction of the invoice is issued. }
         imported: { type: boolean, example: false, description: "Imported from an earlier year. Its PDF is the original." }
         settlement: { $ref: "#/components/schemas/Settlement" }
-      required: [id, type, state, cancellation, superseded, imported, number, customer_id, customer_name, gross_cents, created_at]
+        subject: { type: string, example: Website, description: Empty without one. An issued document has the one it was issued with. }
+        due_date: { type: string, format: date, example: "2026-03-18", description: "Left out without one. For a draft, the date it would have if it were issued today." }
+        updated_at: { type: string, format: date-time, example: "2026-03-04T09:15:00Z", description: "The last edit of a draft, the time of issue of an issued document." }
+        suggested_transaction_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", description: "The open bank transaction that has this invoice as its first suggestion. Left out without one. It changes neither the settlement nor what is overdue: a person confirms the payment." }
+      required: [id, type, state, cancellation, superseded, imported, number, customer_id, customer_name, gross_cents, created_at, subject, updated_at]
     InvoiceList:
       type: object
       description: One page of invoices, the newest first.

@@ -5,7 +5,8 @@
 -- is issued.
 SELECT d.id, d.type, d.state, d.cancellation, d.display_number, d.customer_id, c.name AS customer_name,
     d.issue_date, d.valid_until, d.due_date, d.corrects_id, d.vat_regime, d.discount_percent_permyriad, d.discount_amount_cents,
-    d.frozen_payload, d.created_at, d.imported, d.imported_quote_status,
+    d.frozen_payload, d.created_at, d.updated_at, d.imported, d.imported_quote_status, d.subject, d.payment_term_id,
+    d.payment_days, d.payment_date_override,
     (d.state = 'issued' AND EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
         AND s.corrects_id = COALESCE(d.corrects_id, d.id) AND s.state = 'issued'
         AND s.correction_seq > COALESCE(d.correction_seq, 0)))::boolean AS superseded
@@ -13,6 +14,18 @@ FROM documents d JOIN customers c ON c.business_id = d.business_id AND c.id = d.
 WHERE d.business_id = $1 AND d.type = ANY(sqlc.arg(types)::text[]) AND d.id < sqlc.arg(before)::uuid
 ORDER BY d.id DESC
 LIMIT sqlc.arg(max_rows);
+
+-- name: DraftInvoices :one
+-- The drafts of invoices and corrections, with the customers of the newest edits.
+WITH drafts AS (
+    SELECT d.customer_id, max(d.updated_at) AS edited_at, count(*) AS documents
+    FROM documents d WHERE d.business_id = $1 AND d.state = 'draft' AND d.type IN ('invoice', 'correction')
+    GROUP BY d.customer_id
+)
+SELECT COALESCE(sum(f.documents), 0)::bigint AS documents, count(*) AS customers,
+    ARRAY(SELECT c.name FROM drafts n JOIN customers c ON c.business_id = $1 AND c.id = n.customer_id
+        ORDER BY n.edited_at DESC, c.id LIMIT 3)::text[] AS customer_names
+FROM drafts f;
 
 -- name: ListLinesOfDocuments :many
 SELECT document_id, position, description, quantity_thousandths, unit, unit_price_cents, vat_rate_permyriad,

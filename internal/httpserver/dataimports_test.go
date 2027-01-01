@@ -122,6 +122,14 @@ func TestImportThroughTheAPI(t *testing.T) {
 	if len(invoices) != 2 || !invoices["OLD-1"].Imported || !invoices["OLD-1-2"].Imported {
 		t.Fatalf("invoices = %+v", invoices)
 	}
+	// The correction counts, without a subject, a due date or lines, and the payment of the original
+	// lowers it.
+	if i := invoices["OLD-1-2"]; i.Subject != "" || i.DueDate != nil || i.SuggestedTransactionId != nil {
+		t.Errorf("listed = %+v", i)
+	}
+	if o := b.overview(""); o.Open != (gen.OverviewBalance{Count: 1, OpenCents: 5000}) || o.Overdue.Count != 0 {
+		t.Errorf("open = %+v, overdue = %+v", o.Open, o.Overdue)
+	}
 	corrected := call[gen.Invoice](s.person, http.MethodGet, s.base+"/invoices/"+invoices["OLD-1-2"].Id.String(), nil, http.StatusOK)
 	if !corrected.Imported || len(corrected.Lines) != 0 || corrected.Totals.GrossCents != 9000 || corrected.Settlement == nil ||
 		corrected.Settlement.OpenCents != 5000 {

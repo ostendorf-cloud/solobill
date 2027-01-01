@@ -128,16 +128,26 @@ func OfTransaction(ctx context.Context, q *sqlcgen.Queries, businessID, transact
 	return out, withLines(ctx, q, businessID, out)
 }
 
-// Unmatched returns the bookings without a transaction that match the query. A reversal and a
-// reversed booking are none. It reads inside the transaction of the caller.
-func Unmatched(ctx context.Context, q *sqlcgen.Queries, query sqlcgen.ListUnmatchedBookingsParams) ([]Booking, error) {
-	rows, err := q.ListUnmatchedBookings(ctx, query)
+// Unmatched returns, for each transaction, the bookings without a transaction that its rest may
+// stand for, at most maxDays apart, the nearest day first. A reversal and a reversed booking are
+// none. It reads inside the transaction of the caller and takes at most 200 transactions.
+func Unmatched(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, transactionIDs []uuid.UUID, maxDays int32) (map[uuid.UUID][]Booking, error) {
+	rows, err := q.ListUnmatchedBookings(ctx, sqlcgen.ListUnmatchedBookingsParams{BusinessID: businessID, TransactionIds: transactionIDs, MaxDays: maxDays})
 	if err != nil {
 		return nil, fmt.Errorf("list the bookings without a transaction: %w", err)
 	}
-	out := make([]Booking, len(rows))
-	for i, r := range rows {
-		out[i] = booking(sqlcgen.GetBookingRow(r))
+	out := map[uuid.UUID][]Booking{}
+	for _, r := range rows {
+		out[r.TransactionID] = append(out[r.TransactionID], booking(sqlcgen.GetBookingRow{
+			ID: r.ID, Kind: r.Kind, DocumentID: r.DocumentID, MoneyAccountID: r.MoneyAccountID, PaymentDate: r.PaymentDate,
+			ServiceDateFrom: r.ServiceDateFrom, ServiceDateTo: r.ServiceDateTo, GrossCents: r.GrossCents, Description: r.Description,
+			ReversesID: r.ReversesID, CreatedAt: r.CreatedAt, ReceiptID: r.ReceiptID, Reversed: r.Reversed,
+		}))
 	}
-	return out, withLines(ctx, q, query.BusinessID, out)
+	return out, nil
+}
+
+// WithLines reads the lines of the bookings. It reads inside the transaction of the caller.
+func WithLines(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, bookings []Booking) error {
+	return withLines(ctx, q, businessID, bookings)
 }

@@ -706,7 +706,8 @@ func (a *api) ListInvoices(ctx context.Context, req gen.ListInvoicesRequestObjec
 		items[i] = gen.InvoiceSummary{
 			Id: v.ID, Type: gen.InvoiceSummaryType(v.Type), Cancellation: v.Cancellation, Superseded: v.Superseded, Imported: v.Imported, State: gen.InvoiceSummaryState(v.State), Number: v.Number, CustomerId: v.CustomerID,
 			CustomerName: v.CustomerName, IssueDate: dateOf(v.IssueDate), GrossCents: v.GrossCents, CreatedAt: v.CreatedAt.UTC(),
-			Settlement: settlementOf(v.Settlement),
+			Settlement: settlementOf(v.Settlement), Subject: v.Subject, DueDate: dateOf(v.DueDate), UpdatedAt: v.UpdatedAt.UTC(),
+			SuggestedTransactionId: v.SuggestedTransactionID,
 		}
 	}
 	return gen.ListInvoices200JSONResponse{Items: items, NextCursor: next}, nil
