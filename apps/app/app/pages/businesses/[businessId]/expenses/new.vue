@@ -59,6 +59,7 @@ const writes = computed(() => canWrite(business.data.value?.role))
         :editable="writes"
     /></template>
     <ProblemAlert :error="failed" />
+    <ReceivedNotice v-if="received.data.value && !form?.saved" :received="received.data.value" />
 
     <ExpenseForm
       v-if="writes && business.data.value && bankReady && !failed"

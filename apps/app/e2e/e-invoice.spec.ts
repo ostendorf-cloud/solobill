@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import type { APIRequestContext, Page } from '@playwright/test'
+import { softwareReceipt } from './document.ts'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 
 let seeded: { business: string; customer: string; invoice: string }
@@ -112,7 +113,7 @@ async function uploadReceipt(
   const upload = page.getByRole('dialog')
   await upload
     .getByLabel('File', { exact: true })
-    .setInputFiles({ name, mimeType: 'application/xml', buffer: Buffer.from('<Invoice/>') })
+    .setInputFiles({ name, mimeType, buffer: Buffer.from('<Invoice/>') })
   await upload.getByRole('checkbox', { name: 'I know that I cannot remove this file.' }).check()
   await upload.getByRole('button', { name: 'Upload receipt' }).click()
 }
@@ -174,4 +175,39 @@ test('one VAT group for several items uses the summary and keeps a manual edit',
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download', exact: true }).click()
   expect((await download).suggestedFilename()).toBe('group.xml')
+})
+
+test('a PDF that holds a broken e-invoice shows its warnings beside the document', async ({
+  page,
+  request,
+}) => {
+  let checked = true
+  await page.route('**/receipts/*/content', (route) =>
+    route.fulfill({ body: softwareReceipt(), contentType: 'application/pdf' }),
+  )
+  await page.route('**/receipts/*/e-invoice', async (route) => {
+    const response = await route.fetch()
+    const { proposal, ...json } = await response.json()
+    expect(proposal).toBeTruthy()
+    await route.fulfill({
+      response,
+      json: {
+        ...json,
+        no_proposal_reason: 'reverse_charge',
+        rules_checked: checked,
+        violated_rules: checked ? ['BR-CO-15'] : [],
+      },
+    })
+  })
+  await uploadReceipt(page, request, 'software.pdf', 'application/pdf')
+  const main = page.getByRole('main')
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(main).toContainText('The e-invoice breaks rules of the format (BR-CO-15).')
+  await expect(main).toContainText('You owe the VAT yourself (reverse charge).')
+  await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('')
+  await expectAccessible(page)
+  checked = false
+  await page.reload()
+  await expect(main).toContainText('The rules of the format were not checked.')
+  await expect(main).not.toContainText('breaks rules')
 })

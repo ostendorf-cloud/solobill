@@ -33,7 +33,6 @@ function upload(file?: File) {
     >
       <template v-if="received?.invoice" #xml><ReceivedInvoice :received="received" /></template>
     </DocumentViewer>
-    <p v-if="expense && received?.state === 'unreadable'" class="text-sm">{{ t('received.unreadable') }}</p>
     <component :is="expense && link ? 'details' : 'div'" v-if="editable">
       <summary v-if="expense && link" class="cursor-pointer text-sm text-muted-foreground max-md:min-h-11">
         {{ t('viewer.replace') }}
