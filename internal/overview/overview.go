@@ -111,26 +111,25 @@ func (s *Service) Read(ctx context.Context, businessID, user uuid.UUID, limit in
 	}
 	today := invoice.Today(s.Now())
 	out := View{Today: today, Year: today.Year()}
-	done, err := bank.Turn(ctx)
-	if err != nil {
-		return View{}, err
-	}
-	defer done()
+	var leads []bank.Lead
 	var in waiting
-	check := business.Allow(businessID, user, business.ReadOnly)
-	err = db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
-		if err := check(ctx, q); err != nil {
+	err = bank.InTurn(ctx, func(ctx context.Context) error {
+		check := business.Allow(businessID, user, business.ReadOnly)
+		err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
+			if err := check(ctx, q); err != nil {
+				return err
+			}
+			var err error
+			in, err = read(ctx, q, businessID, &out)
+			return err
+		})
+		if err != nil {
 			return err
 		}
-		var err error
-		in, err = read(ctx, q, businessID, &out)
+		// The connection is free again while the transactions are compared with the invoices.
+		leads, err = in.transactions.Leads(ctx, in.invoices)
 		return err
 	})
-	if err != nil {
-		return View{}, err
-	}
-	// The connection is free again while the transactions are compared with the invoices.
-	leads, err := in.transactions.Leads(ctx, in.invoices)
 	if err != nil {
 		return View{}, err
 	}

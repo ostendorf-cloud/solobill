@@ -8,19 +8,24 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"net"
+	"net/http"
 	"runtime"
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	gocmp "github.com/google/go-cmp/cmp"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ostendorf-cloud/solobill/internal/bank"
 	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
 	"github.com/ostendorf-cloud/solobill/internal/overview"
+	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
 
 func transaction(cents int64, name, purpose string) bank.Row {
@@ -451,12 +456,26 @@ func TestTheComparisonEndsWithTheRequest(t *testing.T) {
 // TestOnlySoManyCompareAtOnce has no database, so a request that does not wait for its turn before
 // it takes a connection panics.
 func TestOnlySoManyCompareAtOnce(t *testing.T) {
-	for range 2 {
-		done, err := bank.Turn(t.Context())
-		if err != nil {
-			t.Fatal(err)
+	ready := make(chan struct{})
+	release := make(chan struct{})
+	done := make(chan error, 2)
+	t.Cleanup(func() {
+		close(release)
+		for range 2 {
+			if err := <-done; err != nil {
+				t.Error(err)
+			}
 		}
-		t.Cleanup(done)
+	})
+	for range 2 {
+		go func() {
+			done <- bank.InTurn(t.Context(), func(context.Context) error {
+				ready <- struct{}{}
+				<-release
+				return nil
+			})
+		}()
+		<-ready
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
@@ -465,5 +484,49 @@ func TestOnlySoManyCompareAtOnce(t *testing.T) {
 	}
 	if _, err := (&overview.Service{Now: time.Now}).Read(ctx, uuid.Nil, uuid.Nil, 1, ""); !errors.Is(err, context.Canceled) {
 		t.Errorf("overview: %v", err)
+	}
+}
+
+func TestAComparisonPastTheDeadlineGivesItsPlaceBack(t *testing.T) {
+	for name, run := range map[string]func(context.Context, *pgxpool.Pool) error{
+		"SuggestedPayments": func(ctx context.Context, pool *pgxpool.Pool) error {
+			_, err := (&bank.Service{Pool: pool, Now: time.Now}).SuggestedPayments(ctx, uuid.Nil, nil, nil)
+			return err
+		},
+		"overview.Service.Read": func(ctx context.Context, pool *pgxpool.Pool) error {
+			_, err := (&overview.Service{Pool: pool, Now: time.Now}).Read(ctx, uuid.Nil, uuid.Nil, 1, "")
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				config, err := pgxpool.ParseConfig("host=127.0.0.1 sslmode=disable")
+				if err != nil {
+					t.Fatal(err)
+				}
+				config.ConnConfig.DialFunc = func(ctx context.Context, _, _ string) (net.Conn, error) {
+					<-ctx.Done()
+					return nil, ctx.Err()
+				}
+				pool, err := pgxpool.NewWithConfig(t.Context(), config)
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(pool.Close)
+				var p *problem.Error
+				for range 3 {
+					start := time.Now()
+					err := run(t.Context(), pool)
+					if elapsed := time.Since(start); elapsed != 10*time.Second || !errors.As(err, &p) || p.Status != http.StatusServiceUnavailable || p.Code != problem.Unavailable || p.RetryAfter <= 0 {
+						t.Fatalf("after %v: %#v", elapsed, err)
+					}
+				}
+				ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+				defer cancel()
+				if err := run(ctx, pool); !errors.Is(err, context.DeadlineExceeded) || errors.As(err, &p) {
+					t.Fatalf("request deadline: %v", err)
+				}
+			})
+		})
 	}
 }

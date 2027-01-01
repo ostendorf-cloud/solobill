@@ -17195,6 +17195,20 @@ func (response ListInvoices404ApplicationProblemPlusJSONResponse) VisitListInvoi
 	return err
 }
 
+type ListInvoices503ApplicationProblemPlusJSONResponse Problem
+
+func (response ListInvoices503ApplicationProblemPlusJSONResponse) VisitListInvoicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type CreateInvoiceRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	Body       *CreateInvoiceJSONRequestBody
@@ -20868,6 +20882,20 @@ func (response GetOverview404ApplicationProblemPlusJSONResponse) VisitGetOvervie
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOverview503ApplicationProblemPlusJSONResponse Problem
+
+func (response GetOverview503ApplicationProblemPlusJSONResponse) VisitGetOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }

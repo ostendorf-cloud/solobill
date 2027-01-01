@@ -6,7 +6,9 @@ import (
 	"bytes"
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"time"
 
@@ -17,6 +19,7 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
+	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
 
 // The reasons of a suggestion.
@@ -50,16 +53,28 @@ type Suggestion struct {
 // more than 4 for all businesses.
 var comparing = make(chan struct{}, 2)
 
-// Turn waits for a place to read and compare a whole business, as long as the request lasts. Take
-// it before the transaction starts, so that nobody waits with a connection, and call done after the
-// comparison.
-func Turn(ctx context.Context) (done func(), err error) {
+const compareFor = 10 * time.Second
+
+var errTooLong = errors.New("the comparison of the bank transactions takes too long")
+
+// InTurn must run before opening a transaction so that waiters hold no connection.
+// Work must honor the supplied context to release its place on time.
+func InTurn(ctx context.Context, work func(context.Context) error) error {
 	select {
 	case comparing <- struct{}{}:
-		return func() { <-comparing }, nil
 	case <-ctx.Done():
-		return nil, fmt.Errorf("wait to compare the bank transactions: %w", ctx.Err())
+		return fmt.Errorf("wait to compare the bank transactions: %w", ctx.Err())
 	}
+	defer func() { <-comparing }()
+	limited, cancel := context.WithTimeoutCause(ctx, compareFor, errTooLong)
+	defer cancel()
+	err := work(limited)
+	if errors.Is(err, context.DeadlineExceeded) && errors.Is(context.Cause(limited), errTooLong) {
+		late := problem.New(http.StatusServiceUnavailable, problem.Unavailable, "The comparison of the bank transactions takes too long")
+		late.RetryAfter = compareFor
+		return late
+	}
+	return err
 }
 
 // OpenTransactions is what the suggestions of every open transaction need besides the invoices.
@@ -189,14 +204,19 @@ func day(date time.Time) int64 { return date.Unix() / (24 * 60 * 60) }
 // is. Of several the one with the better reason wins, then the newest. It is an
 // invoice.PaymentFinder.
 func (s *Service) SuggestedPayments(ctx context.Context, businessID uuid.UUID, allowed business.Check, invoices []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
-	done, err := Turn(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer done()
+	var result map[uuid.UUID]uuid.UUID
+	err := InTurn(ctx, func(ctx context.Context) error {
+		var err error
+		result, err = s.suggestedPayments(ctx, businessID, allowed, invoices)
+		return err
+	})
+	return result, err
+}
+
+func (s *Service) suggestedPayments(ctx context.Context, businessID uuid.UUID, allowed business.Check, invoices []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
 	var rows []Row
 	var open []invoice.OpenInvoice
-	err = db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
+	err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
 		if err := allowed(ctx, q); err != nil {
 			return err
 		}
