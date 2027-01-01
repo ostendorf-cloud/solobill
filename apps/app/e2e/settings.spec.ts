@@ -344,8 +344,6 @@ test.describe('settings and roles', () => {
   })
 
   test('an owner adds VAT periods, a counter and an invitation', async ({ page }) => {
-    // Each of the five page and dialog states runs axe in both themes.
-    test.setTimeout(120_000)
     await page.goto(`/en-US/businesses/${ids.business}/settings?tab=business`)
     await expect(page.getByRole('textbox', { name: 'Legal name' })).toHaveValue('Erika Muster IT')
     await expectAccessible(page)

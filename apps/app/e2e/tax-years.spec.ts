@@ -10,8 +10,6 @@ test.beforeEach(async ({ page, context, request }) => {
 })
 
 test('a year is completed, closed and opened again', async ({ page }) => {
-  // Six states of the same tax year each run axe in both themes.
-  test.setTimeout(120_000)
   await page.goto(`/en-US/businesses/${business}/tax-years/2025`)
   await expect(page.getByRole('heading', { name: 'Tax year 2025' })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('Payments around the turn of the year are not checked')
