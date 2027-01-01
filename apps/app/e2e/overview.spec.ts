@@ -58,6 +58,41 @@ test('the overview shows how the business stands and what is to do', async ({ pa
   await expect(page).toHaveURL(/\/tax-years\/2025$/)
 })
 
+test('more tasks load only when the person asks for them', async ({ page }) => {
+  const cursors: string[] = []
+  await page.route(/\/v1\/businesses\/[^/]+\/overview(\?.*)?$/, async (route) => {
+    const cursor = new URL(route.request().url()).searchParams.get('cursor') ?? ''
+    cursors.push(cursor)
+    const answer = await route.fetch()
+    const overview = await answer.json()
+    const task = overview.items.find((item: { kind: string }) => item.kind === 'overdue_invoice')
+    const first = Number(cursor)
+    const items = Array.from({ length: Math.min(200, 250 - first) }, (_, n) => ({
+      ...task,
+      invoice: { ...task.invoice, id: `invoice-${first + n}`, number: `RE-${first + n}` },
+    }))
+    const next = first + items.length
+    await route.fulfill({
+      response: answer,
+      json: { ...overview, task_count: 250, items, next_cursor: next < 250 ? String(next) : '' },
+    })
+  })
+  await page.goto(`/en-US/${base}`)
+  const main = page.getByRole('main')
+  const tasks = main.getByRole('listitem')
+  await expect(main).toContainText('250 things to do')
+  await expect(tasks).toHaveCount(10)
+  await main.getByRole('button', { name: 'Show 190 more' }).click()
+  await expect(tasks).toHaveCount(200)
+  // The menu and the overview have read one page together.
+  expect(cursors).toEqual([''])
+  await main.getByRole('button', { name: 'Show 50 more' }).click()
+  await expect(tasks).toHaveCount(250)
+  await expect(tasks.last()).toContainText('RE-249')
+  await expect(main.getByRole('button', { name: /^Show \d+ more$/ })).toHaveCount(0)
+  expect(cursors).toEqual(['', '200'])
+})
+
 test('the overview and the panel fit at 360 pixels and with large text', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 360, height: 740 })

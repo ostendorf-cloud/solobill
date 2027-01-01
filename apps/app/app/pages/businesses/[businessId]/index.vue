@@ -12,7 +12,7 @@ useHead({ title: () => t('overview.title') })
 const business = useBusinessQuery(businessId)
 const query = useOverviewQuery(businessId)
 const { status, error, retry } = useCombinedState(query, business)
-const overview = computed(() => query.data.value)
+const overview = computed(() => query.data.value?.pages[0])
 const view = computed(() => (overview.value && business.data.value ? 'content' : status.value))
 const writes = computed(() => canWrite(business.data.value?.role))
 
@@ -46,14 +46,25 @@ const figures = computed(() => {
 
 const describe = useOverviewTasks(businessId, () => writes.value)
 const rows = computed(() =>
-  (overview.value?.items ?? []).map(describe).filter((row): row is TaskRow => row !== null),
+  (query.data.value?.pages ?? [])
+    .flatMap((page) => page.items.map(describe))
+    .filter((row): row is TaskRow => row !== null),
 )
 // A business with a long list at the bank still shows the first ones only.
 const firstRows = 10
 const expanded = ref(false)
 const shown = computed(() => (expanded.value ? rows.value : rows.value.slice(0, firstRows)))
-const hidden = computed(() => rows.value.length - shown.value.length)
 const count = computed(() => overview.value?.task_count ?? 0)
+// What the next press adds: the rest of what is loaded, then a page of the same size.
+const hidden = computed(() => {
+  const loaded = rows.value.length - shown.value.length
+  if (loaded > 0 || !query.hasNextPage.value) return loaded
+  return Math.min(count.value - rows.value.length, overview.value?.items.length ?? 0)
+})
+function showMore() {
+  if (expanded.value) void query.loadNextPage()
+  expanded.value = true
+}
 </script>
 
 <template>
@@ -112,7 +123,13 @@ const count = computed(() => overview.value?.task_count ?? 0)
               <UiEmptyDescription>{{ t('overview.done.text') }}</UiEmptyDescription>
             </UiEmptyHeader>
           </UiEmpty>
-          <UiButton v-if="hidden > 0" variant="ghost" class="mt-2 max-md:h-11" @click="expanded = true">
+          <UiButton
+            v-if="hidden > 0"
+            variant="ghost"
+            class="mt-2 max-md:h-11"
+            :disabled="expanded && query.isLoading.value"
+            @click="showMore"
+          >
             {{ t('overview.more', { count: hidden }, hidden) }}
           </UiButton>
         </section>

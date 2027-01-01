@@ -61,7 +61,7 @@ const groups = computed(() => [
 ])
 // What waits: the tasks of the overview and the transactions that are not settled.
 const counts = computed<Record<string, { count: number; text: string } | undefined>>(() => {
-  const data = overview.data.value
+  const data = overview.data.value?.pages[0]
   if (!data) return {}
   const [tasks, open] = [data.task_count, data.open_bank_transaction_count]
   return {
