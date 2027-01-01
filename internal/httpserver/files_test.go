@@ -94,8 +94,8 @@ func TestAReceiptComesBackByteForByte(t *testing.T) {
 				t.Errorf("headers: %v", w.Header())
 			}
 			read := call[gen.Receipt](s.person, http.MethodGet, s.base+"/receipts/"+got.Id.String(), nil, http.StatusOK)
-			if diff := cmp.Diff(got.Name, read.Name); diff != "" {
-				t.Errorf("name:\n%s", diff)
+			if diff := cmp.Diff(got, read); diff != "" {
+				t.Errorf("receipt:\n%s", diff)
 			}
 		})
 	}
@@ -295,8 +295,9 @@ func TestExpenses(t *testing.T) {
 
 	got := call[gen.Booking](b.person, http.MethodPost, path,
 		b.expense(id, expenseLine("goods", 1900, 11900), expenseLine("goods", 700, 1070)), http.StatusCreated)
+	summary := "Paper"
 	want := []gen.BookingLine{
-		{Position: 1, Category: "goods", VatRatePermyriad: 1900, NetCents: -10000, VatCents: -1900, GrossCents: -11900},
+		{Description: &summary, Position: 1, Category: "goods", VatRatePermyriad: 1900, NetCents: -10000, VatCents: -1900, GrossCents: -11900},
 		{Position: 2, Category: "goods", VatRatePermyriad: 700, NetCents: -1000, VatCents: -70, GrossCents: -1070},
 	}
 	if diff := cmp.Diff(want, got.Lines); diff != "" {
@@ -678,5 +679,48 @@ func TestCompetingReceiptChangesAndClose(t *testing.T) {
 	got := call[gen.Booking](b.person, http.MethodGet, path, nil, http.StatusOK)
 	if !cmp.Equal(saved.ReceiptId, got.ReceiptId) {
 		t.Fatal("receipt changed after close")
+	}
+}
+
+func TestExpenseDescriptions(t *testing.T) {
+	f := newFixture(t)
+	b := f.person(ada).taxed()
+	id := b.receipt("r.pdf", aPDF).Id.String()
+	path := b.base + "/expenses"
+	first, second := expenseLine("goods", 1900, 11900), expenseLine("goods", 700, 1070)
+	input := b.expense(id, first, second)
+	first["description"] = " Ink "
+	for _, bad := range []string{"  ", strings.Repeat("a", 501)} {
+		input["payee"] = bad
+		refused(b.person, http.MethodPost, path, input, http.StatusBadRequest, gen.InvalidRequest)
+		input["payee"] = " Shop "
+		second["description"] = bad
+		w := b.do(http.MethodPost, path, input)
+		if w.Code != 400 || !strings.Contains(w.Body.String(), "lines[1].description") {
+			t.Fatalf("description: %d %s", w.Code, w.Body)
+		}
+		delete(second, "description")
+	}
+	second["description"] = "Books"
+	got := call[gen.Booking](b.person, http.MethodPost, path, input, http.StatusCreated)
+	list := call[gen.BookingList](b.person, http.MethodGet, path, nil, http.StatusOK)
+	if len(list.Items) != 1 {
+		t.Fatal("unexpected expenses")
+	}
+	for _, v := range []gen.Booking{got, list.Items[0], b.reverse(got)} {
+		if v.Description != "Paper" || v.Payee == nil || *v.Payee != "Shop" || len(v.Lines) != 2 || v.Lines[0].Description == nil || *v.Lines[0].Description != "Ink" || v.Lines[1].Description == nil || *v.Lines[1].Description != "Books" {
+			t.Fatalf("expense text: %+v", v)
+		}
+	}
+	files := unzip(t, b.do(http.MethodGet, b.base+"/export", nil).Body.Bytes())
+	for name, suffix := range map[string]string{"bookings": ";payee", "booking_lines": ";description", "journal": ";payee;line_description"} {
+		header, _, _ := strings.Cut(files[name+".csv"], "\n")
+		if !strings.HasSuffix(strings.ReplaceAll(strings.TrimSpace(header), `"`, ""), suffix) {
+			t.Errorf("header: %s", header)
+		}
+	}
+	rows := records(t, files["journal.csv"])
+	if len(rows) != 4 || rows[0]["payee"] != "Shop" || rows[1]["line_description"] != "Books" || !strings.Contains(files["index.xml"], "line_description") {
+		t.Errorf("journal: %v", rows)
 	}
 }

@@ -23,19 +23,19 @@ WHERE business_id = $1 AND id = $2;
 -- name: InsertBooking :execrows
 -- A booking that is reversed already gets no second reversal: then no row is written.
 INSERT INTO bookings (id, business_id, kind, document_id, money_account_id, payment_date, service_date_from,
-    service_date_to, gross_cents, line_count, description, reverses_id, created_by, receipt_id)
+    service_date_to, gross_cents, line_count, description, reverses_id, created_by, receipt_id, payee)
 VALUES ($1, $2, $3, sqlc.arg(document_id), $4, $5, sqlc.arg(service_date_from), sqlc.arg(service_date_to), $6, $7, $8,
-    sqlc.arg(reverses_id), $9, sqlc.arg(receipt_id))
+    sqlc.arg(reverses_id), $9, sqlc.arg(receipt_id), sqlc.narg(payee))
 ON CONFLICT (business_id, reverses_id) DO NOTHING;
 
 -- name: InsertBookingLine :exec
 INSERT INTO booking_lines (id, business_id, booking_id, position, category, vat_rate_permyriad, net_cents, vat_cents,
-    gross_cents)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
+    gross_cents, description)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, sqlc.narg(description));
 
 -- name: GetBooking :one
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
+    b.gross_cents, b.description, b.payee, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
@@ -43,7 +43,7 @@ WHERE b.business_id = $1 AND b.id = $2;
 
 -- name: ListPayments :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
+    b.gross_cents, b.description, b.payee, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
@@ -53,7 +53,7 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: ListOtherIncome :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
+    b.gross_cents, b.description, b.payee, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
@@ -63,7 +63,7 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: ListExpenses :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
+    b.gross_cents, b.description, b.payee, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bookings b
 JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
@@ -72,7 +72,7 @@ ORDER BY b.id DESC
 LIMIT sqlc.arg(max_rows);
 
 -- name: ListLinesOfBookings :many
-SELECT booking_id, position, category, vat_rate_permyriad, net_cents, vat_cents, gross_cents
+SELECT booking_id, position, description, category, vat_rate_permyriad, net_cents, vat_cents, gross_cents
 FROM booking_lines
 WHERE business_id = $1 AND booking_id = ANY(sqlc.arg(booking_ids)::uuid[])
 ORDER BY booking_id DESC, position

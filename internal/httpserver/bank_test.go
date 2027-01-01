@@ -162,6 +162,14 @@ func TestMatching(t *testing.T) {
 	s.rest(fee, "-200 open none")
 	receipt := s.receipt("fee.pdf", []byte("%PDF-1.7 fee"))
 	expense := s.expense(receipt.Id.String(), expenseLine("goods", 0, 200))
+	account := call[gen.MoneyAccount](s.person, http.MethodPost, s.base+"/money-accounts", object{"type": "bank", "name": "Second"}, http.StatusCreated)
+	expense["money_account_id"] = account.Id
+	refused(s.person, http.MethodPost, s.base+"/expenses", with(expense, fee), http.StatusBadRequest, gen.InvalidRequest)
+	s.rest(fee, "-200 open none")
+	if len(call[gen.BookingList](s.person, http.MethodGet, s.base+"/expenses", nil, http.StatusOK).Items) != 0 {
+		t.Fatal("failed match left an expense")
+	}
+	expense["money_account_id"] = s.account
 	booked := call[gen.Booking](s.person, http.MethodPost, s.base+"/expenses", with(expense, fee), http.StatusCreated)
 	s.rest(fee, "0 settled none")
 
@@ -193,7 +201,7 @@ func TestMatching(t *testing.T) {
 	refused(s.person, http.MethodPost, match(free), object{"bank_transaction_id": fee.Id}, http.StatusConflict, gen.AlreadyReversed)
 
 	// Another money account and another business.
-	account := call[gen.MoneyAccount](s.person, http.MethodPost, s.base+"/money-accounts", object{"type": "bank", "name": "Second"}, http.StatusCreated)
+
 	elsewhere := s.payment(100, false)
 	elsewhere["money_account_id"] = account.Id
 	refused(s.person, http.MethodPost, s.path(s.issued(s.twoRates(1900)))+"/payments", with(elsewhere, fee), http.StatusBadRequest, gen.InvalidRequest)

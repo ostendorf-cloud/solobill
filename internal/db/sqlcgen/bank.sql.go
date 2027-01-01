@@ -419,7 +419,7 @@ func (q *Queries) ListBankTransactions(ctx context.Context, arg ListBankTransact
 
 const listBookingsOfTransaction = `-- name: ListBookingsOfTransaction :many
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id,
+    b.gross_cents, b.description, b.payee, b.reverses_id, b.created_at, cr.receipt_id,
     EXISTS (SELECT 1 FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id) AS reversed
 FROM bank_matches m JOIN bookings b ON b.business_id = m.business_id AND b.id = m.booking_id
 JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
@@ -445,6 +445,7 @@ type ListBookingsOfTransactionRow struct {
 	ServiceDateTo   *time.Time
 	GrossCents      int64
 	Description     string
+	Payee           *string
 	ReversesID      *uuid.UUID
 	CreatedAt       time.Time
 	ReceiptID       *uuid.UUID
@@ -470,6 +471,7 @@ func (q *Queries) ListBookingsOfTransaction(ctx context.Context, arg ListBooking
 			&i.ServiceDateTo,
 			&i.GrossCents,
 			&i.Description,
+			&i.Payee,
 			&i.ReversesID,
 			&i.CreatedAt,
 			&i.ReceiptID,
@@ -615,7 +617,7 @@ WITH rest AS MATERIALIZED (
     FROM bank_transactions t WHERE t.business_id = $1 AND t.id = $3
 )
 SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from,
-    b.service_date_to, b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id, false AS reversed
+    b.service_date_to, b.gross_cents, b.description, b.payee, b.reverses_id, b.created_at, cr.receipt_id, false AS reversed
 FROM rest t
 JOIN bookings b ON b.business_id = $1 AND b.money_account_id = t.money_account_id AND b.gross_cents = t.rest_cents
 JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
@@ -644,6 +646,7 @@ type ListUnmatchedBookingsRow struct {
 	ServiceDateTo   *time.Time
 	GrossCents      int64
 	Description     string
+	Payee           *string
 	ReversesID      *uuid.UUID
 	CreatedAt       time.Time
 	ReceiptID       *uuid.UUID
@@ -671,6 +674,7 @@ func (q *Queries) ListUnmatchedBookings(ctx context.Context, arg ListUnmatchedBo
 			&i.ServiceDateTo,
 			&i.GrossCents,
 			&i.Description,
+			&i.Payee,
 			&i.ReversesID,
 			&i.CreatedAt,
 			&i.ReceiptID,

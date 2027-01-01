@@ -103,7 +103,7 @@ func TestTheExport(t *testing.T) {
 	}
 
 	journal := records(t, files["journal.csv"])
-	if len(journal) != 3 || journal[0]["category"] != "vat_refund" || journal[0]["form_line"] != "18" || journal[0]["gross_eur"] != "5,00" ||
+	if len(journal) != 3 || journal[1]["line_description"] != expense.Description || journal[0]["line_description"] != "" || journal[0]["category"] != "vat_refund" || journal[0]["form_line"] != "18" || journal[0]["gross_eur"] != "5,00" ||
 		journal[1]["gross_eur"] != "-11,90" || journal[1]["payment_date"] != "02.03.2025" || journal[1]["tax_year"] != "2025" ||
 		journal[0]["receipt_file"] != "" || !strings.Contains(files[journal[1]["receipt_file"]], "replacement") || journal[2]["document_number"] != invoice.Number {
 		t.Errorf("journal = %v", journal)

@@ -84,14 +84,14 @@ LIMIT sqlc.arg(max_rows);
 
 -- name: ExportBookings :many
 SELECT id, business_id, kind, document_id, money_account_id, payment_date, service_date_from, service_date_to,
-    gross_cents, line_count, description, reverses_id, created_by, created_at, updated_at, receipt_id
+    gross_cents, line_count, description, reverses_id, created_by, created_at, updated_at, receipt_id, payee
 FROM bookings WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
 
 -- name: ExportBookingLines :many
 SELECT id, business_id, booking_id, position, category, vat_rate_permyriad, net_cents, vat_cents, gross_cents,
-    created_at, updated_at
+    created_at, updated_at, description
 FROM booking_lines WHERE business_id = $1 AND id > sqlc.arg(after)::uuid
 ORDER BY id
 LIMIT sqlc.arg(max_rows);
