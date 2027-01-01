@@ -218,15 +218,17 @@ const legalPages = [
     locale: 'en-US',
     missing: 'No details about the operator are set for this website.',
     titles: ['Imprint', 'Privacy policy'],
+    dispute: 'dispute resolution proceedings',
   },
   {
     locale: 'de-DE',
     missing: 'Für diese Website sind keine Angaben zum Betreiber hinterlegt.',
     titles: ['Impressum', 'Datenschutzerklärung'],
+    dispute: 'Streitbeilegungsverfahren',
   },
 ]
 
-for (const { locale, missing, titles } of legalPages) {
+for (const { locale, missing, titles, dispute } of legalPages) {
   for (const [index, path] of ['imprint', 'privacy'].entries()) {
     test(`shows the operator on ${locale}/${path}, accessible and as narrow as a phone`, async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 800 })
@@ -234,6 +236,7 @@ for (const { locale, missing, titles } of legalPages) {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(titles[index]!)
       await expect(page.getByRole('main')).toContainText('Erika Beispiel')
       await expect(page.getByRole('main')).not.toContainText(missing)
+      if (path === 'imprint') await expect(page.getByRole('main')).toContainText(dispute)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
       await expectAccessible(page)
     })
