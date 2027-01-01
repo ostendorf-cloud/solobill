@@ -281,7 +281,8 @@ const dirty = computed(
 )
 const { open: leaving, leave } = useUnsavedGuard(dirty, { allowSamePath: true })
 const canSubmit = computed(
-  () => !busy.value && !!account.value && !!regime.value && !!props.receiptId && !saved.value,
+  () =>
+    !busy.value && (!!paid || usable.value.length > 0) && !!regime.value && !!props.receiptId && !saved.value,
 )
 defineExpose({ canSubmit, saved })
 
@@ -289,6 +290,7 @@ function check() {
   const found: Record<string, string> = {}
   if (!payee.value.trim()) found.payee = messageKey('form.required')
   if (!date.value) found.date = messageKey('form.required')
+  if (!account.value) found.account = messageKey('form.required')
   if (!from.value !== !to.value) found[from.value ? 'to' : 'from'] = messageKey('form.period')
   lines.value.forEach((entry, index) => {
     const gross = grossOf(entry)
@@ -414,7 +416,13 @@ async function submit() {
         :account-id="transaction.money_account_id"
         :label="t('expenses.paidFrom')"
       />
-      <SelectField v-else v-model="account" :label="t('expenses.paidFrom')" :options="accountOptions" />
+      <SelectField
+        v-else
+        v-model="account"
+        :label="t('expenses.paidFrom')"
+        :options="accountOptions"
+        :error="errors.account"
+      />
     </div>
     <p v-if="date && periods.status.value === 'success' && !regime" class="text-sm">
       {{ t('errors.code.vatRegimeMissing') }}
