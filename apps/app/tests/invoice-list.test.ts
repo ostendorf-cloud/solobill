@@ -165,12 +165,23 @@ describe('groupInvoices', () => {
 })
 
 describe('readListQuery', () => {
+  const id = '018f34ef-98ab-7abc-9123-456789abcdef'
+
+  it('keeps an uppercase invoice UUID', () => {
+    const invoice = id.toUpperCase()
+    expect(readListQuery({ invoice }, []).selected).toBe(invoice)
+  })
+
+  it.each(['abc', `before${id}`, `${id}after`])('ignores an invalid invoice ID %s', (invoice) => {
+    expect(readListQuery({ invoice }, []).selected).toBe('')
+  })
+
   it('restores the filters of an address', () => {
-    expect(readListQuery({ q: 'kasse', state: 'open', year: '2025', invoice: 'one' }, [2026, 2025])).toEqual({
+    expect(readListQuery({ q: 'kasse', state: 'open', year: '2025', invoice: id }, [2026, 2025])).toEqual({
       search: 'kasse',
       filter: 'open',
       year: 2025,
-      selected: 'one',
+      selected: id,
     })
     expect(readListQuery({ year: 'all' }, [2026]).year).toBe('all')
   })
