@@ -65,6 +65,16 @@ const to = ref('')
 const lines = ref<Line[]>([])
 const edited = reactive(new Set<string>())
 
+const sourceOf = (entry: Line) =>
+  entry.proposalIndex === undefined ? undefined : props.proposal?.lines[entry.proposalIndex]
+/** The tax on the invoice, which can differ from the computed one. It belongs to its gross and rate. */
+function proposedTax(entry: Line): string | null {
+  const source = sourceOf(entry)
+  return source?.vat_rate_permyriad && !entry.manualGross && !entry.manualRate
+    ? moneyInput(source.vat_cents, locale.value)
+    : null
+}
+
 // A receipt can change while its invoice is being read. Keep typed fields and
 // the line order chosen by the person across both loading and replacement.
 watch(
@@ -112,11 +122,7 @@ watch(
           : paid && !entry.proposalIndex
             ? moneyInput(Math.abs(paid.rest_cents), locale.value)
             : ''
-      if (!entry.manualTax)
-        entry.tax =
-          source?.vat_rate_permyriad && !entry.manualGross && !entry.manualRate
-            ? moneyInput(source.vat_cents, locale.value)
-            : null
+      if (!entry.manualTax) entry.tax = proposedTax(entry)
       return entry
     })
   },
@@ -148,16 +154,20 @@ const rateOptions = (entry: Line) =>
           )
         : percent(value),
   }))
+function restoreRate(entry: Line) {
+  entry.rate = entry.rateBeforeDefault!
+  delete entry.rateBeforeDefault
+}
 // A rate that the day or the category no longer allows gives way to the first one that they do.
+// It comes back with the tax of the invoice once they allow it again.
 watchEffect(() => {
   for (const entry of lines.value) {
     const rates = ratesOf(entry)
-    if (entry.rateBeforeDefault && rates.includes(Number(entry.rateBeforeDefault))) {
-      entry.rate = entry.rateBeforeDefault
-      delete entry.rateBeforeDefault
-    } else if (!entry.category && entry.rateBeforeDefault !== undefined) {
-      entry.rate = entry.rateBeforeDefault
-      delete entry.rateBeforeDefault
+    if (
+      entry.rateBeforeDefault !== undefined &&
+      (!entry.category || (entry.rateBeforeDefault && rates.includes(Number(entry.rateBeforeDefault))))
+    ) {
+      restoreRate(entry)
     } else if (rates.length && (entry.rate === '' || !rates.includes(Number(entry.rate)))) {
       entry.rateBeforeDefault ??= entry.rate
       entry.rate = String(rates[0])
@@ -165,6 +175,8 @@ watchEffect(() => {
     }
   }
 })
+const lineTitle = (index: number) =>
+  lines.value.length > 1 ? t('invoices.line', { number: index + 1 }) : t('expenses.line')
 function editGross(entry: Line) {
   entry.manualGross = true
   if (!entry.manualTax) entry.tax = null
@@ -184,12 +196,11 @@ function chooseRate(entry: Line, rate: string) {
   entry.rate = rate
   delete entry.rateBeforeDefault
 }
-const sourceOf = (entry: Line) =>
-  entry.proposalIndex === undefined ? undefined : props.proposal?.lines[entry.proposalIndex]
 const marked = (filled: boolean) =>
   filled
     ? {
-        class: '[&_input]:border-primary [&_select]:border-primary [&_[data-slot=field-description]]:sr-only',
+        class:
+          '[&_input]:border-primary [&_[data-slot=input-group]]:border-primary [&_select]:border-primary [&_[data-slot=field-description]]:sr-only',
         hint: t('expenses.source'),
       }
     : {}
@@ -230,6 +241,16 @@ const matches = computed(() =>
     ? []
     : expenseMatches(bank.data.value ?? [], date.value, total.value, account.value),
 )
+// The account and the purpose appear only when a person needs them to tell payments apart.
+const matchText = (item: BankTransaction) =>
+  [
+    day(item.booking_date),
+    matches.value.length > 1 ? bookingText(item) : item.counterparty_name || bookingText(item),
+    money(-item.rest_cents),
+    account.value ? '' : usable.value.find((entry) => entry.id === item.money_account_id)?.name,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 const assigned = ref('')
 const stale = ref(false)
 function assign(item?: BankTransaction) {
@@ -369,7 +390,7 @@ async function submit() {
     id="expense"
     ref="form"
     novalidate
-    class="flex min-w-0 flex-col gap-4"
+    class="flex min-w-0 flex-col gap-4 [&_[data-invalid=false]>label]:text-muted-foreground dark:[&_[data-slot=input-group]]:bg-transparent dark:[&_input]:bg-transparent dark:[&_select]:bg-transparent"
     @submit.prevent="submit"
   >
     <p v-if="fills" class="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm">
@@ -385,13 +406,14 @@ async function submit() {
       @update:model-value="edited.add('payee')"
     />
     <div class="grid min-w-0 grid-cols-2 items-start gap-3">
-      <TextField v-model="date" type="date" :label="t('fields.paymentDate')" :error="errors.date" required />
+      <TextField v-model="date" type="date" :label="t('expenses.paidOn')" :error="errors.date" required />
       <FixedAccount
         v-if="transaction"
         :accounts="accounts.data.value ?? []"
         :account-id="transaction.money_account_id"
+        :label="t('expenses.paidFrom')"
       />
-      <SelectField v-else v-model="account" :label="t('fields.moneyAccount')" :options="accountOptions" />
+      <SelectField v-else v-model="account" :label="t('expenses.paidFrom')" :options="accountOptions" />
     </div>
     <p v-if="date && periods.status.value === 'success' && !regime" class="text-sm">
       {{ t('errors.code.vatRegimeMissing') }}
@@ -401,8 +423,8 @@ async function submit() {
       :key="entry.key"
       class="grid min-w-0 grid-cols-2 items-start gap-3 border-t pt-4"
     >
-      <legend class="sr-only">{{ t('invoices.line', { number: index + 1 }) }}</legend>
-      <h2 class="col-span-2 font-semibold">{{ t('invoices.line', { number: index + 1 }) }}</h2>
+      <legend class="sr-only">{{ lineTitle(index) }}</legend>
+      <h2 class="col-span-2 font-semibold">{{ lineTitle(index) }}</h2>
       <div class="col-span-2">
         <TextField
           v-model="entry.description"
@@ -426,7 +448,8 @@ async function submit() {
         v-model="entry.gross"
         v-bind="marked(!!sourceOf(entry) && !entry.manualGross)"
         inputmode="decimal"
-        :label="t('fields.amount')"
+        :label="t('expenses.amount')"
+        suffix="€"
         :error="errors[`${index}.gross`]"
         required
         @update:model-value="editGross(entry)"
@@ -434,7 +457,7 @@ async function submit() {
       <SelectField
         :model-value="entry.rate"
         v-bind="marked(!!sourceOf(entry) && entry.rateBeforeDefault === undefined && !entry.manualRate)"
-        :label="t('fields.vatRate')"
+        :label="t('expenses.vat')"
         :options="rateOptions(entry)"
         @update:model-value="chooseRate(entry, $event)"
       />
@@ -470,10 +493,11 @@ async function submit() {
         type="button"
         variant="outline"
         class="h-auto max-w-full whitespace-normal max-md:min-h-11"
+        :aria-label="t('invoices.addLine')"
         @click="editLines()"
       >
         <Plus aria-hidden="true" />
-        {{ t('invoices.addLine') }}
+        {{ t('expenses.line') }}
       </UiButton>
     </div>
     <p class="flex flex-wrap justify-between border-t pt-4 font-semibold tabular-nums">
@@ -483,27 +507,24 @@ async function submit() {
     <div
       v-for="item in matches.filter((m) => !assigned || m.id === assigned)"
       :key="item.id"
-      class="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3"
+      class="grid grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-xl border bg-card px-4 py-3 md:grid-cols-[2.25rem_minmax(0,1fr)_auto]"
     >
-      <Landmark aria-hidden="true" class="size-9 rounded-lg bg-primary/10 p-2 text-primary" />
-      <div class="min-w-0 flex-1 text-sm break-words">
+      <Landmark aria-hidden="true" class="size-9 rounded-lg bg-mark-green p-2 text-mark-foreground" />
+      <div class="min-w-0 text-sm break-words">
         <strong>{{ assigned ? t('expenses.assigned') : t('expenses.match') }}</strong>
-        <p>
-          {{ day(item.booking_date) }} · {{ bookingText(item) }} · {{ money(-item.rest_cents) }} ·
-          {{ usable.find((a) => a.id === item.money_account_id)?.name }}
-        </p>
+        <p class="text-muted-foreground">{{ matchText(item) }}</p>
       </div>
       <UiButton
         type="button"
         variant="outline"
-        class="max-md:min-h-11"
+        class="max-md:col-start-2 max-md:min-h-11 max-md:justify-self-start"
         @click="assign(assigned ? undefined : item)"
         >{{ assigned ? t('bank.removeMatch') : t('expenses.assign') }}</UiButton
       >
     </div>
     <p v-if="stale" role="alert">{{ t('expenses.stale') }}</p>
     <p v-if="retainUntil" class="text-sm text-muted-foreground">
-      {{ t('receipts.kept', { date: day(lastKeptDay(retainUntil)) }) }}
+      {{ t('expenses.kept', { date: day(lastKeptDay(retainUntil)) }) }}
     </p>
     <details class="text-sm" :open="!!errors.from || !!errors.to || !!proposal?.service_date_from">
       <summary class="cursor-pointer text-muted-foreground max-md:min-h-11">{{ t('expenses.more') }}</summary>

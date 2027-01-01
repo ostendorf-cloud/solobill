@@ -40,7 +40,7 @@ test('guard isolated expense edits and allow reverted defaults', async ({ page, 
   await upload(page, request)
   const back = page.getByRole('main').getByRole('link', { name: 'Expenses' })
   const dialog = page.getByRole('alertdialog')
-  const date = page.getByLabel('Payment date')
+  const date = page.getByLabel('Paid on')
   await page.getByText('Service dates and help').click()
   const original = await date.inputValue()
   const changed = original === '2026-03-01' ? '2026-03-02' : '2026-03-01'
@@ -61,7 +61,7 @@ test('guard isolated expense edits and allow reverted defaults', async ({ page, 
     .click()
   const category = page.getByRole('combobox', { name: 'Category' })
   await category.selectOption('work_equipment')
-  await expect(page.getByRole('combobox', { name: 'VAT rate' })).toHaveValue('1900')
+  await expect(page.getByRole('combobox', { name: 'VAT' })).toHaveValue('1900')
   await back.click()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await category.selectOption('')
@@ -73,7 +73,7 @@ test('guard isolated expense edits and allow reverted defaults', async ({ page, 
     data: { name: 'Other account', type: 'bank' },
   })
   await page.goto(path)
-  const account = page.getByRole('combobox', { name: 'Money account' })
+  const account = page.getByRole('combobox', { name: 'Paid from' })
   await expect(account).toHaveValue('')
   await account.selectOption({ index: 1 })
   await back.click()
@@ -86,7 +86,7 @@ test('guard isolated expense edits and allow reverted defaults', async ({ page, 
 
   await page.goto(path)
   await category.selectOption('work_equipment')
-  const rate = page.getByRole('combobox', { name: 'VAT rate' })
+  const rate = page.getByRole('combobox', { name: 'VAT' })
   await rate.selectOption('700')
   await category.selectOption('')
   await back.click()
@@ -99,8 +99,8 @@ test('a receipt is uploaded, booked and reversed', async ({ page, request }) => 
   await upload(page, request)
   await page.reload()
   await expect(page.getByRole('main')).toContainText('paper.pdf')
-  await page.getByLabel('Payment date').fill('2026-03-04')
-  await page.getByRole('combobox', { name: 'Money account' }).selectOption({ index: 1 })
+  await page.getByLabel('Paid on').fill('2026-03-04')
+  await page.getByRole('combobox', { name: 'Paid from' }).selectOption({ index: 1 })
   await page.getByLabel('Paid to').fill('Shop')
   await page.getByLabel('What for').fill('Printer paper')
   await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
@@ -312,8 +312,8 @@ test.describe('booking lists recover when business details fail', () => {
 
 test('clearing an expense requires a replacement before saving', async ({ page, request }) => {
   await upload(page, request)
-  await page.getByLabel('Payment date').fill('2026-03-04')
-  await page.getByRole('combobox', { name: 'Money account' }).selectOption({ index: 1 })
+  await page.getByLabel('Paid on').fill('2026-03-04')
+  await page.getByRole('combobox', { name: 'Paid from' }).selectOption({ index: 1 })
   await page.getByLabel('Paid to').fill('Shop')
   await page.getByLabel('What for').fill('Paper')
   await page.getByRole('combobox', { name: 'Category' }).selectOption('goods')
@@ -492,7 +492,7 @@ test('defer and reopen a receipt, then check an explicit match again before book
     await expect(preview).toBeFocused()
   }
   const date = '2026-03-04'
-  const account = page.getByRole('combobox', { name: 'Money account' })
+  const account = page.getByRole('combobox', { name: 'Paid from' })
   const id = await account.locator('option').nth(1).getAttribute('value')
   const debit = {
     booking_date: date,
@@ -520,7 +520,7 @@ test('defer and reopen a receipt, then check an explicit match again before book
       },
     })
   })
-  await page.getByLabel('Payment date').fill(date)
+  await page.getByLabel('Paid on').fill(date)
   await page.getByLabel('Paid to').fill('Stationery shop')
   await page.getByLabel('What for').fill('Ink')
   await page.getByRole('combobox', { name: 'Category' }).selectOption('goods')
@@ -586,8 +586,8 @@ test.describe('expense retry', () => {
     await expect(dialog).toContainText('until Dec 31, 2034')
     await dialog.getByRole('checkbox', { name: 'I know that I cannot remove this file.' }).check()
     await dialog.getByRole('button', { name: 'Upload receipt' }).click()
-    await page.getByLabel('Payment date').fill('2026-03-04')
-    await page.getByRole('combobox', { name: 'Money account' }).selectOption({ index: 1 })
+    await page.getByLabel('Paid on').fill('2026-03-04')
+    await page.getByRole('combobox', { name: 'Paid from' }).selectOption({ index: 1 })
     await page.getByLabel('Paid to').fill('Shop')
     await page.getByLabel('What for').fill('Pens')
     await page.getByRole('combobox', { name: 'Category' }).selectOption('goods')

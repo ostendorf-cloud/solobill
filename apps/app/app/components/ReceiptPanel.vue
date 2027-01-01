@@ -22,7 +22,7 @@ function upload(file?: File) {
 }
 </script>
 <template>
-  <div class="flex flex-col gap-3">
+  <div class="flex flex-col gap-3" :class="{ 'mx-auto w-full max-w-[530px]': expense && link }">
     <p v-if="!expense && link && metadata.data.value" class="break-all">{{ metadata.data.value.name }}</p>
     <DocumentViewer
       v-if="link"

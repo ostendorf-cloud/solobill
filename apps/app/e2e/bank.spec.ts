@@ -145,7 +145,7 @@ test('an expense takes a receipt and the values of the transaction', async ({ pa
   await expect(page).toHaveURL(/expenses\/new\?receipt=.+&transaction=/)
   await expect(page.getByRole('textbox', { name: 'What for' })).toHaveValue('Max Mustermann, Pocket money')
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('50.00')
-  await expect(page.getByLabel('Payment date')).toHaveValue('2026-03-15')
+  await expect(page.getByLabel('Paid on')).toHaveValue('2026-03-15')
   await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Book expense' }).click()

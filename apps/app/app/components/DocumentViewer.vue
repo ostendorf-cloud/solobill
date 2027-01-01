@@ -2,7 +2,17 @@
 <script setup lang="ts">
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&url'
-import { RotateCw, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Maximize, Download } from '@lucide/vue'
+import {
+  RotateCw,
+  ZoomIn,
+  ZoomOut,
+  ChevronLeft,
+  ChevronRight,
+  Maximize,
+  Download,
+  Minus,
+  Plus,
+} from '@lucide/vue'
 
 const props = defineProps<{
   compact?: boolean
@@ -13,6 +23,7 @@ const props = defineProps<{
   invoiceId?: string
 }>()
 const { t } = useI18n()
+const { rate } = useFormat()
 const receipt = useReceiptDownload()
 const invoice = usePdfDownload()
 const base = useRuntimeConfig().app.baseURL + 'pdfjs/'
@@ -25,6 +36,7 @@ const total = computed(() => pdf.value?.numPages ?? 1)
 const rotation = ref(0)
 const zoom = ref(100)
 const large = ref(false)
+const control = computed(() => (props.compact ? 'ghost' : 'outline'))
 const retry = ref(0)
 const surface = useTemplateRef('surface')
 let opener: HTMLElement | null = null
@@ -158,7 +170,11 @@ watchEffect(async (cleanup) => {
 </script>
 
 <template>
-  <section class="min-w-0 rounded-lg border bg-card p-3" :aria-label="t('viewer.preview')">
+  <section
+    class="min-w-0"
+    :class="{ 'rounded-lg border bg-card p-3': !compact }"
+    :aria-label="t('viewer.preview')"
+  >
     <UiButton
       v-if="!file && !compact"
       type="button"
@@ -215,7 +231,10 @@ watchEffect(async (cleanup) => {
             role="region"
             :aria-label="t('viewer.preview')"
             class="mt-2 min-h-32 overflow-auto rounded bg-muted"
-            :class="large ? 'max-h-[70dvh]' : compact ? 'max-h-[30dvh] md:max-h-[80dvh]' : 'max-h-[58dvh]'"
+            :class="[
+              large ? 'max-h-[70dvh]' : compact ? 'max-h-[30dvh] md:max-h-[80dvh]' : 'max-h-[58dvh]',
+              { 'rounded-md shadow-xl': compact },
+            ]"
           />
           <UiButton
             v-show="!large"
@@ -229,23 +248,19 @@ watchEffect(async (cleanup) => {
         </div>
         <div
           class="flex flex-wrap items-center"
-          :class="
-            compact
-              ? '-order-1 gap-1 [&_button]:border-0 [&_button]:shadow-none'
-              : 'mt-3 justify-center gap-2'
-          "
+          :class="compact ? '-order-1 text-muted-foreground' : 'mt-3 justify-center gap-2'"
         >
           <span
             v-if="compact"
             :class="{ 'basis-full!': total > 1 }"
-            class="min-w-0 flex-1 truncate text-sm font-semibold"
+            class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
             >{{ name }}</span
           >
           <template v-if="!error">
             <UiButton
               v-if="!compact || large || total > 1"
               type="button"
-              variant="outline"
+              :variant="control"
               size="icon"
               class="max-md:min-h-11 max-md:min-w-11"
               :aria-label="t('viewer.rotate')"
@@ -254,28 +269,30 @@ watchEffect(async (cleanup) => {
             /></UiButton>
             <UiButton
               type="button"
-              variant="outline"
+              :variant="control"
               size="icon"
               class="max-md:min-h-11 max-md:min-w-11"
               :disabled="zoom <= 50"
               :aria-label="t('viewer.out')"
               @click="zoom -= 25"
-              ><ZoomOut /></UiButton
-            ><span v-if="compact && total === 1" aria-live="polite" class="text-sm">{{ zoom }}%</span>
+              ><component :is="compact ? Minus : ZoomOut" /></UiButton
+            ><span v-if="compact && total === 1" aria-live="polite" class="text-sm">{{
+              rate(zoom * 100)
+            }}</span>
             <UiButton
               type="button"
-              variant="outline"
+              :variant="control"
               size="icon"
               class="max-md:min-h-11 max-md:min-w-11"
               :disabled="zoom >= 300"
               :aria-label="t('viewer.in')"
               @click="zoom += 25"
-              ><ZoomIn
+              ><component :is="compact ? Plus : ZoomIn"
             /></UiButton>
             <UiButton
               v-if="!compact || total > 1"
               type="button"
-              variant="outline"
+              :variant="control"
               size="icon"
               class="max-md:min-h-11 max-md:min-w-11"
               :disabled="page === 1"
@@ -289,7 +306,7 @@ watchEffect(async (cleanup) => {
             <UiButton
               v-if="!compact || total > 1"
               type="button"
-              variant="outline"
+              :variant="control"
               size="icon"
               class="max-md:min-h-11 max-md:min-w-11"
               :disabled="page >= total"
@@ -298,28 +315,30 @@ watchEffect(async (cleanup) => {
               ><ChevronRight
             /></UiButton>
           </template>
-          <UiButton
-            v-show="!large"
-            v-if="!error || (error === 'xml' && $slots.xml)"
-            type="button"
-            variant="outline"
-            size="icon"
-            class="max-md:min-h-11 max-md:min-w-11"
-            :aria-label="t('viewer.large')"
-            @click="enlarge"
-          >
-            <Maximize class="size-4" />
-          </UiButton>
-          <UiButton
-            v-if="original"
-            type="button"
-            variant="outline"
-            size="icon"
-            class="max-md:min-h-11 max-md:min-w-11"
-            :aria-label="t('receipts.download')"
-            @click="saveFile(original, original.name)"
-            ><Download
-          /></UiButton>
+          <template v-for="action in compact ? ['download', 'large'] : ['large', 'download']" :key="action">
+            <UiButton
+              v-if="action === 'download' && original"
+              type="button"
+              :variant="control"
+              size="icon"
+              class="max-md:min-h-11 max-md:min-w-11"
+              :aria-label="t('receipts.download')"
+              @click="saveFile(original, original.name)"
+              ><Download
+            /></UiButton>
+            <UiButton
+              v-show="!large"
+              v-if="action === 'large' && (!error || (error === 'xml' && $slots.xml))"
+              type="button"
+              :variant="control"
+              size="icon"
+              class="max-md:min-h-11 max-md:min-w-11"
+              :aria-label="t('viewer.large')"
+              @click="enlarge"
+            >
+              <Maximize class="size-4" />
+            </UiButton>
+          </template>
         </div>
       </div>
     </Teleport>

@@ -913,7 +913,13 @@
     "assigned": "Assigned payment",
     "stale": "The payment no longer matches. Check the payment before you book.",
     "more": "Service dates and help",
-    "source": "From the e-invoice"
+    "source": "From the e-invoice",
+    "paidOn": "Paid on",
+    "paidFrom": "Paid from",
+    "amount": "Amount including VAT",
+    "vat": "VAT",
+    "line": "Line",
+    "kept": "The receipt is kept until {date}."
   },
   "receipts": {
     "upload": "Upload receipt",
@@ -1112,7 +1118,7 @@
     "title": "From the e-invoice",
     "seller": "Seller",
     "buyer": "Buyer",
-    "proposed": "Check the fields with a blue border. The e-invoice supplied these values.",
+    "proposed": "This is an e-invoice. The fields with a blue border come from it. Please check them.",
     "unreadable": "The e-invoice in this file cannot be read. Enter the expense yourself.",
     "violated": "The e-invoice breaks rules of the format ({rules}). Ask the sender for a corrected invoice before you deduct input VAT.",
     "unchecked": "The rules of the format were not checked.",

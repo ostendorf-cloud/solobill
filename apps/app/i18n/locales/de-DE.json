@@ -913,7 +913,13 @@
     "assigned": "Zugeordnete Zahlung",
     "stale": "Die Zahlung passt nicht mehr. Prüfe sie vor dem Buchen.",
     "more": "Leistungszeitraum und Hilfe",
-    "source": "Aus der E-Rechnung"
+    "source": "Aus der E-Rechnung",
+    "paidOn": "Bezahlt am",
+    "paidFrom": "Bezahlt von",
+    "amount": "Betrag mit Umsatzsteuer",
+    "vat": "Umsatzsteuer",
+    "line": "Position",
+    "kept": "Der Beleg wird bis zum {date} aufbewahrt."
   },
   "receipts": {
     "upload": "Beleg hochladen",
@@ -1112,7 +1118,7 @@
     "title": "Aus der E-Rechnung",
     "seller": "Verkäufer",
     "buyer": "Käufer",
-    "proposed": "Die Felder mit blauem Rand stammen aus der E-Rechnung. Bitte prüfe die Werte.",
+    "proposed": "Das ist eine E-Rechnung. Die Felder mit blauem Rand sind daraus übernommen, bitte kurz prüfen.",
     "unreadable": "Die E-Rechnung in dieser Datei lässt sich nicht lesen. Trage die Ausgabe selbst ein.",
     "violated": "Die E-Rechnung verletzt Regeln des Formats ({rules}). Bitte den Absender um eine berichtigte Rechnung, bevor du Vorsteuer abziehst.",
     "unchecked": "Die Regeln des Formats wurden nicht geprüft.",

@@ -40,8 +40,8 @@ const writes = computed(() => canWrite(business.data.value?.role))
     :back="{ to: localePath(`/businesses/${businessId}/expenses`), label: t('nav.expenses') }"
     @retry="retry"
   >
-    <template v-if="writes && receiptId && !form?.saved" #actions>
-      <UiButton as-child variant="outline" class="max-md:min-h-11"
+    <template v-if="writes && !form?.saved" #actions>
+      <UiButton v-if="receiptId" as-child variant="outline" class="max-md:min-h-11"
         ><NuxtLink :to="localePath('/businesses/' + businessId + '/expenses')">{{
           t('expenses.defer')
         }}</NuxtLink></UiButton

@@ -97,7 +97,12 @@ test('a changed customer brings their buyer reference, unless one was typed', as
   await expect(reference).toHaveValue('PO-7')
 })
 
-async function uploadReceipt(page: Page, request: APIRequestContext, name: string) {
+async function uploadReceipt(
+  page: Page,
+  request: APIRequestContext,
+  name: string,
+  mimeType = 'application/xml',
+) {
   await request.post(`${apiOrigin}/v1/businesses/${seeded.business}/money-accounts`, {
     headers: { cookie: 'mock_session=1' },
     data: { name: 'Business account', type: 'bank' },
@@ -125,8 +130,8 @@ test('a received e-invoice fills the expense, and its text stays text', async ({
   await page.goto(proposal)
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('119.00')
   await expectAccessible(page)
-  await page.getByLabel('Payment date').fill('2026-03-04')
-  await page.getByRole('combobox', { name: 'Money account' }).selectOption({ index: 1 })
+  await page.getByLabel('Paid on').fill('2026-03-04')
+  await page.getByRole('combobox', { name: 'Paid from' }).selectOption({ index: 1 })
   await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
   await page.getByRole('button', { name: 'Book expense' }).click()
   await expect(page).toHaveURL(/expenses$/)
@@ -163,8 +168,8 @@ test('one VAT group for several items uses the summary and keeps a manual edit',
   await expect(line).toHaveAccessibleDescription('From the e-invoice')
   await line.fill('Supplies')
   await expect(line).toHaveAccessibleDescription('')
-  await expect(page.getByLabel('Payment date')).toHaveValue('')
-  await expect(page.getByRole('combobox', { name: 'Money account' })).toHaveValue('')
+  await expect(page.getByLabel('Paid on')).toHaveValue('')
+  await expect(page.getByRole('combobox', { name: 'Paid from' })).toHaveValue('')
   await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download', exact: true }).click()
