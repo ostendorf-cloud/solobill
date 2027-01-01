@@ -8,6 +8,7 @@
 // screenshots of the landing page show (screenshot.ts). `POST /__mock/bank` switches the bank connection
 // on, and with `?consent=ending`, `ended` or `failed` it adds a connection in that state. `POST /__mock/push`
 // gives the server a key for notifications.
+import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
 import { accounts, hasSession, lacksToken, resetAccount, setAccount } from './mock-accounts.ts'
@@ -1279,12 +1280,19 @@ createServer(async (request, response) => {
   }
 
   if (resource === 'payment-terms') {
-    if (method === 'PUT')
-      state.terms = ((await read(request)) as Schemas['PaymentTerms']).items.map((item) => ({
-        ...item,
-        id: item.id ?? id(),
-      }))
-    return send(response, 200, { items: state.terms })
+    const revision = () => createHash('sha256').update(JSON.stringify(state.terms)).digest('hex')
+    if (method === 'PUT') {
+      const input = (await read(request)) as Schemas['PaymentTermsInput']
+      const kept = new Set(input.items.map((item) => item.id))
+      const missing = state.terms.filter((term) => !kept.has(term.id)).map((term) => term.id)
+      if (
+        (input.expected_revision !== undefined && input.expected_revision !== revision()) ||
+        (input.removed_ids && input.removed_ids.toSorted().join() !== missing.toSorted().join())
+      )
+        return problem(response, 409, 'conflict')
+      state.terms = input.items.map((item) => ({ ...item, id: item.id ?? id() }))
+    }
+    return send(response, 200, { items: state.terms, revision: revision() })
   }
   if ((resource === 'receipts' || resource === 'logo') && state.store !== 'ready')
     return problem(response, 503, 'file_store_unavailable')

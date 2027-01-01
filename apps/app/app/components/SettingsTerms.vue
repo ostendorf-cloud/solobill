@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
+import { CircleAlert } from '@lucide/vue'
 import { settingsQueue } from '../utils/settings-save'
-import type { Schemas } from '@solobill/api-client'
+import { ApiError, type Schemas } from '@solobill/api-client'
 
 const props = defineProps<{ businessId: string }>()
 const { t } = useI18n()
@@ -14,6 +15,10 @@ type Term = Schemas['PaymentTerm']
 const creating = ref(false)
 const rows = ref<Term[]>([])
 const baseline = ref('[]')
+const revision = ref('')
+const removedIds = new Set<string>()
+// The list was changed elsewhere. Further writes wait until the person loads it.
+const stale = computed(() => failure.value instanceof ApiError && failure.value.code === 'conflict')
 const hasChanges = computed(() => JSON.stringify(rows.value) !== baseline.value)
 const changed = defineModel<boolean>('dirty')
 watchEffect(() => {
@@ -22,14 +27,17 @@ watchEffect(() => {
 onUnmounted(() => {
   changed.value = false
 })
-function load(items: Term[]) {
-  rows.value = items.map((item) => ({ ...item }))
-  baseline.value = JSON.stringify(items)
+function load(saved: Schemas['PaymentTerms']) {
+  rows.value = saved.items.map((item) => ({ ...item }))
+  baseline.value = JSON.stringify(saved.items)
+  revision.value = saved.revision
+  removedIds.clear()
 }
+const reload = () => run(async () => load((await terms.refetch(true)).data!))
 watch(
   terms.data,
-  (items) => {
-    if (items && !hasChanges.value && !pending.value) load(items)
+  (saved) => {
+    if (saved && !hasChanges.value && !pending.value) load(saved)
   },
   { immediate: true },
 )
@@ -53,19 +61,29 @@ function requestRemoval(index: number) {
   else remove(index)
 }
 function remove(index: number) {
-  if (rows.value.splice(index, 1)[0]?.is_default) makeDefault(0)
+  const row = rows.value.splice(index, 1)[0]
+  if (row?.id) removedIds.add(row.id)
+  if (row?.is_default) makeDefault(0)
   if (hasChanges.value) void submit()
 }
 async function submit(create = false) {
   if (!create && rows.value.some((row) => !row.id)) return
-  if (creating.value) return
+  if (creating.value || stale.value) return
   creating.value = rows.value.some((row) => !row.id)
   const draft = rows.value.map((row) => ({ ...row }))
+  const removed = [...removedIds]
   await enqueue(async () => {
     if (
       await run(async () => {
-        const saved = await saveTerms(props.businessId, draft)
-        baseline.value = JSON.stringify(saved)
+        const saved = await saveTerms(props.businessId, {
+          items: draft,
+          expected_revision: revision.value,
+          // An earlier write of the queue may have removed some already.
+          removed_ids: removed.filter((id) => removedIds.has(id)),
+        })
+        removed.forEach((id) => removedIds.delete(id))
+        baseline.value = JSON.stringify(saved.items)
+        revision.value = saved.revision
         if (JSON.stringify(rows.value) === JSON.stringify(draft)) load(saved)
       })
     )
@@ -82,7 +100,21 @@ function setKind(row: Term, kind: string) {
 
 <template>
   <CustomSettingsCard :title="t('terms.title')" :description="t('terms.hint', tokens)">
-    <ProblemAlert :error="failure ?? terms.error.value" />
+    <UiAlert v-if="stale" variant="destructive" role="alert">
+      <CircleAlert />
+      <UiAlertDescription>
+        <p>{{ t('terms.changed') }}</p>
+        <UiButton
+          type="button"
+          variant="outline"
+          class="mt-2 text-foreground max-md:h-11"
+          :disabled="busy || pending > 0"
+          @click="reload"
+          >{{ t('terms.reload') }}</UiButton
+        >
+      </UiAlertDescription>
+    </UiAlert>
+    <ProblemAlert v-else :error="failure ?? terms.error.value" />
     <form
       v-if="terms.data.value"
       class="flex flex-col gap-6"
@@ -143,9 +175,12 @@ function setKind(row: Term, kind: string) {
         @click="rows.push({ kind: 'days', days: 14, name: '', text_de: '', text_en: '', is_default: false })"
         >{{ t('terms.add') }}</UiButton
       >
-      <UiButton v-if="failure || rows.some((row) => !row.id)" type="submit" :disabled="busy || !hasChanges">{{
-        failure ? t('states.retry') : t('terms.save')
-      }}</UiButton>
+      <UiButton
+        v-if="!stale && (failure || rows.some((row) => !row.id))"
+        type="submit"
+        :disabled="busy || !hasChanges"
+        >{{ failure ? t('states.retry') : t('terms.save') }}</UiButton
+      >
     </form>
     <ConfirmDialog
       :open="removing !== undefined"

@@ -1643,7 +1643,9 @@
     "choose": "Als Standard festlegen",
     "remove": "Bedingung entfernen",
     "save": "Zahlungsbedingungen speichern",
-    "saved": "Zahlungsbedingungen gespeichert."
+    "saved": "Zahlungsbedingungen gespeichert.",
+    "changed": "Die Zahlungsbedingungen wurden inzwischen an anderer Stelle geändert. Deine Änderungen hier sind nicht gespeichert. Kopiere, was du davon noch brauchst, bevor du den gespeicherten Stand lädst.",
+    "reload": "Gespeicherten Stand laden"
   },
   "handover": {
     "search": "Schlüssel nach Namen suchen",

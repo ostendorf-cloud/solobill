@@ -1643,7 +1643,9 @@
     "choose": "Make default",
     "remove": "Remove term",
     "save": "Save payment terms",
-    "saved": "Payment terms saved."
+    "saved": "Payment terms saved.",
+    "changed": "The payment terms were changed elsewhere in the meantime. Your changes here are not saved. Copy what you still need, then load the saved terms.",
+    "reload": "Load saved terms"
   },
   "handover": {
     "search": "Search keys by name",

@@ -14,7 +14,7 @@ const { busy, failure, run } = useAction()
 const terms = useTermsQuery(props.businessId)
 const termOptions = computed(() => [
   { value: 'default', label: t('terms.fallback') },
-  ...(terms.data.value ?? []).map((term) => ({ value: term.id!, label: term.name })),
+  ...(terms.data.value?.items ?? []).map((term) => ({ value: term.id!, label: term.name })),
 ])
 const initial = () => customerValues(props.customer, props.language)
 const values = ref(initial())

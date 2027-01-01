@@ -654,6 +654,90 @@ test('owners can reorder terms with the keyboard', async ({ page, context, reque
   await expectAccessible(page)
 })
 
+test.describe('with a list changed elsewhere', () => {
+  test.use({ allowStatuses: [401, 409] })
+  test('an edit keeps the terms and the draft when another tab changed the list', async ({
+    page,
+    context,
+    request,
+  }) => {
+    const { business } = await (await request.post(apiOrigin + '/__mock/seed')).json()
+    await signIn(context)
+    const url = `/en-US/businesses/${business}/settings?tab=business`
+    await page.goto(url)
+    const names = page.getByLabel('Payment term name')
+    await expect(names).toHaveCount(2)
+
+    const other = await context.newPage()
+    await other.goto(url)
+    await other.getByRole('button', { name: 'Add payment term' }).click()
+    const added = other.getByRole('group', { name: 'Add payment term' })
+    await added.getByLabel('German text').fill('Zahlbar bis {due_date}.')
+    await added.getByLabel('English text').fill('Pay by {due_date}.')
+    await other.getByLabel('Payment term name').last().fill('Added elsewhere')
+    await other.getByRole('button', { name: 'Save payment terms' }).click()
+    await expect(other.getByText('Payment terms saved.')).toBeVisible()
+
+    const writes: { removed_ids?: string[] }[] = []
+    page.on('request', (req) => {
+      if (req.method() === 'PUT' && req.url().endsWith('/payment-terms')) writes.push(req.postDataJSON())
+    })
+    await names.first().fill('My draft')
+    await names.first().blur()
+    const load = page.getByRole('button', { name: 'Load saved terms' })
+    await expect(load).toBeVisible()
+    await expect(names.first()).toHaveValue('My draft')
+    await expectAccessible(page)
+    // Further edits stay in the draft and write nothing.
+    await names.last().fill('Second draft')
+    await names.last().blur()
+    await expect(names.last()).toHaveValue('Second draft')
+    await other.reload()
+    await expect(other.getByLabel('Payment term name')).toHaveCount(3)
+    await expect(other.getByLabel('Payment term name').first()).toHaveValue('14 Tage')
+    expect(writes).toHaveLength(1)
+    expect(writes[0]!.removed_ids).toEqual([])
+
+    await load.click()
+    await expect(names).toHaveCount(3)
+    await expect(names.last()).toHaveValue('Added elsewhere')
+    await expect(load).toHaveCount(0)
+    await names.first().fill('My draft')
+    await names.first().blur()
+    await expect(page.getByText('Payment terms saved.')).toBeVisible()
+    await page.reload()
+    await expect(names).toHaveCount(3)
+    await expect(names.first()).toHaveValue('My draft')
+  })
+})
+
+test('queued edits after a removal name the removed term once', async ({ page, context, request }) => {
+  const { business } = await (await request.post(apiOrigin + '/__mock/seed')).json()
+  await signIn(context)
+  const removed: number[] = []
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/payment-terms', async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback()
+    removed.push(route.request().postDataJSON().removed_ids.length)
+    if (removed.length === 1) await held
+    await route.fallback()
+  })
+  await page.goto(`/en-US/businesses/${business}/settings?tab=business`)
+  const names = page.getByLabel('Payment term name')
+  await page.getByRole('button', { name: 'Remove term' }).first().click()
+  await page.getByRole('alertdialog').getByText('Remove term', { exact: true }).click()
+  await expect.poll(() => removed.length).toBe(1)
+  await names.first().fill('Edited while removing')
+  await names.first().blur()
+  release()
+  await expect.poll(() => removed).toEqual([1, 0])
+  await expect(page.getByText('Payment terms saved.').first()).toBeVisible()
+  await page.reload()
+  await expect(names).toHaveCount(1)
+  await expect(names.first()).toHaveValue('Edited while removing')
+})
+
 test('only confirmed removal of a stored term writes the list', async ({ page, context, request }) => {
   const { business } = await (await request.post(apiOrigin + '/__mock/seed')).json()
   await signIn(context)
