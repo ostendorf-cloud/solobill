@@ -97,7 +97,7 @@ watch(
         <template #trailing="{ entry: item }">
           <template v-if="counts[item.id]">
             <span
-              class="ml-auto rounded-full bg-primary/15 px-2 text-xs font-semibold text-primary tabular-nums"
+              class="ml-auto rounded-full bg-primary/15 dark:bg-primary/10 px-2 text-xs font-semibold text-primary tabular-nums"
               aria-hidden="true"
               >{{ counts[item.id]!.count }}</span
             >

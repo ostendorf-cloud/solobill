@@ -61,9 +61,16 @@ const hidden = computed(() => {
   if (loaded > 0 || !query.hasNextPage.value) return loaded
   return Math.min(count.value - rows.value.length, overview.value?.items.length ?? 0)
 })
-function showMore() {
-  if (expanded.value) void query.loadNextPage()
-  expanded.value = true
+// The top of a long list is out of sight, so a page that fails to load says so at the button.
+const moreFailed = ref(false)
+const moreError = computed(() => (moreFailed.value ? query.error.value : null))
+async function showMore() {
+  if (!expanded.value) {
+    expanded.value = true
+    return
+  }
+  await query.loadNextPage()
+  moreFailed.value = query.error.value !== null
 }
 </script>
 
@@ -73,7 +80,7 @@ function showMore() {
     :title="t('overview.title')"
     :description="overview && t('overview.tasks', { count }, count)"
     :status="view"
-    :error="error"
+    :error="moreError ? business.error.value : error"
     @retry="retry"
   >
     <template v-if="writes" #actions>
@@ -123,6 +130,7 @@ function showMore() {
               <UiEmptyDescription>{{ t('overview.done.text') }}</UiEmptyDescription>
             </UiEmptyHeader>
           </UiEmpty>
+          <ProblemAlert :error="moreError" class="mt-3" />
           <UiButton
             v-if="hidden > 0"
             variant="ghost"

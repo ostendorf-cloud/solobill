@@ -58,7 +58,8 @@ test('the overview shows how the business stands and what is to do', async ({ pa
   await expect(page).toHaveURL(/\/tax-years\/2025$/)
 })
 
-test('more tasks load only when the person asks for them', async ({ page }) => {
+/** Answers the overview with 250 tasks in two pages and returns the cursors that were asked for. */
+async function routeManyTasks(page: Page) {
   const cursors: string[] = []
   await page.route(/\/v1\/businesses\/[^/]+\/overview(\?.*)?$/, async (route) => {
     const cursor = new URL(route.request().url()).searchParams.get('cursor') ?? ''
@@ -77,6 +78,11 @@ test('more tasks load only when the person asks for them', async ({ page }) => {
       json: { ...overview, task_count: 250, items, next_cursor: next < 250 ? String(next) : '' },
     })
   })
+  return cursors
+}
+
+test('more tasks load only when the person asks for them', async ({ page }) => {
+  const cursors = await routeManyTasks(page)
   await page.goto(`/en-US/${base}`)
   const main = page.getByRole('main')
   const tasks = main.getByRole('listitem')
@@ -231,6 +237,33 @@ test('a reader sees the same without a control that writes', async ({ page, requ
 
 test.describe('a failed answer', () => {
   test.use({ allowStatuses: [401, 404, 500] })
+  test('says at the button that more tasks did not load', async ({ page }) => {
+    await routeManyTasks(page)
+    let fail = true
+    await page.route(/\/overview\?.*cursor=200/, (route) =>
+      fail
+        ? route.fulfill({
+            status: 500,
+            contentType: 'application/problem+json',
+            json: { title: 'internal', status: 500, code: 'internal' },
+          })
+        : route.fallback(),
+    )
+    await page.goto(`/en-US/${base}`)
+    const main = page.getByRole('main')
+    await main.getByRole('button', { name: 'Show 190 more' }).click()
+    const more = main.getByRole('button', { name: 'Show 50 more' })
+    await more.click()
+    await expect(main.getByRole('alert')).toHaveCount(1)
+    await expect(main.getByRole('alert')).toBeInViewport()
+    await expect(main.getByRole('listitem')).toHaveCount(200)
+    await expectAccessible(page)
+    fail = false
+    await more.click()
+    await expect(main.getByRole('listitem')).toHaveCount(250)
+    await expect(main.getByRole('alert')).toHaveCount(0)
+  })
+
   test('offers a retry on the overview and in the panel', async ({ page }) => {
     let fail = true
     await page.route(/\/(overview(\?.*)?|invoices\/[^/]+)$/, (route) =>
