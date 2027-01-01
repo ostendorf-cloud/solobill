@@ -12,7 +12,7 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   telemetry: false,
 
-  // The shared UI library, the same version as the web app.
+  // The shared UI library.
   extends: ['@ostendorf-cloud/ui'],
 
   modules: ['@nuxt/eslint', '@nuxtjs/i18n'],
