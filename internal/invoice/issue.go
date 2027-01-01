@@ -28,16 +28,21 @@ import (
 	"github.com/ostendorf-cloud/solobill/internal/problem"
 )
 
-// snapshot builds the payload of a draft, without a number.
-func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, issueDate time.Time) (docpayload.FrozenPayloadV4, error) {
-	var p docpayload.FrozenPayloadV4
+// storedSnapshot builds the payload of a saved draft, without a number.
+func storedSnapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, issueDate time.Time) (docpayload.FrozenPayloadV5, error) {
+	entered, err := lines(ctx, q, business.ID, doc.ID)
+	if err != nil {
+		return docpayload.FrozenPayloadV5{}, err
+	}
+	return snapshot(ctx, q, business, doc, entered, issueDate)
+}
+
+// snapshot builds the payload of a row with its lines, without a number. Neither has to be stored.
+func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business, doc sqlcgen.LockDocumentRow, entered []Line, issueDate time.Time) (docpayload.FrozenPayloadV5, error) {
+	var p docpayload.FrozenPayloadV5
 	customer, err := q.GetCustomer(ctx, sqlcgen.GetCustomerParams{BusinessID: business.ID, ID: doc.CustomerID})
 	if err != nil {
 		return p, fmt.Errorf("read the customer: %w", err)
-	}
-	entered, err := lines(ctx, q, business.ID, doc.ID)
-	if err != nil {
-		return p, err
 	}
 	// A payload without lines is a cancellation, so a correction that lost its lines is refused here.
 	if doc.Type == docpayload.TypeCorrection && !doc.Cancellation && len(entered) == 0 {
@@ -107,6 +112,10 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 			p.Version, p.TemplateVersion, p.Reasons = docpayload.Version4, docpayload.QuoteTemplate, &reasons
 		}
 	}
+	// A blank introduction prints nothing, so it keeps the version of a document without one.
+	if strings.TrimSpace(doc.Introduction) != "" {
+		p.Version, p.TemplateVersion, p.Introduction = docpayload.Version5, docpayload.IntroductionTemplate, doc.Introduction
+	}
 	for i, l := range entered {
 		p.Lines[i] = docpayload.Line{
 			Position: int32(i) + 1, Description: l.Description, QuantityThousandths: l.QuantityThousandths, //nolint:gosec // At most MaxLines.
@@ -126,7 +135,7 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 	}
 	if doc.Type != docpayload.TypeOffer {
 		p.EInvoice = electronicData(business, customer.Email, doc.BuyerReference)
-		p.EInvoice.Profiles = issuable(p.FrozenPayloadV3)
+		p.EInvoice.Profiles = issuable(p)
 	}
 	return p, nil
 }
@@ -143,15 +152,15 @@ func electronicData(business sqlcgen.Business, buyerEmail, buyerReference string
 
 // availability checks a payload for every format. The number is not yet taken when a payload is
 // built, and none of the checks depends on it, so a placeholder stands in.
-func availability(p docpayload.FrozenPayloadV3) []einvoice.Availability {
+func availability(p docpayload.FrozenPayloadV5) []einvoice.Availability {
 	if p.Number == "" {
 		p.Number = strconv.Itoa(placeholderSeq)
 	}
-	return einvoice.Profiles(p)
+	return einvoice.ProfilesOf(p)
 }
 
 // issuable are the formats a payload can be issued in.
-func issuable(p docpayload.FrozenPayloadV3) []string {
+func issuable(p docpayload.FrozenPayloadV5) []string {
 	var out []string
 	for _, a := range availability(p) {
 		if a.Available {
@@ -177,7 +186,7 @@ func failed(details map[string]string) error {
 }
 
 // complete refuses a payload that lacks a field the law asks for, or that cannot be printed.
-func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV4) error {
+func (s *Service) complete(ctx context.Context, p docpayload.FrozenPayloadV5) error {
 	if details := docpayload.Validate(p.FrozenPayloadV3); len(details) > 0 {
 		return failed(details)
 	}
@@ -209,7 +218,7 @@ func number(format string, year int, seq int64) (string, error) {
 // candidate is a draft as it was read for an issue.
 type candidate struct {
 	business sqlcgen.Business
-	payload  docpayload.FrozenPayloadV4
+	payload  docpayload.FrozenPayloadV5
 }
 
 // errOutdated rolls back an issue whose content is no longer the one that was checked.
@@ -243,7 +252,7 @@ func (s *Service) Issue(ctx context.Context, businessID, actor, id uuid.UUID, re
 // draft is a document that is about to be issued: its payload without a number, and what decides
 // the number.
 type draft struct {
-	payload docpayload.FrozenPayloadV4
+	payload docpayload.FrozenPayloadV5
 	// original is set for a correction: the number and its year are those of the original.
 	original *sqlcgen.GetDocumentRow
 }
@@ -279,7 +288,7 @@ func (s *Service) prepare(ctx context.Context, q *sqlcgen.Queries, business sqlc
 	if err := s.matches(ctx, q, business.ID, doc, day); err != nil {
 		return out, err
 	}
-	if out.payload, err = snapshot(ctx, q, business, doc, today); err != nil {
+	if out.payload, err = storedSnapshot(ctx, q, business, doc, today); err != nil {
 		return out, err
 	}
 	if doc.CorrectsID == nil {
@@ -461,7 +470,7 @@ func (s *Service) freeze(ctx context.Context, businessID, actor, id uuid.UUID, r
 }
 
 // sameContent reports whether two payloads differ at most in their number and issue date.
-func sameContent(a, b docpayload.FrozenPayloadV4) bool {
+func sameContent(a, b docpayload.FrozenPayloadV5) bool {
 	a.Number, a.NumberValue, a.NumberYear, a.IssueDate = b.Number, b.NumberValue, b.NumberYear, b.IssueDate
 	return reflect.DeepEqual(a, b)
 }

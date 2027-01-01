@@ -20,6 +20,15 @@ type Sample struct {
 	Payload docpayload.FrozenPayloadV3
 	// Logo is the image the payload names, nil without one.
 	Logo []byte
+	// Introduction is the text above the lines, empty without one.
+	Introduction string
+}
+
+// Document is the payload with its introduction.
+func (s Sample) Document() docpayload.FrozenPayloadV5 {
+	p := docpayload.Current(s.Payload)
+	p.Introduction = s.Introduction
+	return p
 }
 
 // The rates of the samples.
@@ -183,6 +192,9 @@ func All(logo []byte) []Sample {
 	cash.Cash = &docpayload.CashSettlement{PaidCents: cash.Totals.GrandTotalCents, PaymentDate: cash.IssueDate, AccountID: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"}
 	noBank := cash
 	noBank.Seller.IBAN = ""
+	introduced := texts
+	introduced.Version, introduced.TemplateVersion = docpayload.Version5, docpayload.IntroductionTemplate
+	introduced.Subject = "Workshop"
 	return []Sample{
 		{Name: "cash", Payload: cash},
 		{Name: "cash-no-bank", Payload: noBank},
@@ -202,6 +214,7 @@ func All(logo []byte) []Sample {
 		{Name: "service-period", Payload: period},
 		{Name: "special-characters", Payload: texts},
 		{Name: "no-vat-id", Payload: noVATID},
+		{Name: "introduction", Payload: introduced, Introduction: "Vielen Dank für den <Auftrag> & das Vertrauen.\nIch berechne:"},
 		{Name: "logo", Payload: withLogo, Logo: logo},
 	}
 }

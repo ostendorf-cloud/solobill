@@ -2000,6 +2000,48 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/invoices/preview:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    post:
+      operationId: previewInvoicePdf
+      tags: [invoices]
+      summary: Preview the PDF of unsaved input
+      security: [{ session: [], csrf: [] }]
+      description: |
+        Owners and members. It renders the input as a draft with a watermark and saves nothing: no
+        draft, no number, no file. The two headers hold the amounts of the same calculation.
+        Name the saved draft in `draft_id`, so that a correction or a cancellation stays one.
+        A person gets four previews per second, with two at once from a standstill and one running
+        at a time. Above that the answer is 429 `rate_limited` with `Retry-After`. Input that
+        cannot be printed yet gets 400 with the fields. A renderer that is busy or missing gets 503.
+      requestBody:
+        description: The input of the form and the saved draft it belongs to, if any.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvoicePreviewInput" }
+            example:
+              input: { customer_id: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", service_date_from: "2026-03-01", service_date_to: "2026-03-04", due_date: "2026-03-18", subject: Project Alpen, introduction: Thank you for your order., lines: [{ description: Consulting, quantity_thousandths: 2500, unit: hour, unit_price_cents: 9000, vat_rate_permyriad: 1900 }] }
+              draft_id: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f"
+      responses:
+        "200":
+          description: The PDF of the draft.
+          headers:
+            Cache-Control: { schema: { type: string }, description: Always no-store., example: no-store }
+            Solobill-Line-Net-Cents:
+              { schema: { type: string }, description: "The net amount of every line after its discount, in cents, in the order of the lines and separated by commas. Empty without lines.", example: "22500" }
+            Solobill-Totals:
+              { schema: { type: string }, description: "The amounts of the document as the JSON of the schema Totals.", example: '{"net_cents":22500,"discount_cents":0,"net_after_discount_cents":22500,"vat":[{"rate_permyriad":1900,"net_cents":22500,"vat_cents":4275}],"vat_cents":4275,"gross_cents":26775}' }
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/invoices/{invoice_id}:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -2200,6 +2242,48 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "410": { $ref: "#/components/responses/Problem" }
+  /v1/businesses/{business_id}/quotes/preview:
+    parameters:
+      - { $ref: "#/components/parameters/business_id" }
+    post:
+      operationId: previewQuotePdf
+      tags: [quotes]
+      summary: Preview the PDF of unsaved input
+      security: [{ session: [], csrf: [] }]
+      description: |
+        Owners and members. It renders the input as a draft with a watermark and saves nothing: no
+        draft, no number, no file. The two headers hold the amounts of the same calculation.
+        Name the saved draft in `draft_id`, so that a correction or a cancellation stays one.
+        A person gets four previews per second, with two at once from a standstill and one running
+        at a time. Above that the answer is 429 `rate_limited` with `Retry-After`. Input that
+        cannot be printed yet gets 400 with the fields. A renderer that is busy or missing gets 503.
+      requestBody:
+        description: The input of the form and the saved draft it belongs to, if any.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuotePreviewInput" }
+            example:
+              input: { customer_id: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e", valid_until: "2026-04-04", subject: Project Alpen, introduction: Thank you for your order., lines: [{ description: Consulting, quantity_thousandths: 2500, unit: hour, unit_price_cents: 9000, vat_rate_permyriad: 1900 }] }
+              draft_id: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f"
+      responses:
+        "200":
+          description: The PDF of the draft.
+          headers:
+            Cache-Control: { schema: { type: string }, description: Always no-store., example: no-store }
+            Solobill-Line-Net-Cents:
+              { schema: { type: string }, description: "The net amount of every line after its discount, in cents, in the order of the lines and separated by commas. Empty without lines.", example: "22500" }
+            Solobill-Totals:
+              { schema: { type: string }, description: "The amounts of the document as the JSON of the schema Totals.", example: '{"net_cents":22500,"discount_cents":0,"net_after_discount_cents":22500,"vat":[{"rate_permyriad":1900,"net_cents":22500,"vat_cents":4275}],"vat_cents":4275,"gross_cents":26775}' }
+          content: { application/pdf: { schema: { type: string, format: binary } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "413": { $ref: "#/components/responses/Problem" }
+        "429": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
   /v1/businesses/{business_id}/quotes/{quote_id}:
     parameters:
       - { $ref: "#/components/parameters/business_id" }
@@ -6069,7 +6153,8 @@ components:
         payment_text_override: { type: boolean, description: Use payment_terms literally instead of the selected template. }
         payment_date_override: { type: boolean, description: Use the supplied due date or cash date instead of computing it. }
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
-        notes: { type: string, maxLength: 1000, example: "" }
+        notes: { type: string, maxLength: 1000, example: "", description: The closing text. Printed below the lines. }
+        introduction: { type: string, maxLength: 1000, example: Thank you for your order., description: "Printed above the lines. Left out it is empty." }
         subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
@@ -6078,6 +6163,13 @@ components:
         lines: { type: array, items: { $ref: "#/components/schemas/LineInput" }, maxItems: 200 }
         discount: { $ref: "#/components/schemas/Discount" }
       required: [customer_id, lines]
+    InvoicePreviewInput:
+      type: object
+      description: Unsaved input to print. Nothing of it is stored.
+      properties:
+        input: { $ref: "#/components/schemas/InvoiceInput" }
+        draft_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f", description: The saved draft that the input changes. Leave it out for a new one. }
+      required: [input]
     InvoiceUpdate:
       type: object
       description: A draft and the revision the person saw.
@@ -6094,7 +6186,8 @@ components:
         payment_text_override: { type: boolean, description: Use payment_terms literally instead of the selected template. }
         payment_date_override: { type: boolean, description: Use the supplied due date or cash date instead of computing it. }
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
-        notes: { type: string, maxLength: 1000, example: "" }
+        notes: { type: string, maxLength: 1000, example: "", description: The closing text. Printed below the lines. }
+        introduction: { type: string, maxLength: 1000, example: Thank you for your order., description: "Printed above the lines. Left out it stays as it is, and an empty one removes it." }
         subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
@@ -6532,7 +6625,8 @@ components:
         payment_text_override: { type: boolean, description: Use payment_terms literally instead of the selected template. }
         payment_date_override: { type: boolean, description: Use the supplied due date or cash date instead of computing it. }
         payment_terms: { type: string, maxLength: 1000, example: Zahlbar innerhalb von 14 Tagen. }
-        notes: { type: string, maxLength: 1000, example: "" }
+        notes: { type: string, maxLength: 1000, example: "", description: The closing text. Printed below the lines. }
+        introduction: { type: string, maxLength: 1000, example: Thank you for your order., description: "Printed above the lines." }
         subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
@@ -6683,7 +6777,8 @@ components:
         customer_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
         valid_until: { type: string, format: date, example: "2026-04-04", description: Needed to issue the quote. }
-        notes: { type: string, maxLength: 1000, example: "" }
+        notes: { type: string, maxLength: 1000, example: "", description: The closing text. Printed below the lines. }
+        introduction: { type: string, maxLength: 1000, example: Thank you for your order., description: "Printed above the lines. Left out it is empty." }
         subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
@@ -6691,6 +6786,13 @@ components:
         lines: { type: array, items: { $ref: "#/components/schemas/QuoteLineInput" }, maxItems: 200 }
         discount: { $ref: "#/components/schemas/QuoteDiscount" }
       required: [customer_id, lines]
+    QuotePreviewInput:
+      type: object
+      description: Unsaved input to print. Nothing of it is stored.
+      properties:
+        input: { $ref: "#/components/schemas/QuoteInput" }
+        draft_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f", description: The saved draft that the input changes. Leave it out for a new one. }
+      required: [input]
     QuoteUpdate:
       type: object
       description: A draft of a quote and the revision the person saw.
@@ -6698,7 +6800,8 @@ components:
         customer_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
         valid_until: { type: string, format: date, example: "2026-04-04", description: Needed to issue the quote. }
-        notes: { type: string, maxLength: 1000, example: "" }
+        notes: { type: string, maxLength: 1000, example: "", description: The closing text. Printed below the lines. }
+        introduction: { type: string, maxLength: 1000, example: Thank you for your order., description: "Printed above the lines. Left out it stays as it is, and an empty one removes it." }
         subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }
@@ -6723,7 +6826,8 @@ components:
         customer_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         customer_name: { type: string, example: Beispiel GmbH }
         language: { type: string, enum: [de-DE, en-US], example: de-DE }
-        notes: { type: string, maxLength: 1000, example: "" }
+        notes: { type: string, maxLength: 1000, example: "", description: The closing text. Printed below the lines. }
+        introduction: { type: string, maxLength: 1000, example: Thank you for your order., description: "Printed above the lines." }
         subject: { type: string, maxLength: 200, example: "Project Alpen" }
         customer_reference: { type: string, maxLength: 200, example: "" }
         tax_case: { type: string, enum: [domestic, reverse_charge, eu_service, third_country_service, exempt], example: domestic, description: "Left out it is domestic. Every other case has the rate 0 on every line." }

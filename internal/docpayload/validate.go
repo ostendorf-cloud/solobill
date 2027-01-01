@@ -29,7 +29,8 @@ func Validate(p FrozenPayloadV3) map[string]string {
 
 	// A version 1 payload has no other tax case than the domestic one and no e-invoice.
 	old := p.Version == Version1 && p.TaxCase == TaxCaseDomestic && len(p.EInvoice.Profiles) == 0
-	if p.Version != Version4 && p.Version != Version3 && (p.Subject != "" || p.SellerOwner != "" || p.Cash != nil) {
+	printed := p.Version == Version3 || p.Version == Version4 || p.Version == Version5
+	if !printed && (p.Subject != "" || p.SellerOwner != "" || p.Cash != nil) {
 		v.add("version", "new fields require version 3")
 	}
 	if c := p.Cash; c != nil {
@@ -41,7 +42,7 @@ func Validate(p FrozenPayloadV3) map[string]string {
 			v.required("cash.account_id", c.AccountID)
 		}
 	}
-	if p.Version != Version4 && p.Version != Version3 && p.Version != Version2 && !old {
+	if !printed && p.Version != Version2 && !old {
 		v.add("version", fmt.Sprintf("must be %d", Version2))
 	}
 	if p.Currency != CurrencyEUR {

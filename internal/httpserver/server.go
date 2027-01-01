@@ -148,6 +148,8 @@ func New(opts Options) http.Handler {
 	files := &vault.Vault{Pool: opts.Pool, Monitor: opts.Files, Logger: opts.Logger, Now: opts.Now}
 	// A renderer that cannot check a logo takes none.
 	printer, _ := opts.Renderer.(logo.Printer)
+	// One live preview at a time leaves the other process of the renderer to issuing and downloads.
+	previewSlot := make(chan struct{}, 1)
 	s := &server{
 		Options: opts, limits: newLimits(opts.Now),
 		businesses: &business.Service{Pool: opts.Pool, Today: func() time.Time { return invoice.Today(opts.Now()) }},
@@ -157,8 +159,8 @@ func New(opts Options) http.Handler {
 		invoices: &invoice.Service{RecordCash: func(ctx context.Context, q *sqlcgen.Queries, b, user, doc, account uuid.UUID, day time.Time, cents int64) error {
 			_, err := books.RecordPaymentIn(ctx, q, b, user, doc, bookkeeping.Payment{AmountCents: cents, PaymentDate: day, MoneyAccountID: account})
 			return err
-		}, FindPayments: transactions.SuggestedPayments, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Counter: opts.Counter, Now: opts.Now},
-		quotes:   &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Now: opts.Now},
+		}, FindPayments: transactions.SuggestedPayments, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Counter: opts.Counter, Now: opts.Now, PreviewSlot: previewSlot},
+		quotes:   &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Now: opts.Now, PreviewSlot: previewSlot},
 		vault:    files,
 		receipts: &receipt.Service{Vault: files, EInvoices: einvoice.NewReader(einvoice.Options{})},
 		logos:    &logo.Service{Vault: files, Printer: printer},

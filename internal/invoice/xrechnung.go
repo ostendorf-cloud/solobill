@@ -41,7 +41,7 @@ func (s *Service) XRechnung(ctx context.Context, businessID, actor, id uuid.UUID
 		if doc.State != StateIssued {
 			return notIssued()
 		}
-		payload, err := Frozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
+		payload, err := readFrozen(doc.FrozenPayload, doc.FrozenPayloadSha256)
 		if err != nil {
 			return err
 		}
@@ -52,7 +52,7 @@ func (s *Service) XRechnung(ctx context.Context, businessID, actor, id uuid.UUID
 		if file.Content, err = storedXML(ctx, q, businessID, id); err != nil || file.Content != nil {
 			return err
 		}
-		content, err := einvoice.Write(payload, docpayload.ProfileXRechnung)
+		content, err := einvoice.WriteDocument(payload, docpayload.ProfileXRechnung)
 		if err != nil {
 			return err
 		}

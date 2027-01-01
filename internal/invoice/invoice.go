@@ -89,8 +89,8 @@ func Today(now time.Time) time.Time {
 
 // Renderer makes PDFs from payloads. *pdf.Renderer is one.
 type Renderer interface {
-	CheckDocument(ctx context.Context, p docpayload.FrozenPayloadV4) (map[string]string, error)
-	RenderDocument(ctx context.Context, p docpayload.FrozenPayloadV4, draft bool, logo []byte) ([]byte, error)
+	CheckDocument(ctx context.Context, p docpayload.FrozenPayloadV5) (map[string]string, error)
+	RenderDocument(ctx context.Context, p docpayload.FrozenPayloadV5, draft bool, logo []byte) ([]byte, error)
 }
 
 // Logos reads the logo a payload names by its hash. *vault.Vault is one.
@@ -147,6 +147,8 @@ type Service struct {
 	Logos        Logos
 	Counter      Counter
 	Now          func() time.Time
+	// PreviewSlot holds a token while a preview renders. Services that share it render one at a time.
+	PreviewSlot chan struct{}
 }
 
 // Line is one line of a draft.
@@ -178,6 +180,11 @@ type Draft struct {
 	Lines          []Line
 	Discount       docpayload.Discount
 	DiscountReason *string
+	// Introduction is printed above the lines, Notes below them. Left out of the JSON when empty:
+	// the digest of a handover from before this field has to stay the same.
+	Introduction string `json:",omitempty"`
+	// KeepIntroduction takes the introduction of the saved draft, for input that names none.
+	KeepIntroduction bool `json:"-"`
 }
 
 // Reference names another document. A draft has no number and no issue date.

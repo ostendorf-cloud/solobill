@@ -24,7 +24,7 @@ var update = flag.Bool("update", false, "write the golden files")
 func TestWrite(t *testing.T) {
 	for _, s := range sample.All([]byte("logo")) {
 		t.Run(s.Name, func(t *testing.T) {
-			got, err := einvoice.Write(s.Payload, docpayload.ProfileXRechnung)
+			got, err := einvoice.WriteDocument(s.Document(), docpayload.ProfileXRechnung)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -80,7 +80,7 @@ func TestOutsideTheScopeHasNoVATID(t *testing.T) {
 		if s.Payload.TaxCase != docpayload.TaxCaseThirdCountryService {
 			continue
 		}
-		got, err := einvoice.Write(s.Payload, docpayload.ProfileZUGFeRD)
+		got, err := einvoice.WriteDocument(s.Document(), docpayload.ProfileZUGFeRD)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -171,5 +171,29 @@ func TestLeitwegID(t *testing.T) {
 	_, buyer := einvoice.Addresses("", "04011000-1234512345-07", "b@example.com")
 	if buyer.Scheme != docpayload.SchemeEmail {
 		t.Errorf("a wrong check digit gives the scheme %q", buyer.Scheme)
+	}
+}
+
+// The introduction is a note of its own, between the subject and the closing text, and decides
+// nothing about the formats. A payload that lost it is no e-invoice at all.
+func TestTheIntroductionIsANote(t *testing.T) {
+	t.Parallel()
+	all := sample.All(nil)
+	s := all[slices.IndexFunc(all, func(s sample.Sample) bool { return s.Introduction != "" })]
+	p := s.Document()
+	data, err := einvoice.WriteDocument(p, docpayload.ProfileZUGFeRD)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]string{p.Subject, p.Introduction, p.Notes}, read(t, data).Invoice.Notes); diff != "" {
+		t.Errorf("notes (-want +got):\n%s", diff)
+	}
+	plain := p.FrozenPayloadV3
+	plain.Version, plain.TemplateVersion = docpayload.Version3, docpayload.TemplateCurrent
+	if diff := cmp.Diff(einvoice.Profiles(plain), einvoice.ProfilesOf(p)); diff != "" {
+		t.Errorf("formats (-without +with):\n%s", diff)
+	}
+	if _, err := einvoice.Write(p.FrozenPayloadV3, docpayload.ProfileXRechnung); err == nil {
+		t.Error("an e-invoice dropped its introduction")
 	}
 }

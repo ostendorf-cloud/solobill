@@ -24,15 +24,20 @@ type Availability struct {
 	Missing   []string
 }
 
-// Profiles checks a payload for every format, in the order ZUGFeRD, XRechnung. A quote is no
-// invoice and has none.
+// Profiles is ProfilesOf for a payload without an introduction.
 func Profiles(p docpayload.FrozenPayloadV3) []Availability {
+	return ProfilesOf(docpayload.Current(p))
+}
+
+// ProfilesOf checks a payload for every format, in the order ZUGFeRD, XRechnung. A quote is no
+// invoice and has none.
+func ProfilesOf(p docpayload.FrozenPayloadV5) []Availability {
 	if p.Type == docpayload.TypeOffer {
 		return nil
 	}
 	out := make([]Availability, 0, 2)
 	for _, profile := range []string{docpayload.ProfileZUGFeRD, docpayload.ProfileXRechnung} {
-		missing := missingFields(p, profile)
+		missing := missingFields(p.FrozenPayloadV3, profile)
 		if len(missing) == 0 {
 			missing = brokenRules(p, profile)
 		}
@@ -139,8 +144,8 @@ func missingFields(p docpayload.FrozenPayloadV3, profile string) []string {
 }
 
 // brokenRules writes the XML and checks it with the rules of the library.
-func brokenRules(p docpayload.FrozenPayloadV3, profile string) []string {
-	data, err := Write(p, profile)
+func brokenRules(p docpayload.FrozenPayloadV5, profile string) []string {
+	data, err := WriteDocument(p, profile)
 	if err != nil {
 		return []string{"xml"}
 	}

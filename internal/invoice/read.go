@@ -88,10 +88,10 @@ func Frozen(payload, hash []byte) (docpayload.FrozenPayloadV3, error) {
 	return p.FrozenPayloadV3, err
 }
 
-func readFrozen(payload, hash []byte) (docpayload.FrozenPayloadV4, error) {
+func readFrozen(payload, hash []byte) (docpayload.FrozenPayloadV5, error) {
 	sum := sha256.Sum256(payload)
 	if !bytes.Equal(sum[:], hash) {
-		return docpayload.FrozenPayloadV4{}, errors.New("the frozen payload does not match its hash")
+		return docpayload.FrozenPayloadV5{}, errors.New("the frozen payload does not match its hash")
 	}
 	return docpayload.Read(payload)
 }
@@ -236,7 +236,7 @@ func (s *Service) showFormats(ctx context.Context, q *sqlcgen.Queries, business 
 	if err != nil {
 		return fmt.Errorf("read the business: %w", err)
 	}
-	p, err := snapshot(ctx, q, seller, sqlcgen.LockDocumentRow(doc), Today(s.Now()))
+	p, err := storedSnapshot(ctx, q, seller, sqlcgen.LockDocumentRow(doc), Today(s.Now()))
 	var refused *problem.Error
 	if errors.As(err, &refused) {
 		return nil
@@ -244,7 +244,7 @@ func (s *Service) showFormats(ctx context.Context, q *sqlcgen.Queries, business 
 	if err != nil {
 		return err
 	}
-	view.EInvoice = availability(p.FrozenPayloadV3)
+	view.EInvoice = availability(p)
 	return nil
 }
 

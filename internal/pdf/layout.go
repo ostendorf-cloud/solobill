@@ -350,7 +350,7 @@ func (m *metrics) estimatePages(in Input) (int, []string) {
 		heightMM(m.rows(in.SenderLine, cellSender), 6.5) + 1 +
 		max(heightMM(rowsOf(in.RecipientLines, cellAddress), 10), metaMM) + 14 +
 		heightMM(1, 16) + 3 + 3*slackMM
-	if in.TemplateVersion == templateV5 || in.TemplateVersion == templateV6 {
+	if modernTemplate(in.TemplateVersion) {
 		headMM = 104 + metaMM
 		bodyMM -= 6
 	}
@@ -396,6 +396,15 @@ func (m *metrics) estimatePages(in Input) (int, []string) {
 		used += h
 	}
 
+	var tooTall []string
+	if len(in.Introduction) > 0 {
+		h := heightMM(rowsOf(in.Introduction, cellFullText), 9.6) + slackMM
+		if h > bodyMM {
+			tooTall = append(tooTall, "introduction")
+		}
+		place(h, false)
+	}
+
 	place(tableHeaderMM, false)
 	for _, l := range in.Lines {
 		desc, size := cellDescription(in.ShowVAT), tableSizePt
@@ -421,7 +430,6 @@ func (m *metrics) estimatePages(in Input) (int, []string) {
 	}
 	place(totalsMM, false)
 
-	var tooTall []string
 	for _, s := range in.Sections {
 		h := heightMM(rowsOf(append([]string{s.Title}, s.Lines...), cellFullText), 9) + slackMM
 		if h > bodyMM {

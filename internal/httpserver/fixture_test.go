@@ -193,7 +193,7 @@ type renderer struct {
 	f *fixture
 }
 
-func (r renderer) CheckDocument(ctx context.Context, p docpayload.FrozenPayloadV4) (map[string]string, error) {
+func (r renderer) CheckDocument(ctx context.Context, p docpayload.FrozenPayloadV5) (map[string]string, error) {
 	if r.f.check != nil {
 		if err := r.f.check(); err != nil {
 			return nil, err

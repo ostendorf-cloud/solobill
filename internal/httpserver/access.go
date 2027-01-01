@@ -232,10 +232,11 @@ func writeRateLimited(w http.ResponseWriter, retry time.Duration) {
 // limits are the rate limits of the process.
 type limits struct {
 	bankReturn *auth.Limiter
+	previews   *previewLimiter
 }
 
 func newLimits(now func() time.Time) limits {
-	return limits{bankReturn: auth.NewLimiter(20, time.Minute, now)}
+	return limits{bankReturn: auth.NewLimiter(20, time.Minute, now), previews: newPreviewLimiter(now)}
 }
 
 func securityHeadersMiddleware() Middleware {

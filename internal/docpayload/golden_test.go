@@ -5,9 +5,11 @@ package docpayload_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"flag"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -229,7 +231,7 @@ func TestGoldenVersion4(t *testing.T) {
 	base.Lines[0].LineDiscount.AmountCents = nil
 	doc, line := "Volume", "Service"
 	p := docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &docpayload.DiscountReasons{Document: &doc, Lines: []*string{&line}}}
-	data, err := docpayload.Encode(p)
+	data, err := docpayload.Encode(docpayload.FrozenPayloadV5{FrozenPayloadV4: p})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +246,80 @@ func TestGoldenVersion4(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := docpayload.Read(want)
-	if err != nil || !bytes.Equal(data, want) || !cmp.Equal(p, got) {
+	if err != nil || !bytes.Equal(data, want) || !cmp.Equal(p, got.FrozenPayloadV4) || got.Introduction != "" {
 		t.Fatalf("version 4 changed: %v", err)
+	}
+}
+
+func TestGoldenVersion5(t *testing.T) {
+	t.Parallel()
+	base := docpayload.FromV1(everyField())
+	base.Imported = false
+	base.Type, base.Version, base.TemplateVersion = docpayload.TypeOffer, docpayload.Version5, docpayload.IntroductionTemplate
+	base.DocumentDiscount.PercentPermyriad = nil
+	base.Lines[0].LineDiscount.AmountCents = nil
+	doc, line := "Volume", "Service"
+	p := docpayload.FrozenPayloadV5{
+		FrozenPayloadV4: docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &docpayload.DiscountReasons{Document: &doc, Lines: []*string{&line}}},
+		Introduction:    "Thank you for your order.\nThis is what we agreed:",
+	}
+	data, err := docpayload.Encode(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "testdata/frozen_payload_v5.golden.json"
+	if *update {
+		if err := os.WriteFile(path, data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := docpayload.Read(want)
+	if err != nil || !bytes.Equal(data, want) || !cmp.Equal(p, got) {
+		t.Fatalf("version 5 changed: %v", err)
+	}
+	if _, err := docpayload.Unmarshal(want); !errors.Is(err, docpayload.ErrUnsupportedVersion) {
+		t.Errorf("a reader without the introduction took version 5: %v", err)
+	}
+	if _, err := docpayload.Read(bytes.Replace(want, []byte(`"introduction"`), []byte(`"intro"`), 1)); err == nil {
+		t.Error("an unknown field was read")
+	}
+}
+
+func TestVersion5HoldsItsIntroduction(t *testing.T) {
+	t.Parallel()
+	valid := func() docpayload.FrozenPayloadV5 {
+		base := docpayload.FromV1(everyField())
+		base.Imported = false
+		base.Version, base.TemplateVersion = docpayload.Version5, docpayload.IntroductionTemplate
+		p := docpayload.Current(base)
+		p.Introduction = "Hello"
+		return p
+	}
+	if _, err := docpayload.Encode(valid()); err != nil {
+		t.Fatal(err)
+	}
+	reason := "Volume"
+	for name, change := range map[string]func(*docpayload.FrozenPayloadV5){
+		"lost":                  func(p *docpayload.FrozenPayloadV5) { *p = docpayload.Current(p.FrozenPayloadV3) },
+		"blank":                 func(p *docpayload.FrozenPayloadV5) { p.Introduction = " \n" },
+		"too long":              func(p *docpayload.FrozenPayloadV5) { p.Introduction = strings.Repeat("ä", 1001) },
+		"in an earlier version": func(p *docpayload.FrozenPayloadV5) { p.Version = docpayload.Version3 },
+		"another template":      func(p *docpayload.FrozenPayloadV5) { p.TemplateVersion = docpayload.TemplateCurrent },
+		"reasons on an invoice": func(p *docpayload.FrozenPayloadV5) {
+			p.Reasons = &docpayload.DiscountReasons{Document: &reason, Lines: make([]*string, len(p.Lines))}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			p := valid()
+			change(&p)
+			if _, err := docpayload.Encode(p); err == nil {
+				t.Error("encoded")
+			}
+		})
 	}
 }

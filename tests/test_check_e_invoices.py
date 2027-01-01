@@ -70,7 +70,7 @@ class MainTest(unittest.TestCase):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             self.assertEqual(subject.main(runner), 1)
-        self.assertIn("expected 19", err.getvalue())
+        self.assertIn("expected 20", err.getvalue())
 
     def test_fails_when_a_command_fails(self) -> None:
         def runner(command: list[str]) -> subprocess.CompletedProcess[str]:

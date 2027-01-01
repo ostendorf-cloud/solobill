@@ -557,7 +557,7 @@ func invoiceOf(v invoice.View) gen.Invoice {
 		PaymentDateOverride: &d.PaymentDateOverride,
 		PaymentTextOverride: &d.PaymentTextOverride,
 		PaymentTerms:        d.PaymentTerms,
-		Notes:               d.Notes, Subject: &d.Subject, CustomerReference: d.CustomerReference,
+		Notes:               d.Notes, Introduction: &d.Introduction, Subject: &d.Subject, CustomerReference: d.CustomerReference,
 		Lines:    linesOf(v),
 		Discount: discountOf(d.Discount), Totals: totalsOf(v.Totals), Corrects: optionalReference(v.Corrects),
 		SupersededBy: optionalReference(v.SupersededBy), SourceQuote: optionalReference(v.SourceQuote),
@@ -585,7 +585,7 @@ func quoteOf(v invoice.View) gen.Quote {
 		Id: v.ID, State: gen.QuoteState(v.State), Revision: v.Revision, VatRegime: gen.QuoteVatRegime(v.VATRegime),
 		Number: v.Number, IssueDate: dateOf(v.IssueDate), ValidUntil: dateOf(d.ValidUntil), CustomerId: d.CustomerID,
 		CustomerName: v.CustomerName, Language: gen.QuoteLanguage(d.Language), Notes: d.Notes,
-		Subject: &d.Subject, CustomerReference: d.CustomerReference, Lines: lines, Discount: quoteDiscount(d.Discount, d.DiscountReason), Totals: totalsOf(v.Totals),
+		Subject: &d.Subject, Introduction: &d.Introduction, CustomerReference: d.CustomerReference, Lines: lines, Discount: quoteDiscount(d.Discount, d.DiscountReason), Totals: totalsOf(v.Totals),
 		Invoices: invoices, TaxCase: gen.QuoteTaxCase(d.TaxCase), TaxExemptionReason: d.TaxExemptionReason,
 	}
 	if v.SaveRegime != "" {
@@ -618,7 +618,8 @@ func draftOf(b gen.InvoiceInput) invoice.Draft {
 		},
 		PaymentTerms: value(b.PaymentTerms),
 		Notes:        value(b.Notes),
-		Subject:      value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
+		Introduction: value(b.Introduction), KeepIntroduction: b.Introduction == nil,
+		Subject: value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: entered(b.Lines), Discount: discountFrom(b.Discount),
 	}
 	if b.Language != nil {
 		d.Language = string(*b.Language)
@@ -662,6 +663,7 @@ func quoteDraftOf(b gen.QuoteInput, required bool) (invoice.Draft, error) {
 	}
 	d := invoice.Draft{
 		CustomerID: b.CustomerId, ValidUntil: day(b.ValidUntil), Notes: value(b.Notes),
+		Introduction: value(b.Introduction), KeepIntroduction: b.Introduction == nil,
 		Subject: value(b.Subject), CustomerReference: value(b.CustomerReference), Lines: make([]invoice.Line, len(b.Lines)),
 	}
 	var err error
@@ -743,7 +745,7 @@ func (a *api) UpdateInvoice(ctx context.Context, req gen.UpdateInvoiceRequestObj
 		PaymentTextOverride: b.PaymentTextOverride,
 		ReselectTerm:        b.ReselectTerm,
 		PaymentTerms:        b.PaymentTerms,
-		Notes:               b.Notes, CustomerReference: b.CustomerReference,
+		Notes:               b.Notes, Introduction: b.Introduction, CustomerReference: b.CustomerReference,
 		Lines:    b.Lines,
 		Discount: b.Discount,
 		Language: (*gen.InvoiceInputLanguage)(b.Language),

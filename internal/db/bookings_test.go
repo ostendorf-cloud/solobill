@@ -108,7 +108,7 @@ func older(t *testing.T, conn *pgx.Conn) []string {
 	var out []string
 	for _, table := range []string{"businesses", "customers", "documents", "document_lines", "document_numbers", "users"} {
 		// The logo is a column of a later migration, so it is not there on the older schema.
-		out = append(out, column(t, conn, "SELECT (to_jsonb(r) - ARRAY['logo_file_id', 'contact_name', 'buyer_reference', 'tax_case', 'tax_exemption_reason', 'imported', 'owner', 'subject', 'payment_term_id', 'payment_days', 'payment_date', 'cash_account_id', 'payment_text_override', 'payment_date_override', 'discount_reason', 'imported_quote_status'])::text FROM "+table+" r ORDER BY id")...)
+		out = append(out, column(t, conn, "SELECT (to_jsonb(r) - ARRAY['logo_file_id', 'contact_name', 'buyer_reference', 'tax_case', 'tax_exemption_reason', 'imported', 'owner', 'subject', 'payment_term_id', 'payment_days', 'payment_date', 'cash_account_id', 'payment_text_override', 'payment_date_override', 'discount_reason', 'imported_quote_status', 'introduction'])::text FROM "+table+" r ORDER BY id")...)
 	}
 	return out
 }

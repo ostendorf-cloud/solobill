@@ -75,6 +75,7 @@ var templates = map[string]string{
 	"document-v3": "templates/document-v3.typ",
 	templateV5:    "templates/document-v5.typ",
 	templateV6:    "templates/document-v6.typ",
+	templateV7:    "templates/document-v7.typ",
 	"document-v4": "templates/document-v4.typ",
 }
 
@@ -182,11 +183,11 @@ func (r *Renderer) Render(ctx context.Context, payload []byte, draft bool, logo 
 
 // RenderPayload renders a decoded payload.
 func (r *Renderer) RenderPayload(ctx context.Context, p docpayload.FrozenPayloadV3, draft bool, logo []byte) ([]byte, error) {
-	return r.RenderDocument(ctx, docpayload.FrozenPayloadV4{FrozenPayloadV3: p}, draft, logo)
+	return r.RenderDocument(ctx, docpayload.Current(p), draft, logo)
 }
 
 // RenderDocument prints the frozen version with its own template.
-func (r *Renderer) RenderDocument(ctx context.Context, p docpayload.FrozenPayloadV4, draft bool, logo []byte) ([]byte, error) {
+func (r *Renderer) RenderDocument(ctx context.Context, p docpayload.FrozenPayloadV5, draft bool, logo []byte) ([]byte, error) {
 	src, err := source(p, draft)
 	if err != nil {
 		return nil, err
@@ -234,12 +235,12 @@ func samplePayload() docpayload.FrozenPayloadV3 {
 // later. It runs CheckPrintable and then Typst itself, the authority on the layout, and reports
 // what cannot be printed by field. Any other failure, such as a missing Typst binary, is an error.
 func (r *Renderer) CheckPayload(ctx context.Context, p docpayload.FrozenPayloadV3) (map[string]string, error) {
-	return r.CheckDocument(ctx, docpayload.FrozenPayloadV4{FrozenPayloadV3: p})
+	return r.CheckDocument(ctx, docpayload.Current(p))
 }
 
 // CheckDocument checks the same content that a later download will print.
-func (r *Renderer) CheckDocument(ctx context.Context, p docpayload.FrozenPayloadV4) (map[string]string, error) {
-	details, err := checkDetails(CheckPrintable(p.FrozenPayloadV3))
+func (r *Renderer) CheckDocument(ctx context.Context, p docpayload.FrozenPayloadV5) (map[string]string, error) {
+	details, err := checkDetails(checkPrintable(p))
 	if details != nil || err != nil {
 		return details, err
 	}
@@ -290,11 +291,11 @@ type Source struct {
 // BuildSource resolves the template and formats the payload into the data file, without running
 // Typst. The golden tests compare its Data.
 func BuildSource(p docpayload.FrozenPayloadV3, draft bool) (Source, error) {
-	return source(docpayload.FrozenPayloadV4{FrozenPayloadV3: p}, draft)
+	return source(docpayload.Current(p), draft)
 }
 
-func source(p docpayload.FrozenPayloadV4, draft bool) (Source, error) {
-	in, data, err := buildDocument(p.FrozenPayloadV3, p.Reasons, draft)
+func source(p docpayload.FrozenPayloadV5, draft bool) (Source, error) {
+	in, data, err := buildDocument(p, draft)
 	if err != nil {
 		return Source{}, err
 	}
@@ -304,7 +305,7 @@ func source(p docpayload.FrozenPayloadV4, draft bool) (Source, error) {
 	}
 	var xml []byte
 	if in.Attachment != "" {
-		if xml, err = einvoice.Write(p.FrozenPayloadV3, docpayload.ProfileZUGFeRD); err != nil {
+		if xml, err = einvoice.WriteDocument(p, docpayload.ProfileZUGFeRD); err != nil {
 			return Source{}, fmt.Errorf("pdf: %w", err)
 		}
 	}

@@ -1277,6 +1277,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/invoices/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview the PDF of unsaved input
+         * @description Owners and members. It renders the input as a draft with a watermark and saves nothing: no
+         *     draft, no number, no file. The two headers hold the amounts of the same calculation.
+         *     Name the saved draft in `draft_id`, so that a correction or a cancellation stays one.
+         *     A person gets four previews per second, with two at once from a standstill and one running
+         *     at a time. Above that the answer is 429 `rate_limited` with `Retry-After`. Input that
+         *     cannot be printed yet gets 400 with the fields. A renderer that is busy or missing gets 503.
+         */
+        post: operations["previewInvoicePdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/invoices/{invoice_id}": {
         parameters: {
             query?: never;
@@ -1498,6 +1529,37 @@ export interface paths {
          *     An identical retry after deletion returns 410 quote_gone. Review requires sign-in.
          */
         post: operations["createQuote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/businesses/{business_id}/quotes/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview the PDF of unsaved input
+         * @description Owners and members. It renders the input as a draft with a watermark and saves nothing: no
+         *     draft, no number, no file. The two headers hold the amounts of the same calculation.
+         *     Name the saved draft in `draft_id`, so that a correction or a cancellation stays one.
+         *     A person gets four previews per second, with two at once from a standstill and one running
+         *     at a time. Above that the answer is 429 `rate_limited` with `Retry-After`. Input that
+         *     cannot be printed yet gets 400 with the fields. A renderer that is busy or missing gets 503.
+         */
+        post: operations["previewQuotePdf"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5544,8 +5606,16 @@ export interface components {
             payment_date_override?: boolean;
             /** @example Zahlbar innerhalb von 14 Tagen. */
             payment_terms?: string;
-            /** @example  */
+            /**
+             * @description The closing text. Printed below the lines.
+             * @example
+             */
             notes?: string;
+            /**
+             * @description Printed above the lines. Left out it is empty.
+             * @example Thank you for your order.
+             */
+            introduction?: string;
             /** @example Project Alpen */
             subject?: string;
             /** @example  */
@@ -5568,6 +5638,16 @@ export interface components {
             buyer_reference?: string;
             lines: components["schemas"]["LineInput"][];
             discount?: components["schemas"]["Discount"];
+        };
+        /** @description Unsaved input to print. Nothing of it is stored. */
+        InvoicePreviewInput: {
+            input: components["schemas"]["InvoiceInput"];
+            /**
+             * Format: uuid
+             * @description The saved draft that the input changes. Leave it out for a new one.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f
+             */
+            draft_id?: string;
         };
         /** @description A draft and the revision the person saw. */
         InvoiceUpdate: {
@@ -5619,8 +5699,16 @@ export interface components {
             payment_date_override?: boolean;
             /** @example Zahlbar innerhalb von 14 Tagen. */
             payment_terms?: string;
-            /** @example  */
+            /**
+             * @description The closing text. Printed below the lines.
+             * @example
+             */
             notes?: string;
+            /**
+             * @description Printed above the lines. Left out it stays as it is, and an empty one removes it.
+             * @example Thank you for your order.
+             */
+            introduction?: string;
             /** @example Project Alpen */
             subject?: string;
             /** @example  */
@@ -6763,8 +6851,16 @@ export interface components {
             payment_date_override?: boolean;
             /** @example Zahlbar innerhalb von 14 Tagen. */
             payment_terms: string;
-            /** @example  */
+            /**
+             * @description The closing text. Printed below the lines.
+             * @example
+             */
             notes: string;
+            /**
+             * @description Printed above the lines.
+             * @example Thank you for your order.
+             */
+            introduction?: string;
             /** @example Project Alpen */
             subject?: string;
             /** @example  */
@@ -6952,8 +7048,16 @@ export interface components {
              * @example 2026-04-04
              */
             valid_until?: string;
-            /** @example  */
+            /**
+             * @description The closing text. Printed below the lines.
+             * @example
+             */
             notes?: string;
+            /**
+             * @description Printed above the lines. Left out it is empty.
+             * @example Thank you for your order.
+             */
+            introduction?: string;
             /** @example Project Alpen */
             subject?: string;
             /** @example  */
@@ -6971,6 +7075,16 @@ export interface components {
             tax_exemption_reason?: string;
             lines: components["schemas"]["QuoteLineInput"][];
             discount?: components["schemas"]["QuoteDiscount"];
+        };
+        /** @description Unsaved input to print. Nothing of it is stored. */
+        QuotePreviewInput: {
+            input: components["schemas"]["QuoteInput"];
+            /**
+             * Format: uuid
+             * @description The saved draft that the input changes. Leave it out for a new one.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f
+             */
+            draft_id?: string;
         };
         /** @description A draft of a quote and the revision the person saw. */
         QuoteUpdate: {
@@ -6990,8 +7104,16 @@ export interface components {
              * @example 2026-04-04
              */
             valid_until?: string;
-            /** @example  */
+            /**
+             * @description The closing text. Printed below the lines.
+             * @example
+             */
             notes?: string;
+            /**
+             * @description Printed above the lines. Left out it stays as it is, and an empty one removes it.
+             * @example Thank you for your order.
+             */
+            introduction?: string;
             /** @example Project Alpen */
             subject?: string;
             /** @example  */
@@ -7071,8 +7193,16 @@ export interface components {
              * @enum {string}
              */
             language: "de-DE" | "en-US";
-            /** @example  */
+            /**
+             * @description The closing text. Printed below the lines.
+             * @example
+             */
             notes: string;
+            /**
+             * @description Printed above the lines.
+             * @example Thank you for your order.
+             */
+            introduction?: string;
             /** @example Project Alpen */
             subject?: string;
             /** @example  */
@@ -10979,6 +11109,82 @@ export interface operations {
             409: components["responses"]["Problem"];
         };
     };
+    previewInvoicePdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /** @description The input of the form and the saved draft it belongs to, if any. */
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "input": {
+                 *         "customer_id": "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e",
+                 *         "service_date_from": "2026-03-01",
+                 *         "service_date_to": "2026-03-04",
+                 *         "due_date": "2026-03-18",
+                 *         "subject": "Project Alpen",
+                 *         "introduction": "Thank you for your order.",
+                 *         "lines": [
+                 *           {
+                 *             "description": "Consulting",
+                 *             "quantity_thousandths": 2500,
+                 *             "unit": "hour",
+                 *             "unit_price_cents": 9000,
+                 *             "vat_rate_permyriad": 1900
+                 *           }
+                 *         ]
+                 *       },
+                 *       "draft_id": "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f"
+                 *     }
+                 */
+                "application/json": components["schemas"]["InvoicePreviewInput"];
+            };
+        };
+        responses: {
+            /** @description The PDF of the draft. */
+            200: {
+                headers: {
+                    /**
+                     * @description Always no-store.
+                     * @example no-store
+                     */
+                    "Cache-Control"?: string;
+                    /**
+                     * @description The net amount of every line after its discount, in cents, in the order of the lines and separated by commas. Empty without lines.
+                     * @example 22500
+                     */
+                    "Solobill-Line-Net-Cents"?: string;
+                    /**
+                     * @description The amounts of the document as the JSON of the schema Totals.
+                     * @example {"net_cents":22500,"discount_cents":0,"net_after_discount_cents":22500,"vat":[{"rate_permyriad":1900,"net_cents":22500,"vat_cents":4275}],"vat_cents":4275,"gross_cents":26775}
+                     */
+                    "Solobill-Totals"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
     getInvoice: {
         parameters: {
             query?: never;
@@ -11365,6 +11571,80 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             410: components["responses"]["Problem"];
+        };
+    };
+    previewQuotePdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /** @description The input of the form and the saved draft it belongs to, if any. */
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "input": {
+                 *         "customer_id": "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e",
+                 *         "valid_until": "2026-04-04",
+                 *         "subject": "Project Alpen",
+                 *         "introduction": "Thank you for your order.",
+                 *         "lines": [
+                 *           {
+                 *             "description": "Consulting",
+                 *             "quantity_thousandths": 2500,
+                 *             "unit": "hour",
+                 *             "unit_price_cents": 9000,
+                 *             "vat_rate_permyriad": 1900
+                 *           }
+                 *         ]
+                 *       },
+                 *       "draft_id": "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f"
+                 *     }
+                 */
+                "application/json": components["schemas"]["QuotePreviewInput"];
+            };
+        };
+        responses: {
+            /** @description The PDF of the draft. */
+            200: {
+                headers: {
+                    /**
+                     * @description Always no-store.
+                     * @example no-store
+                     */
+                    "Cache-Control"?: string;
+                    /**
+                     * @description The net amount of every line after its discount, in cents, in the order of the lines and separated by commas. Empty without lines.
+                     * @example 22500
+                     */
+                    "Solobill-Line-Net-Cents"?: string;
+                    /**
+                     * @description The amounts of the document as the JSON of the schema Totals.
+                     * @example {"net_cents":22500,"discount_cents":0,"net_after_discount_cents":22500,"vat":[{"rate_permyriad":1900,"net_cents":22500,"vat_cents":4275}],"vat_cents":4275,"gross_cents":26775}
+                     */
+                    "Solobill-Totals"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            413: components["responses"]["Problem"];
+            429: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
     getQuote: {

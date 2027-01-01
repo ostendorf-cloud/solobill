@@ -441,6 +441,7 @@ type Document struct {
 	PaymentDateOverride      bool
 	DiscountReason           *string
 	ImportedQuoteStatus      *string
+	Introduction             string
 }
 
 type DocumentLine struct {
