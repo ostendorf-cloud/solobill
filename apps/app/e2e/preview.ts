@@ -60,6 +60,19 @@ const pages: [string, string][] = [
 const locales = ['de-DE', 'en-US']
 const address = (locale: string, path: string) => `${app}/${locale}${path && `/${path}`}`
 
+/** The styles with their fonts inside, and without motion, which a page would repeat when it opens. */
+async function styles(href: string): Promise<string> {
+  let css = await readFile(join(build, href), 'utf8')
+  for (const url of new Set(
+    [...css.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map((match) => match[1]!),
+  )) {
+    const { pathname } = new URL(url, `${app}${href}`)
+    const font = await readFile(join(build, pathname), 'base64')
+    css = css.replaceAll(url, `data:font/woff2;base64,${font}`)
+  }
+  return `<style>${css}*{animation:none!important;transition:none!important}</style>`
+}
+
 /** The page as the browser shows it, without its scripts and with its styles inside. */
 async function rendered(url: string): Promise<string> {
   const { stdout } = await promisify(execFile)(
@@ -76,9 +89,7 @@ async function rendered(url: string): Promise<string> {
   )
   let html = stdout.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
   for (const [tag, href] of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/g)) {
-    const style = /\brel="stylesheet"/.test(tag)
-      ? await readFile(join(build, href!), 'utf8').then((css) => `<style>${css}</style>`)
-      : ''
+    const style = /\brel="stylesheet"/.test(tag) ? await styles(href!) : ''
     html = html.replace(tag, () => style)
   }
   return html
