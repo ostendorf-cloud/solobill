@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.8.0](https://github.com/ostendorf-cloud/solobill/compare/v0.7.0...v0.8.0) (2027-01-01)
+
+### Features
+
+- add the overview, the grouped menu and the new invoice list ([#70](https://github.com/ostendorf-cloud/solobill/pull/70))
+- **web:** center pages and save settings on change ([#68](https://github.com/ostendorf-cloud/solobill/pull/68))
+- **import:** import original invoice and quote PDFs ([#63](https://github.com/ostendorf-cloud/solobill/pull/63))
+
+### Bug Fixes
+
+- **landing:** show the note on consumer dispute resolution ([#69](https://github.com/ostendorf-cloud/solobill/pull/69))
+- recover booking lists after business details fail ([#67](https://github.com/ostendorf-cloud/solobill/pull/67))
+
+### Performance
+
+- **import:** bound upload and payment processing work ([#65](https://github.com/ostendorf-cloud/solobill/pull/65))
+
 ## [v0.7.0](https://github.com/ostendorf-cloud/solobill/compare/v0.6.0...v0.7.0) (2026-12-30)
 
 ### Breaking Changes
