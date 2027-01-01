@@ -53,6 +53,7 @@
     "port": "Port",
     "encryption": "Encryption",
     "implicit": "Implicit TLS",
+    "saveRelay": "Save relay",
     "password": "SMTP password",
     "keep": "Leave blank to keep the password. Enter it again when changing the relay or login.",
     "archive": "Check that copies arrive in your archive. History expires after 90 days.",

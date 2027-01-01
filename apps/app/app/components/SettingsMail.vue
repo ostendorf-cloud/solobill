@@ -10,7 +10,6 @@ const relay = useAction()
 const templateFailures = shallowReactive(new Map<string, unknown>())
 const { enqueue, pending } = settingsQueue()
 const settings = ref<Schemas['MailSettings']>()
-let revision = 0
 const password = ref('')
 const result = ref<Schemas['MailResult']>()
 const kind = ref<'invoice' | 'quote'>('invoice')
@@ -32,11 +31,9 @@ const original = ref<string>()
 const drafts = reactive(new Map<string, Schemas['MailTemplate']>())
 const originals = reactive(new Map<string, string>())
 const key = computed(() => kind.value + locale.value)
+const relayDirty = computed(() => !!password.value || JSON.stringify(settings.value) !== original.value)
 const hasChanges = computed(
-  () =>
-    !!password.value ||
-    JSON.stringify(settings.value) !== original.value ||
-    [...drafts].some(([k, v]) => JSON.stringify(v) !== originals.get(k)),
+  () => relayDirty.value || [...drafts].some(([k, v]) => JSON.stringify(v) !== originals.get(k)),
 )
 const changed = defineModel<boolean>('dirty')
 watchEffect(() => {
@@ -64,10 +61,9 @@ function load() {
   })
 }
 function save() {
-  if (!settings.value) return
+  if (!settings.value || pending.value || !relayDirty.value) return
   const draft = { ...settings.value }
   const secret = password.value
-  const current = ++revision
   if (!Number.isInteger(draft.port) || draft.port < 1 || draft.port > 65535) {
     const port = document.getElementById(portId)
     if (port instanceof HTMLInputElement) port.reportValidity()
@@ -89,16 +85,8 @@ function save() {
         ...(secret ? { password: secret } : {}),
       })
       original.value = JSON.stringify(next)
-      const live = settings.value
-      if (
-        live &&
-        live.port === port &&
-        live.encryption === encryption &&
-        fields.every((field) => live[field] === draft[field])
-      ) {
-        if (current === revision && password.value === secret) password.value = ''
-        settings.value = next
-      } else if (settings.value) settings.value.configured = next.configured
+      password.value = ''
+      settings.value = next
       saved.value = true
     })
   })
@@ -143,8 +131,8 @@ onMounted(load)
       <p v-if="saved && !hasChanges && !pending" role="status">{{ t('mail.saved') }}</p>
       <template v-if="settings">
         <p v-if="!settings.enabled">{{ t('mail.disabled') }}</p>
-        <form v-else @submit.prevent="save" @change="save">
-          <fieldset class="min-w-0 space-y-3" :disabled="busy">
+        <form v-else @submit.prevent="save">
+          <fieldset class="min-w-0 space-y-3" :disabled="busy || pending > 0">
             <TextField
               v-for="field in fields"
               :key="field"
@@ -187,11 +175,13 @@ onMounted(load)
             />
             <p>{{ t('mail.archive') }}</p>
             <ProblemAlert :error="relay.failure.value" />
-            <UiButton v-if="relay.failure.value" type="submit">{{ t('states.retry') }}</UiButton>
+            <UiButton type="submit" :disabled="!relayDirty">{{
+              relay.failure.value ? t('states.retry') : t('mail.saveRelay')
+            }}</UiButton>
             <UiButton
               type="button"
               variant="outline"
-              :disabled="!settings.configured || pending > 0"
+              :disabled="!settings.configured || relayDirty"
               @click="test"
               >{{ t('mail.test') }}</UiButton
             >

@@ -193,7 +193,7 @@ test.describe('settings and roles', () => {
 
   for (const configured of [false, true]) {
     const scenario = configured ? 'through refusal and retry' : 'until first setup finishes'
-    test('a queued relay change keeps its password ' + scenario, async ({ page }) => {
+    test('an explicit relay change keeps its password ' + scenario, async ({ page }) => {
       const gate = Promise.withResolvers<boolean>()
       const writes: string[] = []
       const relay = {
@@ -212,9 +212,10 @@ test.describe('settings and roles', () => {
         if (route.request().method() === 'PUT') {
           const { password, ...next } = route.request().postDataJSON()
           expect(password === 'demo').toBe(true)
+          expect(next.host).toBe('studio.example.org')
           writes.push(next.username)
           if (writes.length === 1) await gate.promise
-          if (configured && writes.length === 2) {
+          if (configured && writes.length === 1) {
             return route.fulfill({
               status: 404,
               contentType: 'application/problem+json',
@@ -232,10 +233,15 @@ test.describe('settings and roles', () => {
       const password = page.getByLabel('SMTP password')
       await password.fill('demo')
       await password.blur()
-      await expect.poll(() => writes.length).toBe(1)
+      await page.getByLabel('SMTP host').fill('studio.example.org')
       const username = page.getByLabel('Username')
       await username.fill('studio')
       await username.blur()
+      expect(writes).toEqual([])
+      await page.getByRole('button', { name: 'Save relay' }).click()
+      await expect.poll(() => writes.length).toBe(1)
+      await expect(username).toBeDisabled()
+      await expect(password).toBeDisabled()
       gate.resolve(true)
       const retry = page.getByRole('button', { name: 'Try again' })
       if (configured) {
@@ -245,7 +251,7 @@ test.describe('settings and roles', () => {
       }
       await expect(password).toHaveValue('')
       await expect(retry).toHaveCount(0)
-      expect(writes).toEqual(configured ? ['shop', 'studio', 'studio'] : ['shop', 'studio'])
+      expect(writes).toEqual(configured ? ['studio', 'studio'] : ['studio'])
       await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
       if (page.viewportSize()!.width < 768)
         await page.getByRole('button', { name: 'Toggle the sidebar' }).click()

@@ -53,6 +53,7 @@
     "port": "Port",
     "encryption": "Verschlüsselung",
     "implicit": "Implizites TLS",
+    "saveRelay": "SMTP-Zugang speichern",
     "password": "SMTP-Passwort",
     "keep": "Leer lassen, um das Passwort zu behalten. Bei einem Wechsel des Servers oder der Zugangsdaten erneut eingeben.",
     "archive": "Prüfe den Eingang der Kopien im Archiv. Der Verlauf endet nach 90 Tagen.",
