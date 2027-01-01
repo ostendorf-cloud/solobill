@@ -525,7 +525,7 @@ test.describe('write recovery', () => {
       try {
         await expect(field).toBeDisabled()
         for (const control of customerFields) await expect(control).toBeDisabled()
-        if (draft) await expect(page.getByRole('button', { name: 'Line', exact: true })).toBeDisabled()
+        if (draft) await expect(page.getByRole('button', { name: 'Add line', exact: true })).toBeDisabled()
       } finally {
         gate.resolve(null)
       }
