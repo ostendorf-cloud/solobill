@@ -100,6 +100,8 @@ type fixture struct {
 	signIns  int
 	// database is the DSN of the owner of the schema, who sees every business.
 	database string
+	// app is the DSN of the role of the API, who sees one business at a time.
+	app string
 	// checked runs once, after the next check of a payload for printability.
 	checked func()
 	// check, when set, runs before every check and its error is the answer of the check.
@@ -244,7 +246,7 @@ func accountFixture(t *testing.T, conns int32, mail *accounts.MailConfig, at tim
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner, conns: int(pool.Config().MaxConns), queries: queries}
+	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner, app: database.App, conns: int(pool.Config().MaxConns), queries: queries}
 	authClock := f.clock
 	if !at.IsZero() {
 		f.clock.Advance(at.Sub(f.clock.Now()))

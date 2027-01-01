@@ -2,14 +2,18 @@
 
 -- name: ListDocuments :many
 -- An issued document is superseded when a correction of the same original with a higher sequence
--- is issued.
+-- is issued. Its two cases are apart because a COALESCE in the comparison keeps the row-level policy
+-- from using the index, and each document would then read all the others.
 SELECT d.id, d.type, d.state, d.cancellation, d.display_number, d.customer_id, c.name AS customer_name,
     d.issue_date, d.valid_until, d.due_date, d.corrects_id, d.vat_regime, d.discount_percent_permyriad, d.discount_amount_cents,
     d.frozen_payload, d.created_at, d.updated_at, d.imported, d.imported_quote_status, d.subject, d.payment_term_id,
     d.payment_days, d.payment_date_override,
-    (d.state = 'issued' AND EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
-        AND s.corrects_id = COALESCE(d.corrects_id, d.id) AND s.state = 'issued'
-        AND s.correction_seq > COALESCE(d.correction_seq, 0)))::boolean AS superseded
+    (d.state = 'issued' AND (
+        (d.corrects_id IS NULL AND EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
+            AND s.corrects_id = d.id AND s.state = 'issued'))
+        OR EXISTS (SELECT 1 FROM documents s WHERE s.business_id = d.business_id
+            AND s.corrects_id = d.corrects_id AND s.state = 'issued' AND s.correction_seq > d.correction_seq)
+    ))::boolean AS superseded
 FROM documents d JOIN customers c ON c.business_id = d.business_id AND c.id = d.customer_id
 WHERE d.business_id = $1 AND d.type = ANY(sqlc.arg(types)::text[]) AND d.id < sqlc.arg(before)::uuid
 ORDER BY d.id DESC

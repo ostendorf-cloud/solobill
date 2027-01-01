@@ -11,8 +11,11 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 )
 
 func (b books) overview(query string) gen.Overview {
@@ -276,6 +279,101 @@ func TestTheBankSuggestionsOfManyTransactions(t *testing.T) {
 	}
 	for _, query := range []string{"?limit=0", "?limit=201", "?cursor=x", "?cursor=" + named.Id.String(), "?cursor=OXx8"} {
 		refused(s.person, http.MethodGet, s.base+"/overview"+query, nil, http.StatusBadRequest, gen.InvalidRequest)
+	}
+}
+
+func TestTheOverviewHasTheOpenTransactionsOfTheBank(t *testing.T) {
+	f := newFixtureAt(t, time.Date(2026, time.June, 1, 12, 0, 0, 0, time.UTC))
+	s := f.person(ada).shop().books()
+	today := f.today()
+	s.importCSV(bankLine(today, "-10.00", "Shop", "one"), bankLine(today, "-20.00", "Shop", "two"), bankLine(today, "-30.00", "Shop", "three"))
+	one, two, three := s.transaction("one"), s.transaction("two"), s.transaction("three")
+	// open compares the overview with the list of the bank, which computes each transaction alone.
+	open := func(want ...string) {
+		t.Helper()
+		listed := []string{}
+		for _, r := range call[gen.BankTransactionList](s.person, http.MethodGet, s.base+"/bank-transactions?state=open", nil, http.StatusOK).Items {
+			listed = append(listed, fmt.Sprintf("record_expense Shop %d", r.RestCents))
+		}
+		got := s.overview("")
+		wantStrings(t, listed, want...)
+		wantStrings(t, tasksOf(got), want...)
+		if got.OpenBankTransactionCount != int32(len(want)) { //nolint:gosec // At most three.
+			t.Errorf("%d open transactions, want %d", got.OpenBankTransactionCount, len(want))
+		}
+	}
+	mark := func(r gen.BankTransaction, as string) {
+		t.Helper()
+		call[gen.BankTransaction](s.person, http.MethodPost, s.base+"/bank-transactions/"+r.Id.String()+"/mark", object{"mark": as}, http.StatusOK)
+	}
+	open("record_expense Shop -3000", "record_expense Shop -2000", "record_expense Shop -1000")
+
+	// The newest mark counts.
+	mark(three, "private")
+	open("record_expense Shop -2000", "record_expense Shop -1000")
+	mark(three, "none")
+	open("record_expense Shop -3000", "record_expense Shop -2000", "record_expense Shop -1000")
+
+	// So does the newest match of a booking, and a reversed booking counts no more.
+	part := s.spent(today, "goods", 0, 700)
+	s.match(part, one)
+	open("record_expense Shop -3000", "record_expense Shop -2000", "record_expense Shop -300")
+	call[gen.BankTransaction](s.person, http.MethodPost, s.base+"/bookings/"+part.Id.String()+"/unmatch", nil, http.StatusOK)
+	open("record_expense Shop -3000", "record_expense Shop -2000", "record_expense Shop -1000")
+	s.match(part, two)
+	rest := s.spent(today, "goods", 0, 1300)
+	s.match(rest, two)
+	open("record_expense Shop -3000", "record_expense Shop -1000")
+	s.reverse(rest)
+	open("record_expense Shop -3000", "record_expense Shop -1300", "record_expense Shop -1000")
+}
+
+// TestReadingTheInvoicesReadsEachOnce counts the rows that the database reads for a page of the
+// invoices. Under the row-level policy it once read every document again for each one.
+func TestReadingTheInvoicesReadsEachOnce(t *testing.T) {
+	const many = 1_000
+	f := newFixtureAt(t, time.Date(2026, time.June, 1, 12, 0, 0, 0, time.UTC))
+	s := f.person(ada).shop().books()
+	first := s.issued(s.twoRates(0))
+	owner, err := pgx.Connect(t.Context(), f.database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = owner.Close(t.Context()) }()
+	// Issuing each one takes long, so these are copies of the first one.
+	if _, err := owner.Exec(t.Context(), `INSERT INTO documents
+SELECT (jsonb_populate_record(d, jsonb_build_object('id', gen_random_uuid(), 'number', d.number + n, 'display_number', 'COPY-' || n))).*
+FROM documents d, generate_series(1, $2::integer) n WHERE d.id = $1`, first.Id, many-1); err != nil {
+		t.Fatal(err)
+	}
+	app, err := pgx.Connect(t.Context(), f.app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = app.Close(t.Context()) }()
+	tx, err := app.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(t.Context()) }()
+	var business uuid.UUID
+	if err := owner.QueryRow(t.Context(), "SELECT business_id FROM documents WHERE id = $1", first.Id).Scan(&business); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(t.Context(), "SELECT set_config('app.business_id', $1, true)", business.String()); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := sqlcgen.New(tx).ListDocuments(t.Context(), sqlcgen.ListDocumentsParams{BusinessID: business, Types: []string{"invoice"}, Before: uuid.Max, MaxRows: 200})
+	if err != nil || len(rows) != 200 {
+		t.Fatalf("%d rows, %v", len(rows), err)
+	}
+	var read int64
+	if err := tx.QueryRow(t.Context(), "SELECT seq_tup_read + idx_tup_fetch FROM pg_stat_xact_user_tables WHERE schemaname = 'public' AND relname = 'documents'").Scan(&read); err != nil {
+		t.Fatal(err)
+	}
+	// Sorting a page may read all of them, and so may looking up the corrections.
+	if read < 200 || read > 5*many {
+		t.Errorf("read %d documents of %d", read, many)
 	}
 }
 
