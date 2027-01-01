@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { CircleUser } from '@lucide/vue'
+import { accountPath } from '#ui/account-page'
 const { t } = useI18n()
-const { languages, language } = useAppearance()
+
 const session = useSessionStore()
 const localePath = useLocalePath()
 const businessId = useBusinessId()
@@ -22,13 +22,15 @@ async function signOut() {
 
 <template>
   <CustomUserMenu
-    v-model="language"
     variant="sidebar"
-    :locales="languages"
     :account-id="session.me?.id ?? ''"
     :name="name"
     :picture-url="session.identity.pictureUrl"
-    :settings-to="localePath(`/businesses/${businessId}/settings`)"
+    :account-navigation="{
+      accountTo: localePath(accountPath),
+      settingsTo: localePath(`/businesses/${businessId}/settings`),
+      label: t('userMenu.account'),
+    }"
     :labels="{
       menu: t('userMenu.label'),
       language: t('preferences.language'),
@@ -40,9 +42,5 @@ async function signOut() {
       signOut: t('userMenu.signOut'),
     }"
     @sign-out="signOut"
-  >
-    <UiDropdownMenuItem as-child>
-      <NuxtLink :to="localePath('/account')"><CircleUser />{{ t('userMenu.account') }}</NuxtLink>
-    </UiDropdownMenuItem>
-  </CustomUserMenu>
+  />
 </template>

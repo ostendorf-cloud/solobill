@@ -2568,7 +2568,7 @@ export interface paths {
         get: operations["getPaymentTerms"];
         /**
          * Replace payment terms
-         * @description Owners submit all choices in display order with exactly one default. Omit IDs for new entries. Missing entries retire and their customer preferences clear. Invalid IDs, duplicates or invalid templates reject the whole change with invalid_request.
+         * @description Owners submit all choices in display order with exactly one default. Omit IDs for new entries. Missing entries retire and their customer preferences clear. Invalid IDs, duplicates or invalid templates reject the whole change with invalid_request. Send expected_revision and removed_ids to protect changes that others made. If either does not match the saved choices, the answer is 409 conflict and nothing changes.
          */
         put: operations["putPaymentTerms"];
         post?: never;
@@ -5256,6 +5256,26 @@ export interface components {
         };
         PaymentTerms: {
             items: components["schemas"]["PaymentTerm"][];
+            /**
+             * @description Identifies the saved choices. It changes with every change to them. Send it as expected_revision.
+             * @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+             */
+            revision: string;
+        };
+        PaymentTermsInput: {
+            items: components["schemas"]["PaymentTerm"][];
+            /**
+             * @description The revision you read. The change is refused with 409 when the saved choices have another one. Omit it to skip this check.
+             * @example 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+             */
+            expected_revision?: string;
+            /**
+             * @description The saved terms that this change removes. The change is refused with 409 unless these are exactly the saved terms missing from items. Omit it to skip this check.
+             * @example [
+             *       "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f"
+             *     ]
+             */
+            removed_ids?: string[];
         };
         PaymentTerm: {
             /**
@@ -12780,7 +12800,7 @@ export interface operations {
         /** @description Send all active terms in display order. Mark exactly one as the default. */
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PaymentTerms"];
+                "application/json": components["schemas"]["PaymentTermsInput"];
             };
         };
         responses: {
@@ -12797,6 +12817,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     getLogo: {

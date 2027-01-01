@@ -44,16 +44,16 @@ export function useMutations() {
   const refresh = (...roots: string[]) =>
     Promise.all(roots.map((root) => cache.invalidateQueries({ key: [root] })))
 
-  async function saveTerms(businessId: string, items: Schemas['PaymentTerm'][]) {
+  async function saveTerms(businessId: string, change: Schemas['PaymentTermsInput']) {
     const saved = body(
       await $api.PUT('/v1/businesses/{business_id}/payment-terms', {
         params: { path: { business_id: businessId } },
-        body: { items },
+        body: change,
       }),
     )
-    cache.setQueryData(['terms', businessId], saved.items)
+    cache.setQueryData(['terms', businessId], saved)
     await refresh('customers', 'customer')
-    return saved.items
+    return saved
   }
   async function createBusiness(input: BusinessCreate) {
     const created = body(await $api.POST('/v1/businesses', { body: input }))

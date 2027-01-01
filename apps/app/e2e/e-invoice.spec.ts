@@ -22,7 +22,7 @@ test('the issue dialog says what an e-invoice lacks, and the XRechnung is downlo
   await page.getByRole('textbox', { name: 'Tax number' }).fill('12/345/67890')
   await page.getByRole('textbox', { name: 'Phone' }).fill('+49 30 1234567')
   await page.getByRole('textbox', { name: 'Contact person' }).fill('Erika Muster')
-  await page.getByRole('button', { name: 'Save business data' }).click()
+  await page.keyboard.press('Tab')
   await expect(page.getByText('Business data saved')).toBeVisible()
 
   await page.goto(invoice)

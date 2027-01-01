@@ -46,7 +46,7 @@ export function useTermsQuery(businessId: string) {
           params: { path: { business_id: businessId } },
           signal,
         }),
-      ).items,
+      ),
   })
 }
 

@@ -22,8 +22,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // Multi-step flows scan each page and dialog with axe in both themes.
+  timeout: 120_000,
   reporter: [['list']],
-  use: { baseURL: app, locale: 'en-US', trace: 'off' },
+  use: { baseURL: app, locale: 'en-US', trace: 'off', actionTimeout: 30_000 },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },

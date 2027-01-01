@@ -60,7 +60,7 @@ const cashOptions = computed(() =>
 )
 const paid = computed(() => !!form.values.paymentTermId && form.values.paymentDays === undefined)
 const termOptions = computed(() => {
-  const options = (terms.data.value ?? []).map((term) => ({ value: term.id!, label: term.name }))
+  const options = (terms.data.value?.items ?? []).map((term) => ({ value: term.id!, label: term.name }))
   const current = form.values.paymentTermId
   if (current && !options.some((o) => o.value === current))
     options.push({ value: current, label: t('terms.retired') })
@@ -72,7 +72,7 @@ function updateText() {
 }
 function selectTerm(id: string) {
   const v = form.values
-  const term = terms.data.value?.find((item) => item.id === id)
+  const term = terms.data.value?.items.find((item) => item.id === id)
   v.paymentTermId = term?.id ?? ''
   v.paymentDays = term?.days
   v.dateOverride = false
@@ -88,7 +88,7 @@ function selectTerm(id: string) {
 watch(
   () => (terms.data.value ? form.values.customerId : undefined),
   (id) => {
-    const items = terms.data.value
+    const items = terms.data.value?.items
     if (!id || !items || correction || form.saved) return
     const preferred = props.customers.find((customer) => customer.id === id)?.payment_term_id
     selectTerm(preferred ?? items.find((term) => term.is_default)?.id ?? 'manual')
@@ -99,7 +99,7 @@ watch(
   () => form.values.language,
   () => {
     const v = form.values
-    const term = terms.data.value?.find((item) => item.id === v.paymentTermId)
+    const term = terms.data.value?.items.find((item) => item.id === v.paymentTermId)
     if (term) {
       v.paymentTemplate = v.language === 'de-DE' ? term.text_de : term.text_en
       updateText()
@@ -194,7 +194,7 @@ function changeDate() {
               <UiButton
                 v-if="
                   form.values.paymentTermId &&
-                  terms.data.value?.some((item) => item.id === form.values.paymentTermId)
+                  terms.data.value?.items.some((item) => item.id === form.values.paymentTermId)
                 "
                 type="button"
                 variant="outline"

@@ -7,7 +7,7 @@ describe('settings', () => {
     for (const push of [false, true]) {
       it(`${role} with push ${push}`, () => {
         expect(settingsGroups(role, push).map((group) => [group.id, ...group.cards])).toEqual([
-          ['general', 'appearance', ...(push && role === 'owner' ? ['notifications'] : [])],
+          ...(push && role === 'owner' ? [['general', 'notifications']] : []),
           ['business', 'business', 'vat', 'numbers'],
           ['accounts', 'accounts'],
           ['members', 'members'],
@@ -18,19 +18,30 @@ describe('settings', () => {
               ]
             : []),
           ['import', 'import'],
-          ['data', 'export'],
+          ['data', 'business-export'],
         ])
       })
     }
   const path = '/de-DE/businesses/demo/settings'
+  const account = '/de-DE/account'
+  for (const name of ['appearance', 'export'])
+    for (const link of [{ query: { tab: name } }, { query: {}, hash: '#' + name }])
+      it('moves ' + JSON.stringify(link), () => {
+        expect(
+          oldSettingsAddress({ path, query: link.hash ? {} : { tab: name }, hash: link.hash }, account),
+        ).toEqual(
+          name === 'appearance'
+            ? { path: account, query: {}, hash: '#appearance' }
+            : { path, query: { tab: 'data' }, hash: '#business-export' },
+        )
+      })
   it.each([
     ['vat', 'business'],
     ['numbers', 'business'],
-    ['appearance', 'general'],
+
     ['notifications', 'general'],
-    ['export', 'data'],
   ])('redirects %s', (tab, group) => {
-    expect(oldSettingsAddress({ path, query: { tab, extra: ['a', 'b'] } })).toEqual({
+    expect(oldSettingsAddress({ path, query: { tab, extra: ['a', 'b'] } }, account)).toEqual({
       path,
       query: { tab: group, extra: ['a', 'b'] },
       hash: '#' + tab,
@@ -49,7 +60,7 @@ describe('settings', () => {
     ['vat', 'numbers'],
   ])
     it('keeps ' + String(tab), () => {
-      expect(oldSettingsAddress({ path, query: { tab } })).toBeUndefined()
-      expect(oldSettingsAddress({ path, query: {} })).toBeUndefined()
+      expect(oldSettingsAddress({ path, query: { tab } }, account)).toBeUndefined()
+      expect(oldSettingsAddress({ path, query: {} }, account)).toBeUndefined()
     })
 })

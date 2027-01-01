@@ -53,10 +53,10 @@
     "port": "Port",
     "encryption": "Encryption",
     "implicit": "Implicit TLS",
+    "saveRelay": "Save relay",
     "password": "SMTP password",
     "keep": "Leave blank to keep the password. Enter it again when changing the relay or login.",
     "archive": "Check that copies arrive in your archive. History expires after 90 days.",
-    "save": "Save mail settings",
     "test": "Test saved sender",
     "templates": "Mail templates",
     "kind": "Document",
@@ -64,7 +64,6 @@
     "quote": "Quote",
     "locale": "Language",
     "tokens": "Placeholders",
-    "saveTemplate": "Save template",
     "preview": "Preview sample",
     "sending": "Sending…",
     "accepted": "Relay accepted the message. Delivery is unconfirmed.",
@@ -124,6 +123,13 @@
     "forgot": "Forgot password?"
   },
   "account": {
+    "devices": "Signed-in devices",
+    "appearance": "Language and appearance",
+    "data": "Access and data",
+    "passkeys": "Passkeys",
+    "factor": "Second factor",
+    "linked": "Linked sign-ins",
+    "closeAccount": "Account deletion",
     "deletedPerson": "Deleted account",
     "title": "Your account",
     "back": "Back to your businesses",
@@ -503,7 +509,6 @@
     "numberFormatHint": "Set how invoice numbers look. {year} stands for the year, {sequence} for the counter with four digits. Empty means RE-, year and counter.",
     "languageHint": "Choose the language of invoices and quotes for new customers.",
     "footerHint": "Appears at the bottom of every invoice and quote. Empty means no extra text.",
-    "save": "Save business data",
     "saved": "Business data saved",
     "quoteNumberFormatHint": "Set how quote numbers look. They need another beginning than invoice numbers, for example AN- for quotes and RE- for invoices. Empty means AN-, year and counter, or Q- if your invoice numbers begin like that.",
     "contactNameHint": "Name whom your customer reaches with questions about an e-invoice. If you leave it empty, it names your business."
@@ -1615,6 +1620,8 @@
     }
   },
   "terms": {
+    "confirmRemoval": "Remove “{name}”?",
+    "consequences": "Customers using this term will return to the business default. Existing drafts keep their saved choice.",
     "choice": "Payment term",
     "fallback": "Business default",
     "manual": "Manual entry",
@@ -1636,7 +1643,9 @@
     "choose": "Make default",
     "remove": "Remove term",
     "save": "Save payment terms",
-    "saved": "Payment terms saved."
+    "saved": "Payment terms saved.",
+    "changed": "The payment terms were changed elsewhere in the meantime. Your changes here are not saved. Copy what you still need, then load the saved terms.",
+    "reload": "Load saved terms"
   },
   "handover": {
     "search": "Search keys by name",

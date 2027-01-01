@@ -4,8 +4,12 @@ package business
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
@@ -27,18 +31,44 @@ type Term struct {
 	Position int        `json:"position"`
 }
 
-// Terms lists the active choices in display order.
-func (s *Service) Terms(ctx context.Context, b, user uuid.UUID) ([]Term, error) {
-	var out []Term
-	err := s.tx(ctx, b, Allow(b, user, ReadOnly), func(q *sqlcgen.Queries) error {
-		rows, err := q.ListTerms(ctx, b)
-		if err != nil {
-			return fmt.Errorf("read terms: %w", err)
-		}
-		for _, r := range rows {
-			out = append(out, Term{ID: &r.ID, Name: r.Name, TextDe: r.TextDe, TextEn: r.TextEn, Kind: r.Kind, Days: r.Days, Default: r.IsDefault})
-		}
-		return nil
+// TermList is the active choices in display order.
+type TermList struct {
+	Items []Term
+	// Revision is a hash of Items, so equal choices have equal revisions.
+	Revision string
+}
+
+// TermsChange replaces the active choices. Each optional field guards against changes of others.
+type TermsChange struct {
+	Items            []Term
+	ExpectedRevision *string
+	RemovedIDs       *[]uuid.UUID
+}
+
+func listTerms(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID) (TermList, error) {
+	rows, err := q.ListTerms(ctx, b)
+	if err != nil {
+		return TermList{}, fmt.Errorf("read terms: %w", err)
+	}
+	out := TermList{Items: make([]Term, len(rows))}
+	for i, r := range rows {
+		out.Items[i] = Term{ID: &r.ID, Name: r.Name, TextDe: r.TextDe, TextEn: r.TextEn, Kind: r.Kind, Days: r.Days, Default: r.IsDefault, Position: i}
+	}
+	data, err := json.Marshal(out.Items)
+	if err != nil {
+		return TermList{}, fmt.Errorf("encode terms: %w", err)
+	}
+	sum := sha256.Sum256(data)
+	out.Revision = hex.EncodeToString(sum[:])
+	return out, nil
+}
+
+// Terms lists the active choices.
+func (s *Service) Terms(ctx context.Context, b, user uuid.UUID) (TermList, error) {
+	var out TermList
+	err := s.tx(ctx, b, Allow(b, user, ReadOnly), func(q *sqlcgen.Queries) (err error) {
+		out, err = listTerms(ctx, q, b)
+		return err
 	})
 	return out, err
 }
@@ -82,18 +112,23 @@ func (t Term) check() error {
 }
 
 // ReplaceTerms saves the complete collection under the business lock.
-func (s *Service) ReplaceTerms(ctx context.Context, b, user uuid.UUID, terms []Term) error {
-	return s.lockedTx(ctx, b, Allow(b, user, Owner), func(q *sqlcgen.Queries) error {
+func (s *Service) ReplaceTerms(ctx context.Context, b, user uuid.UUID, change TermsChange) (TermList, error) {
+	terms := change.Items
+	var out TermList
+	err := s.lockedTx(ctx, b, Allow(b, user, Owner), func(q *sqlcgen.Queries) error {
 		if len(terms) > 100 {
 			return problem.Invalid("items", "at most 100 terms")
 		}
-		rows, err := q.ListTerms(ctx, b)
+		saved, err := listTerms(ctx, q, b)
 		if err != nil {
-			return fmt.Errorf("read terms: %w", err)
+			return err
+		}
+		if change.ExpectedRevision != nil && *change.ExpectedRevision != saved.Revision {
+			return problem.New(http.StatusConflict, problem.Conflict, "The payment terms were changed meanwhile")
 		}
 		active := map[uuid.UUID]bool{}
-		for _, r := range rows {
-			active[r.ID] = true
+		for _, t := range saved.Items {
+			active[*t.ID] = true
 		}
 		names := map[string]bool{}
 		ids := make([]uuid.UUID, len(terms))
@@ -125,6 +160,15 @@ func (s *Service) ReplaceTerms(ctx context.Context, b, user uuid.UUID, terms []T
 		if defaults != 1 {
 			return problem.Invalid("items", "choose one default")
 		}
+		if change.RemovedIDs != nil {
+			removed := map[uuid.UUID]bool{}
+			for _, id := range *change.RemovedIDs {
+				removed[id] = true
+			}
+			if !maps.Equal(removed, active) {
+				return problem.New(http.StatusConflict, problem.Conflict, "The removed payment terms are not the ones missing from the list")
+			}
+		}
 		data, err := json.Marshal(terms)
 		if err != nil {
 			return fmt.Errorf("encode terms: %w", err)
@@ -138,6 +182,10 @@ func (s *Service) ReplaceTerms(ctx context.Context, b, user uuid.UUID, terms []T
 		if err := q.ClearPreferences(ctx, sqlcgen.ClearPreferencesParams{BusinessID: b, Keep: ids}); err != nil {
 			return fmt.Errorf("clear preferences: %w", err)
 		}
+		if out, err = listTerms(ctx, q, b); err != nil {
+			return err
+		}
 		return audit.Record(ctx, q, audit.Event{Business: b, Actor: user, Action: "business.payment_terms_updated", Entity: "business", EntityID: b, Changes: map[string]any{"payment_terms": ids}})
 	})
+	return out, err
 }

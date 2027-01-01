@@ -4,11 +4,18 @@ package httpserver_test
 
 import (
 	"bytes"
+	"context"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
 )
@@ -123,6 +130,104 @@ func TestTermPreferences(t *testing.T) {
 	saved := call[gen.Invoice](s.person, http.MethodPut, s.base+"/invoices/"+d.Id.String(), input, 200)
 	if saved.PaymentTerms != "Wie vereinbart." || saved.DueDate.String() != "2027-01-01" {
 		t.Fatal(saved)
+	}
+}
+
+func TestTermsChangedByTwoOwners(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	other := s.join("second@example.com", "owner")
+	path := s.base + "/payment-terms"
+	seen := call[gen.PaymentTerms](s.person, http.MethodGet, path, nil, 200)
+	edit := func(name string) object {
+		items := slices.Clone(seen.Items)
+		items[0].Name = name
+		return object{"items": items, "expected_revision": seen.Revision, "removed_ids": []string{}}
+	}
+
+	// Both requests wait for the business, so neither can read the list after the other answered.
+	admin, err := pgx.Connect(t.Context(), f.database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = admin.Close(context.WithoutCancel(t.Context())) }()
+	held, err := admin.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := held.Exec(t.Context(), "SELECT id FROM businesses WHERE id = $1 FOR UPDATE", s.id); err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	writers := []person{s.person, other}
+	names := []string{"First", "Second"}
+	answers := make([]*httptest.ResponseRecorder, len(writers))
+	for i, p := range writers {
+		wg.Go(func() { answers[i] = p.do(http.MethodPut, path, edit(names[i])) })
+	}
+	f.waitForLocks("2")
+	if err := held.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	wg.Wait()
+	won := slices.IndexFunc(answers, func(w *httptest.ResponseRecorder) bool { return w.Code == http.StatusOK })
+	if won < 0 {
+		t.Fatalf("both writes failed: %s, %s", answers[0].Body, answers[1].Body)
+	}
+	if lost := answers[1-won]; lost.Code != http.StatusConflict || !strings.Contains(lost.Body.String(), `"conflict"`) {
+		t.Fatalf("the second write = %d %s", lost.Code, lost.Body)
+	}
+	now := call[gen.PaymentTerms](s.person, http.MethodGet, path, nil, 200)
+	if now.Items[0].Name != names[won] || len(now.Items) != len(seen.Items) || now.Revision == seen.Revision {
+		t.Fatal(now)
+	}
+	var saved gen.PaymentTerms
+	if err := json.Unmarshal(answers[won].Body.Bytes(), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(now, saved); diff != "" {
+		t.Fatal(diff)
+	}
+}
+
+func TestRemovedTermsAreNamed(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	path := s.base + "/payment-terms"
+	before := call[gen.PaymentTerms](s.person, http.MethodGet, path, nil, 200)
+	added := slices.Concat(before.Items, []gen.PaymentTerm{{Name: "Added", Kind: "days", Days: new(int32), TextDe: "Sofort", TextEn: "Now"}})
+	list := call[gen.PaymentTerms](s.person, http.MethodPut, path, object{"items": added}, 200)
+	term := list.Items[len(list.Items)-1].Id
+	customer := s.base + "/customers/" + s.customer
+	call[gen.Customer](s.person, http.MethodPut, customer, object{"name": "Sample", "payment_term_id": term}, 200)
+
+	for name, change := range map[string]object{
+		"an old revision":            {"expected_revision": before.Revision},
+		"a term nobody named":        {"removed_ids": []string{}},
+		"a term that stays is named": {"removed_ids": []any{term, before.Items[0].Id}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			change["items"] = before.Items
+			refused(s.person, http.MethodPut, path, change, 409, gen.Conflict)
+			if diff := cmp.Diff(list, call[gen.PaymentTerms](s.person, http.MethodGet, path, nil, 200)); diff != "" {
+				t.Error(diff)
+			}
+			if got := call[gen.Customer](s.person, http.MethodGet, customer, nil, 200).PaymentTermId; got == nil || *got != *term {
+				t.Error("the preference of the customer changed")
+			}
+		})
+	}
+
+	got := call[gen.PaymentTerms](s.person, http.MethodPut, path, object{
+		"items": before.Items, "expected_revision": list.Revision, "removed_ids": []any{term},
+	}, 200)
+	if diff := cmp.Diff(before, got); diff != "" {
+		t.Error(diff)
+	}
+	if call[gen.Customer](s.person, http.MethodGet, customer, nil, 200).PaymentTermId != nil {
+		t.Error("the preference of the customer stayed")
 	}
 }
 

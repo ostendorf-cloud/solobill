@@ -169,7 +169,7 @@ const matches = computed(() => report.value?.income_matches ?? [])
       <label class="grid gap-2 text-sm font-medium"
         >{{ t('pdfImport.files')
         }}<input
-          class="min-h-11 w-full rounded-md border p-2"
+          class="min-h-11 w-full max-w-[720px] rounded-md border p-2"
           type="file"
           multiple
           accept="application/pdf"
@@ -178,7 +178,7 @@ const matches = computed(() => report.value?.income_matches ?? [])
       <label class="grid gap-2 text-sm font-medium"
         >{{ t('pdfImport.lists')
         }}<input
-          class="min-h-11 w-full rounded-md border p-2"
+          class="min-h-11 w-full max-w-[720px] rounded-md border p-2"
           type="file"
           multiple
           accept=".csv"

@@ -6,7 +6,7 @@
   "dependencies": {
     "@lucide/vue": "1.96.0",
     "@nuxtjs/i18n": "10.8.0",
-    "@ostendorf-cloud/ui": "0.16.0",
+    "@ostendorf-cloud/ui": "0.19.0",
     "@pinia/colada": "2.0.4",
     "@pinia/nuxt": "1.0.4",
     "@solobill/api-client": "workspace:*",

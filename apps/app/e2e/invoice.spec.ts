@@ -84,7 +84,7 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await expectAccessible(page)
   await alert.getByRole('link', { name: 'Change it in the business settings' }).click()
   await page.getByRole('textbox', { name: 'Tax number' }).fill('12/345/67890')
-  await page.getByRole('button', { name: 'Save business data' }).click()
+  await page.keyboard.press('Tab')
   await expect(page.getByText('Business data saved')).toBeVisible()
 
   await navigate(page, 'Invoices')

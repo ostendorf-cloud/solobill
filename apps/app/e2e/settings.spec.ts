@@ -14,6 +14,42 @@ test.describe('settings and roles', () => {
     await signIn(context)
   })
 
+  test('queues a second edit behind a slow reply and retries a refusal', async ({ page }) => {
+    const gate = Promise.withResolvers<boolean>()
+    const writes: string[] = []
+    await page.route('**/v1/businesses/' + ids.business, async (route) => {
+      const req = route.request()
+      if (req.method() !== 'PUT') return route.continue()
+      writes.push(req.postDataJSON().legal_name)
+      if (writes.length === 1) await gate.promise
+      if (writes.length === 2)
+        return route.fulfill({
+          status: 404,
+          contentType: 'application/problem+json',
+          json: { status: 404, code: 'not_found', detail: 'Not found' },
+        })
+      return route.continue()
+    })
+    await page.goto(`/en-US/businesses/${ids.business}/settings?tab=business`)
+    const name = page.getByLabel('Legal name')
+    await name.fill('First')
+    expect(writes).toEqual([])
+    await name.blur()
+    await expect.poll(() => writes).toEqual(['First'])
+    await name.fill('Second')
+    await name.blur()
+    expect(writes).toEqual(['First'])
+    gate.resolve(true)
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible()
+    await expect(name).toHaveValue('Second')
+    await retry.click()
+    await expect(page.getByText('Business data saved').first()).toBeVisible()
+    expect(writes).toEqual(['First', 'Second', 'Second'])
+    await page.reload()
+    await expect(name).toHaveValue('Second')
+  })
+
   test('only the creator sees the one-time handover key', async ({ page, request }) => {
     const scope = 'quote-handover:' + ids.business
     const metadata = {
@@ -155,6 +191,78 @@ test.describe('settings and roles', () => {
     }
   })
 
+  for (const configured of [false, true]) {
+    const scenario = configured ? 'through refusal and retry' : 'until first setup finishes'
+    test('an explicit relay change keeps its password ' + scenario, async ({ page }) => {
+      const gate = Promise.withResolvers<boolean>()
+      const writes: string[] = []
+      const relay = {
+        enabled: true,
+        configured,
+        host: 'smtp.example.org',
+        port: 587,
+        encryption: 'starttls',
+        sender: 'shop@example.org',
+        username: 'shop',
+        sender_name: 'Shop',
+        reply_to: '',
+        bcc: '',
+      }
+      await page.route('**/mail-settings', async (route) => {
+        if (route.request().method() === 'PUT') {
+          const { password, ...next } = route.request().postDataJSON()
+          expect(password === 'demo').toBe(true)
+          expect(next.host).toBe('studio.example.org')
+          writes.push(next.username)
+          if (writes.length === 1) await gate.promise
+          if (configured && writes.length === 1) {
+            return route.fulfill({
+              status: 404,
+              contentType: 'application/problem+json',
+              json: { status: 404, code: 'not_found', detail: 'Not found' },
+            })
+          }
+          Object.assign(relay, next, { configured: true })
+        }
+        return route.fulfill({ json: relay })
+      })
+      await page.route('**/mail-templates/**', (route) =>
+        route.fulfill({ json: { subject: 'Invoice', body: 'Hello' } }),
+      )
+      await page.goto('/en-US/businesses/' + ids.business + '/settings?tab=mail')
+      const password = page.getByLabel('SMTP password')
+      await password.fill('demo')
+      await password.blur()
+      await page.getByLabel('SMTP host').fill('studio.example.org')
+      const username = page.getByLabel('Username')
+      await username.fill('studio')
+      await username.blur()
+      expect(writes).toEqual([])
+      await page.getByRole('button', { name: 'Save relay' }).click()
+      await expect.poll(() => writes.length).toBe(1)
+      await expect(username).toBeDisabled()
+      await expect(password).toBeDisabled()
+      gate.resolve(true)
+      const retry = page.getByRole('button', { name: 'Try again' })
+      if (configured) {
+        await expect(retry).toBeVisible()
+        await expect(password).toHaveValue('demo')
+        await retry.click()
+      }
+      await expect(password).toHaveValue('')
+      await expect(retry).toHaveCount(0)
+      expect(writes).toEqual(configured ? ['studio', 'studio'] : ['studio'])
+      await expect(page.getByText('Saved.', { exact: true })).toBeVisible()
+      if (page.viewportSize()!.width < 768)
+        await page.getByRole('button', { name: 'Toggle the sidebar' }).click()
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Invoices', exact: true })
+        .click()
+      await expect(page).toHaveURL(/invoices$/)
+    })
+  }
+
   test('an owner tests the saved relay without seeing the password', async ({ page }) => {
     await page.route('**/mail-settings', (route) =>
       route.fulfill({
@@ -173,7 +281,13 @@ test.describe('settings and roles', () => {
       }),
     )
     await page.route('**/mail-templates/invoice/de-DE', (route) =>
-      route.fulfill({ json: { subject: 'Rechnung', body: 'Guten Tag' } }),
+      route.request().method() === 'PUT'
+        ? route.fulfill({
+            status: 404,
+            contentType: 'application/problem+json',
+            json: { status: 404, code: 'not_found', detail: 'Not found' },
+          })
+        : route.fulfill({ json: { subject: 'Rechnung', body: 'Guten Tag' } }),
     )
     await page.route('**/mail-templates/invoice/en-US', (route) =>
       route.fulfill({ json: { subject: 'Invoice', body: 'Hello' } }),
@@ -187,6 +301,8 @@ test.describe('settings and roles', () => {
     await expect(page.getByText(/Check the relay login/)).toBeVisible()
     const subject = page.getByLabel('Subject', { exact: true })
     await subject.fill('Edited')
+    await subject.blur()
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
     const language = page.getByRole('combobox', { name: 'Language', exact: true })
     await language.selectOption('en-US')
     await expect(subject).toHaveValue('Invoice')
@@ -202,7 +318,7 @@ test.describe('settings and roles', () => {
     await page.getByRole('link', { name: 'Business data', exact: true }).click()
     await expect(legal).toHaveValue('New company')
     await expect(term).toHaveValue('Edited term')
-    await page.getByRole('link', { name: 'General', exact: true }).click()
+    await page.getByRole('link', { name: 'Members', exact: true }).click()
     const leave = async () => {
       if (page.viewportSize()!.width < 768)
         await page.getByRole('button', { name: 'Toggle the sidebar' }).click()
@@ -249,7 +365,12 @@ test.describe('settings and roles', () => {
 
     await expect(page.getByText('No counter yet')).toBeVisible()
     await page.getByRole('button', { name: 'Enter last number' }).click()
-    await page.getByRole('dialog').getByRole('textbox', { name: 'Last number used' }).fill('9')
+    const lastNumber = page.getByRole('dialog').getByRole('textbox', { name: 'Last number used' })
+    await lastNumber.fill('0')
+    await page.getByRole('dialog').getByRole('button', { name: 'Save number' }).click()
+    await expect(lastNumber).toHaveAttribute('aria-invalid', 'true')
+    await expect(lastNumber).toHaveValue('0')
+    await lastNumber.fill('9')
     await page.getByRole('dialog').getByRole('button', { name: 'Save number' }).click()
     await expect(page.getByRole('main')).toContainText('Last number: 9')
     await expectAccessible(page)
@@ -267,25 +388,29 @@ test.describe('settings and roles', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke invitation' }).click()
     await expect(page.getByText('No open invitation')).toBeVisible()
 
-    await page.getByRole('link', { name: 'General', exact: true }).click()
+    await page.goto(`/en-US/businesses/${ids.business}/settings?tab=appearance`)
+    await expect(page).toHaveURL(/account#appearance$/)
     await expectAccessible(page)
-    await page.getByRole('button', { name: /Language/ }).click()
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: /Language/ })
+      .click()
     await page.getByRole('menuitemradio', { name: 'Deutsch' }).click()
-    await expect(page).toHaveURL(/\/de-DE\/.*tab=general$/)
+    await expect(page).toHaveURL(/\/de-DE\/account#appearance$/)
   })
 
   test.describe('a refused number format', () => {
     test.use({ allowStatuses: [400, 401] })
 
-    for (const [locale, label, save, reason] of [
-      ['en-US', 'Quote number format', 'Save business data', 'neither may begin with the other'],
-      ['de-DE', 'Format der Angebotsnummer', 'Unternehmensdaten speichern', 'keiner darf mit dem anderen'],
+    for (const [locale, label, reason] of [
+      ['en-US', 'Quote number format', 'neither may begin with the other'],
+      ['de-DE', 'Format der Angebotsnummer', 'keiner darf mit dem anderen'],
     ] as const) {
       test(`is explained at its field in ${locale}`, async ({ page }) => {
         await page.goto(`/${locale}/businesses/${ids.business}/settings?tab=business`)
         const field = page.getByRole('textbox', { name: label })
         await field.fill('RE-{year}{seq}')
-        await page.getByRole('button', { name: save }).click()
+        await field.blur()
         await expect(field).toBeFocused()
         await expect(field).toHaveAttribute('aria-invalid', 'true')
         await expect(field).toHaveAccessibleDescription(new RegExp(reason))
@@ -294,20 +419,15 @@ test.describe('settings and roles', () => {
       })
     }
 
-    for (const [locale, label, save, reason] of [
-      ['en-US', 'Invoice number format', 'Save business data', 'Begin with fixed text such as RE-'],
-      [
-        'de-DE',
-        'Format der Rechnungsnummer',
-        'Unternehmensdaten speichern',
-        'Beginne mit festem Text wie RE-',
-      ],
+    for (const [locale, label, reason] of [
+      ['en-US', 'Invoice number format', 'Begin with fixed text such as RE-'],
+      ['de-DE', 'Format der Rechnungsnummer', 'Beginne mit festem Text wie RE-'],
     ] as const) {
       test(`without fixed text at the start names that rule in ${locale}`, async ({ page }) => {
         await page.goto(`/${locale}/businesses/${ids.business}/settings?tab=business`)
         const field = page.getByRole('textbox', { name: label })
         await field.fill('{year}-{seq:4}')
-        await page.getByRole('button', { name: save }).click()
+        await field.blur()
         await expect(field).toBeFocused()
         await expect(field).toHaveAccessibleDescription(new RegExp(reason))
         // The placeholders are shown as they are typed, and only the quote format can overlap.
@@ -418,7 +538,6 @@ test.describe('notifications', () => {
     test.setTimeout(90_000)
     await request.post(`${apiOrigin}/__mock/push`)
     for (const [card, group] of [
-      ['appearance', 'general'],
       ['notifications', 'general'],
       ['vat', 'business'],
       ['numbers', 'business'],
@@ -428,8 +547,9 @@ test.describe('notifications', () => {
       ['members', 'members'],
     ] as const) {
       await page.goto(settings().replace('notifications', card))
-      await expect(page).toHaveURL(new RegExp('tab=' + group + (group === card ? '' : '#' + card) + '$'))
-      await expect(page.locator('#' + card)).toBeInViewport()
+      const target = card === 'export' ? 'business-export' : card
+      await expect(page).toHaveURL(new RegExp('tab=' + group + (group === card ? '' : '#' + target) + '$'))
+      await expect(page.locator('#' + target)).toBeInViewport()
       await expectAccessible(page)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     }
@@ -487,7 +607,7 @@ test.describe('notifications', () => {
 
   test('has no card without a key of the server', async ({ page }) => {
     await page.goto(settings())
-    await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: 'Legal name' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Notifications' })).toHaveCount(0)
   })
 
@@ -495,7 +615,10 @@ test.describe('notifications', () => {
     await request.post(`${apiOrigin}/__mock/push`)
     await request.post(`${apiOrigin}/__mock/role?role=member`)
     await page.goto(settings())
-    await expect(page.getByRole('link', { name: 'General' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('link', { name: 'Business data', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
     await expect(page.getByRole('heading', { name: 'Notifications' })).toHaveCount(0)
   })
 })
@@ -527,7 +650,116 @@ test('owners can reorder terms with the keyboard', async ({ page, context, reque
   await expect(first).toHaveValue('14 Tage')
   await page.getByRole('button', { name: 'Move down' }).first().press('Enter')
   await expect(first).toHaveValue('Bar')
-  await page.getByRole('button', { name: 'Save payment terms' }).press('Enter')
   await expect(page.getByText('Payment terms saved.').first()).toBeVisible()
   await expectAccessible(page)
+})
+
+test.describe('with a list changed elsewhere', () => {
+  test.use({ allowStatuses: [401, 409] })
+  test('an edit keeps the terms and the draft when another tab changed the list', async ({
+    page,
+    context,
+    request,
+  }) => {
+    const { business } = await (await request.post(apiOrigin + '/__mock/seed')).json()
+    await signIn(context)
+    const url = `/en-US/businesses/${business}/settings?tab=business`
+    await page.goto(url)
+    const names = page.getByLabel('Payment term name')
+    await expect(names).toHaveCount(2)
+
+    const other = await context.newPage()
+    await other.goto(url)
+    await other.getByRole('button', { name: 'Add payment term' }).click()
+    const added = other.getByRole('group', { name: 'Add payment term' })
+    await added.getByLabel('German text').fill('Zahlbar bis {due_date}.')
+    await added.getByLabel('English text').fill('Pay by {due_date}.')
+    await other.getByLabel('Payment term name').last().fill('Added elsewhere')
+    await other.getByRole('button', { name: 'Save payment terms' }).click()
+    await expect(other.getByText('Payment terms saved.')).toBeVisible()
+
+    const writes: { removed_ids?: string[] }[] = []
+    page.on('request', (req) => {
+      if (req.method() === 'PUT' && req.url().endsWith('/payment-terms')) writes.push(req.postDataJSON())
+    })
+    await names.first().fill('My draft')
+    await names.first().blur()
+    const load = page.getByRole('button', { name: 'Load saved terms' })
+    await expect(load).toBeVisible()
+    await expect(names.first()).toHaveValue('My draft')
+    await expectAccessible(page)
+    // Further edits stay in the draft and write nothing.
+    await names.last().fill('Second draft')
+    await names.last().blur()
+    await expect(names.last()).toHaveValue('Second draft')
+    await other.reload()
+    await expect(other.getByLabel('Payment term name')).toHaveCount(3)
+    await expect(other.getByLabel('Payment term name').first()).toHaveValue('14 Tage')
+    expect(writes).toHaveLength(1)
+    expect(writes[0]!.removed_ids).toEqual([])
+
+    await load.click()
+    await expect(names).toHaveCount(3)
+    await expect(names.last()).toHaveValue('Added elsewhere')
+    await expect(load).toHaveCount(0)
+    await names.first().fill('My draft')
+    await names.first().blur()
+    await expect(page.getByText('Payment terms saved.')).toBeVisible()
+    await page.reload()
+    await expect(names).toHaveCount(3)
+    await expect(names.first()).toHaveValue('My draft')
+  })
+})
+
+test('queued edits after a removal name the removed term once', async ({ page, context, request }) => {
+  const { business } = await (await request.post(apiOrigin + '/__mock/seed')).json()
+  await signIn(context)
+  const removed: number[] = []
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/payment-terms', async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback()
+    removed.push(route.request().postDataJSON().removed_ids.length)
+    if (removed.length === 1) await held
+    await route.fallback()
+  })
+  await page.goto(`/en-US/businesses/${business}/settings?tab=business`)
+  const names = page.getByLabel('Payment term name')
+  await page.getByRole('button', { name: 'Remove term' }).first().click()
+  await page.getByRole('alertdialog').getByText('Remove term', { exact: true }).click()
+  await expect.poll(() => removed.length).toBe(1)
+  await names.first().fill('Edited while removing')
+  await names.first().blur()
+  release()
+  await expect.poll(() => removed).toEqual([1, 0])
+  await expect(page.getByText('Payment terms saved.').first()).toBeVisible()
+  await page.reload()
+  await expect(names).toHaveCount(1)
+  await expect(names.first()).toHaveValue('Edited while removing')
+})
+
+test('only confirmed removal of a stored term writes the list', async ({ page, context, request }) => {
+  const { business } = await (await request.post(apiOrigin + '/__mock/seed')).json()
+  await signIn(context)
+  let writes = 0
+  page.on('request', (req) => {
+    if (req.method() === 'PUT' && req.url().endsWith('/payment-terms')) writes++
+  })
+  await page.goto('/en-US/businesses/' + business + '/settings?tab=business')
+  const remove = page.getByRole('button', { name: 'Remove term' })
+  await page.getByRole('button', { name: 'Add payment term' }).click()
+  await remove.last().click()
+  await expect(remove).toHaveCount(2)
+  await remove.first().click()
+  const dialog = page.getByRole('alertdialog')
+  await expect(dialog).toContainText('business default')
+  await dialog.getByText('Cancel').click()
+  await expect(remove).toHaveCount(2)
+  expect(writes).toBe(0)
+  await remove.first().click()
+  await dialog.getByText('Remove term', { exact: true }).click()
+  await expect(page.getByText('Payment terms saved.')).toBeVisible()
+  await page.reload()
+  await expect(remove).toHaveCount(1)
+  expect(writes).toBe(1)
 })

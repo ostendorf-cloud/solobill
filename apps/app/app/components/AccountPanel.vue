@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
+import { CustomAccountPage } from '#components'
 import { Download } from '@lucide/vue'
 import type { ProviderReturn } from '#ui/accounts'
 
@@ -31,6 +32,52 @@ const download = useAccountDownload()
 const { busy, failure, run } = useAction()
 const account = computed(() => state.snapshot?.account)
 const methods = computed(() => state.snapshot?.methods)
+
+const { languages, language } = useAppearance()
+// Provider returns resume the deletion proof directly, without opening a second panel.
+const ReturnPanel = defineComponent({
+  inheritAttrs: false,
+  setup(_, { slots }) {
+    return () => slots.delete?.()
+  },
+})
+const groups = computed(
+  () =>
+    [
+      {
+        id: 'passkeys',
+        label: t('account.passkeys'),
+        commands: security.value.filter((c) => c.action.endsWith('_passkey')),
+      },
+      {
+        id: 'password',
+        label: labels.value.password,
+        commands: security.value.filter((c) => c.action === 'change_password'),
+      },
+      {
+        id: 'second-factor',
+        label: t('account.factor'),
+        commands: security.value.filter((c) => c.action.endsWith('_totp') || c.action === 'regenerate_codes'),
+      },
+      {
+        id: 'linked-sign-ins',
+        label: t('account.linked'),
+        commands: security.value.filter((c) => c.action.endsWith('_oidc')),
+      },
+    ] as const,
+)
+const panels = computed(() => ({
+  profile: { label: t('account.profile.title') },
+  ...Object.fromEntries(
+    groups.value
+      .filter(
+        (g) => g.commands.length || (g.id === 'linked-sign-ins' && methods.value?.identities.items.length),
+      )
+      .map((g) => [g.id, { label: g.label }]),
+  ),
+  export: { label: t('account.download.title') },
+  delete: { label: t('account.closeAccount') },
+}))
 
 // The control that opened the dialog gets the focus back.
 const trigger = shallowRef<HTMLElement>()
@@ -64,92 +111,156 @@ const dialogOpen = computed(() =>
     </div>
   </div>
   <div v-else class="flex min-w-0 flex-col gap-8" @click.capture="rememberTrigger">
-    <p role="status" class="empty:hidden">{{ dialogOpen ? '' : state.message }}</p>
-    <UiButton v-if="!state.snapshot && !state.pending" class="self-start max-md:h-11" @click="state.reload">{{
-      labels.retry
-    }}</UiButton>
-
-    <div
-      v-if="mode === 'account' && account && methods"
-      class="grid min-w-0 items-start gap-8 lg:grid-cols-2 2xl:grid-cols-3"
+    <p v-if="state.snapshot || mode !== 'account'" role="status" class="empty:hidden">
+      {{ dialogOpen ? '' : state.message }}
+    </p>
+    <UiButton
+      v-if="mode !== 'account' && !state.snapshot && !state.pending"
+      class="self-start max-md:h-11"
+      @click="state.reload"
+      >{{ labels.retry }}</UiButton
     >
-      <section class="flex min-w-0 flex-col gap-4" aria-labelledby="profile">
-        <h2 id="profile" class="font-semibold">{{ t('account.profile.title') }}</h2>
-        <p class="text-sm text-muted-foreground">{{ t('account.profile.text') }}</p>
+
+    <component
+      :is="mode === 'account' ? CustomAccountPage : ReturnPanel"
+      v-if="mode === 'account' || (account && methods && deleting)"
+      :loading="!state.snapshot && (state.pending || !state.message)"
+      :error="!state.snapshot ? state.message : undefined"
+      :profile="
+        account
+          ? {
+              id: account.id,
+              name: account.displayName ?? '',
+              email: account.email,
+              pictureUrl: account.pictureUrl,
+            }
+          : undefined
+      "
+      :labels="{
+        title: t('account.title'),
+        signIn: t('account.security.title'),
+        devices: t('account.devices'),
+        appearance: t('account.appearance'),
+        data: t('account.data'),
+        close: labels.dismiss,
+        loading: labels.pending,
+        empty: labels.account,
+        retry: labels.retry,
+      }"
+      :panels="panels"
+      :second-factor-enabled="methods?.totp_enabled"
+      @retry="state.reload"
+    >
+      <template #profile>
+        <p>{{ t('account.profile.text') }}</p>
         <CustomProfileEditor
-          v-if="labels.editor"
+          v-if="account && labels.editor"
           :key="account.id"
           :account="account"
           :state="state"
           :labels="labels.editor"
           :cancel="labels.cancel"
         />
-      </section>
-
-      <section class="flex min-w-0 flex-col gap-4" aria-labelledby="security">
-        <h2 id="security" class="font-semibold">{{ t('account.security.title') }}</h2>
-        <ul v-if="methods.identities.items.length" class="divide-y rounded-lg border bg-card">
-          <li
-            v-for="identity in methods.identities.items"
-            :key="`${identity.provider?.id}/${identity.subject}`"
-            class="p-4"
-          >
-            <p class="font-medium">{{ identity.provider?.display_name ?? labels.unknownProvider }}</p>
-            <p class="text-sm break-all text-muted-foreground">{{ identity.email }}</p>
-          </li>
-        </ul>
-        <p v-if="methods.totp_enabled" class="text-sm">
-          {{ t('account.state.remaining', { count: methods.recovery_codes_remaining }) }}
-        </p>
-        <p v-if="state.snapshot?.offered.passkey && !state.snapshot.passkeys.length" class="text-sm">
-          {{ labels.emptyPasskeys }}
-        </p>
+      </template>
+      <template v-for="group in groups" :key="group.id" #[group.id]>
+        <template v-if="group.id === 'linked-sign-ins'">
+          <ul v-if="methods?.identities.items.length" class="divide-y rounded-lg border bg-card">
+            <li
+              v-for="identity in methods.identities.items"
+              :key="`${identity.provider?.id}/${identity.subject}`"
+              class="p-4"
+            >
+              <p class="font-medium">{{ identity.provider?.display_name ?? labels.unknownProvider }}</p>
+              <p class="text-sm break-all text-muted-foreground">{{ identity.email }}</p>
+            </li>
+          </ul>
+        </template>
+        <template v-if="group.id === 'second-factor'">
+          <p v-if="methods?.totp_enabled" class="text-sm">
+            {{ t('account.state.remaining', { count: methods.recovery_codes_remaining }) }}
+          </p>
+        </template>
+        <template v-if="group.id === 'passkeys'">
+          <p v-if="state.snapshot?.offered.passkey && !state.snapshot.passkeys.length" class="text-sm">
+            {{ labels.emptyPasskeys }}
+          </p>
+        </template>
         <CustomAccountActions
-          :commands="security"
+          :commands="group.commands"
           :labels="labels"
           :pending="state.pending"
           @choose="choose"
         />
-      </section>
-
-      <section class="flex min-w-0 flex-col gap-3" aria-labelledby="download">
-        <h2 id="download" class="font-semibold">{{ t('account.download.title') }}</h2>
+      </template>
+      <template #appearance>
+        <div id="appearance" data-ui-account-part="appearance" class="divide-y">
+          <CustomSettingsRow
+            >{{ t('preferences.language')
+            }}<template #control
+              ><CustomLanguageSwitch
+                v-model="language"
+                show-name
+                :locales="languages"
+                :label="t('preferences.language')" /></template
+          ></CustomSettingsRow>
+          <CustomSettingsRow
+            >{{ t('preferences.theme')
+            }}<template #control
+              ><CustomThemeSwitch
+                inline
+                :label="t('preferences.theme')"
+                :light-label="t('theme.light')"
+                :dark-label="t('theme.dark')"
+                :system-label="t('theme.system')" /></template
+          ></CustomSettingsRow>
+        </div>
+      </template>
+      <template #export>
         <p class="text-sm">{{ t('account.download.text') }}</p>
         <ProblemAlert :error="failure" />
-        <UiButton variant="outline" class="self-start max-md:h-11" :disabled="busy" @click="run(download)">
+        <UiButton
+          variant="outline"
+          class="self-start max-md:h-11"
+          :disabled="busy"
+          data-ui-account-part="export"
+          @click="run(download)"
+        >
           <Download aria-hidden="true" />
           {{ t('account.download.button') }}
         </UiButton>
-      </section>
-    </div>
-
-    <template v-if="account && (mode === 'account' || deleting)">
-      <ProblemAlert :error="impact.failure.value" />
-      <UiButton v-if="impact.failure.value" @click="refreshImpact">{{ labels.retry }}</UiButton>
-      <CustomAccountDeletion
-        v-if="ready"
-        :state="state"
-        :labels="labels"
-        :locale="locale"
-        :blocked="blocked"
-        :consequences="t('account.deletion.consequences')"
-      >
-        <template #export>
-          <AccountDeletionBusinesses v-model="confirmed" :businesses="businesses" />
-          <UiButton variant="outline" :disabled="busy" @click="run(download)">{{
-            t('account.download.button')
-          }}</UiButton>
-          <ProblemAlert :error="failure" />
-        </template>
-      </CustomAccountDeletion>
-      <UiButton
-        v-if="ready && needsEmail && blocked === t('account.deletion.email')"
-        :disabled="busy"
-        @click="run(sendMail)"
-        >{{ labels.sendMail }}</UiButton
-      >
-    </template>
-
+      </template>
+      <template #delete>
+        <ProblemAlert :error="impact.failure.value" />
+        <UiButton v-if="impact.failure.value" @click="refreshImpact">{{ labels.retry }}</UiButton>
+        <CustomAccountDeletion
+          v-if="ready"
+          :state="state"
+          :labels="labels"
+          :locale="locale"
+          :blocked="blocked"
+          :consequences="t('account.deletion.consequences')"
+        >
+          <template #export>
+            <AccountDeletionBusinesses v-model="confirmed" :businesses="businesses" />
+            <UiButton
+              variant="outline"
+              :disabled="busy"
+              data-ui-account-part="export"
+              @click="run(download)"
+              >{{ t('account.download.button') }}</UiButton
+            >
+            <ProblemAlert :error="failure" />
+          </template>
+        </CustomAccountDeletion>
+        <UiButton
+          v-if="ready && needsEmail && blocked === t('account.deletion.email')"
+          :disabled="busy"
+          data-ui-account-part="delete"
+          @click="run(sendMail)"
+          >{{ labels.sendMail }}</UiButton
+        >
+      </template>
+    </component>
     <UiButton
       v-if="
         state.returning && (!deleting || blocked || impact.failure.value) && !dialogOpen && !state.pending
@@ -161,7 +272,7 @@ const dialogOpen = computed(() =>
 
     <UiDialog :open="dialogOpen" @update:open="!$event && state.dismiss()">
       <CustomDialogContent
-        class="max-h-[90dvh] overflow-y-auto"
+        class="z-[60] max-h-[90dvh] overflow-y-auto"
         :close-label="labels.dismiss"
         @close-auto-focus.prevent="trigger?.focus()"
         @interact-outside="keepCodes"

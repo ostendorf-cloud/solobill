@@ -12,6 +12,7 @@ allowBuilds:
   vue-demi: true
 minimumReleaseAgeExclude:
   - '@ostendorf-cloud/ui@0.16.0'
+  - '@ostendorf-cloud/ui@0.19.0'
 # No release of the direct dependencies fixes these advisories yet. Remove each entry when the
 # dependency chain ships the fixed version.
 # tar comes from nitropack through @vercel/nft and @mapbox/node-pre-gyp (fixed in 8.0.2).

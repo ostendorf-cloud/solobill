@@ -679,6 +679,19 @@ func TestDeletingAnAccount(t *testing.T) {
 const waitingForLocks = `SELECT count(DISTINCT l.pid)::text FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
 	WHERE a.datname = current_database() AND NOT l.granted`
 
+func (f *fixture) waitForLocks(want string) {
+	f.t.Helper()
+	for deadline := time.Now().Add(20 * time.Second); ; {
+		got := f.rows(waitingForLocks)
+		if got[0] == want {
+			return
+		}
+		if time.Now().After(deadline) {
+			f.t.Fatalf("%s requests wait for a lock, want %s", got[0], want)
+		}
+	}
+}
+
 // The requests that wait for the locks of a deletion can hold every connection of the pool.
 func TestADeletionNeedsNoFreeConnection(t *testing.T) {
 	t.Parallel()
@@ -701,22 +714,10 @@ func TestADeletionNeedsNoFreeConnection(t *testing.T) {
 	if _, err := held.Exec(t.Context(), "SELECT id FROM businesses WHERE id = $1 FOR UPDATE", owner.id); err != nil {
 		t.Fatal(err)
 	}
-	waiting := func(want string) {
-		t.Helper()
-		for deadline := time.Now().Add(20 * time.Second); ; {
-			got := f.rows(waitingForLocks)
-			if got[0] == want {
-				return
-			}
-			if time.Now().After(deadline) {
-				t.Fatalf("%s requests wait for a lock, want %s", got[0], want)
-			}
-		}
-	}
 	// The deletion is the first in the row, and more writes than connections follow.
 	deleted := make(chan int, 1)
 	go func() { deleted <- owner.do(http.MethodPost, deletePath, proof).Code }()
-	waiting("1")
+	f.waitForLocks("1")
 	const writes = conns + 2
 	changed := make(chan int, writes)
 	for range writes {
@@ -724,7 +725,7 @@ func TestADeletionNeedsNoFreeConnection(t *testing.T) {
 			changed <- other.do(http.MethodPut, owner.base+"/members/"+member, object{"role": "read_only"}).Code
 		}()
 	}
-	waiting(strconv.Itoa(conns))
+	f.waitForLocks(strconv.Itoa(conns))
 	if err := held.Rollback(t.Context()); err != nil {
 		t.Fatal(err)
 	}
