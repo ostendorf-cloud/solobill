@@ -11,6 +11,7 @@ Solobill writes invoices for a sole trader in Germany. You run it on your own se
 - [Run Solobill](/getting-started/run-solobill) on your machine with Compose.
 - [Install Solobill with Helm](/getting-started/install-with-helm) on a Kubernetes cluster.
 - [Set up a business](/guides/set-up-a-business).
+- [Read the overview](/guides/read-the-overview) to see what is open and what there is to do.
 - [Write and issue an invoice](/guides/write-and-issue-an-invoice).
 - [Write a quote and turn it into an invoice](/guides/write-a-quote).
 - [Correct or cancel an invoice](/guides/correct-or-cancel-an-invoice).

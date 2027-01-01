@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	tenant "github.com/ostendorf-cloud/solobill/internal/business"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 	"github.com/ostendorf-cloud/solobill/internal/einvoice"
@@ -130,15 +131,22 @@ func entity(documentType string) string {
 // CashRecorder books a receipt in the same transaction as the issue.
 type CashRecorder func(context.Context, *sqlcgen.Queries, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, time.Time, int64) error
 
+// PaymentFinder names, for some invoices to be paid, the open bank transaction that is probably the
+// payment. The key is the document that counts. It reads in its own transaction, which allowed
+// guards, and may wait before: call it without an open one.
+type PaymentFinder func(ctx context.Context, business uuid.UUID, allowed tenant.Check, invoices []uuid.UUID) (map[uuid.UUID]uuid.UUID, error)
+
 // Service works on the documents of one kind of the businesses.
 type Service struct {
 	RecordCash CashRecorder
-	Kind       Kind
-	Pool       *pgxpool.Pool
-	Renderer   Renderer
-	Logos      Logos
-	Counter    Counter
-	Now        func() time.Time
+	// FindPayments fills the suggested transactions of a list. Without it a list has none.
+	FindPayments PaymentFinder
+	Kind         Kind
+	Pool         *pgxpool.Pool
+	Renderer     Renderer
+	Logos        Logos
+	Counter      Counter
+	Now          func() time.Time
 }
 
 // Line is one line of a draft.

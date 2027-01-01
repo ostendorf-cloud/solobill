@@ -1,84 +1,110 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import {
-  ArrowLeftRight,
   Boxes,
   CalendarCheck,
   ClipboardList,
   Coins,
   FileText,
+  House,
   Landmark,
-  Receipt,
-  Settings,
+  ReceiptText,
   Users,
 } from '@lucide/vue'
+import type { Component } from 'vue'
 import { useSidebar } from '#ui/components/ui/sidebar'
 
 const { t } = useI18n()
 const route = useRoute()
 const localePath = useLocalePath()
 const businessId = useBusinessId()
-const { data: business } = useBusinessQuery(businessId)
+const overview = useOverviewQuery(businessId)
 
-const items = [
-  { path: 'invoices', icon: FileText, labelKey: 'nav.invoices' },
-  { path: 'quotes', icon: ClipboardList, labelKey: 'nav.quotes' },
-  { path: 'other-income', icon: Coins, labelKey: 'nav.otherIncome' },
-  { path: 'expenses', icon: Receipt, labelKey: 'nav.expenses' },
-  { path: 'bank', icon: Landmark, labelKey: 'nav.bank' },
-  { path: 'assets', icon: Boxes, labelKey: 'nav.assets' },
-  { path: 'tax-years', icon: CalendarCheck, labelKey: 'nav.taxYears' },
-  { path: 'customers', icon: Users, labelKey: 'nav.customers' },
-  { path: 'settings', icon: Settings, labelKey: 'nav.settings' },
-]
-const to = (path: string) => localePath(`/businesses/${businessId.value}/${path}`)
-// The sheet of a phone closes when the person has chosen a page.
+const root = computed(() => localePath(`/businesses/${businessId.value}`))
+const entry = (path: string, icon: Component, label: string) => {
+  const to = path ? `${root.value}/${path}` : root.value
+  const here = route.path.replace(/\/$/, '')
+  return {
+    id: path || 'overview',
+    to,
+    icon,
+    label,
+    active: here === to || (!!path && here.startsWith(`${to}/`)),
+  }
+}
+const groups = computed(() => [
+  { id: 'start', entries: [entry('', House, t('nav.overview'))] },
+  {
+    id: 'sales',
+    label: t('nav.sales'),
+    entries: [
+      entry('invoices', FileText, t('nav.invoices')),
+      entry('quotes', ClipboardList, t('nav.quotes')),
+      entry('customers', Users, t('nav.customers')),
+    ],
+  },
+  {
+    id: 'bookkeeping',
+    label: t('nav.bookkeeping'),
+    entries: [
+      entry('bank', Landmark, t('nav.bank')),
+      entry('expenses', ReceiptText, t('nav.expenses')),
+      entry('other-income', Coins, t('nav.otherIncome')),
+      entry('assets', Boxes, t('nav.assets')),
+    ],
+  },
+  {
+    id: 'closing',
+    label: t('nav.closing'),
+    entries: [entry('tax-years', CalendarCheck, t('nav.taxYears'))],
+  },
+])
+// What waits: the tasks of the overview and the transactions that are not settled.
+const counts = computed<Record<string, { count: number; text: string } | undefined>>(() => {
+  const data = overview.data.value?.pages[0]
+  if (!data) return {}
+  const [tasks, open] = [data.task_count, data.open_bank_transaction_count]
+  return {
+    overview: tasks ? { count: tasks, text: t('nav.tasks', { count: tasks }, tasks) } : undefined,
+    bank: open ? { count: open, text: t('nav.transactions', { count: open }, open) } : undefined,
+  }
+})
+
+// The sheet of a phone closes when the person has chosen a page, also the one that is open.
 const { setOpenMobile } = useSidebar()
 watch(
   () => route.fullPath,
   () => setOpenMobile(false),
 )
-const active = (path: string) => route.path === to(path) || route.path.startsWith(`${to(path)}/`)
 </script>
 
 <template>
   <UiSidebar collapsible="offcanvas" role="complementary" :aria-label="t('nav.sidebar')">
-    <UiSidebarHeader>
-      <div class="flex items-center gap-2 px-2 py-1.5">
+    <UiSidebarHeader class="gap-3">
+      <div class="flex items-center gap-2 px-2 pt-2">
         <BrandMark />
         <span class="text-base font-semibold">{{ t('app.name') }}</span>
       </div>
-      <p v-if="business" class="px-2 text-sm break-words text-muted-foreground">{{ business.legal_name }}</p>
+      <BusinessSwitcher />
     </UiSidebarHeader>
     <UiSidebarContent>
-      <UiSidebarGroup>
-        <UiSidebarGroupContent>
-          <nav :aria-label="t('nav.label')">
-            <UiSidebarMenu>
-              <UiSidebarMenuItem v-for="item in items" :key="item.path">
-                <UiSidebarMenuButton
-                  as-child
-                  :is-active="active(item.path)"
-                  class="h-auto min-h-9 max-md:min-h-11"
-                >
-                  <NuxtLink :to="to(item.path)">
-                    <component :is="item.icon" aria-hidden="true" />
-                    <span>{{ t(item.labelKey) }}</span>
-                  </NuxtLink>
-                </UiSidebarMenuButton>
-              </UiSidebarMenuItem>
-              <UiSidebarMenuItem>
-                <UiSidebarMenuButton as-child class="h-auto min-h-9 max-md:min-h-11">
-                  <NuxtLink :to="localePath('/')">
-                    <ArrowLeftRight aria-hidden="true" />
-                    <span>{{ t('nav.businesses') }}</span>
-                  </NuxtLink>
-                </UiSidebarMenuButton>
-              </UiSidebarMenuItem>
-            </UiSidebarMenu>
-          </nav>
-        </UiSidebarGroupContent>
-      </UiSidebarGroup>
+      <CustomSidebarNavigation
+        :label="t('nav.label')"
+        :groups="groups"
+        class="[&_[data-sidebar=group]:not(:first-child)]:pt-4 [&_[data-sidebar=group]]:py-0 [&_[data-sidebar=menu]]:gap-0 [&_[data-sidebar=menu-button]]:h-auto [&_[data-sidebar=menu-button]]:min-h-[2.125rem] [&_[data-sidebar=menu-button]]:max-md:min-h-11"
+        @click="setOpenMobile(false)"
+      >
+        <template #trailing="{ entry: item }">
+          <template v-if="counts[item.id]">
+            <span
+              class="ml-auto rounded-full bg-primary/15 dark:bg-primary/10 px-2 text-xs font-semibold text-primary tabular-nums"
+              aria-hidden="true"
+              >{{ counts[item.id]!.count }}</span
+            >
+            <span class="sr-only">{{ counts[item.id]!.text }}</span>
+          </template>
+        </template>
+      </CustomSidebarNavigation>
     </UiSidebarContent>
     <UiSidebarFooter>
       <div class="px-2">

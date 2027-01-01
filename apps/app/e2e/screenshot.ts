@@ -4,43 +4,12 @@
 // the mock API with its example data. Build with the latest release tag first:
 // `VERSION=$(git describe --tags --abbrev=0) task build:web`. Then in apps/app run
 // `node e2e/screenshot.ts`.
-import { spawn } from 'node:child_process'
-import { createServer } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { chromium, expect, type Browser } from '@playwright/test'
+import { freePort, startServers } from './servers.ts'
 
-/** A port that is free now, so a run does not collide with another one. */
-function freePort(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const server = createServer().on('error', reject)
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address()
-      server.close(() => resolve(String(typeof address === 'object' && address ? address.port : 0)))
-    })
-  })
-}
-
-process.env.E2E_API_PORT = await freePort()
-process.env.E2E_APP_PORT = await freePort()
-const api = `http://127.0.0.1:${process.env.E2E_API_PORT}`
-const app = `http://127.0.0.1:${process.env.E2E_APP_PORT}`
+const { api, app, stop } = await startServers({ api: await freePort(), app: await freePort() })
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
-
-const servers = ['mock-api.ts', 'static-server.ts'].map((file) =>
-  spawn(process.execPath, [here(file)], { stdio: 'ignore' }),
-)
-
-async function ready(url: string) {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    try {
-      if ((await fetch(url)).ok) return
-    } catch {
-      // The server does not listen yet.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100))
-  }
-  throw new Error(`${url} does not answer`)
-}
 
 async function shoot(
   browser: Browser,
@@ -69,6 +38,9 @@ async function shoot(
   await page.screenshot({ path: here(`../../landing/public/${file}`) })
   if (draftFile) {
     await page.getByRole('main').getByRole('listitem').first().getByRole('link').click()
+    await page
+      .getByRole('link', { name: options.locale === 'de-DE' ? 'Entwurf bearbeiten' : 'Edit draft' })
+      .click()
     const name = options.locale === 'de-DE' ? 'Beschreibung' : 'Description'
     await expect(page.getByRole('textbox', { name })).toHaveValue('Consulting')
     await page.evaluate(() => document.fonts.ready)
@@ -78,8 +50,6 @@ async function shoot(
 }
 
 try {
-  await ready(`${api}/health`)
-  await ready(`${app}/config.json`)
   const response = await fetch(`${api}/__mock/example`, { method: 'POST' })
   const { business } = (await response.json()) as { business: string }
   const path = `businesses/${business}/invoices`
@@ -96,5 +66,5 @@ try {
   }
   await browser.close()
 } finally {
-  for (const server of servers) server.kill()
+  stop()
 }

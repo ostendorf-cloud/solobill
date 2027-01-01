@@ -79,6 +79,32 @@ WHERE sqlc.arg(state)::text = ''
 ORDER BY id DESC
 LIMIT sqlc.arg(max_rows);
 
+-- name: ListOpenBankTransactions :many
+-- The open transactions, as ListBankTransactions has them. It adds the bookings up once for all
+-- rows, so it is the one for a whole business. Take large pages: each one adds them up again.
+WITH matched AS MATERIALIZED (
+    SELECT m.transaction_id, sum(b.gross_cents)::bigint AS cents
+    FROM bank_matches m JOIN bookings b ON b.business_id = m.business_id AND b.id = m.booking_id
+    WHERE m.business_id = $1 AND m.transaction_id IS NOT NULL
+        AND NOT EXISTS (SELECT FROM bank_matches n WHERE n.business_id = m.business_id
+            AND n.booking_id = m.booking_id AND n.revision > m.revision)
+        AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    GROUP BY m.transaction_id
+), marks AS MATERIALIZED (
+    SELECT DISTINCT ON (transaction_id) transaction_id, mark FROM bank_transaction_marks
+    WHERE business_id = $1 ORDER BY transaction_id, revision DESC
+)
+SELECT t.id, t.import_id, t.money_account_id, t.source, t.booking_date, t.value_date, t.amount_cents,
+    t.counterparty_name, t.counterparty_identifier, t.purpose, t.bank_reference, t.bank_code,
+    COALESCE(s.cents, 0)::bigint AS matched_cents, 'none'::text AS mark
+FROM bank_transactions t
+LEFT JOIN matched s ON s.transaction_id = t.id
+LEFT JOIN marks k ON k.transaction_id = t.id
+WHERE t.business_id = $1 AND t.id < sqlc.arg(before)::uuid
+    AND t.amount_cents <> COALESCE(s.cents, 0) AND COALESCE(k.mark, 'none') = 'none'
+ORDER BY t.id DESC
+LIMIT sqlc.arg(max_rows);
+
 -- name: NewestBankMark :one
 SELECT revision, mark FROM bank_transaction_marks WHERE business_id = $1 AND transaction_id = $2
 ORDER BY revision DESC
@@ -110,16 +136,35 @@ ORDER BY b.id DESC
 LIMIT 1000;
 
 -- name: ListUnmatchedBookings :many
--- The bookings of a money account that a transaction of this amount may stand for, the nearest
--- day first.
-SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id, false AS reversed
-FROM bookings b
+-- The bookings that the rest of a transaction may stand for: the same money account and amount, at
+-- most max_days apart, the nearest day first and at most 10.
+WITH rest AS MATERIALIZED (
+    SELECT t.money_account_id, t.booking_date,
+        t.amount_cents - solobill_matched_cents(t.business_id, t.id) AS rest_cents
+    FROM bank_transactions t WHERE t.business_id = $1 AND t.id = sqlc.arg(transaction_id)
+)
+SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from,
+    b.service_date_to, b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id, false AS reversed
+FROM rest t
+JOIN bookings b ON b.business_id = $1 AND b.money_account_id = t.money_account_id AND b.gross_cents = t.rest_cents
 JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
-WHERE b.business_id = $1 AND b.money_account_id = $2 AND b.gross_cents = $3 AND b.reverses_id IS NULL
-    AND b.payment_date BETWEEN sqlc.arg(first_day) AND sqlc.arg(last_day)
+WHERE b.reverses_id IS NULL
+    AND b.payment_date BETWEEN t.booking_date - sqlc.arg(max_days)::integer AND t.booking_date + sqlc.arg(max_days)::integer
     AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
     AND (SELECT m.transaction_id FROM bank_matches m WHERE m.business_id = b.business_id AND m.booking_id = b.id
         ORDER BY m.revision DESC LIMIT 1) IS NULL
-ORDER BY abs(b.payment_date - sqlc.arg(day)::date), b.id DESC
+ORDER BY abs(b.payment_date - t.booking_date), b.id DESC
 LIMIT 10;
+
+-- name: ListUnmatchedBookingsOfDays :many
+-- The bookings of ListUnmatchedBookings for any transaction of the business, the newest first. It
+-- reads each booking once, however many transactions have its amount.
+SELECT b.id, b.money_account_id, b.payment_date, b.gross_cents
+FROM bookings b
+WHERE b.business_id = $1 AND b.id < sqlc.arg(before)::uuid AND b.reverses_id IS NULL
+    AND b.payment_date BETWEEN sqlc.arg(first_day)::date AND sqlc.arg(last_day)::date
+    AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    AND (SELECT m.transaction_id FROM bank_matches m WHERE m.business_id = b.business_id AND m.booking_id = b.id
+        ORDER BY m.revision DESC LIMIT 1) IS NULL
+ORDER BY b.id DESC
+LIMIT sqlc.arg(max_rows);

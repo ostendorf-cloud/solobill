@@ -30,6 +30,8 @@ async function signOut() {
       accountTo: localePath(accountPath),
       settingsTo: localePath(`/businesses/${businessId}/settings`),
       label: t('userMenu.account'),
+      accountDescription: t('userMenu.accountText'),
+      settingsDescription: t('userMenu.settingsText'),
     }"
     :labels="{
       menu: t('userMenu.label'),

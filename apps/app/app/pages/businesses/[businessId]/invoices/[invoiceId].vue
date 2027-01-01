@@ -14,42 +14,23 @@ const customers = useCustomersQuery(businessId)
 const { status, error, retry } = useCombinedState(business, query, customers)
 const invoice = computed(() => query.data.value)
 const writes = computed(() => canWrite(business.data.value?.role))
-const editable = computed(() => writes.value && invoice.value?.state === 'draft')
-// A superseded document is corrected through the newest one, and a canceled invoice not at all.
-const followable = computed(
-  () =>
-    writes.value &&
-    invoice.value?.state === 'issued' &&
-    !invoice.value.superseded_by &&
-    !invoice.value.cancellation,
+const {
+  busy,
+  failure,
+  path: invoicePath,
+  title,
+  editable,
+  followable,
+  pdf,
+  xrechnung,
+  follow,
+} = useInvoiceActions(
+  businessId,
+  invoiceId,
+  () => invoice.value,
+  () => writes.value,
 )
-const invoicePath = (id: string) => localePath(`/businesses/${businessId}/invoices/${id}`)
-
-const title = computed(() => {
-  const document = invoice.value
-  if (!document) return t('invoices.title')
-  const issued = document.state === 'issued'
-  const number = document.number
-  if (document.cancellation)
-    return issued ? t('cancellations.issuedTitle', { number }) : t('cancellations.draftTitle')
-  if (document.type === 'correction')
-    return issued ? t('corrections.issuedTitle', { number }) : t('corrections.draftTitle')
-  return issued ? t('invoices.issuedTitle', { number }) : t('invoices.draftTitle')
-})
 useHead({ title })
-
-const download = usePdfDownload()
-const { followInvoice } = useMutations()
-const { busy, failure, run } = useAction()
-const pdf = () =>
-  run(() => download(businessId, invoiceId, invoice.value?.number || t('invoices.draftFileName')))
-const downloadXrechnung = useXrechnungDownload()
-const xrechnung = () => run(() => downloadXrechnung(businessId, invoiceId, invoice.value!.number))
-const follow = (action: 'correct' | 'cancel') =>
-  run(async () => {
-    const created = await followInvoice(businessId, invoiceId, action)
-    await navigateTo(invoicePath(created.id))
-  })
 
 // A new form starts when the person loads the draft again.
 const generation = ref(0)

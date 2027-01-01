@@ -1,11 +1,14 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-import { Plus } from '@lucide/vue'
-import type { InvoiceSummary } from '@solobill/api-client'
+import { Ellipsis, FileUp, Plus, Search } from '@lucide/vue'
 
-const { t } = useI18n()
+// Every invoice by month. The filters and the open invoice are in the address, so that a reload,
+// the way back and a shared link show the same.
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
-const { money, day } = useFormat()
+const { money } = useFormat()
+const route = useRoute()
+const router = useRouter()
 const businessId = useBusinessId().value
 useHead({ title: () => t('invoices.title') })
 
@@ -13,26 +16,102 @@ const business = useBusinessQuery(businessId)
 const query = useInvoicesQuery(businessId)
 const items = computed(() => query.data.value ?? [])
 const writes = computed(() => canWrite(business.data.value?.role))
+const manages = computed(() => canManage(business.data.value?.role))
 const combined = useCombinedState(query, business)
 const status = computed<ViewStatus>(() => {
   if (combined.status.value === 'loading') return 'loading'
   if (items.value.length) return 'content'
   return combined.status.value === 'error' ? 'error' : 'empty'
 })
-// The open amount says something only when it is neither nothing nor the whole invoice.
-function openText(invoice: InvoiceSummary) {
-  const open = invoice.settlement?.open_cents ?? 0
-  if (open === 0 || open === invoice.gross_cents) return ''
-  return open < 0
-    ? t('invoices.toRefund', { amount: money(-open) })
-    : t('invoices.open', { amount: money(open) })
+
+const years = computed(() => issueYears(items.value))
+const view = computed(() => readListQuery(route.query, years.value))
+const change = (values: Record<string, string | undefined>) =>
+  router.replace({ path: route.path, query: { ...route.query, ...values } })
+
+// The field follows each key. The address follows the field.
+const search = ref(view.value.search)
+watch(search, (value) => {
+  if (value !== view.value.search) void change({ q: value || undefined })
+})
+watch(
+  () => view.value.search,
+  (value) => (search.value = value),
+)
+function choose(value: unknown) {
+  // A second press on the chosen filter keeps it.
+  if (typeof value === 'string' && value) void change({ state: value === 'all' ? undefined : value })
 }
+const year = computed({
+  get: () => String(view.value.year),
+  set: (value) => void change({ year: value === String(years.value[0]) ? undefined : value }),
+})
+const reset = () => change({ q: undefined, state: undefined, year: 'all' })
+
+const found = computed(() =>
+  items.value.filter((item) => inYear(item, view.value.year) && matchesSearch(item, view.value.search)),
+)
+const counts = computed(() => ({
+  draft: found.value.filter((item) => matchesFilter(item, 'draft')).length,
+  open: found.value.filter((item) => matchesFilter(item, 'open')).length,
+}))
+const groups = computed(() =>
+  groupInvoices(found.value.filter((item) => matchesFilter(item, view.value.filter))).map((group) => ({
+    ...group,
+    title:
+      group.key === 'drafts'
+        ? t('invoiceList.drafts')
+        : formatMonth(group.key, locale.value, view.value.year === 'all'),
+  })),
+)
+const summary = computed(() => {
+  if (status.value !== 'content') return undefined
+  const totals = openTotals(items.value, todayInBerlin())
+  if (!totals.open) return t('invoiceList.summaryNone')
+  const amounts = { open: money(totals.open), overdue: money(totals.overdue) }
+  return totals.overdue ? t('invoiceList.summary', amounts) : t('invoiceList.summaryOpen', amounts)
+})
+
 const create = computed(() => localePath(`/businesses/${businessId}/invoices/new`))
+const importPdfs = computed(() => localePath(`/businesses/${businessId}/import-pdfs?from=invoices`))
+
+// The panel keeps its content while it closes.
+const shown = ref(view.value.selected)
+const open = (id: string) => ({
+  path: route.path,
+  query: { ...route.query, invoice: id },
+  // The panel goes back to this entry when it closes.
+  state: { uiDetailPanelFrom: route.fullPath },
+})
+watch(
+  () => view.value.selected,
+  (now, before) => {
+    if (now) shown.value = now
+    else if (before) focusRow(before)
+  },
+)
+// The focus goes back to the row, also after the address opened the panel. The row can take it only
+// when the panel is gone.
+function focusRow(id: string) {
+  const { path } = route
+  const until = performance.now() + 2000
+  function attempt() {
+    if (route.path !== path || view.value.selected || performance.now() > until) return
+    const target =
+      document.querySelector<HTMLElement>(`[data-invoice="${CSS.escape(id)}"]`) ??
+      document.querySelector<HTMLElement>('main h1')
+    if (!target || target.closest('[inert]')) requestAnimationFrame(attempt)
+    else target.focus()
+  }
+  requestAnimationFrame(attempt)
+}
 </script>
 
 <template>
   <ViewFrame
+    one-action
     :title="t('invoices.title')"
+    :description="summary"
     :status="status"
     :error="combined.error.value"
     :empty-title="t('invoices.empty.title')"
@@ -40,11 +119,6 @@ const create = computed(() => localePath(`/businesses/${businessId}/invoices/new
     @retry="combined.retry"
   >
     <template v-if="writes" #actions>
-      <UiButton v-if="canManage(business.data.value?.role)" variant="outline" as-child class="max-md:h-11">
-        <NuxtLink :to="localePath(`/businesses/${businessId}/import-pdfs?from=invoices`)">{{
-          t('pdfImport.title')
-        }}</NuxtLink>
-      </UiButton>
       <UiButton as-child class="max-md:h-11">
         <NuxtLink :to="create">
           <Plus aria-hidden="true" />
@@ -52,43 +126,96 @@ const create = computed(() => localePath(`/businesses/${businessId}/invoices/new
         </NuxtLink>
       </UiButton>
     </template>
-    <template v-if="writes" #empty-action>
-      <UiButton as-child class="max-md:h-11">
-        <NuxtLink :to="create">{{ t('invoices.create') }}</NuxtLink>
+    <template v-if="manages" #empty-action>
+      <UiButton as-child variant="outline" class="max-md:h-11">
+        <NuxtLink :to="importPdfs">{{ t('pdfImport.title') }}</NuxtLink>
       </UiButton>
     </template>
 
-    <ul class="divide-y rounded-lg border bg-card">
-      <li v-for="invoice in items" :key="invoice.id">
-        <NuxtLink
-          :to="localePath(`/businesses/${businessId}/invoices/${invoice.id}`)"
-          class="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-accent"
+    <div class="flex flex-wrap items-center gap-2.5">
+      <UiInputGroup
+        class="w-full bg-transparent! max-md:h-11 @3xl/page-frame:max-w-[32.5rem] @3xl/page-frame:flex-1"
+      >
+        <UiInputGroupAddon><Search aria-hidden="true" /></UiInputGroupAddon>
+        <UiInputGroupInput
+          v-model="search"
+          type="search"
+          :aria-label="t('invoiceList.search')"
+          :placeholder="t('invoiceList.search')"
+        />
+      </UiInputGroup>
+      <UiToggleGroup
+        type="single"
+        class="flex-wrap overflow-hidden rounded-lg border"
+        :aria-label="t('invoiceList.filter')"
+        :model-value="view.filter"
+        @update:model-value="choose"
+      >
+        <UiToggleGroupItem
+          v-for="filter in invoiceFilters"
+          :key="filter"
+          :value="filter"
+          class="px-3.5 font-normal text-foreground hover:text-foreground data-[state=on]:font-semibold max-md:h-11"
         >
-          <span class="flex min-w-0 flex-col">
-            <span class="font-semibold break-words">{{ invoice.number || t('invoices.draftNoNumber') }}</span>
-            <span class="text-sm break-words">{{ invoice.customer_name }}</span>
-            <span v-if="invoice.issue_date" class="text-sm text-muted-foreground">
-              {{ t('invoices.issuedOn', { date: day(invoice.issue_date) }) }}
-            </span>
-          </span>
-          <span class="flex flex-wrap items-center gap-3">
-            <UiBadge v-if="invoice.cancellation" variant="outline">{{ t('badge.cancellation') }}</UiBadge>
-            <UiBadge v-else-if="invoice.type === 'correction'" variant="outline">{{
-              t('badge.correction')
-            }}</UiBadge>
-            <UiBadge v-if="invoice.imported" variant="outline">{{ t('badge.imported') }}</UiBadge>
-            <UiBadge v-if="invoice.superseded" variant="outline">{{ t('badge.superseded') }}</UiBadge>
-            <UiBadge :variant="invoice.state === 'issued' ? 'default' : 'secondary'">
-              {{ t(`invoiceState.${invoice.state}`) }}
-            </UiBadge>
-            <SettlementBadge v-if="invoice.settlement?.status" :status="invoice.settlement.status" />
-            <span class="flex flex-col items-end">
-              <span class="font-medium tabular-nums">{{ money(invoice.gross_cents) }}</span>
-              <span v-if="openText(invoice)" class="text-sm tabular-nums">{{ openText(invoice) }}</span>
-            </span>
-          </span>
-        </NuxtLink>
-      </li>
-    </ul>
+          {{ t(`invoiceList.filters.${filter}`) }}
+          <template v-if="(filter === 'draft' || filter === 'open') && counts[filter]">
+            {{ counts[filter] }}
+          </template>
+        </UiToggleGroupItem>
+      </UiToggleGroup>
+      <UiNativeSelect
+        v-if="years.length"
+        v-model="year"
+        class="field-sizing-content bg-transparent! max-md:h-11"
+        :aria-label="t('invoiceList.year')"
+      >
+        <UiNativeSelectOption v-for="item in years" :key="item" :value="String(item)">{{
+          item
+        }}</UiNativeSelectOption>
+        <UiNativeSelectOption value="all">{{ t('invoiceList.allYears') }}</UiNativeSelectOption>
+      </UiNativeSelect>
+      <UiDropdownMenu v-if="manages">
+        <UiDropdownMenuTrigger as-child>
+          <UiButton variant="ghost" size="icon" class="max-md:size-11" :aria-label="t('invoiceList.more')">
+            <Ellipsis aria-hidden="true" />
+          </UiButton>
+        </UiDropdownMenuTrigger>
+        <UiDropdownMenuContent align="end">
+          <UiDropdownMenuItem as-child class="max-md:min-h-11">
+            <NuxtLink :to="importPdfs"><FileUp aria-hidden="true" />{{ t('pdfImport.title') }}</NuxtLink>
+          </UiDropdownMenuItem>
+        </UiDropdownMenuContent>
+      </UiDropdownMenu>
+    </div>
+
+    <section v-for="group in groups" :key="group.key" :aria-labelledby="`group-${group.key}`">
+      <h2 :id="`group-${group.key}`" class="mb-2 px-0.5 text-sm font-semibold">{{ group.title }}</h2>
+      <ul class="divide-y overflow-hidden rounded-xl border bg-card">
+        <li v-for="invoice in group.items" :key="invoice.id">
+          <InvoiceRow :invoice="invoice" :to="open(invoice.id)" :selected="invoice.id === view.selected" />
+        </li>
+      </ul>
+    </section>
+    <UiEmpty v-if="!groups.length" class="border border-dashed">
+      <UiEmptyHeader>
+        <UiEmptyTitle>{{ t('invoiceList.none.title') }}</UiEmptyTitle>
+        <UiEmptyDescription>{{ t('invoiceList.none.text') }}</UiEmptyDescription>
+      </UiEmptyHeader>
+      <UiEmptyContent>
+        <UiButton variant="outline" class="max-md:h-11" @click="reset">{{
+          t('invoiceList.none.reset')
+        }}</UiButton>
+      </UiEmptyContent>
+    </UiEmpty>
+
+    <template #dialogs>
+      <InvoicePanel
+        v-if="shown"
+        :key="shown"
+        :business-id="businessId"
+        :invoice-id="shown"
+        :summary="items.find((item) => item.id === shown)"
+      />
+    </template>
   </ViewFrame>
 </template>

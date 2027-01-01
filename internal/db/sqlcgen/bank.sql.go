@@ -485,6 +485,91 @@ func (q *Queries) ListBookingsOfTransaction(ctx context.Context, arg ListBooking
 	return items, nil
 }
 
+const listOpenBankTransactions = `-- name: ListOpenBankTransactions :many
+WITH matched AS MATERIALIZED (
+    SELECT m.transaction_id, sum(b.gross_cents)::bigint AS cents
+    FROM bank_matches m JOIN bookings b ON b.business_id = m.business_id AND b.id = m.booking_id
+    WHERE m.business_id = $1 AND m.transaction_id IS NOT NULL
+        AND NOT EXISTS (SELECT FROM bank_matches n WHERE n.business_id = m.business_id
+            AND n.booking_id = m.booking_id AND n.revision > m.revision)
+        AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    GROUP BY m.transaction_id
+), marks AS MATERIALIZED (
+    SELECT DISTINCT ON (transaction_id) transaction_id, mark FROM bank_transaction_marks
+    WHERE business_id = $1 ORDER BY transaction_id, revision DESC
+)
+SELECT t.id, t.import_id, t.money_account_id, t.source, t.booking_date, t.value_date, t.amount_cents,
+    t.counterparty_name, t.counterparty_identifier, t.purpose, t.bank_reference, t.bank_code,
+    COALESCE(s.cents, 0)::bigint AS matched_cents, 'none'::text AS mark
+FROM bank_transactions t
+LEFT JOIN matched s ON s.transaction_id = t.id
+LEFT JOIN marks k ON k.transaction_id = t.id
+WHERE t.business_id = $1 AND t.id < $2::uuid
+    AND t.amount_cents <> COALESCE(s.cents, 0) AND COALESCE(k.mark, 'none') = 'none'
+ORDER BY t.id DESC
+LIMIT $3
+`
+
+type ListOpenBankTransactionsParams struct {
+	BusinessID uuid.UUID
+	Before     uuid.UUID
+	MaxRows    int32
+}
+
+type ListOpenBankTransactionsRow struct {
+	ID                     uuid.UUID
+	ImportID               uuid.UUID
+	MoneyAccountID         uuid.UUID
+	Source                 string
+	BookingDate            time.Time
+	ValueDate              *time.Time
+	AmountCents            int64
+	CounterpartyName       string
+	CounterpartyIdentifier string
+	Purpose                string
+	BankReference          string
+	BankCode               string
+	MatchedCents           int64
+	Mark                   string
+}
+
+// The open transactions, as ListBankTransactions has them. It adds the bookings up once for all
+// rows, so it is the one for a whole business. Take large pages: each one adds them up again.
+func (q *Queries) ListOpenBankTransactions(ctx context.Context, arg ListOpenBankTransactionsParams) ([]ListOpenBankTransactionsRow, error) {
+	rows, err := q.db.Query(ctx, listOpenBankTransactions, arg.BusinessID, arg.Before, arg.MaxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOpenBankTransactionsRow{}
+	for rows.Next() {
+		var i ListOpenBankTransactionsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ImportID,
+			&i.MoneyAccountID,
+			&i.Source,
+			&i.BookingDate,
+			&i.ValueDate,
+			&i.AmountCents,
+			&i.CounterpartyName,
+			&i.CounterpartyIdentifier,
+			&i.Purpose,
+			&i.BankReference,
+			&i.BankCode,
+			&i.MatchedCents,
+			&i.Mark,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStoredSourceKeys = `-- name: ListStoredSourceKeys :many
 SELECT source_key FROM bank_transactions
 WHERE business_id = $1 AND money_account_id = $2 AND source = $3 AND source_key = ANY($4::bytea[])
@@ -524,26 +609,29 @@ func (q *Queries) ListStoredSourceKeys(ctx context.Context, arg ListStoredSource
 }
 
 const listUnmatchedBookings = `-- name: ListUnmatchedBookings :many
-SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from, b.service_date_to,
-    b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id, false AS reversed
-FROM bookings b
+WITH rest AS MATERIALIZED (
+    SELECT t.money_account_id, t.booking_date,
+        t.amount_cents - solobill_matched_cents(t.business_id, t.id) AS rest_cents
+    FROM bank_transactions t WHERE t.business_id = $1 AND t.id = $3
+)
+SELECT b.id, b.kind, b.document_id, b.money_account_id, b.payment_date, b.service_date_from,
+    b.service_date_to, b.gross_cents, b.description, b.reverses_id, b.created_at, cr.receipt_id, false AS reversed
+FROM rest t
+JOIN bookings b ON b.business_id = $1 AND b.money_account_id = t.money_account_id AND b.gross_cents = t.rest_cents
 JOIN current_booking_receipts cr ON cr.business_id = b.business_id AND cr.id = b.id
-WHERE b.business_id = $1 AND b.money_account_id = $2 AND b.gross_cents = $3 AND b.reverses_id IS NULL
-    AND b.payment_date BETWEEN $4 AND $5
+WHERE b.reverses_id IS NULL
+    AND b.payment_date BETWEEN t.booking_date - $2::integer AND t.booking_date + $2::integer
     AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
     AND (SELECT m.transaction_id FROM bank_matches m WHERE m.business_id = b.business_id AND m.booking_id = b.id
         ORDER BY m.revision DESC LIMIT 1) IS NULL
-ORDER BY abs(b.payment_date - $6::date), b.id DESC
+ORDER BY abs(b.payment_date - t.booking_date), b.id DESC
 LIMIT 10
 `
 
 type ListUnmatchedBookingsParams struct {
-	BusinessID     uuid.UUID
-	MoneyAccountID uuid.UUID
-	GrossCents     int64
-	FirstDay       time.Time
-	LastDay        time.Time
-	Day            time.Time
+	BusinessID    uuid.UUID
+	MaxDays       int32
+	TransactionID uuid.UUID
 }
 
 type ListUnmatchedBookingsRow struct {
@@ -562,17 +650,10 @@ type ListUnmatchedBookingsRow struct {
 	Reversed        bool
 }
 
-// The bookings of a money account that a transaction of this amount may stand for, the nearest
-// day first.
+// The bookings that the rest of a transaction may stand for: the same money account and amount, at
+// most max_days apart, the nearest day first and at most 10.
 func (q *Queries) ListUnmatchedBookings(ctx context.Context, arg ListUnmatchedBookingsParams) ([]ListUnmatchedBookingsRow, error) {
-	rows, err := q.db.Query(ctx, listUnmatchedBookings,
-		arg.BusinessID,
-		arg.MoneyAccountID,
-		arg.GrossCents,
-		arg.FirstDay,
-		arg.LastDay,
-		arg.Day,
-	)
+	rows, err := q.db.Query(ctx, listUnmatchedBookings, arg.BusinessID, arg.MaxDays, arg.TransactionID)
 	if err != nil {
 		return nil, err
 	}
@@ -594,6 +675,66 @@ func (q *Queries) ListUnmatchedBookings(ctx context.Context, arg ListUnmatchedBo
 			&i.CreatedAt,
 			&i.ReceiptID,
 			&i.Reversed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnmatchedBookingsOfDays = `-- name: ListUnmatchedBookingsOfDays :many
+SELECT b.id, b.money_account_id, b.payment_date, b.gross_cents
+FROM bookings b
+WHERE b.business_id = $1 AND b.id < $2::uuid AND b.reverses_id IS NULL
+    AND b.payment_date BETWEEN $3::date AND $4::date
+    AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    AND (SELECT m.transaction_id FROM bank_matches m WHERE m.business_id = b.business_id AND m.booking_id = b.id
+        ORDER BY m.revision DESC LIMIT 1) IS NULL
+ORDER BY b.id DESC
+LIMIT $5
+`
+
+type ListUnmatchedBookingsOfDaysParams struct {
+	BusinessID uuid.UUID
+	Before     uuid.UUID
+	FirstDay   time.Time
+	LastDay    time.Time
+	MaxRows    int32
+}
+
+type ListUnmatchedBookingsOfDaysRow struct {
+	ID             uuid.UUID
+	MoneyAccountID uuid.UUID
+	PaymentDate    time.Time
+	GrossCents     int64
+}
+
+// The bookings of ListUnmatchedBookings for any transaction of the business, the newest first. It
+// reads each booking once, however many transactions have its amount.
+func (q *Queries) ListUnmatchedBookingsOfDays(ctx context.Context, arg ListUnmatchedBookingsOfDaysParams) ([]ListUnmatchedBookingsOfDaysRow, error) {
+	rows, err := q.db.Query(ctx, listUnmatchedBookingsOfDays,
+		arg.BusinessID,
+		arg.Before,
+		arg.FirstDay,
+		arg.LastDay,
+		arg.MaxRows,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUnmatchedBookingsOfDaysRow{}
+	for rows.Next() {
+		var i ListUnmatchedBookingsOfDaysRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.MoneyAccountID,
+			&i.PaymentDate,
+			&i.GrossCents,
 		); err != nil {
 			return nil, err
 		}

@@ -1221,6 +1221,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/businesses/{business_id}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the overview of a business
+         * @description Every member, also one who may only read. What customers owe, what was paid in the calendar year of today, whether the year before is closed, and the tasks that wait for a person. Sums and counts cover everything and do not depend on the page of tasks.
+         */
+        get: operations["getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/businesses/{business_id}/invoices": {
         parameters: {
             query?: never;
@@ -6152,6 +6178,199 @@ export interface components {
              */
             open_cents: number;
         };
+        /** @description How a business stands today. */
+        Overview: {
+            /**
+             * Format: date
+             * @description The calendar day in Germany that due dates and the year are measured with.
+             * @example 2026-12-31
+             */
+            today: string;
+            open: components["schemas"]["OverviewBalance"];
+            overdue: components["schemas"]["OverviewBalance"];
+            /**
+             * Format: int32
+             * @description For how many days the longest overdue invoice is overdue, 0 without one.
+             * @example 17
+             */
+            oldest_overdue_days: number;
+            /**
+             * Format: int32
+             * @description The calendar year of today.
+             * @example 2026
+             */
+            year: number;
+            /**
+             * Format: int64
+             * @description What was received in the year, gross, by the payment date. A refund to a customer lowers it.
+             * @example 4831000
+             */
+            income_cents: number;
+            /**
+             * Format: int64
+             * @description What was spent in the year, gross, by the payment date, with the full price of an asset.
+             * @example 984217
+             */
+            expense_cents: number;
+            /** @description The four calendar quarters. They add up to the amounts of the year. */
+            quarters: components["schemas"]["OverviewQuarter"][];
+            previous_year: components["schemas"]["OverviewYear"];
+            /**
+             * Format: int32
+             * @description Every bank transaction that is not settled.
+             * @example 2
+             */
+            open_bank_transaction_count: number;
+            /**
+             * Format: int32
+             * @description Every task
+             * @example 4
+             */
+            task_count: number;
+            /** @description One page of tasks: payments to match, expenses to record, overdue invoices and the drafts. */
+            items: components["schemas"]["OverviewTask"][];
+            /**
+             * @description Empty on the last page.
+             * @example
+             */
+            next_cursor: string;
+        };
+        /** @description Invoices that count, with a positive open amount, of every year. A refund that is due is not among them. */
+        OverviewBalance: {
+            /**
+             * Format: int32
+             * @example 3
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @example 700018
+             */
+            open_cents: number;
+        };
+        /** @description What was paid in a calendar quarter, gross. A side is below 0 when more was paid back than paid. */
+        OverviewQuarter: {
+            /**
+             * Format: int32
+             * @example 1
+             */
+            quarter: number;
+            /**
+             * Format: int64
+             * @example 966200
+             */
+            income_cents: number;
+            /**
+             * Format: int64
+             * @example 196843
+             */
+            expense_cents: number;
+        };
+        /** @description The tax year before the one of today. */
+        OverviewYear: {
+            /**
+             * Format: int32
+             * @example 2025
+             */
+            year: number;
+            /**
+             * @description False for a reopened year too.
+             * @example false
+             */
+            closed: boolean;
+            /**
+             * Format: date-time
+             * @description Left out while the year is open.
+             * @example 2026-02-01T09:15:00Z
+             */
+            closed_at?: string;
+        };
+        /** @description One thing that waits for a person. A task never books anything: it names the record where the person decides. */
+        OverviewTask: {
+            /**
+             * @example match_payment
+             * @enum {string}
+             */
+            kind: "match_payment" | "record_expense" | "overdue_invoice" | "drafts";
+            transaction?: components["schemas"]["OverviewTransaction"];
+            invoice?: components["schemas"]["OverviewInvoice"];
+            drafts?: components["schemas"]["OverviewDrafts"];
+        };
+        /** @description The open bank transaction of the kinds match_payment and record_expense. */
+        OverviewTransaction: {
+            /**
+             * Format: uuid
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /**
+             * Format: date
+             * @example 2026-12-28
+             */
+            booking_date: string;
+            /**
+             * Format: int64
+             * @description The part without a booking, below 0 for money that went out.
+             * @example 428400
+             */
+            rest_cents: number;
+            /**
+             * @description Empty when the bank names none.
+             * @example Beispiel GmbH
+             */
+            counterparty_name: string;
+        };
+        /** @description The invoice that is first among the suggestions for a payment, or an overdue one. An overdue invoice with such a payment has only the task to match it. */
+        OverviewInvoice: {
+            /**
+             * Format: uuid
+             * @description The document that counts
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            id: string;
+            /** @example RE-20260003 */
+            number: string;
+            /** @example Muster & Partner */
+            customer_name: string;
+            /**
+             * Format: int64
+             * @example 243058
+             */
+            open_cents: number;
+            /**
+             * Format: date
+             * @description Left out for an invoice without one.
+             * @example 2026-12-14
+             */
+            due_date?: string;
+            /**
+             * Format: int32
+             * @description 0 until the day after the due date.
+             * @example 17
+             */
+            overdue_days: number;
+        };
+        /** @description All drafts of invoices and corrections, as one task. */
+        OverviewDrafts: {
+            /**
+             * Format: int32
+             * @example 2
+             */
+            count: number;
+            /**
+             * Format: int32
+             * @example 2
+             */
+            customer_count: number;
+            /**
+             * @description At most 3 customers, the one of the newest edit first.
+             * @example [
+             *       "Testbäckerei Mustermann",
+             *       "Beispiel GmbH"
+             *     ]
+             */
+            customer_names: string[];
+        };
         /** @description An invoice in a list. */
         InvoiceSummary: {
             /**
@@ -6212,6 +6431,29 @@ export interface components {
              */
             imported: boolean;
             settlement?: components["schemas"]["Settlement"];
+            /**
+             * @description Empty without one. An issued document has the one it was issued with.
+             * @example Website
+             */
+            subject: string;
+            /**
+             * Format: date
+             * @description Left out without one. For a draft, the date it would have if it were issued today.
+             * @example 2026-03-18
+             */
+            due_date?: string;
+            /**
+             * Format: date-time
+             * @description The last edit of a draft, the time of issue of an issued document.
+             * @example 2026-03-04T09:15:00Z
+             */
+            updated_at: string;
+            /**
+             * Format: uuid
+             * @description The open bank transaction that has this invoice as its first suggestion. Left out without one. It changes neither the settlement nor what is overdue: a person confirms the payment.
+             * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
+            suggested_transaction_id?: string;
         };
         /** @description One page of invoices, the newest first. */
         InvoiceList: {
@@ -10590,6 +10832,46 @@ export interface operations {
             400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getOverview: {
+        parameters: {
+            query?: {
+                /**
+                 * @description How many items a page holds.
+                 * @example 50
+                 */
+                limit?: components["parameters"]["limit"];
+                /**
+                 * @description next_cursor of the page before.
+                 * @example
+                 */
+                cursor?: components["parameters"]["cursor"];
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description The business.
+                 * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+                 */
+                business_id: components["parameters"]["business_id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview with one page of tasks. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Overview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };

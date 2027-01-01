@@ -11,6 +11,7 @@ Solobill schreibt Rechnungen für Einzelunternehmer in Deutschland. Du betreibst
 - [Solobill starten](/getting-started/run-solobill), auf deinem Rechner mit Compose.
 - [Solobill mit Helm installieren](/getting-started/install-with-helm), auf einem Kubernetes-Cluster.
 - [Ein Unternehmen einrichten](/guides/set-up-a-business).
+- [Die Übersicht lesen](/guides/read-the-overview) und sehen, was offen und was zu tun ist.
 - [Eine Rechnung schreiben und ausstellen](/guides/write-and-issue-an-invoice).
 - [Ein Angebot schreiben und daraus eine Rechnung machen](/guides/write-a-quote).
 - [Eine Rechnung korrigieren oder stornieren](/guides/correct-or-cancel-an-invoice).

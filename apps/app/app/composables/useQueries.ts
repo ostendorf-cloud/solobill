@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-import { useQuery } from '@pinia/colada'
+import { useInfiniteQuery, useQuery } from '@pinia/colada'
+import type { Overview } from '@solobill/api-client'
 import type { MaybeRefOrGetter } from 'vue'
 
 // Every server read of the app. The first part of each key is a root that the mutations invalidate.
@@ -32,6 +33,27 @@ export function useBusinessesQuery() {
     query: ({ signal }) =>
       all(async (cursor) =>
         body(await $api.GET('/v1/businesses', { params: { query: query(cursor) }, signal })),
+      ),
+  })
+}
+
+/**
+ * How the business stands, with the first tasks. The menu and the overview read it, so both show the
+ * same counts. The server compares the whole business for each page, so more tasks load on request.
+ */
+export function useOverviewQuery(businessId: MaybeRefOrGetter<string>) {
+  const { $api } = useNuxtApp()
+  return useInfiniteQuery<Overview, Error, string>({
+    key: () => ['overview', toValue(businessId)],
+    enabled: () => toValue(businessId) !== '',
+    initialPageParam: '',
+    getNextPageParam: (last) => last.next_cursor || null,
+    query: async ({ pageParam, signal }) =>
+      body(
+        await $api.GET('/v1/businesses/{business_id}/overview', {
+          params: { path: { business_id: toValue(businessId) }, query: query(pageParam) },
+          signal,
+        }),
       ),
   })
 }

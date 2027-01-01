@@ -1924,6 +1924,30 @@ func (e OtherIncomeInputCategory) Valid() bool {
 	}
 }
 
+// Defines values for OverviewTaskKind.
+const (
+	Drafts         OverviewTaskKind = "drafts"
+	MatchPayment   OverviewTaskKind = "match_payment"
+	OverdueInvoice OverviewTaskKind = "overdue_invoice"
+	RecordExpense  OverviewTaskKind = "record_expense"
+)
+
+// Valid indicates whether the value is a known member of the OverviewTaskKind enum.
+func (e OverviewTaskKind) Valid() bool {
+	switch e {
+	case Drafts:
+		return true
+	case MatchPayment:
+		return true
+	case OverdueInvoice:
+		return true
+	case RecordExpense:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PaymentTermKind.
 const (
 	PaymentTermKindDays PaymentTermKind = "days"
@@ -4721,6 +4745,11 @@ type InvoiceSummary struct {
 	// CustomerName Example: Beispiel GmbH
 	CustomerName string `json:"customer_name"`
 
+	// DueDate Left out without one. For a draft, the date it would have if it were issued today.
+	//
+	// Example: 2026-03-18
+	DueDate *openapi_types.Date `json:"due_date,omitempty"`
+
 	// GrossCents Example: 26775
 	GrossCents int64 `json:"gross_cents"`
 
@@ -4746,6 +4775,16 @@ type InvoiceSummary struct {
 	// State Example: draft
 	State InvoiceSummaryState `json:"state"`
 
+	// Subject Empty without one. An issued document has the one it was issued with.
+	//
+	// Example: Website
+	Subject string `json:"subject"`
+
+	// SuggestedTransactionId The open bank transaction that has this invoice as its first suggestion. Left out without one. It changes neither the settlement nor what is overdue: a person confirms the payment.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	SuggestedTransactionId *openapi_types.UUID `json:"suggested_transaction_id,omitempty"`
+
 	// Superseded A newer correction of the invoice is issued.
 	//
 	// Example: false
@@ -4753,6 +4792,11 @@ type InvoiceSummary struct {
 
 	// Type Example: invoice
 	Type InvoiceSummaryType `json:"type"`
+
+	// UpdatedAt The last edit of a draft, the time of issue of an issued document.
+	//
+	// Example: 2026-03-04T09:15:00Z
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // InvoiceSummaryState Example: draft
@@ -5244,6 +5288,179 @@ type OtherIncomeInput struct {
 
 // OtherIncomeInputCategory Example: vat_refund
 type OtherIncomeInputCategory string
+
+// Overview How a business stands today.
+type Overview struct {
+	// ExpenseCents What was spent in the year, gross, by the payment date, with the full price of an asset.
+	//
+	// Example: 984217
+	ExpenseCents int64 `json:"expense_cents"`
+
+	// IncomeCents What was received in the year, gross, by the payment date. A refund to a customer lowers it.
+	//
+	// Example: 4831000
+	IncomeCents int64 `json:"income_cents"`
+
+	// Items One page of tasks: payments to match, expenses to record, overdue invoices and the drafts.
+	Items []OverviewTask `json:"items"`
+
+	// NextCursor Empty on the last page.
+	//
+	// Example:
+	NextCursor string `json:"next_cursor"`
+
+	// OldestOverdueDays For how many days the longest overdue invoice is overdue, 0 without one.
+	//
+	// Example: 17
+	OldestOverdueDays int32 `json:"oldest_overdue_days"`
+
+	// Open Invoices that count, with a positive open amount, of every year. A refund that is due is not among them.
+	Open OverviewBalance `json:"open"`
+
+	// OpenBankTransactionCount Every bank transaction that is not settled.
+	//
+	// Example: 2
+	OpenBankTransactionCount int32 `json:"open_bank_transaction_count"`
+
+	// Overdue Invoices that count, with a positive open amount, of every year. A refund that is due is not among them.
+	Overdue OverviewBalance `json:"overdue"`
+
+	// PreviousYear The tax year before the one of today.
+	PreviousYear OverviewYear `json:"previous_year"`
+
+	// Quarters The four calendar quarters. They add up to the amounts of the year.
+	Quarters []OverviewQuarter `json:"quarters"`
+
+	// TaskCount Every task
+	//
+	// Example: 4
+	TaskCount int32 `json:"task_count"`
+
+	// Today The calendar day in Germany that due dates and the year are measured with.
+	//
+	// Example: 2026-12-31
+	Today openapi_types.Date `json:"today"`
+
+	// Year The calendar year of today.
+	//
+	// Example: 2026
+	Year int32 `json:"year"`
+}
+
+// OverviewBalance Invoices that count, with a positive open amount, of every year. A refund that is due is not among them.
+type OverviewBalance struct {
+	// Count Example: 3
+	Count int32 `json:"count"`
+
+	// OpenCents Example: 700018
+	OpenCents int64 `json:"open_cents"`
+}
+
+// OverviewDrafts All drafts of invoices and corrections, as one task.
+type OverviewDrafts struct {
+	// Count Example: 2
+	Count int32 `json:"count"`
+
+	// CustomerCount Example: 2
+	CustomerCount int32 `json:"customer_count"`
+
+	// CustomerNames At most 3 customers, the one of the newest edit first.
+	//
+	// Example: ["Testbäckerei Mustermann","Beispiel GmbH"]
+	CustomerNames []string `json:"customer_names"`
+}
+
+// OverviewInvoice The invoice that is first among the suggestions for a payment, or an overdue one. An overdue invoice with such a payment has only the task to match it.
+type OverviewInvoice struct {
+	// CustomerName Example: Muster & Partner
+	CustomerName string `json:"customer_name"`
+
+	// DueDate Left out for an invoice without one.
+	//
+	// Example: 2026-12-14
+	DueDate *openapi_types.Date `json:"due_date,omitempty"`
+
+	// Id The document that counts
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// Number Example: RE-20260003
+	Number string `json:"number"`
+
+	// OpenCents Example: 243058
+	OpenCents int64 `json:"open_cents"`
+
+	// OverdueDays 0 until the day after the due date.
+	//
+	// Example: 17
+	OverdueDays int32 `json:"overdue_days"`
+}
+
+// OverviewQuarter What was paid in a calendar quarter, gross. A side is below 0 when more was paid back than paid.
+type OverviewQuarter struct {
+	// ExpenseCents Example: 196843
+	ExpenseCents int64 `json:"expense_cents"`
+
+	// IncomeCents Example: 966200
+	IncomeCents int64 `json:"income_cents"`
+
+	// Quarter Example: 1
+	Quarter int32 `json:"quarter"`
+}
+
+// OverviewTask One thing that waits for a person. A task never books anything: it names the record where the person decides.
+type OverviewTask struct {
+	// Drafts All drafts of invoices and corrections, as one task.
+	Drafts *OverviewDrafts `json:"drafts,omitempty"`
+
+	// Invoice The invoice that is first among the suggestions for a payment, or an overdue one. An overdue invoice with such a payment has only the task to match it.
+	Invoice *OverviewInvoice `json:"invoice,omitempty"`
+
+	// Kind Example: match_payment
+	Kind OverviewTaskKind `json:"kind"`
+
+	// Transaction The open bank transaction of the kinds match_payment and record_expense.
+	Transaction *OverviewTransaction `json:"transaction,omitempty"`
+}
+
+// OverviewTaskKind Example: match_payment
+type OverviewTaskKind string
+
+// OverviewTransaction The open bank transaction of the kinds match_payment and record_expense.
+type OverviewTransaction struct {
+	// BookingDate Example: 2026-12-28
+	BookingDate openapi_types.Date `json:"booking_date"`
+
+	// CounterpartyName Empty when the bank names none.
+	//
+	// Example: Beispiel GmbH
+	CounterpartyName string `json:"counterparty_name"`
+
+	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+	Id openapi_types.UUID `json:"id"`
+
+	// RestCents The part without a booking, below 0 for money that went out.
+	//
+	// Example: 428400
+	RestCents int64 `json:"rest_cents"`
+}
+
+// OverviewYear The tax year before the one of today.
+type OverviewYear struct {
+	// Closed False for a reopened year too.
+	//
+	// Example: false
+	Closed bool `json:"closed"`
+
+	// ClosedAt Left out while the year is open.
+	//
+	// Example: 2026-02-01T09:15:00Z
+	ClosedAt *time.Time `json:"closed_at,omitempty"`
+
+	// Year Example: 2025
+	Year int32 `json:"year"`
+}
 
 // PaymentInput A payment of an invoice, or a refund of one.
 type PaymentInput struct {
@@ -6730,6 +6947,15 @@ type ListOtherIncomeParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 }
 
+// GetOverviewParams defines parameters for GetOverview.
+type GetOverviewParams struct {
+	// Limit How many items a page holds.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor next_cursor of the page before.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // ListQuotesParams defines parameters for ListQuotes.
 type ListQuotesParams struct {
 	// Limit How many items a page holds.
@@ -7239,6 +7465,9 @@ type ServerInterface interface {
 	// RecordOtherIncome Record other income
 	// (POST /v1/businesses/{business_id}/other-income)
 	RecordOtherIncome(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// GetOverview Read the overview of a business
+	// (GET /v1/businesses/{business_id}/overview)
+	GetOverview(w http.ResponseWriter, r *http.Request, businessId BusinessId, params GetOverviewParams)
 	// GetPaymentTerms Read payment terms
 	// (GET /v1/businesses/{business_id}/payment-terms)
 	GetPaymentTerms(w http.ResponseWriter, r *http.Request, businessId BusinessId)
@@ -10714,6 +10943,61 @@ func (siw *ServerInterfaceWrapper) RecordOtherIncome(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetOverview operation middleware
+func (siw *ServerInterfaceWrapper) GetOverview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetOverviewParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int32"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOverview(w, r, businessId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPaymentTerms operation middleware
 func (siw *ServerInterfaceWrapper) GetPaymentTerms(w http.ResponseWriter, r *http.Request) {
 
@@ -12317,6 +12601,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/customers/{customer_id}", wrapper.UpdateCustomer)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/customers/{customer_id}/archive", wrapper.ArchiveCustomer)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/customers/{customer_id}/unarchive", wrapper.UnarchiveCustomer)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/overview", wrapper.GetOverview)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices", wrapper.ListInvoices)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices", wrapper.CreateInvoice)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}", wrapper.DeleteInvoice)
@@ -20520,6 +20805,73 @@ func (response RecordOtherIncome409ApplicationProblemPlusJSONResponse) VisitReco
 	return err
 }
 
+type GetOverviewRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Params     GetOverviewParams
+}
+
+type GetOverviewResponseObject interface {
+	VisitGetOverviewResponse(w http.ResponseWriter) error
+}
+
+type GetOverview200JSONResponse Overview
+
+func (response GetOverview200JSONResponse) VisitGetOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOverview400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response GetOverview400ApplicationProblemPlusJSONResponse) VisitGetOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOverview401ApplicationProblemPlusJSONResponse Problem
+
+func (response GetOverview401ApplicationProblemPlusJSONResponse) VisitGetOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOverview404ApplicationProblemPlusJSONResponse Problem
+
+func (response GetOverview404ApplicationProblemPlusJSONResponse) VisitGetOverviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPaymentTermsRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 }
@@ -23974,6 +24326,9 @@ type StrictServerInterface interface {
 	// RecordOtherIncome Record other income
 	// (POST /v1/businesses/{business_id}/other-income)
 	RecordOtherIncome(ctx context.Context, request RecordOtherIncomeRequestObject) (RecordOtherIncomeResponseObject, error)
+	// GetOverview Read the overview of a business
+	// (GET /v1/businesses/{business_id}/overview)
+	GetOverview(ctx context.Context, request GetOverviewRequestObject) (GetOverviewResponseObject, error)
 	// GetPaymentTerms Read payment terms
 	// (GET /v1/businesses/{business_id}/payment-terms)
 	GetPaymentTerms(ctx context.Context, request GetPaymentTermsRequestObject) (GetPaymentTermsResponseObject, error)
@@ -26791,6 +27146,33 @@ func (sh *strictHandler) RecordOtherIncome(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RecordOtherIncomeResponseObject); ok {
 		if err := validResponse.VisitRecordOtherIncomeResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOverview operation middleware
+func (sh *strictHandler) GetOverview(w http.ResponseWriter, r *http.Request, businessId BusinessId, params GetOverviewParams) {
+	var request GetOverviewRequestObject
+
+	request.BusinessId = businessId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetOverview(ctx, request.(GetOverviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOverview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOverviewResponseObject); ok {
+		if err := validResponse.VisitGetOverviewResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

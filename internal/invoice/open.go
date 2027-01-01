@@ -25,7 +25,13 @@ type OpenInvoice struct {
 	Numbers []string
 	// OpenCents is above 0 for money to receive and below 0 for a refund that is due.
 	OpenCents int64
+	// DueDate is nil for an invoice without one. OverdueDays is 0 until the day after it, and for a
+	// refund.
+	DueDate     *time.Time
+	OverdueDays int
 }
+
+const day = 24 * time.Hour
 
 // Open returns the invoices of a business with an open amount, the newest first. It reads inside
 // the transaction of the caller.
@@ -53,7 +59,11 @@ func Open(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, today tim
 			root := rootOf(d.ID, issued[i].CorrectsID)
 			numbers[root] = append(numbers[root], d.Number)
 			if s := d.Settlement; s != nil && s.Status != "" && s.OpenCents != 0 {
-				out = append(out, OpenInvoice{ID: d.ID, Number: d.Number, CustomerName: d.CustomerName, OpenCents: s.OpenCents})
+				o := OpenInvoice{ID: d.ID, Number: d.Number, CustomerName: d.CustomerName, OpenCents: s.OpenCents, DueDate: d.DueDate}
+				if s.Status == StatusOverdue {
+					o.OverdueDays = int(today.Sub(*d.DueDate) / day)
+				}
+				out = append(out, o)
 				roots = append(roots, root)
 			}
 		}

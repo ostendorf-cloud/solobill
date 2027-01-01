@@ -22,3 +22,36 @@ export function todayInBerlin(now = new Date()): string {
 export function lastKeptDay(retainUntil: string): string {
   return todayInBerlin(new Date(new Date(retainUntil).getTime() - 1))
 }
+
+/** A day in words: `14. Dezember`, with the year when it is not the one of `today`. */
+export function formatLongDay(value: string, locale: string, today: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    ...(value.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T00:00:00Z`))
+}
+
+/** A period in words: `2.–27. November 2026`. */
+export function formatPeriod(from: string, to: string, locale: string): string {
+  const day = (value: string) => new Date(`${value}T00:00:00Z`)
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).formatRange(
+    day(from),
+    day(to),
+  )
+}
+
+/** A month such as `2026-12` by its name, with the year on request. */
+export function formatMonth(value: string, locale: string, withYear: boolean): string {
+  return new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    ...(withYear ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(new Date(`${value}-01T00:00:00Z`))
+}
+
+/** `today`, `yesterday`, `3 days ago`. */
+export function formatDaysAgo(days: number, locale: string): string {
+  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-days, 'day')
+}

@@ -87,18 +87,27 @@
     "invoices": "Rechnungen",
     "customers": "Kunden",
     "settings": "Einstellungen",
-    "businesses": "Unternehmen wechseln",
     "quotes": "Angebote",
     "otherIncome": "Sonstige Einnahmen",
     "expenses": "Ausgaben",
     "assets": "Anlagen",
     "taxYears": "Steuerjahre",
-    "bank": "Bank"
+    "bank": "Bank",
+    "overview": "Übersicht",
+    "sales": "Verkauf",
+    "bookkeeping": "Buchhaltung",
+    "closing": "Abschluss",
+    "business": "Unternehmen wechseln",
+    "allBusinesses": "Alle Unternehmen",
+    "tasks": "{count} Ding ist zu tun | {count} Dinge sind zu tun",
+    "transactions": "{count} offener Umsatz | {count} offene Umsätze"
   },
   "userMenu": {
     "label": "Dein Menü öffnen",
     "account": "Dein Konto",
-    "signOut": "Abmelden"
+    "signOut": "Abmelden",
+    "accountText": "Profil, Anmeldung, Sprache, Daten",
+    "settingsText": "Unternehmen, Rechnungen, Team, Daten"
   },
   "preferences": {
     "language": "Sprache",
@@ -680,8 +689,6 @@
     "corrects": "Korrigiert Rechnung {number}",
     "supersededBy": "Ersetzt durch {number}. Neuestes Dokument öffnen",
     "fromQuote": "Aus Angebot {number}",
-    "open": "Offen: {amount}",
-    "toRefund": "Zu erstatten: {amount}",
     "buyerReferenceHint": "Gib das Zeichen an, das dein Kunde auf der E-Rechnung verlangt, bei Behörden die Leitweg-ID. Ohne das Feld gibt es keine XRechnung.",
     "imported": "Dieses Dokument wurde aus einem früheren Jahr importiert und kann nicht geändert werden. Sein PDF ist das Original, deshalb hat @:{'app.name'} keine Positionen dazu."
   },
@@ -697,9 +704,6 @@
     "netAfterDiscount": "Nettobetrag nach Rabatt"
   },
   "badge": {
-    "correction": "Korrektur",
-    "cancellation": "Stornierung",
-    "superseded": "Ersetzt",
     "imported": "Importiert"
   },
   "discount": {
@@ -797,7 +801,7 @@
     "writtenOff": "Ausgebucht",
     "open": "Offen",
     "toRefund": "Zu erstatten",
-    "record": "Zahlung erfassen",
+    "record": "Zahlung eintragen",
     "recordText": "Trag ein, was der Kunde bezahlt hat. Die Zahlung zählt in dem Jahr, in dem ihr Zahlungsdatum liegt.",
     "saved": "Zahlung erfasst",
     "refund": "Erstattung erfassen",
@@ -1737,5 +1741,123 @@
     "country_code": "Ländercode",
     "email": "E-Mail",
     "vat_id": "USt-IdNr."
+  },
+  "overview": {
+    "title": "Übersicht",
+    "tasks": "Nichts zu tun | 1 Ding ist zu tun | {count} Dinge sind zu tun",
+    "open": "Offen",
+    "invoices": "Keine Rechnung | 1 Rechnung | {count} Rechnungen",
+    "overdue": "Davon überfällig",
+    "overdueSince": "{invoices}, seit 1 Tag | {invoices}, seit {count} Tagen",
+    "income": "Einnahmen {year}",
+    "expenses": "Ausgaben {year}",
+    "paid": "bezahlt",
+    "todo": "Zu tun",
+    "done": {
+      "title": "Alles erledigt",
+      "text": "Hier erscheinen Zahlungen zum Zuordnen, überfällige Rechnungen und Entwürfe."
+    },
+    "more": "1 weiteres anzeigen | {count} weitere anzeigen",
+    "received": "{amount} von {name}",
+    "receivedUnnamed": "{amount} eingegangen",
+    "spent": "{amount} an {name}",
+    "spentUnnamed": "{amount} abgegangen",
+    "fits": "Passt zu {number}",
+    "noExpense": "Noch keine Ausgabe dazu",
+    "overdueInvoice": "{number} ist seit 1 Tag fällig | {number} ist seit {count} Tagen fällig",
+    "customerAmount": "{customer}, {amount}",
+    "drafts": "1 Rechnung ist noch ein Entwurf | {count} Rechnungen sind noch Entwürfe",
+    "moreCustomers": "{names} und 1 weiterer Kunde | {names} und {count} weitere Kunden",
+    "match": "Zuordnen",
+    "recordExpense": "Ausgabe anlegen",
+    "viewTransaction": "Umsatz ansehen",
+    "viewInvoice": "Rechnung ansehen",
+    "viewDrafts": "Entwürfe ansehen",
+    "byQuarter": "{year} nach Quartal",
+    "quarter": "Q{quarter}",
+    "quarterColumn": "Quartal",
+    "incomeLegend": "Einnahmen",
+    "expenseLegend": "Ausgaben",
+    "showTable": "Als Tabelle anzeigen",
+    "showChart": "Als Diagramm anzeigen",
+    "chart": "Einnahmen und Ausgaben {year} nach Quartal als Balken. Die Beträge stehen in der Tabelle.",
+    "taxYear": "Steuerjahr {year}",
+    "notClosed": "Noch nicht abgeschlossen",
+    "closed": "Abgeschlossen am {date}"
+  },
+  "invoiceList": {
+    "summary": "{open} sind offen, {overdue} davon überfällig",
+    "summaryOpen": "{open} sind offen, nichts ist überfällig",
+    "summaryNone": "Nichts ist offen",
+    "search": "Nummer, Kunde oder Betreff",
+    "filter": "Anzeigen",
+    "filters": {
+      "all": "Alle",
+      "draft": "Entwurf",
+      "open": "Offen",
+      "paid": "Bezahlt"
+    },
+    "year": "Jahr der Ausstellung",
+    "allYears": "Alle Jahre",
+    "more": "Weitere Aktionen",
+    "drafts": "Entwürfe",
+    "edited": "geändert {when}",
+    "editedOn": "geändert am {date}",
+    "none": {
+      "title": "Keine Rechnung passt",
+      "text": "Ändere die Suche oder zeige alle Rechnungen.",
+      "reset": "Alle Rechnungen anzeigen"
+    }
+  },
+  "invoiceStatus": {
+    "draft": "Entwurf",
+    "superseded": "Ersetzt",
+    "refundDue": "{amount} zu erstatten",
+    "canceled": "Storniert",
+    "writtenOff": "Rest ausgebucht",
+    "paid": "Bezahlt",
+    "paymentFound": "Zahlung gefunden",
+    "overdue": "1 Tag überfällig | {count} Tage überfällig",
+    "partlyPaid": "Teilweise bezahlt, {amount} offen",
+    "due": "Heute fällig | Morgen fällig | Fällig in {count} Tagen",
+    "open": "Offen"
+  },
+  "invoicePanel": {
+    "overdueSince": "{state}, war am {date} fällig",
+    "dueOn": "{state}, am {date}",
+    "pdf": "PDF laden",
+    "original": "Original-PDF",
+    "fullPage": "Ganze Seite öffnen",
+    "send": "Per E-Mail senden",
+    "edit": "Entwurf bearbeiten",
+    "match": "Zahlung zuordnen",
+    "vat": "Umsatzsteuer {rate}",
+    "total": "Summe",
+    "times": "{quantity} × {price}",
+    "edited": "Geändert",
+    "issued": "Ausgestellt",
+    "service": "Leistung",
+    "due": "Fällig",
+    "remaining": "Offen",
+    "fromQuote": "Aus Angebot",
+    "corrects": "Korrigiert",
+    "supersededBy": "Ersetzt durch",
+    "eInvoice": "E-Rechnung",
+    "formats": {
+      "both": "ZUGFeRD und XRechnung",
+      "zugferd": "ZUGFeRD",
+      "none": "Nur PDF"
+    },
+    "history": "Verlauf und E-Mails",
+    "correct": "Korrigieren",
+    "cancel": "Stornieren"
+  },
+  "unitShort": {
+    "piece": "Stk. | Stk.",
+    "hour": "Std. | Std.",
+    "day": "Tag | Tage",
+    "month": "Monat | Monate",
+    "kilometer": "km | km",
+    "flat_rate": "pauschal | Pauschalen"
   }
 }

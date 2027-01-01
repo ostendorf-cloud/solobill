@@ -487,6 +487,13 @@ tasks:
     cmds:
       - pnpm --filter @solobill/app exec nuxt dev --host 127.0.0.1 --port {{.WEB_PORT}}
 
+  preview:web:
+    desc: Serve the built web app with a mock API and invented data on http://localhost:3300, arguments after --
+    interactive: true
+    deps: [build:web]
+    cmds:
+      - node apps/app/e2e/preview.ts {{.CLI_ARGS}}
+
   dev:docs:
     desc: Run the documentation site with reload on http://localhost:3100
     deps: [prepare:docs]

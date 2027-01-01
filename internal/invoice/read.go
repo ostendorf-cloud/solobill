@@ -321,11 +321,18 @@ type Summary struct {
 	Imported              bool
 	ImportedQuoteStatus   *string
 	CustomerName          string
+	Subject               string
 	IssueDate, ValidUntil *time.Time
-	GrossCents            int64
-	CreatedAt             time.Time
+	// DueDate of a draft is the one it would have if it were issued today.
+	DueDate    *time.Time
+	GrossCents int64
+	CreatedAt  time.Time
+	// UpdatedAt is the last edit of a draft, and the issue of an issued document.
+	UpdatedAt time.Time
 	// Settlement is set for the issued document of an invoice that counts.
 	Settlement *Settlement
+	// SuggestedTransactionID is the open bank transaction that probably pays the invoice.
+	SuggestedTransactionID *uuid.UUID
 }
 
 // List reads up to limit documents older than before, the newest first.
@@ -342,7 +349,33 @@ func (s *Service) List(ctx context.Context, business, before uuid.UUID, limit in
 		out, err = summaries(ctx, q, business, s.Kind, rows, Today(s.Now()))
 		return err
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return out, s.findPayments(ctx, business, out, allowed)
+}
+
+// findPayments fills the suggested transactions. A list without an invoice to be paid reads nothing.
+func (s *Service) findPayments(ctx context.Context, business uuid.UUID, list []Summary, allowed tenant.Check) error {
+	open := []uuid.UUID{}
+	for _, d := range list {
+		if d.Settlement != nil && d.Settlement.OpenCents > 0 {
+			open = append(open, d.ID)
+		}
+	}
+	if s.FindPayments == nil || len(open) == 0 {
+		return nil
+	}
+	found, err := s.FindPayments(ctx, business, allowed, open)
+	if err != nil {
+		return err
+	}
+	for i := range list {
+		if id, ok := found[list[i].ID]; ok {
+			list[i].SuggestedTransactionID = &id
+		}
+	}
+	return nil
 }
 
 // summaries turns rows of the list of documents into what a list shows of them.
@@ -381,7 +414,7 @@ func summaries(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, kind
 		out[i] = Summary{
 			ID: r.ID, CustomerID: r.CustomerID, Type: r.Type, State: r.State, CustomerName: r.CustomerName,
 			Cancellation: r.Cancellation, Superseded: r.Superseded, Imported: r.Imported, ImportedQuoteStatus: r.ImportedQuoteStatus, IssueDate: r.IssueDate, ValidUntil: r.ValidUntil,
-			CreatedAt: r.CreatedAt,
+			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, DueDate: r.DueDate,
 		}
 		if r.State == StateIssued {
 			p, err := docpayload.Read(r.FrozenPayload)
@@ -389,12 +422,15 @@ func summaries(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, kind
 				return nil, fmt.Errorf("read a frozen document: %w", err)
 			}
 			out[i].Number, out[i].CustomerName, out[i].GrossCents = p.Number, p.Customer.Name, p.Totals.GrandTotalCents
+			out[i].Subject = p.Subject
 			if kind == Invoices && !r.Superseded {
 				settlement := Settle(out[i].GrossCents, r.Cancellation, r.DueDate, sums[rootOf(r.ID, r.CorrectsID)], today)
 				out[i].Settlement = &settlement
 			}
 			continue
 		}
+		out[i].Subject = r.Subject
+		out[i].DueDate = dueOn(today, r.PaymentTermID, r.PaymentDays, r.PaymentDateOverride, r.DueDate)
 		discount := docpayload.Discount{PercentPermyriad: r.DiscountPercentPermyriad, AmountCents: r.DiscountAmountCents}
 		_, totals, err := amounts(draftLines[r.ID], discount, r.VatRegime)
 		if err != nil {

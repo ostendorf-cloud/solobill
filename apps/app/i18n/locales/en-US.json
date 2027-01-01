@@ -87,18 +87,27 @@
     "invoices": "Invoices",
     "customers": "Customers",
     "settings": "Settings",
-    "businesses": "Switch business",
     "quotes": "Quotes",
     "otherIncome": "Other income",
     "expenses": "Expenses",
     "assets": "Assets",
     "taxYears": "Tax years",
-    "bank": "Bank"
+    "bank": "Bank",
+    "overview": "Overview",
+    "sales": "Sales",
+    "bookkeeping": "Bookkeeping",
+    "closing": "Year-end",
+    "business": "Switch business",
+    "allBusinesses": "All businesses",
+    "tasks": "{count} thing to do | {count} things to do",
+    "transactions": "{count} open transaction | {count} open transactions"
   },
   "userMenu": {
     "label": "Open your menu",
     "account": "Your account",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "accountText": "Profile, sign-in, language, data",
+    "settingsText": "Business, invoices, team, data"
   },
   "preferences": {
     "language": "Language",
@@ -680,8 +689,6 @@
     "corrects": "Corrects invoice {number}",
     "supersededBy": "Replaced by {number}. Open the newest document",
     "fromQuote": "Made from quote {number}",
-    "open": "Open: {amount}",
-    "toRefund": "To refund: {amount}",
     "buyerReferenceHint": "Enter the reference your customer asks for on an e-invoice, for an authority its Leitweg-ID. Without it there is no XRechnung.",
     "imported": "This document was imported from an earlier year and cannot be changed. Its PDF is the original, so @:{'app.name'} has no lines of it."
   },
@@ -697,9 +704,6 @@
     "netAfterDiscount": "Net amount after discount"
   },
   "badge": {
-    "correction": "Correction",
-    "cancellation": "Cancellation",
-    "superseded": "Superseded",
     "imported": "Imported"
   },
   "discount": {
@@ -1737,5 +1741,123 @@
     "country_code": "Country code",
     "email": "Email",
     "vat_id": "VAT ID"
+  },
+  "overview": {
+    "title": "Overview",
+    "tasks": "Nothing to do | 1 thing to do | {count} things to do",
+    "open": "Open",
+    "invoices": "No invoice | 1 invoice | {count} invoices",
+    "overdue": "Of that overdue",
+    "overdueSince": "{invoices}, for 1 day | {invoices}, for {count} days",
+    "income": "Income {year}",
+    "expenses": "Expenses {year}",
+    "paid": "paid",
+    "todo": "To do",
+    "done": {
+      "title": "All done",
+      "text": "Payments to match, overdue invoices and drafts appear here."
+    },
+    "more": "Show 1 more | Show {count} more",
+    "received": "{amount} from {name}",
+    "receivedUnnamed": "{amount} received",
+    "spent": "{amount} to {name}",
+    "spentUnnamed": "{amount} paid out",
+    "fits": "Fits {number}",
+    "noExpense": "No expense for it yet",
+    "overdueInvoice": "{number} is 1 day overdue | {number} is {count} days overdue",
+    "customerAmount": "{customer}, {amount}",
+    "drafts": "1 invoice is still a draft | {count} invoices are still drafts",
+    "moreCustomers": "{names} and 1 more | {names} and {count} more",
+    "match": "Match",
+    "recordExpense": "Record expense",
+    "viewTransaction": "View transaction",
+    "viewInvoice": "View invoice",
+    "viewDrafts": "View drafts",
+    "byQuarter": "{year} by quarter",
+    "quarter": "Q{quarter}",
+    "quarterColumn": "Quarter",
+    "incomeLegend": "Income",
+    "expenseLegend": "Expenses",
+    "showTable": "Show as table",
+    "showChart": "Show as chart",
+    "chart": "Income and expenses {year} by quarter as bars. The table has the amounts.",
+    "taxYear": "Tax year {year}",
+    "notClosed": "Not closed yet",
+    "closed": "Closed on {date}"
+  },
+  "invoiceList": {
+    "summary": "{open} is open, {overdue} of it overdue",
+    "summaryOpen": "{open} is open, nothing is overdue",
+    "summaryNone": "Nothing is open",
+    "search": "Number, customer or subject",
+    "filter": "Show",
+    "filters": {
+      "all": "All",
+      "draft": "Draft",
+      "open": "Open",
+      "paid": "Paid"
+    },
+    "year": "Year of issue",
+    "allYears": "All years",
+    "more": "More actions",
+    "drafts": "Drafts",
+    "edited": "edited {when}",
+    "editedOn": "edited on {date}",
+    "none": {
+      "title": "No invoice fits",
+      "text": "Change the search or show all invoices.",
+      "reset": "Show all invoices"
+    }
+  },
+  "invoiceStatus": {
+    "draft": "Draft",
+    "superseded": "Superseded",
+    "refundDue": "{amount} to refund",
+    "canceled": "Canceled",
+    "writtenOff": "Rest written off",
+    "paid": "Paid",
+    "paymentFound": "Payment found",
+    "overdue": "1 day overdue | {count} days overdue",
+    "partlyPaid": "Partly paid, {amount} open",
+    "due": "Due today | Due tomorrow | Due in {count} days",
+    "open": "Open"
+  },
+  "invoicePanel": {
+    "overdueSince": "{state}, was due on {date}",
+    "dueOn": "{state}, on {date}",
+    "pdf": "Get PDF",
+    "original": "Original PDF",
+    "fullPage": "Open the full page",
+    "send": "Send by email",
+    "edit": "Edit draft",
+    "match": "Match payment",
+    "vat": "VAT {rate}",
+    "total": "Total",
+    "times": "{quantity} × {price}",
+    "edited": "Edited",
+    "issued": "Issued",
+    "service": "Service",
+    "due": "Due",
+    "remaining": "Open",
+    "fromQuote": "From quote",
+    "corrects": "Corrects",
+    "supersededBy": "Superseded by",
+    "eInvoice": "E-invoice",
+    "formats": {
+      "both": "ZUGFeRD and XRechnung",
+      "zugferd": "ZUGFeRD",
+      "none": "PDF only"
+    },
+    "history": "History and emails",
+    "correct": "Correct",
+    "cancel": "Cancel invoice"
+  },
+  "unitShort": {
+    "piece": "pc. | pcs.",
+    "hour": "hr. | hrs.",
+    "day": "day | days",
+    "month": "month | months",
+    "kilometer": "km | km",
+    "flat_rate": "flat rate | flat rates"
   }
 }

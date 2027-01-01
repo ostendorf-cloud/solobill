@@ -31,7 +31,9 @@ watch(
   { immediate: true },
 )
 watch(syncing, (waits, before) => {
-  if (before && !waits) void cache.invalidateQueries({ key: ['bank'] })
+  if (before && !waits)
+    // New transactions may pay an invoice.
+    for (const root of ['bank', 'invoices', 'overview']) void cache.invalidateQueries({ key: [root] })
 })
 onScopeDispose(() => clearTimeout(timer))
 

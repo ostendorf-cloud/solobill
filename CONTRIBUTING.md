@@ -10,7 +10,7 @@ task setup
 
 ## Run it
 
-`task dev` starts PostgreSQL, a sign-in stub and a bank stub through Compose. The bank stub listens on `http://localhost:8091` by default. The task runs the API on `http://localhost:8080` with reload. Start the web app beside it with `task dev:web`. `task dev:docs` serves the documentation site on `http://localhost:3100` and `task dev:landing` the landing page on `http://localhost:3200`. `task up` builds the images and runs the whole application on `http://localhost:3000`, with both sites on the same two ports. With Docker, add `COMPOSE="docker compose"`.
+`task dev` starts PostgreSQL, a sign-in stub and a bank stub through Compose. The bank stub listens on `http://localhost:8091` by default. The task runs the API on `http://localhost:8080` with reload. Start the web app beside it with `task dev:web`. `task dev:docs` serves the documentation site on `http://localhost:3100` and `task dev:landing` the landing page on `http://localhost:3200`. `task preview:web` builds the web app and shows it with invented data, without an API or a container engine: see [apps/app/e2e/README.md](apps/app/e2e/README.md). `task up` builds the images and runs the whole application on `http://localhost:3000`, with both sites on the same two ports. With Docker, add `COMPOSE="docker compose"`.
 
 The Go tests use PostgreSQL through Compose, or a private server when there is no container engine. The checks `image-build` and `image-run` need a container engine, and `chart-install` needs one that may run a privileged container.
 

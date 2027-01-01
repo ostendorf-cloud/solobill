@@ -5,6 +5,7 @@ package bookkeeping
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -128,10 +129,14 @@ func OfTransaction(ctx context.Context, q *sqlcgen.Queries, businessID, transact
 	return out, withLines(ctx, q, businessID, out)
 }
 
-// Unmatched returns the bookings without a transaction that match the query. A reversal and a
-// reversed booking are none. It reads inside the transaction of the caller.
-func Unmatched(ctx context.Context, q *sqlcgen.Queries, query sqlcgen.ListUnmatchedBookingsParams) ([]Booking, error) {
-	rows, err := q.ListUnmatchedBookings(ctx, query)
+// unmatchedPage is how many bookings without a transaction are read at a time.
+const unmatchedPage = 10_000
+
+// Unmatched returns the bookings without a transaction that the rest of a transaction may stand
+// for, at most maxDays apart, the nearest day first, then the newest, and at most 10. A reversal and
+// a reversed booking are none. It reads inside the transaction of the caller.
+func Unmatched(ctx context.Context, q *sqlcgen.Queries, businessID, transactionID uuid.UUID, maxDays int32) ([]Booking, error) {
+	rows, err := q.ListUnmatchedBookings(ctx, sqlcgen.ListUnmatchedBookingsParams{BusinessID: businessID, TransactionID: transactionID, MaxDays: maxDays})
 	if err != nil {
 		return nil, fmt.Errorf("list the bookings without a transaction: %w", err)
 	}
@@ -139,5 +144,33 @@ func Unmatched(ctx context.Context, q *sqlcgen.Queries, query sqlcgen.ListUnmatc
 	for i, r := range rows {
 		out[i] = booking(sqlcgen.GetBookingRow(r))
 	}
-	return out, withLines(ctx, q, query.BusinessID, out)
+	return out, nil
+}
+
+// UnmatchedOfDays returns the bookings that Unmatched chooses from, those paid from the first to the
+// last day, the newest first. Each has only its ID, money account, payment date and amount. It reads
+// inside the transaction of the caller.
+func UnmatchedOfDays(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, first, last time.Time) ([]Booking, error) {
+	out := []Booking{}
+	before := uuid.Max
+	for {
+		rows, err := q.ListUnmatchedBookingsOfDays(ctx, sqlcgen.ListUnmatchedBookingsOfDaysParams{
+			BusinessID: businessID, Before: before, FirstDay: first, LastDay: last, MaxRows: unmatchedPage,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("list the bookings without a transaction: %w", err)
+		}
+		for _, r := range rows {
+			out = append(out, Booking{ID: r.ID, MoneyAccountID: r.MoneyAccountID, PaymentDate: r.PaymentDate, GrossCents: r.GrossCents})
+		}
+		if len(rows) < unmatchedPage {
+			return out, nil
+		}
+		before = rows[len(rows)-1].ID
+	}
+}
+
+// WithLines reads the lines of the bookings. It reads inside the transaction of the caller.
+func WithLines(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, bookings []Booking) error {
+	return withLines(ctx, q, businessID, bookings)
 }

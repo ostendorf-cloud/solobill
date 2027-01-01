@@ -103,6 +103,16 @@ func checkCash(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, id *uuid.UU
 	return nil
 }
 
+// dueOn is the due date of a draft that is issued on a day: counted from its term unless a person
+// set the date.
+func dueOn(day time.Time, term *uuid.UUID, days *int32, override bool, due *time.Time) *time.Time {
+	if term == nil || days == nil || override {
+		return due
+	}
+	counted := day.AddDate(0, 0, int(*days))
+	return &counted
+}
+
 // resolve uses the day of this preview or issue. It never writes a preview back.
 func (d *Draft) resolve(day time.Time) error {
 	if d.PaymentTermID == nil {
@@ -115,10 +125,7 @@ func (d *Draft) resolve(day time.Time) error {
 		}
 		return nil
 	}
-	if !d.PaymentDateOverride {
-		due := day.AddDate(0, 0, int(*d.PaymentDays))
-		d.DueDate = &due
-	}
+	d.DueDate = dueOn(day, d.PaymentTermID, d.PaymentDays, d.PaymentDateOverride, d.DueDate)
 	if d.DueDate == nil || d.DueDate.Year() > 2999 {
 		return problem.Invalid("due_date", "outside supported range")
 	}

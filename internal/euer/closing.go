@@ -76,6 +76,16 @@ func openClosing(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, 
 	return row, true, nil
 }
 
+// ClosedAt is when a year was closed, nil for an open or reopened one. It reads inside the
+// transaction of the caller.
+func ClosedAt(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, year int) (*time.Time, error) {
+	closing, closed, err := openClosing(ctx, q, businessID, year)
+	if err != nil || !closed {
+		return nil, err
+	}
+	return &closing.CreatedAt, nil
+}
+
 func (s *Service) check(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, year int) (Check, error) {
 	out := Check{Blockers: []string{}, Warnings: []string{}, Filed: FiledNone}
 	closing, closed, err := openClosing(ctx, q, businessID, year)

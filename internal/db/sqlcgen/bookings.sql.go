@@ -949,6 +949,49 @@ func (q *Queries) SetMoneyAccountArchived(ctx context.Context, arg SetMoneyAccou
 	return err
 }
 
+const sumCashByQuarter = `-- name: SumCashByQuarter :many
+SELECT extract(quarter FROM b.payment_date)::integer AS quarter, l.category, sum(l.gross_cents)::bigint AS gross_cents
+FROM booking_lines l JOIN bookings b ON b.business_id = l.business_id AND b.id = l.booking_id
+WHERE l.business_id = $1 AND b.payment_date BETWEEN $2::date AND $3::date
+GROUP BY 1, l.category
+ORDER BY 1, l.category
+LIMIT 1000
+`
+
+type SumCashByQuarterParams struct {
+	BusinessID uuid.UUID
+	FirstDay   time.Time
+	LastDay    time.Time
+}
+
+type SumCashByQuarterRow struct {
+	Quarter    int32
+	Category   string
+	GrossCents int64
+}
+
+// What moved in the calendar quarters of the days, by the payment date, per category. A reversal is a
+// booking of its own on the day of the one it reverses, so both together add nothing.
+func (q *Queries) SumCashByQuarter(ctx context.Context, arg SumCashByQuarterParams) ([]SumCashByQuarterRow, error) {
+	rows, err := q.db.Query(ctx, sumCashByQuarter, arg.BusinessID, arg.FirstDay, arg.LastDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SumCashByQuarterRow{}
+	for rows.Next() {
+		var i SumCashByQuarterRow
+		if err := rows.Scan(&i.Quarter, &i.Category, &i.GrossCents); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateMoneyAccount = `-- name: UpdateMoneyAccount :exec
 UPDATE money_accounts SET type = $3, name = $4, updated_at = now() WHERE business_id = $1 AND id = $2
 `

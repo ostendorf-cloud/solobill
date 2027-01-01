@@ -4,7 +4,12 @@ import { Banknote, CircleSlash, Undo2 } from '@lucide/vue'
 import type { Booking, Business, Invoice, WriteOff } from '@solobill/api-client'
 
 // What of an issued invoice is paid and open, its payments and its write-offs.
-const props = defineProps<{ business: Business; invoice: Invoice }>()
+const props = defineProps<{
+  business: Business
+  invoice: Invoice
+  /** The panel has the button for a payment at its top. */
+  hideRecord?: boolean
+}>()
 const { t } = useI18n()
 const notify = useNotify()
 const { money, day } = useFormat()
@@ -110,7 +115,7 @@ async function reverse() {
     </p>
     <div v-if="writes" class="flex flex-wrap gap-3">
       <UiButton
-        v-if="payable"
+        v-if="payable && !hideRecord"
         class="h-auto max-w-full whitespace-normal max-md:min-h-11"
         :disabled="busy || status !== 'content'"
         @click="pay(false)"
