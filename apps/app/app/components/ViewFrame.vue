@@ -41,14 +41,14 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
       </NuxtLink>
       <div
         class="flex flex-wrap justify-between gap-4"
-        :class="[
-          oneAction ? 'items-start' : 'items-end',
-          { 'max-md:gap-1 max-md:flex-nowrap': equalColumns },
-        ]"
+        :class="[oneAction ? 'items-start' : 'items-end', { 'max-md:gap-1': equalColumns }]"
       >
         <div
           class="flex min-w-0 flex-col gap-1"
-          :class="{ 'grow basis-36 gap-0.5!': oneAction && !equalColumns }"
+          :class="{
+            'grow basis-36 gap-0.5!': oneAction && !equalColumns,
+            'max-md:grow max-md:basis-24': equalColumns,
+          }"
         >
           <h1 tabindex="-1" class="text-xl font-semibold break-words outline-none">{{ title }}</h1>
           <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
