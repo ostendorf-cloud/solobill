@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math/rand/v2"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -179,71 +180,112 @@ func TestAnInvoiceRanksTheSameAmongOthers(t *testing.T) {
 	}
 }
 
-// TestTheWorkDoesNotGrowWithTheProduct compares three times as many transactions and invoices as one
-// import may bring. Comparing each pair does not end before the deadline, which then is the error.
+// shape is transactions and invoices that a comparison of each pair would be slow for.
+type shape struct {
+	transaction func(n int) bank.Row
+	invoice     func(n int) invoice.OpenInvoice
+	// want is the invoice that comes first for a transaction, -1 for none.
+	want func(n int) int
+	// many is how many of both there are, 30,000 when it is 0.
+	many int
+}
+
+// filler makes a purpose as long as real ones.
+const filler = " our thanks for the good work in the last month and we look forward to the next one"
+
+// beginning is the same long beginning of many names. No part of 10 letters is in it twice.
+const beginning = "association of the friends and sponsors of the public library, the open air theater and " +
+	"the botanical garden in the old harbor quarter, registered office next to the town hall bridge"
+
+var shapes = map[string]shape{
+	"numbers": {
+		transaction: func(n int) bank.Row {
+			return transaction(1, "", fmt.Sprintf("Invoice RE-2026%05d,", n)+filler)
+		},
+		invoice: func(n int) invoice.OpenInvoice { return open(fmt.Sprintf("RE-2026%05d", n), "", 999) },
+		want:    func(n int) int { return n },
+	},
+	"names that begin the same": {
+		transaction: func(n int) bank.Row { return transaction(1, fmt.Sprintf("Customer number %05d", n), filler) },
+		invoice:     func(n int) invoice.OpenInvoice { return open("", fmt.Sprintf("Customer number %05d GmbH", n), 999) },
+		want:        func(n int) int { return n },
+	},
+	"one amount of many customers": {
+		transaction: func(n int) bank.Row { return transaction(999, fmt.Sprintf("Customer number %05d", n), filler) },
+		invoice:     func(n int) invoice.OpenInvoice { return open("", fmt.Sprintf("Customer number %05d GmbH", n), 999) },
+		want:        func(n int) int { return n },
+	},
+	"many amounts of one customer": {
+		transaction: func(n int) bank.Row { return transaction(int64(n+1), "Customer", filler) },
+		invoice:     func(n int) invoice.OpenInvoice { return open("", "Customer GmbH", int64(n+1)) },
+		want:        func(n int) int { return n },
+	},
+	"one amount of one customer": {
+		transaction: func(int) bank.Row { return transaction(999, "Customer", filler) },
+		invoice:     func(int) invoice.OpenInvoice { return open("", "Customer GmbH", 999) },
+		want:        func(int) int { return 0 },
+	},
+	"nothing in common": {
+		transaction: func(n int) bank.Row {
+			return transaction(1, fmt.Sprintf("Payer %05d", n), fmt.Sprintf("order %05d", n)+filler)
+		},
+		invoice: func(n int) invoice.OpenInvoice {
+			return open(fmt.Sprintf("RE-%05d", n), fmt.Sprintf("Customer %05d", n), 999)
+		},
+		want: func(int) int { return -1 },
+	},
+	"payers with more than the name of the customer": {
+		transaction: func(n int) bank.Row { return transaction(1, fmt.Sprintf("Anna %05d", n), filler) },
+		invoice:     func(n int) invoice.OpenInvoice { return open("", "Anna", int64(n+2)) },
+		want:        func(int) int { return 0 },
+	},
+	"payers with different parts of one long beginning": {
+		transaction: func(n int) bank.Row {
+			start, length := n%80, 10+n/80%90
+			return transaction(1, beginning[start:start+length], filler)
+		},
+		invoice: func(n int) invoice.OpenInvoice { return open("", fmt.Sprintf("%s %05d", beginning, n), 999) },
+		want:    func(int) int { return 0 },
+		many:    10_000,
+	},
+	"amount and name of different invoices": {
+		transaction: func(int) bank.Row { return transaction(999, "Customer", filler) },
+		invoice: func(n int) invoice.OpenInvoice {
+			if n%2 == 0 {
+				return open("", "Customer", int64(n+1000))
+			}
+			return open("", fmt.Sprintf("Other %05d", n), 999)
+		},
+		want: func(int) int { return 1 },
+		many: 80_000,
+	},
+}
+
+func (s shape) make(many int) (rows []bank.Row, invoices []invoice.OpenInvoice) {
+	rows, invoices = make([]bank.Row, many), make([]invoice.OpenInvoice, many)
+	for n := range many {
+		rows[n], invoices[n] = s.transaction(n), s.invoice(n)
+	}
+	return rows, invoices
+}
+
+// TestTheWorkDoesNotGrowWithTheProduct compares more transactions and invoices than one import may
+// bring. Comparing each pair does not end before the deadline, which then is the error.
 func TestTheWorkDoesNotGrowWithTheProduct(t *testing.T) {
 	t.Parallel()
-	const many = 30_000
-	// Real purposes are long.
-	const filler = " our thanks for the good work in the last month and we look forward to the next one"
-	for shape, tc := range map[string]struct {
-		transaction func(n int) bank.Row
-		invoice     func(n int) invoice.OpenInvoice
-		// want is the invoice that comes first for a transaction, -1 for none.
-		want func(n int) int
-	}{
-		"numbers": {
-			func(n int) bank.Row {
-				return transaction(1, "", fmt.Sprintf("Invoice RE-2026%05d,", n)+filler)
-			},
-			func(n int) invoice.OpenInvoice { return open(fmt.Sprintf("RE-2026%05d", n), "", 999) },
-			func(n int) int { return n },
-		},
-		"names that begin the same": {
-			func(n int) bank.Row { return transaction(1, fmt.Sprintf("Customer number %05d", n), filler) },
-			func(n int) invoice.OpenInvoice { return open("", fmt.Sprintf("Customer number %05d GmbH", n), 999) },
-			func(n int) int { return n },
-		},
-		"one amount of many customers": {
-			func(n int) bank.Row { return transaction(999, fmt.Sprintf("Customer number %05d", n), filler) },
-			func(n int) invoice.OpenInvoice { return open("", fmt.Sprintf("Customer number %05d GmbH", n), 999) },
-			func(n int) int { return n },
-		},
-		"many amounts of one customer": {
-			func(n int) bank.Row { return transaction(int64(n+1), "Customer", filler) },
-			func(n int) invoice.OpenInvoice { return open("", "Customer GmbH", int64(n+1)) },
-			func(n int) int { return n },
-		},
-		"one amount of one customer": {
-			func(int) bank.Row { return transaction(999, "Customer", filler) },
-			func(int) invoice.OpenInvoice { return open("", "Customer GmbH", 999) },
-			func(int) int { return 0 },
-		},
-		"nothing in common": {
-			func(n int) bank.Row {
-				return transaction(1, fmt.Sprintf("Payer %05d", n), fmt.Sprintf("order %05d", n)+filler)
-			},
-			func(n int) invoice.OpenInvoice {
-				return open(fmt.Sprintf("RE-%05d", n), fmt.Sprintf("Customer %05d", n), 999)
-			},
-			func(int) int { return -1 },
-		},
-	} {
-		t.Run(shape, func(t *testing.T) {
+	for name, s := range shapes {
+		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 			defer cancel()
-			rows, invoices := make([]bank.Row, many), make([]invoice.OpenInvoice, many)
-			for n := range many {
-				rows[n], invoices[n] = tc.transaction(n), tc.invoice(n)
-			}
+			rows, invoices := s.make(cmp.Or(s.many, 30_000))
 			leads, err := bank.OpenTransactions{Rows: rows}.Leads(ctx, invoices)
 			if err != nil {
 				t.Fatal(err)
 			}
 			for n, l := range leads {
 				var want *invoice.OpenInvoice
-				if i := tc.want(n); i >= 0 {
+				if i := s.want(n); i >= 0 {
 					want = &invoices[i]
 				}
 				if (l.First == nil) != (want == nil) || (want != nil && l.First.Invoice != want) {
@@ -251,6 +293,72 @@ func TestTheWorkDoesNotGrowWithTheProduct(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestTheMemoryDoesNotGrowWithTheProduct counts all that is allocated, which is never less than what
+// is held at once. Other tests would count too, so it does not run beside them.
+func TestTheMemoryDoesNotGrowWithTheProduct(t *testing.T) {
+	for name, s := range shapes {
+		t.Run(name, func(t *testing.T) {
+			allocated := func(many int) uint64 {
+				rows, invoices := s.make(many)
+				var before, after runtime.MemStats
+				runtime.ReadMemStats(&before)
+				if _, err := (bank.OpenTransactions{Rows: rows}).Leads(t.Context(), invoices); err != nil {
+					t.Fatal(err)
+				}
+				runtime.ReadMemStats(&after)
+				return after.TotalAlloc - before.TotalAlloc
+			}
+			once, twice := allocated(3500), allocated(7000)
+			if twice > 3*once {
+				t.Errorf("%d bytes, and %d for twice as many", once, twice)
+			}
+		})
+	}
+}
+
+// TestNamesBeyondTheLimit has names that share all their parts and are still different. They use up
+// what one request compares, and then only the names stop to count.
+func TestNamesBeyondTheLimit(t *testing.T) {
+	t.Parallel()
+	// name spells a number with two words. Its last word makes the count of "otto" even, or odd.
+	name := func(n int, odd bool) string {
+		words := []string{}
+		for bit := range 16 {
+			words = append(words, []string{"anna", "otto"}[n>>bit&1])
+			odd = odd != (n>>bit&1 == 1)
+		}
+		return strings.Join(append(words, map[bool]string{false: "anna", true: "otto"}[odd]), " ")
+	}
+	const many = 4_000
+	rows, invoices := []bank.Row{}, []invoice.OpenInvoice{}
+	for n := range many {
+		rows = append(rows, transaction(1, name(n, true), ""))
+		invoices = append(invoices, open(fmt.Sprintf("RE-%05d", n), name(n, false), 999))
+	}
+	last := many - 1
+	byName := transaction(1, name(last, false), "")
+	rows = append(rows, byName, transaction(1, "", invoices[last].Number), transaction(999, name(last, false), ""))
+	leads, err := bank.OpenTransactions{Rows: rows}.Leads(t.Context(), invoices)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, l := range leads[many:] {
+		if l.First == nil {
+			got = append(got, "none")
+			continue
+		}
+		got = append(got, shown([]bank.Suggestion{*l.First})...)
+	}
+	if diff := gocmp.Diff([]string{"none", "RE-03999 number", "RE-00000 amount"}, got); diff != "" {
+		t.Error(diff)
+	}
+	// The detail of the same transaction still finds the name.
+	if diff := gocmp.Diff([]string{"RE-03999 name"}, shown(bank.Rank(byName, invoices, nil))); diff != "" {
+		t.Error(diff)
 	}
 }
 

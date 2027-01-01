@@ -464,7 +464,7 @@ func (s *Service) Transaction(ctx context.Context, businessID, user, id uuid.UUI
 	}
 	out.Suggestions = []Suggestion{}
 	if out.State == StateOpen {
-		for _, r := range prepare(open).rank(out.Row, bookings, maxSuggestions) {
+		for _, r := range prepare(open).rank(out.Row, bookings) {
 			out.Suggestions = append(out.Suggestions, r.Suggestion)
 		}
 	}

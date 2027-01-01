@@ -3,6 +3,8 @@
 package bank
 
 import (
+	"cmp"
+	"iter"
 	"slices"
 	"strings"
 	"unicode"
@@ -24,53 +26,43 @@ const (
 	placeName
 )
 
-// candidates are the open invoices, prepared once for all the transactions. A transaction looks up
-// the invoices that can fit, so the work does not grow with their number times that of the
-// transactions. An invoice is known by its index in open.
+// maxLetters is how many letters of names one request compares. Names that differ share few parts,
+// so normal ones stay far below it. Beyond it names count as different: a transaction still finds its
+// invoice by number or amount, or finds none. rank, for the detail of one transaction, has no limit.
+const maxLetters = 200_000_000
+
+// candidates are the open invoices, prepared once for all the transactions. An invoice is known by
+// its index in open.
 type candidates struct {
 	open    []invoice.OpenInvoice
+	names   []string
 	numbers *numberTree
-	// amounts holds the invoices of each open amount.
-	amounts map[int64][]int
-	// names are the different names of the customers, nameOf the one of each invoice and invoicesOf
-	// the invoices of each name.
-	names      []string
-	nameOf     []int
-	invoicesOf [][]int
-	// holding has the names with a part, rarest each name once, under its part that the fewest have.
-	holding, rarest map[part][]int
-	payers          map[payerKey]payer
+	// amounts holds the invoices of each open amount, incoming and refunds those of each sign.
+	amounts           map[int64]*group
+	incoming, refunds *group
+	// letters is how many more letters of names may be compared.
+	letters int
 }
 
 func prepare(open []invoice.OpenInvoice) *candidates {
 	c := &candidates{
-		open: open, numbers: &numberTree{}, amounts: map[int64][]int{}, nameOf: make([]int, len(open)),
-		holding: map[part][]int{}, rarest: map[part][]int{}, payers: map[payerKey]payer{},
+		open: open, names: make([]string, len(open)), numbers: &numberTree{},
+		amounts: map[int64]*group{}, incoming: &group{}, refunds: &group{}, letters: maxLetters,
 	}
-	known := map[string]int{}
 	for i := range open {
-		name := plain(open[i].CustomerName)
-		id, ok := known[name]
-		if !ok {
-			id = len(c.names)
-			known[name] = id
-			c.names, c.invoicesOf = append(c.names, name), append(c.invoicesOf, nil)
-		}
-		c.nameOf[i], c.invoicesOf[id] = id, append(c.invoicesOf[id], i)
-		c.amounts[open[i].OpenCents] = append(c.amounts[open[i].OpenCents], i)
+		c.names[i] = plain(open[i].CustomerName)
 		for _, n := range open[i].Numbers {
 			c.numbers.add(numberLetters(n), i)
 		}
-	}
-	for id, name := range c.names {
-		for _, p := range parts(name) {
-			c.holding[p] = append(c.holding[p], id)
+		amount := open[i].OpenCents
+		if c.amounts[amount] == nil {
+			c.amounts[amount] = &group{}
 		}
-	}
-	for id, name := range c.names {
-		if all := parts(name); len(all) > 0 {
-			p := slices.MinFunc(all, func(a, b part) int { return len(c.holding[a]) - len(c.holding[b]) })
-			c.rarest[p] = append(c.rarest[p], id)
+		c.amounts[amount].add(i)
+		if amount > 0 {
+			c.incoming.add(i)
+		} else if amount < 0 {
+			c.refunds.add(i)
 		}
 	}
 	return c
@@ -81,74 +73,113 @@ type ranked struct {
 	Suggestion
 }
 
-// rank returns the first suggestions of a transaction, at most limit: number with amount, number,
+// rank returns the suggestions of a transaction, at most maxSuggestions: number with amount, number,
 // booking with the same amount, amount with name, amount, name. Invoices with the same reasons keep
 // their order. An invoice without a reason is no suggestion.
-func (c *candidates) rank(t Row, bookings []bookkeeping.Booking, limit int) []ranked {
+func (c *candidates) rank(t Row, bookings []bookkeeping.Booking) []ranked {
+	list := make([]int, len(c.open))
+	for i := range list {
+		list[i] = i
+	}
+	return c.order(t, bookings, list, c.numbered(t))
+}
+
+// first returns the first suggestion of rank, or nil. It looks up the one invoice that can come
+// first, so the work does not grow with the number of the invoices times that of the transactions.
+func (c *candidates) first(t Row, bookings []bookkeeping.Booking) *ranked {
+	numbered := c.numbered(t)
+	list := []int{}
+	if i := c.leading(t, len(bookings) > 0, numbered); i >= 0 {
+		list = append(list, i)
+	}
+	found := c.order(t, bookings, list, numbered)
+	if len(found) == 0 {
+		return nil
+	}
+	return &found[0]
+}
+
+// leading returns the invoice that comes before all the others, -1 when none has a reason or a
+// booking comes first.
+func (c *candidates) leading(t Row, booked bool, numbered []int) int {
+	if len(numbered) > 0 {
+		exact := slices.IndexFunc(numbered, func(i int) bool { return c.open[i].OpenCents == t.RestCents })
+		return numbered[max(exact, 0)]
+	}
+	if booked || !concernsInvoices(t) {
+		return -1
+	}
+	name := plain(t.CounterpartyName)
+	if same := c.amounts[t.RestCents]; same != nil {
+		if i := c.named(same, name); i >= 0 {
+			return i
+		}
+		return same.invoices[0]
+	}
+	if t.RestCents < 0 {
+		return c.named(c.refunds, name)
+	}
+	return c.named(c.incoming, name)
+}
+
+// numbered returns the invoices that the purpose of a transaction names, in their order.
+func (c *candidates) numbered(t Row) []int {
+	if !concernsInvoices(t) {
+		return nil
+	}
+	return slices.DeleteFunc(c.numbers.in(letters(t.Purpose)), func(i int) bool { return !fits(c.open[i], t.RestCents < 0) })
+}
+
+// order ranks the invoices of a list, and the bookings.
+func (c *candidates) order(t Row, bookings []bookkeeping.Booking, list, numbered []int) []ranked {
 	found := []ranked{}
-	add := func(place, i int, reasons ...string) {
-		amount := max(c.open[i].OpenCents, -c.open[i].OpenCents)
-		found = append(found, ranked{place: place, Suggestion: Suggestion{
-			Reasons: reasons, AmountCents: min(amount, max(t.RestCents, -t.RestCents)), Invoice: &c.open[i],
-		}})
-	}
-	var who payer
-	var numbered []int
-	if concernsInvoices(t) {
-		who = c.payer(payerKey{name: plain(t.CounterpartyName), refund: t.RestCents < 0})
-		numbered = slices.DeleteFunc(c.numbers.in(letters(t.Purpose)), func(i int) bool { return !fits(c.open[i], t.RestCents < 0) })
-	}
-	exact := func(i int) bool { return c.open[i].OpenCents == t.RestCents }
-	same := func(i int) bool { return who.names[c.nameOf[i]] }
-	for _, i := range numbered {
-		if !exact(i) {
-			continue
-		}
-		if same(i) {
-			add(placeNumberAmount, i, ReasonNumber, ReasonAmount, ReasonName)
-		} else {
-			add(placeNumberAmount, i, ReasonNumber, ReasonAmount)
-		}
-	}
-	for _, i := range numbered {
-		if exact(i) {
-			continue
-		}
-		if same(i) {
-			add(placeNumber, i, ReasonNumber, ReasonName)
-		} else {
-			add(placeNumber, i, ReasonNumber)
-		}
-	}
 	for i := range bookings {
 		found = append(found, ranked{place: placeBooking, Suggestion: Suggestion{
 			Reasons: []string{ReasonAmount}, AmountCents: bookings[i].GrossCents, Booking: &bookings[i],
 		}})
 	}
 	if !concernsInvoices(t) {
-		return found[:min(len(found), limit)]
+		list = nil
 	}
-	// Each list below ends as soon as there are enough. What it skips is already in found, so it
-	// skips only a few.
-	from := func(list []int, place int, fits func(i int) bool, reasons ...string) {
-		for _, i := range list {
-			if len(found) >= limit {
-				return
-			}
-			if _, known := slices.BinarySearch(numbered, i); !known && fits(i) {
-				add(place, i, reasons...)
-			}
+	other, rest := plain(t.CounterpartyName), max(t.RestCents, -t.RestCents)
+	for _, i := range list {
+		if !fits(c.open[i], t.RestCents < 0) {
+			continue
 		}
+		_, number := slices.BinarySearch(numbered, i)
+		exact, name := c.open[i].OpenCents == t.RestCents, sameName(c.names[i], other)
+		reasons := []string{}
+		if number {
+			reasons = append(reasons, ReasonNumber)
+		}
+		if exact {
+			reasons = append(reasons, ReasonAmount)
+		}
+		if name {
+			reasons = append(reasons, ReasonName)
+		}
+		var place int
+		switch {
+		case number && exact:
+			place = placeNumberAmount
+		case number:
+			place = placeNumber
+		case exact && name:
+			place = placeAmountName
+		case exact:
+			place = placeAmount
+		case name:
+			place = placeName
+		default:
+			continue
+		}
+		amount := max(c.open[i].OpenCents, -c.open[i].OpenCents)
+		found = append(found, ranked{place: place, Suggestion: Suggestion{
+			Reasons: reasons, AmountCents: min(amount, rest), Invoice: &c.open[i],
+		}})
 	}
-	amounts := c.amounts[t.RestCents]
-	both := amounts
-	if len(who.open) < len(both) {
-		both = who.open
-	}
-	from(both, placeAmountName, func(i int) bool { return exact(i) && same(i) }, ReasonAmount, ReasonName)
-	from(amounts, placeAmount, func(i int) bool { return !same(i) }, ReasonAmount)
-	from(who.open, placeName, func(i int) bool { return !exact(i) }, ReasonName)
-	return found[:min(len(found), limit)]
+	slices.SortStableFunc(found, func(a, b ranked) int { return cmp.Compare(a.place, b.place) })
+	return found[:min(len(found), maxSuggestions)]
 }
 
 // fits reports whether an invoice waits for money, or for a refund.
@@ -159,62 +190,108 @@ func fits(i invoice.OpenInvoice, refund bool) bool {
 	return i.OpenCents > 0
 }
 
-// payerKey is the plain name at the bank, and whether the money went out.
-type payerKey struct {
-	name   string
-	refund bool
+// group is invoices in their order, in which the first one of a payer is looked up.
+type group struct {
+	invoices []int
+	// parts has the names with each part, made when the group is first asked.
+	parts map[part]held
+	// known is the answer for each name at the bank, one number each.
+	known map[string]int
 }
 
-// payer is which names of customers are the same as one at the bank, and their invoices in order.
-type payer struct {
-	names map[int]bool
-	open  []int
-}
+// held are the names with a part, each as the first invoice of that customer: all of them, and those
+// for which no other part is in fewer names.
+type held struct{ all, rarest []int }
 
-// payer compares a name at the bank once, and only with the names that share a part with it. Of two
-// same names the longer one has every part of the shorter one, so it has the rarest too.
-func (c *candidates) payer(key payerKey) payer {
-	if known, ok := c.payers[key]; ok {
-		return known
-	}
-	out := payer{names: map[int]bool{}}
-	compare := func(ids []int) {
-		for _, id := range ids {
-			if !out.names[id] && sameName(c.names[id], key.name) {
-				out.names[id] = true
-				out.open = append(out.open, slices.DeleteFunc(slices.Clone(c.invoicesOf[id]), func(i int) bool { return !fits(c.open[i], key.refund) })...)
+func (g *group) add(i int) { g.invoices = append(g.invoices, i) }
+
+func (g *group) index(names []string) {
+	g.parts, g.known = map[part]held{}, map[string]int{}
+	first, seen := []int{}, map[string]bool{}
+	for _, i := range g.invoices {
+		if seen[names[i]] {
+			continue
+		}
+		seen[names[i]] = true
+		first = append(first, i)
+		for p := range parts(names[i]) {
+			h := g.parts[p]
+			// A name may have a part twice.
+			if len(h.all) == 0 || h.all[len(h.all)-1] != i {
+				h.all = append(h.all, i)
+				g.parts[p] = h
 			}
 		}
 	}
-	if all := parts(key.name); len(all) > 0 {
-		fewest := c.holding[all[0]]
-		for _, p := range all {
-			compare(c.rarest[p])
-			if held := c.holding[p]; len(held) < len(fewest) {
-				fewest = held
+	for _, i := range first {
+		var rarest part
+		fewest := 0
+		for p := range parts(names[i]) {
+			if n := len(g.parts[p].all); fewest == 0 || n < fewest {
+				rarest, fewest = p, n
 			}
 		}
-		compare(fewest)
+		if fewest > 0 {
+			h := g.parts[rarest]
+			h.rarest = append(h.rarest, i)
+			g.parts[rarest] = h
+		}
 	}
-	slices.Sort(out.open)
-	c.payers[key] = out
-	return out
+}
+
+// named returns the first invoice of a group whose customer has the same name as the other one, -1
+// for none. It compares only names that share a part: of two same names the longer one has every
+// part of the shorter one, so it has the rarest too.
+func (c *candidates) named(g *group, other string) int {
+	if g.known == nil {
+		g.index(c.names)
+	}
+	if i, ok := g.known[other]; ok {
+		return i
+	}
+	found := -1
+	look := func(list []int) {
+		for _, i := range list {
+			if c.letters <= 0 || (found >= 0 && i >= found) {
+				return
+			}
+			c.letters -= len(c.names[i]) + len(other)
+			if sameName(c.names[i], other) {
+				found = i
+				return
+			}
+		}
+	}
+	var fewest []int
+	started := false
+	for p := range parts(other) {
+		h := g.parts[p]
+		look(h.rarest)
+		if !started || len(h.all) < len(fewest) {
+			fewest, started = h.all, true
+		}
+	}
+	look(fewest)
+	g.known[other] = found
+	return found
 }
 
 // part is as many letters of a name as the shortest name has.
 type part [minName]rune
 
-// parts returns the different parts of a plain name, none for a name that is too short.
-func parts(name string) []part {
-	text := []rune(name)
-	out, known := []part{}, map[part]bool{}
-	for i := 0; i+minName <= len(text); i++ {
-		if p := part(text[i : i+minName]); !known[p] {
-			known[p] = true
-			out = append(out, p)
+// parts returns the parts of a plain name, none for a name that is too short.
+func parts(name string) iter.Seq[part] {
+	return func(yield func(part) bool) {
+		var p part
+		n := 0
+		for _, r := range name {
+			copy(p[:], p[1:])
+			p[minName-1] = r
+			if n++; n >= minName && !yield(p) {
+				return
+			}
 		}
 	}
-	return out
 }
 
 // numberTree holds the prepared numbers of the documents, one letter at each step.

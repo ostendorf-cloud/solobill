@@ -88,8 +88,9 @@ type Lead struct {
 	First *Suggestion
 }
 
-// Leads returns each transaction with its first suggestion. The invoices are those of invoice.Open.
-// It reads nothing: call it after the transaction of the database has ended.
+// Leads returns each transaction with its first suggestion. It compares names only up to maxLetters.
+// The invoices are those of invoice.Open. It reads nothing: call it after the transaction of the
+// database has ended.
 func (o OpenTransactions) Leads(ctx context.Context, open []invoice.OpenInvoice) ([]Lead, error) {
 	out := make([]Lead, 0, len(o.Rows))
 	candidates := prepare(open)
@@ -98,8 +99,8 @@ func (o OpenTransactions) Leads(ctx context.Context, open []invoice.OpenInvoice)
 			return nil, fmt.Errorf("compare the bank transactions: %w", err)
 		}
 		l := Lead{Row: t}
-		if found := candidates.rank(t, o.Bookings[t.ID], 1); len(found) > 0 {
-			l.First = &found[0].Suggestion
+		if found := candidates.first(t, o.Bookings[t.ID]); found != nil {
+			l.First = &found.Suggestion
 		}
 		out = append(out, l)
 	}
@@ -227,8 +228,8 @@ func payments(ctx context.Context, rows []Row, open []invoice.OpenInvoice, wante
 		if err := ctx.Err(); err != nil {
 			return nil, fmt.Errorf("compare the bank transactions: %w", err)
 		}
-		if found := candidates.rank(t, nil, 1); len(found) > 0 && want[found[0].Invoice.ID] {
-			out = append(out, payment{Row: t, invoice: found[0].Invoice.ID, place: found[0].place})
+		if found := candidates.first(t, nil); found != nil && want[found.Invoice.ID] {
+			out = append(out, payment{Row: t, invoice: found.Invoice.ID, place: found.place})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b payment) int { return cmp.Compare(a.place, b.place) })
