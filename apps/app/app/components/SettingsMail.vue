@@ -175,16 +175,18 @@ onMounted(load)
             />
             <p>{{ t('mail.archive') }}</p>
             <ProblemAlert :error="relay.failure.value" />
-            <UiButton type="submit" :disabled="!relayDirty">{{
-              relay.failure.value ? t('states.retry') : t('mail.saveRelay')
-            }}</UiButton>
-            <UiButton
-              type="button"
-              variant="outline"
-              :disabled="!settings.configured || relayDirty"
-              @click="test"
-              >{{ t('mail.test') }}</UiButton
-            >
+            <div class="flex flex-wrap gap-3">
+              <UiButton type="submit" :disabled="!relayDirty">{{
+                relay.failure.value ? t('states.retry') : t('mail.saveRelay')
+              }}</UiButton>
+              <UiButton
+                type="button"
+                variant="outline"
+                :disabled="!settings.configured || relayDirty"
+                @click="test"
+                >{{ t('mail.test') }}</UiButton
+              >
+            </div>
             <p v-if="result" role="status">
               {{ t(mailKeys[result.state]) }} {{ result.failure ? t(mailKeys[result.failure]) : '' }}
             </p>

@@ -52,6 +52,7 @@ function download() {
 <template>
   <div>
     <CustomSettingsPage
+      class="[&_[data-layout-settings-tabs]_ul]:flex-wrap [&_[data-layout-settings-tabs]_ul]:gap-x-4 [&_[data-layout-settings-tabs]_ul]:gap-y-1"
       app-only
       :labels="labels"
       :groups="groups"
@@ -89,7 +90,7 @@ function download() {
       /></template>
       <template #business-export>
         <CustomSettingsCard :title="labels.export">
-          <CustomSettingsRow>
+          <CustomSettingsRow class="max-sm:flex-col max-sm:items-start max-sm:[&>div]:max-w-full">
             <p>{{ t('export.text') }}</p>
             <p>{{ t('export.formulas') }}</p>
             <template #control>
