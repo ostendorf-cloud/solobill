@@ -6,6 +6,7 @@ test('page frames use the available width and stack at narrow widths', async ({ 
   const { business } = await (await request.post(apiOrigin + '/__mock/seed?demo')).json()
   const base = '/en-US/businesses/' + business
   const main = page.getByRole('main')
+  const sidebar = page.getByRole('complementary', { name: 'Sidebar', exact: true })
   for (const [name, path, ready] of [
     ['sign-in', '/en-US/sign-in', 'Sign in with Example ID'],
     ['customers', base + '/customers', 'Beispiel GmbH'],
@@ -22,6 +23,8 @@ test('page frames use the available width and stack at narrow widths', async ({ 
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1080 })
       await page.emulateMedia({ colorScheme: 'light' })
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      // The sidebar follows the window in JavaScript and narrows the content area after the resize.
+      if (name !== 'sign-in') await expect(sidebar).toBeVisible({ visible: width >= 768 })
       if (name === 'tax-year') {
         const left = await main
           .getByRole('heading', { name: 'Income surplus statement', exact: true })
