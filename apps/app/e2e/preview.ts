@@ -8,7 +8,8 @@ import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
-import { chromium } from '@playwright/test'
+import { chromium, type Page } from '@playwright/test'
+import { savedPage } from './saved-page.ts'
 import { startServers } from './servers.ts'
 
 const { values } = parseArgs({
@@ -70,11 +71,11 @@ async function styles(href: string): Promise<string> {
     const font = await readFile(join(build, pathname), 'base64')
     css = css.replaceAll(url, `data:font/woff2;base64,${font}`)
   }
-  return `<style>${css}*{animation:none!important;transition:none!important}</style>`
+  return `${css}*{animation:none!important;transition:none!important}`
 }
 
 /** The page as the browser shows it, without its scripts and with its styles inside. */
-async function rendered(url: string): Promise<string> {
+async function rendered(page: Page, url: string): Promise<string> {
   const { stdout } = await promisify(execFile)(
     chromium.executablePath(),
     [
@@ -87,28 +88,27 @@ async function rendered(url: string): Promise<string> {
     ],
     { maxBuffer: 64 * 1024 * 1024 },
   )
-  let html = stdout.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '')
-  for (const [tag, href] of html.matchAll(/<link\b[^>]*\bhref="([^"]+)"[^>]*>/g)) {
-    const style = /\brel="stylesheet"/.test(tag) ? await styles(href!) : ''
-    html = html.replace(tag, () => style)
-  }
-  return html
+  return savedPage(page, stdout, styles)
 }
 
 if (values.save) {
   const folder = resolve(values.save)
   await mkdir(folder, { recursive: true })
+  const browser = await chromium.launch()
   const jobs = locales.flatMap((locale) =>
-    pages.map(([name, path]) => async () => {
+    pages.map(([name, path]) => async (page: Page) => {
       const file = join(folder, `${name}-${locale}.html`)
-      await writeFile(file, await rendered(address(locale, path)))
+      await writeFile(file, await rendered(page, address(locale, path)))
       console.log(file)
     }),
   )
   const workers = Array.from({ length: 4 }, async () => {
-    for (let job = jobs.shift(); job; job = jobs.shift()) await job()
+    const page = await browser.newPage()
+    for (let job = jobs.shift(); job; job = jobs.shift()) await job(page)
   })
-  await Promise.all(workers).finally(stop)
+  await Promise.all(workers)
+    .finally(() => browser.close())
+    .finally(stop)
 } else {
   for (const locale of locales) {
     console.log(`\n${locale}`)
