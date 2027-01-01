@@ -13,6 +13,7 @@ const form = useDraftForm({
   business: () => props.business,
   draft: () => props.quote,
   path: 'quotes',
+  kind: 'quote',
   empty: () => emptyQuote(props.business.default_language ?? 'de-DE'),
   toValues: quoteValues,
   toInput: toQuoteInput,
@@ -32,105 +33,126 @@ const { customerOptions, languageOptions } = useDocumentOptions({
   values: () => form.values,
   saved: () => form.saved,
 })
-const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) => line.net_cents) ?? [])))
+const deleting = ref(false)
 </script>
 
 <template>
-  <form ref="formElement" novalidate class="flex flex-col gap-6" @submit.prevent="form.save">
-    <CustomPageFrame kind="split">
-      <div class="grid gap-6">
-        <RegimeNotice :business-id="business.id!" :regime="form.regime" :changed="form.regimeChanged" />
+  <form id="draft-form" ref="formElement" novalidate @submit.prevent="form.save">
+    <DraftActions
+      v-model:leaving="form.leaving"
+      v-model:deleting="deleting"
+      draft="quotes"
+      :business-id="business.id!"
+      :form="form"
+      :customer-id="form.values.customerId"
+      :issue-label="t('quotes.issue.action')"
+      :issue-title="t('quotes.issue.title')"
+      :issue-text="t('quotes.issue.text')"
+      @reload="emit('reload')"
+    >
+      <RegimeNotice :business-id="business.id!" :regime="form.regime" :changed="form.regimeChanged" />
+      <fieldset class="flex min-w-0 flex-col gap-3.5" :disabled="form.busy" :inert="form.busy">
+        <SelectField
+          v-model="form.values.customerId"
+          data-field="customer_id"
+          :label="t('fields.customer')"
+          :options="customerOptions"
+          :error="form.errorOf('customer_id')"
+        />
+        <TextField
+          v-model="form.values.subject"
+          data-field="subject"
+          :label="t('fields.documentSubject')"
+          :maxlength="200"
+          :error="form.errorOf('subject')"
+        />
+        <LineFields
+          v-model:lines="form.values.lines"
+          quote
+          :regime="form.regime"
+          :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
+          :amounts="form.amounts.nets"
+          :stale="form.amounts.stale"
+          :error-of="form.errorOf"
+          :wanted="form.wanted"
+          @edited="form.live.edit"
+          @removed="form.clearErrors"
+        />
+        <DraftTotals :form="form" :tax-case="taxCaseUnder(form.regime, form.values.taxCase)" />
 
-        <fieldset class="flex min-w-0 flex-col gap-6" :disabled="form.busy" :inert="form.busy">
-          <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-            <SelectField
-              v-model="form.values.customerId"
-              :label="t('fields.customer')"
-              :options="customerOptions"
-              :error="form.errorOf('customer_id')"
-            />
-            <SelectField
-              v-model="form.values.language"
-              :label="t('quotes.language')"
-              :options="languageOptions"
-            />
-            <TextField
-              v-model="form.values.validUntil"
-              type="date"
-              :label="t('fields.validUntil')"
-              :error="form.errorOf('valid_until')"
-            />
-            <TextField
-              v-model="form.values.subject"
-              :label="t('fields.documentSubject')"
-              :maxlength="200"
-              :error="form.errorOf('subject')"
-            />
-            <TextField
-              v-model="form.values.customerReference"
-              :label="t('fields.customerReference')"
-              :maxlength="200"
-              :error="form.errorOf('customer_reference')"
-            />
-          </div>
-
-          <TaxCaseFields
-            v-model:tax-case="form.values.taxCase"
-            v-model:reason="form.values.taxExemptionReason"
-            :regime="form.regime"
+        <div>
+          <DraftSection
+            :title="t('draft.texts')"
+            :paths="['introduction', 'notes', 'discount', 'discount.reason']"
             :error-of="form.errorOf"
-          />
-
-          <LineFields
-            v-model:lines="form.values.lines"
-            quote
-            :regime="form.regime"
-            :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
-            :amounts="amounts"
-            :error-of="form.errorOf"
-            @removed="form.clearErrors"
-          />
-          <div>
+            :wanted="form.wanted"
+          >
+            <TextField
+              v-model="form.values.introduction"
+              data-field="introduction"
+              multiline
+              :label="t('fields.introduction')"
+              :hint="t('draft.introductionHint')"
+              :maxlength="1000"
+              :error="form.errorOf('introduction')"
+            />
+            <TextField
+              v-model="form.values.notes"
+              data-field="notes"
+              multiline
+              :label="t('fields.closingText')"
+              :hint="t('draft.closingHint')"
+              :maxlength="1000"
+              :error="form.errorOf('notes')"
+            />
             <DiscountFields
               v-model:reason="form.values.discountReason"
               v-model:kind="form.values.discountKind"
               v-model:value="form.values.discount"
+              path="discount"
               :reason-label="t('discount.documentReason')"
               :reason-error="form.errorOf('discount.reason')"
               :label="t('discount.document')"
               :error="form.errorOf('discount')"
             />
-          </div>
-          <div>
+          </DraftSection>
+
+          <DraftSection
+            :title="t('draft.more')"
+            :paths="['valid_until', 'language', 'customer_reference', 'tax_case', 'tax_exemption_reason']"
+            :error-of="form.errorOf"
+            :wanted="form.wanted"
+          >
             <TextField
-              v-model="form.values.notes"
-              multiline
-              :label="t('fields.notes')"
-              :hint="t('quotes.notesHint')"
-              :maxlength="1000"
-              :error="form.errorOf('notes')"
+              v-model="form.values.validUntil"
+              data-field="valid_until"
+              type="date"
+              :label="t('fields.validUntil')"
+              :error="form.errorOf('valid_until')"
             />
-          </div>
-        </fieldset>
-      </div>
-      <template #aside>
-        <div class="flex min-w-0 flex-col gap-6">
-          <DraftActions
-            v-model:leaving="form.leaving"
-            draft="quotes"
-            :business-id="business.id!"
-            :form="form"
-            :customer-id="form.values.customerId"
-            :totals="form.saved?.totals"
-            :totals-regime="form.saved?.vat_regime"
-            :tax-case="form.saved?.tax_case"
-            :issue-label="t('quotes.issue.action')"
-            :issue-title="t('quotes.issue.title')"
-            :issue-text="t('quotes.issue.text')"
-            @reload="emit('reload')"
-          />
+            <TaxCaseFields
+              v-model:tax-case="form.values.taxCase"
+              v-model:reason="form.values.taxExemptionReason"
+              :regime="form.regime"
+              :error-of="form.errorOf"
+            />
+            <SelectField
+              v-model="form.values.language"
+              data-field="language"
+              :label="t('quotes.language')"
+              :options="languageOptions"
+            />
+            <TextField
+              v-model="form.values.customerReference"
+              data-field="customer_reference"
+              :label="t('fields.customerReference')"
+              :maxlength="200"
+              :error="form.errorOf('customer_reference')"
+            />
+            <DraftMore :form="form" @remove="deleting = true" />
+          </DraftSection>
         </div>
-      </template>
-    </CustomPageFrame>
+      </fieldset>
+    </DraftActions>
   </form>
 </template>

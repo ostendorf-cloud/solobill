@@ -469,7 +469,9 @@
     "bankTransaction": "Umsatz",
     "bankMark": "Markierung",
     "owner": "Inhaber",
-    "documentSubject": "Betreff"
+    "documentSubject": "Betreff",
+    "introduction": "Einleitung",
+    "closingText": "Schlusstext"
   },
   "role": {
     "owner": "Inhaber",
@@ -662,12 +664,9 @@
     "regimeChanged": "Der Entwurf wurde mit einer anderen Umsatzsteuer-Regelung gespeichert. Heute gilt: {regime}. Speichere, um die Summen zu aktualisieren.",
     "serviceToHint": "Bei Leistungen an nur einem Tag leer lassen.",
     "paymentTermsHint": "Zum Beispiel: Zahlbar innerhalb von 14 Tagen.",
-    "notesHint": "Steht auf der Rechnung. Ohne Eingabe steht dort keine Anmerkung.",
     "line": "Position {number}",
-    "lineNet": "Nettobetrag: {amount}",
     "addLine": "Position hinzufügen",
     "removeLine": "Position entfernen",
-    "save": "Entwurf speichern",
     "saved": "Entwurf gespeichert",
     "reload": "Entwurf neu laden",
     "preview": "PDF-Vorschau",
@@ -698,10 +697,9 @@
     "vat": "USt. {rate} auf {net}",
     "gross": "Gesamtbetrag",
     "noVat": "Es wird keine Umsatzsteuer berechnet (Kleinunternehmer nach § 19 UStG).",
-    "afterSave": "Die Summen erscheinen, sobald du den Entwurf speicherst.",
-    "stale": "Das sind die Summen des zuletzt gespeicherten Entwurfs. Speichere, um sie zu aktualisieren.",
     "discount": "Rabatt",
-    "netAfterDiscount": "Nettobetrag nach Rabatt"
+    "netAfterDiscount": "Nettobetrag nach Rabatt",
+    "vatOnly": "Umsatzsteuer {rate}"
   },
   "badge": {
     "imported": "Importiert"
@@ -749,7 +747,6 @@
     "number": "Angebotsnummer",
     "issueDate": "Angebotsdatum",
     "language": "Sprache des Angebots",
-    "notesHint": "Steht auf dem Angebot. Ohne Eingabe steht dort keine Anmerkung.",
     "saved": "Entwurf gespeichert",
     "draftFileName": "angebotsentwurf",
     "frozen": "Dieses Angebot ist ausgestellt und lässt sich nicht mehr ändern.",
@@ -1891,5 +1888,50 @@
     "month": "Monat | Monate",
     "kilometer": "km | km",
     "flat_rate": "pauschal | Pauschalen"
+  },
+  "draft": {
+    "keep": "Als Entwurf behalten",
+    "issue": "Ausstellen",
+    "views": "Teile des Entwurfs",
+    "edit": "Bearbeiten",
+    "preview": "Vorschau",
+    "service": "Leistung",
+    "chooseService": "Zeitraum wählen",
+    "otherService": "Andere Tage",
+    "terms": "Zahlungsziel",
+    "line": "Position",
+    "lineMore": "Mehr zu Position {number}",
+    "lineNet": "Nettobetrag:",
+    "texts": "Einleitung, Schlusstext und Rabatt",
+    "textsOnly": "Einleitung und Schlusstext",
+    "introductionHint": "Steht über den Positionen.",
+    "closingHint": "Steht unter den Positionen und der Summe.",
+    "more": "Weitere Angaben",
+    "download": "PDF herunterladen",
+    "totalsLater": "Die Summen erscheinen mit der Vorschau.",
+    "totalsStale": "Diese Summen sind von vor deiner letzten Änderung.",
+    "price": "Preis",
+    "net": "Netto",
+    "gross": "Gesamt",
+    "unit": {
+      "piece": "Stück",
+      "hour": "Std.",
+      "day": "Tag",
+      "month": "Monat",
+      "kilometer": "km",
+      "flat_rate": "Pauschal"
+    }
+  },
+  "preview": {
+    "title": "Live-Vorschau",
+    "page": "Seite der PDF",
+    "live": "Live, so sieht die PDF aus",
+    "updating": "Wird aktualisiert",
+    "waiting": "Geht gleich weiter",
+    "stale": "Stand vor deiner letzten Änderung",
+    "none": "Noch keine Vorschau",
+    "missing": "Für die Vorschau fehlt noch:",
+    "wrong": "Prüfe diese Felder für die Vorschau:",
+    "zoom": "{zoom} %"
   }
 }

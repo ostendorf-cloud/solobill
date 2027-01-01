@@ -14,7 +14,7 @@ test.beforeEach(async ({ page, context, request }) => {
 test('the issue dialog says what an e-invoice lacks, and the XRechnung is downloaded', async ({ page }) => {
   const invoice = `/en-US/businesses/${seeded.business}/invoices/${seeded.invoice}`
   await page.goto(invoice)
-  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   const dialog = page.getByRole('alertdialog')
   await expect(dialog).toContainText('issued as a PDF only')
   await expect(dialog.getByRole('link', { name: 'Tax number in the settings' })).toBeVisible()
@@ -27,10 +27,12 @@ test('the issue dialog says what an e-invoice lacks, and the XRechnung is downlo
   await expect(page.getByText('Business data saved')).toBeVisible()
 
   await page.goto(invoice)
+  await page.getByRole('button', { name: 'More details' }).click()
   await page.getByRole('textbox', { name: 'Buyer reference' }).fill('PO-7')
+  await page.getByRole('combobox', { name: 'Service' }).selectOption('other')
   await page.getByLabel('Service date from').fill('2026-03-01')
   // The dialog speaks about the saved draft, so the change is saved first.
-  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await expect(dialog).toContainText('issued as a ZUGFeRD e-invoice')
   await expect(dialog).not.toContainText('cannot be added after issuing')
   await expectAccessible(page)
@@ -43,22 +45,25 @@ test('the issue dialog says what an e-invoice lacks, and the XRechnung is downlo
 
 test('a reverse charge has no VAT rate', async ({ page }) => {
   await page.goto(`/en-US/businesses/${seeded.business}/invoices/${seeded.invoice}`)
+  await page.getByRole('button', { name: 'More for line 1' }).click()
   await expect(page.getByRole('combobox', { name: 'VAT rate' })).toBeVisible()
+  await page.getByRole('button', { name: 'More details' }).click()
   await page.getByRole('combobox', { name: 'Taxation' }).selectOption('reverse_charge')
   await expect(page.getByRole('combobox', { name: 'VAT rate' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Save draft' }).click()
+  await page.getByRole('button', { name: 'Keep as draft' }).click()
   await expect(page.getByRole('main')).toContainText('the recipient owes it (section 13b UStG)')
   await expectAccessible(page)
 })
 
 test('an exempt supply names its reason', async ({ page }) => {
   await page.goto(`/en-US/businesses/${seeded.business}/invoices/${seeded.invoice}`)
+  await page.getByRole('button', { name: 'More details' }).click()
   await page.getByRole('combobox', { name: 'Taxation' }).selectOption('exempt')
   await page
     .getByRole('textbox', { name: 'Reason for the exemption' })
     .fill('Exempt under section 4 no. 21 UStG')
   await expect(page.getByRole('combobox', { name: 'VAT rate' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Save draft' }).click()
+  await page.getByRole('button', { name: 'Keep as draft' }).click()
   await expect(page.getByRole('main')).toContainText('the service is exempt')
   await expect(page.getByRole('textbox', { name: 'Reason for the exemption' })).toHaveValue(
     'Exempt under section 4 no. 21 UStG',
@@ -79,17 +84,19 @@ test('a changed customer brings their buyer reference, unless one was typed', as
   await page.goto(`/en-US/businesses/${seeded.business}/invoices/${seeded.invoice}`)
   const customer = page.getByRole('combobox', { name: 'Customer' })
   const reference = page.getByRole('textbox', { name: 'Buyer reference' })
+  await page.getByRole('button', { name: 'More details' }).click()
   await customer.selectOption({ label: 'First office' })
   await expect(reference).toHaveValue('REF-1')
-  await page.getByRole('button', { name: 'Save draft' }).click()
+  await page.getByRole('button', { name: 'Keep as draft' }).click()
   await expect(page.getByText('Draft saved')).toBeVisible()
   await customer.selectOption('')
   await expect(reference).toHaveValue('')
   await customer.selectOption({ label: 'Second office' })
   await expect(reference).toHaveValue('REF-2')
-  await page.getByRole('button', { name: 'Save draft' }).click()
-  await expect(page.getByRole('button', { name: 'Save draft' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Keep as draft' }).click()
+  await expect(page.getByRole('button', { name: 'Keep as draft' })).toBeEnabled()
   await page.reload()
+  await page.getByRole('button', { name: 'More details' }).click()
   await expect(reference).toHaveValue('REF-2')
   await customer.selectOption({ label: 'Beispiel GmbH' })
   await expect(reference).toHaveValue('')

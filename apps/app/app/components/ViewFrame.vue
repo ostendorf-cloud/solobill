@@ -1,14 +1,15 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import { CustomPageFrame } from '#components'
-import { ArrowLeft, CircleAlert, RefreshCw } from '@lucide/vue'
+import { CircleAlert, RefreshCw } from '@lucide/vue'
 
 // The frame every view has: a back link, a title and the four states. Loading is a skeleton, empty
 // names the next step, an error offers a retry, content is the slot.
 const props = withDefaults(
   defineProps<{
-    framedForm?: boolean
     equalColumns?: boolean
+    /** The content is an editor, which has its own frame and its buttons beside the title. */
+    editor?: boolean
     /** One short action, which stays beside the title on a phone too. */
     oneAction?: boolean
     title: string
@@ -29,33 +30,35 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
 </script>
 
 <template>
-  <section class="flex flex-col gap-6" :aria-busy="status === 'loading'">
+  <section
+    class="flex flex-col gap-6"
+    :class="{ 'mx-auto w-full max-w-7xl gap-5!': editor }"
+    :aria-busy="status === 'loading'"
+  >
     <header class="flex flex-col gap-2">
-      <NuxtLink
-        v-if="back"
-        :to="back.to"
-        class="inline-flex min-h-11 items-center gap-1 self-start text-sm text-muted-foreground underline-offset-4 hover:underline md:min-h-6"
-      >
-        <ArrowLeft class="size-4" aria-hidden="true" />
-        {{ back.label }}
-      </NuxtLink>
+      <BackLink v-if="back && !editor" v-bind="back" />
       <div
         class="flex flex-wrap justify-between gap-4"
-        :class="[oneAction ? 'items-start' : 'items-end', { 'max-md:gap-1': equalColumns }]"
+        :class="[oneAction || editor ? 'items-start' : 'items-end', { 'max-md:gap-1': equalColumns }]"
       >
         <div
           class="flex min-w-0 flex-col gap-1"
           :class="{
             'grow basis-36 gap-0.5!': oneAction && !equalColumns,
             'max-md:grow max-md:basis-24': equalColumns,
+            'min-w-min! grow basis-0 gap-0!': editor,
           }"
         >
+          <BackLink v-if="back && editor" v-bind="back" />
           <h1 tabindex="-1" class="text-xl font-semibold break-words outline-none">{{ title }}</h1>
           <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
         </div>
         <div
           class="flex min-w-0 flex-wrap items-end gap-3"
-          :class="{ 'max-md:flex-col max-md:gap-1 max-md:[&>*]:w-full': equalColumns }"
+          :class="{
+            'max-md:flex-col max-md:gap-1 max-md:[&>*]:w-full': equalColumns,
+            'max-sm:grow max-sm:basis-44': editor,
+          }"
         >
           <slot name="actions" />
         </div>
@@ -85,7 +88,7 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
       </template>
     </CustomPageFrame>
     <component
-      :is="framedForm && status === 'content' ? 'div' : CustomPageFrame"
+      :is="editor && status === 'content' ? 'div' : CustomPageFrame"
       v-else
       :kind="$slots.aside ? 'split' : 'full'"
     >

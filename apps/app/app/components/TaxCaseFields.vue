@@ -24,6 +24,7 @@ const options = computed(() =>
   <div class="flex flex-col gap-4">
     <SelectField
       v-model="shown"
+      data-field="tax_case"
       :label="t('fields.taxCase')"
       :hint="t(`taxCase.${shown}.hint`)"
       :options="options"
@@ -32,6 +33,7 @@ const options = computed(() =>
     <TextField
       v-if="shown === 'exempt'"
       v-model="reason"
+      data-field="tax_exemption_reason"
       multiline
       :label="t('fields.taxExemptionReason')"
       :hint="t('taxCase.reasonHint')"

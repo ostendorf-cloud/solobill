@@ -3,7 +3,7 @@
 import type { Business, Customer, Invoice } from '@solobill/api-client'
 
 // The form of a new or saved draft of an invoice, a correction or a cancellation. A correction
-// keeps the customer of its original. A cancellation has only language, reference and notes.
+// keeps the customer of its original. A cancellation has only texts, language and references.
 const props = defineProps<{ business: Business; customers: Customer[]; invoice?: Invoice }>()
 const emit = defineEmits<{ reload: [] }>()
 
@@ -18,6 +18,7 @@ const form = useDraftForm({
   business: () => props.business,
   draft: () => props.invoice,
   path: 'invoices',
+  kind: cancellation ? 'cancellation' : 'invoice',
   empty: () => emptyInvoice(props.business.default_language ?? 'de-DE'),
   toValues: invoiceValues,
   toInput: toInvoiceInput,
@@ -134,7 +135,13 @@ const issueTexts = {
     done: messageKey('cancellations.issue.done'),
   },
 }
-const amounts = computed(() => (form.dirty ? [] : (form.saved?.lines.map((line) => line.net_cents) ?? [])))
+// Nothing was typed by hand yet, so the fields of the own text show themselves.
+const more = ref(false)
+function chooseTerm(id: string) {
+  selectTerm(id)
+  if (id === 'manual') more.value = true
+}
+const deleting = ref(false)
 function changeDate() {
   form.values.dateOverride = true
   updateText()
@@ -142,179 +149,222 @@ function changeDate() {
 </script>
 
 <template>
-  <form ref="formElement" novalidate class="flex flex-col gap-6" @submit.prevent="form.save">
-    <CustomPageFrame kind="split">
-      <div class="grid gap-6">
-        <RegimeNotice
-          :business-id="business.id!"
-          :regime="form.regime"
-          :changed="form.regimeChanged"
-          :original-date="invoice?.corrects?.issue_date"
+  <form id="draft-form" ref="formElement" novalidate @submit.prevent="form.save">
+    <DraftActions
+      v-model:leaving="form.leaving"
+      v-model:deleting="deleting"
+      draft="invoices"
+      :business-id="business.id!"
+      :form="form"
+      :customer-id="form.values.customerId"
+      :formats="form.saved?.e_invoice"
+      :issue-label="t(issueTexts[kind].action)"
+      :issue-title="t(issueTexts[kind].title)"
+      :issue-text="t(issueTexts[kind].text)"
+      @reload="emit('reload')"
+    >
+      <RegimeNotice
+        :business-id="business.id!"
+        :regime="form.regime"
+        :changed="form.regimeChanged"
+        :original-date="invoice?.corrects?.issue_date"
+      />
+      <fieldset class="flex min-w-0 flex-col gap-3.5" :disabled="form.busy" :inert="form.busy">
+        <FactList
+          v-if="correction"
+          :items="[{ label: t('fields.customer'), value: invoice!.customer_name }]"
         />
+        <SelectField
+          v-else
+          v-model="form.values.customerId"
+          data-field="customer_id"
+          :label="t('fields.customer')"
+          :options="customerOptions"
+          :error="form.errorOf('customer_id')"
+        />
+        <TextField
+          v-model="form.values.subject"
+          data-field="subject"
+          :label="t('fields.documentSubject')"
+          :maxlength="200"
+          :error="form.errorOf('subject')"
+        />
+        <template v-if="!cancellation">
+          <div class="grid grid-cols-2 items-start gap-3">
+            <ServiceField
+              v-model:from="form.values.serviceFrom"
+              v-model:to="form.values.serviceTo"
+              :error-of="form.errorOf"
+            />
+            <SelectField
+              v-if="!correction"
+              data-field="payment_term_id"
+              :label="t('draft.terms')"
+              :options="termOptions"
+              :model-value="form.values.paymentTermId || 'manual'"
+              @update:model-value="chooseTerm"
+            />
+            <TextField
+              v-else-if="!paid"
+              v-model="form.values.dueDate"
+              data-field="due_date"
+              type="date"
+              :label="t('fields.dueDate')"
+              :error="form.errorOf('due_date')"
+              @update:model-value="changeDate"
+            />
+          </div>
+          <ProblemAlert :error="terms.error.value" />
+          <div v-if="paid" class="grid gap-3.5 rounded-lg border p-3">
+            <p class="text-sm">{{ t('terms.warning') }}</p>
+            <TextField
+              v-model="form.values.paymentDate"
+              data-field="payment_date"
+              :label="t('fields.paymentDate')"
+              type="date"
+              @update:model-value="form.values.dateOverride = true"
+            />
+            <ProblemAlert :error="accounts.error.value" />
+            <SelectField
+              v-if="cashOptions.length"
+              v-model="form.values.cashAccountId"
+              data-field="cash_account_id"
+              :label="t('fields.moneyAccount')"
+              :options="cashOptions"
+            />
+            <NoMoneyAccount v-else :business-id="business.id!" :manages="canManage(business.role)" />
+          </div>
 
-        <fieldset class="flex min-w-0 flex-col gap-6" :disabled="form.busy" :inert="form.busy">
-          <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">
-            <FactList
-              v-if="correction"
-              :items="[{ label: t('fields.customer'), value: invoice!.customer_name }]"
+          <LineFields
+            v-model:lines="form.values.lines"
+            :regime="form.regime"
+            :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
+            :amounts="form.amounts.nets"
+            :stale="form.amounts.stale"
+            :error-of="form.errorOf"
+            :wanted="form.wanted"
+            @edited="form.live.edit"
+            @removed="form.clearErrors"
+          />
+          <DraftTotals :form="form" :tax-case="taxCaseUnder(form.regime, form.values.taxCase)" />
+        </template>
+
+        <div>
+          <DraftSection
+            :title="cancellation ? t('draft.textsOnly') : t('draft.texts')"
+            :paths="['introduction', 'notes', 'discount']"
+            :error-of="form.errorOf"
+            :wanted="form.wanted"
+          >
+            <TextField
+              v-model="form.values.introduction"
+              data-field="introduction"
+              multiline
+              :label="t('fields.introduction')"
+              :hint="cancellation ? undefined : t('draft.introductionHint')"
+              :maxlength="1000"
+              :error="form.errorOf('introduction')"
             />
-            <SelectField
-              v-else
-              v-model="form.values.customerId"
-              :label="t('fields.customer')"
-              :options="customerOptions"
-              :error="form.errorOf('customer_id')"
+            <TextField
+              v-model="form.values.notes"
+              data-field="notes"
+              multiline
+              :label="t('fields.closingText')"
+              :hint="cancellation ? undefined : t('draft.closingHint')"
+              :maxlength="1000"
+              :error="form.errorOf('notes')"
             />
-            <SelectField
-              v-model="form.values.language"
-              :label="t('fields.invoiceLanguage')"
-              :options="languageOptions"
+            <DiscountFields
+              v-if="!cancellation"
+              v-model:kind="form.values.discountKind"
+              v-model:value="form.values.discount"
+              path="discount"
+              :label="t('discount.document')"
+              :error="form.errorOf('discount')"
             />
+          </DraftSection>
+
+          <DraftSection
+            v-model:open="more"
+            :title="t('draft.more')"
+            :paths="[
+              'language',
+              'due_date',
+              'payment_terms',
+              'customer_reference',
+              'buyer_reference',
+              'tax_case',
+              'tax_exemption_reason',
+            ]"
+            :error-of="form.errorOf"
+            :wanted="form.wanted"
+          >
             <template v-if="!cancellation">
               <TextField
-                v-model="form.values.serviceFrom"
-                type="date"
-                :label="t('fields.serviceFrom')"
-                :error="form.errorOf('service_date_from')"
-              />
-              <TextField
-                v-model="form.values.serviceTo"
-                type="date"
-                :label="t('fields.serviceTo')"
-                :hint="t('invoices.serviceToHint')"
-                :error="form.errorOf('service_date_to')"
-              />
-              <SelectField
-                v-if="!correction"
-                :label="t('terms.choice')"
-                :options="termOptions"
-                :model-value="form.values.paymentTermId || 'manual'"
-                @update:model-value="selectTerm"
-              />
-              <UiButton
-                v-if="
-                  form.values.paymentTermId &&
-                  terms.data.value?.items.some((item) => item.id === form.values.paymentTermId)
-                "
-                type="button"
-                variant="outline"
-                @click="selectTerm(form.values.paymentTermId)"
-                >{{ t('terms.reset') }}</UiButton
-              >
-              <ProblemAlert :error="terms.error.value" />
-              <template v-if="paid">
-                <p>{{ t('terms.warning') }}</p>
-                <TextField
-                  v-model="form.values.paymentDate"
-                  :label="t('fields.paymentDate')"
-                  type="date"
-                  @update:model-value="form.values.dateOverride = true"
-                />
-                <ProblemAlert :error="accounts.error.value" />
-                <SelectField
-                  v-if="cashOptions.length"
-                  v-model="form.values.cashAccountId"
-                  :label="t('fields.moneyAccount')"
-                  :options="cashOptions"
-                />
-                <NoMoneyAccount v-else :business-id="business.id!" :manages="canManage(business.role)" />
-              </template>
-              <TextField
-                v-else
+                v-if="!paid && !correction"
                 v-model="form.values.dueDate"
+                data-field="due_date"
                 type="date"
                 :label="t('fields.dueDate')"
                 :error="form.errorOf('due_date')"
                 @update:model-value="changeDate"
               />
+              <TextField
+                v-model="form.values.paymentTerms"
+                data-field="payment_terms"
+                multiline
+                :label="t('fields.paymentTerms')"
+                :hint="t('invoices.paymentTermsHint')"
+                :maxlength="1000"
+                :error="form.errorOf('payment_terms')"
+                @update:model-value="form.values.textOverride = true"
+              />
+              <div
+                v-if="
+                  form.values.paymentTermId &&
+                  terms.data.value?.items.some((item) => item.id === form.values.paymentTermId)
+                "
+              >
+                <UiButton
+                  type="button"
+                  variant="outline"
+                  class="h-auto min-h-9 whitespace-normal max-md:min-h-11"
+                  @click="selectTerm(form.values.paymentTermId)"
+                  >{{ t('terms.reset') }}</UiButton
+                >
+              </div>
+              <TaxCaseFields
+                v-model:tax-case="form.values.taxCase"
+                v-model:reason="form.values.taxExemptionReason"
+                :regime="form.regime"
+                :error-of="form.errorOf"
+              />
             </template>
-            <TextField
-              v-model="form.values.subject"
-              :label="t('fields.documentSubject')"
-              :maxlength="200"
-              :error="form.errorOf('subject')"
+            <SelectField
+              v-model="form.values.language"
+              data-field="language"
+              :label="t('fields.invoiceLanguage')"
+              :options="languageOptions"
             />
             <TextField
               v-model="form.values.customerReference"
+              data-field="customer_reference"
               :label="t('fields.customerReference')"
               :maxlength="200"
               :error="form.errorOf('customer_reference')"
             />
             <TextField
               v-model="form.values.buyerReference"
+              data-field="buyer_reference"
               :label="t('fields.buyerReference')"
               :hint="t('invoices.buyerReferenceHint')"
               :maxlength="200"
               :error="form.errorOf('buyer_reference')"
             />
-          </div>
-
-          <TaxCaseFields
-            v-if="!cancellation"
-            v-model:tax-case="form.values.taxCase"
-            v-model:reason="form.values.taxExemptionReason"
-            :regime="form.regime"
-            :error-of="form.errorOf"
-          />
-          <template v-if="!cancellation">
-            <LineFields
-              v-model:lines="form.values.lines"
-              :regime="form.regime"
-              :tax-case="taxCaseUnder(form.regime, form.values.taxCase)"
-              :amounts="amounts"
-              :error-of="form.errorOf"
-              @removed="form.clearErrors"
-            />
-            <div>
-              <DiscountFields
-                v-model:kind="form.values.discountKind"
-                v-model:value="form.values.discount"
-                :label="t('discount.document')"
-                :error="form.errorOf('discount')"
-              />
-            </div>
-          </template>
-          <div class="grid gap-4">
-            <TextField
-              v-if="!cancellation"
-              v-model="form.values.paymentTerms"
-              multiline
-              :label="t('fields.paymentTerms')"
-              :hint="t('invoices.paymentTermsHint')"
-              :maxlength="1000"
-              :error="form.errorOf('payment_terms')"
-              @update:model-value="form.values.textOverride = true"
-            />
-            <TextField
-              v-model="form.values.notes"
-              multiline
-              :label="t('fields.notes')"
-              :hint="t('invoices.notesHint')"
-              :maxlength="1000"
-              :error="form.errorOf('notes')"
-            />
-          </div>
-        </fieldset>
-      </div>
-      <template #aside>
-        <div class="flex min-w-0 flex-col gap-6">
-          <DraftActions
-            v-model:leaving="form.leaving"
-            draft="invoices"
-            :business-id="business.id!"
-            :form="form"
-            :customer-id="form.values.customerId"
-            :totals="form.saved?.totals"
-            :totals-regime="form.saved?.vat_regime"
-            :tax-case="form.saved?.tax_case"
-            :formats="form.saved?.e_invoice"
-            :issue-label="t(issueTexts[kind].action)"
-            :issue-title="t(issueTexts[kind].title)"
-            :issue-text="t(issueTexts[kind].text)"
-            @reload="emit('reload')"
-          />
+            <DraftMore :form="form" @remove="deleting = true" />
+          </DraftSection>
         </div>
-      </template>
-    </CustomPageFrame>
+      </fieldset>
+    </DraftActions>
   </form>
 </template>

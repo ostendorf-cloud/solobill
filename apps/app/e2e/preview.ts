@@ -3,11 +3,10 @@
 // `task preview:web`: serves the built web app with the mock API and invented data, and prints an
 // address for every page. `--save <folder>` writes the pages as HTML files instead. README.md beside
 // this file says how to use it.
-import { execFile } from 'node:child_process'
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseArgs, promisify } from 'node:util'
+import { parseArgs } from 'node:util'
 import { chromium, type Page } from '@playwright/test'
 import { savedPage } from './saved-page.ts'
 import { startServers } from './servers.ts'
@@ -42,10 +41,15 @@ const pages: [string, string][] = [
   ['invoice-open', `${business}/invoices?invoice=${ids.invoice}`],
   ['draft-open', `${business}/invoices?invoice=${ids.draft}`],
   ['invoice-page', `${business}/invoices/${ids.invoice}`],
-  ['draft-page', `${business}/invoices/${ids.draft}`],
+  ['draft-page', `${business}/invoices/${ids.saved}`],
+  ['draft-preview', `${business}/invoices/${ids.saved}?view=preview`],
+  ['correction', `${business}/invoices/${ids.correction}`],
+  ['cancellation', `${business}/invoices/${ids.cancellation}`],
   ['invoice-new', `${business}/invoices/new`],
   ['import-pdfs', `${business}/import-pdfs?from=invoices`],
   ['quotes', `${business}/quotes`],
+  ['quote-new', `${business}/quotes/new`],
+  ['quote-draft', `${business}/quotes/${ids.proposal}`],
   ['customers', `${business}/customers`],
   ['bank', `${business}/bank`],
   ['bank-match', `${business}/bank/${ids.transaction}`],
@@ -66,7 +70,8 @@ const address = (locale: string, path: string) => `${app}/${locale}${path && `/$
 
 /** The styles with their fonts inside, and without motion, which a page would repeat when it opens. */
 async function styles(href: string): Promise<string> {
-  let css = await readFile(join(build, href), 'utf8')
+  // A style that the page loaded later has its whole address.
+  let css = await readFile(join(build, new URL(href, app).pathname), 'utf8')
   for (const url of new Set(
     [...css.matchAll(/url\(["']?([^"')]+\.woff2)["']?\)/g)].map((match) => match[1]!),
   )) {
@@ -78,49 +83,45 @@ async function styles(href: string): Promise<string> {
 }
 
 /** The page as the browser shows it, without its scripts and with its styles inside. */
-async function rendered(page: Page, url: string): Promise<string> {
-  if (url.includes('/expenses/new?receipt=')) {
-    await page.goto(url)
-    const receipt = new URL(url).searchParams.get('receipt')
-    if (receipt === ids.readable)
-      await page.getByRole('heading', { name: /^(From the e-invoice|Aus der E-Rechnung)$/ }).waitFor()
-    else await page.locator('canvas').waitFor()
-    if (receipt === ids.electronic) {
-      await page
-        .locator('input[type=date]')
-        .first()
-        .fill(new Date(Date.parse(values.today) - 3 * 86400000).toISOString().slice(0, 10))
-      await page.locator('select').nth(1).selectOption('it_costs')
-      await page.getByRole('button', { name: /^(Assign|Zuordnen)$/ }).waitFor()
-    }
-    const html = await page.evaluate(() => {
-      for (const canvas of document.querySelectorAll('canvas')) {
-        const image = new Image()
-        image.src = canvas.toDataURL()
-        image.style.cssText = canvas.style.cssText
-        canvas.replaceWith(image)
-      }
-      for (const input of document.querySelectorAll<HTMLInputElement>('input:not([type=file])'))
-        input.setAttribute('value', input.value)
-      for (const option of document.querySelectorAll('option'))
-        option.toggleAttribute('selected', option.selected)
-      return document.documentElement.outerHTML
-    })
-    return savedPage(page, html, styles)
-  }
-  const { stdout } = await promisify(execFile)(
-    chromium.executablePath(),
+async function rendered(page: Page, url: string, name: string): Promise<string> {
+  await page.goto(url, { waitUntil: 'networkidle' })
+  // PDF.js draws after the response arrives. A saved draft needs the finished page.
+  if (
     [
-      '--headless',
-      '--no-sandbox',
-      '--window-size=1440,1000',
-      '--virtual-time-budget=10000',
-      '--dump-dom',
-      url,
-    ],
-    { maxBuffer: 64 * 1024 * 1024 },
-  )
-  return savedPage(page, stdout, styles)
+      'draft-page',
+      'draft-preview',
+      'correction',
+      'cancellation',
+      'quote-draft',
+      'expense-plain',
+      'expense-match',
+    ].includes(name)
+  ) {
+    await page.locator('canvas').waitFor()
+  }
+  if (name === 'expense-xml') {
+    await page.getByRole('heading', { name: /^(From the e-invoice|Aus der E-Rechnung)$/ }).waitFor()
+  }
+  if (name === 'expense-match') {
+    const paid = new Date(Date.parse(values.today) - 3 * 86400000).toISOString().slice(0, 10)
+    await page.locator('input[type=date]').first().fill(paid)
+    await page.locator('select').nth(1).selectOption('it_costs')
+    await page.getByRole('button', { name: /^(Assign|Zuordnen)$/ }).waitFor()
+  }
+  await page.evaluate(() => {
+    for (const field of document.querySelectorAll('input')) field.defaultValue = field.value
+    for (const field of document.querySelectorAll('textarea')) field.defaultValue = field.value
+    for (const option of document.querySelectorAll('option')) option.defaultSelected = option.selected
+    // HTML has no place for what a canvas shows, so a picture stands there.
+    for (const canvas of document.querySelectorAll('canvas')) {
+      const image = new Image()
+      image.src = canvas.toDataURL()
+      image.className = canvas.className
+      image.style.cssText = canvas.style.cssText
+      canvas.replaceWith(image)
+    }
+  })
+  return savedPage(page, await page.content(), styles)
 }
 
 if (values.save) {
@@ -130,12 +131,12 @@ if (values.save) {
   const jobs = locales.flatMap((locale) =>
     pages.map(([name, path]) => async (page: Page) => {
       const file = join(folder, `${name}-${locale}.html`)
-      await writeFile(file, await rendered(page, address(locale, path)))
+      await writeFile(file, await rendered(page, address(locale, path), name))
       console.log(file)
     }),
   )
   const workers = Array.from({ length: 4 }, async () => {
-    const page = await browser.newPage()
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
     for (let job = jobs.shift(); job; job = jobs.shift()) await job(page)
   })
   await Promise.all(workers)

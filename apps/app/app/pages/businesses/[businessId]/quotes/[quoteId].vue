@@ -45,14 +45,15 @@ async function reload() {
 
 <template>
   <ViewFrame
-    :framed-form="editable"
+    :editor="editable"
     :title="title"
     :status="status"
     :error="error"
     :back="{ to: localePath(`/businesses/${businessId}/quotes`), label: t('nav.quotes') }"
     @retry="retry"
   >
-    <template v-if="quote && !editable" #actions>
+    <template v-if="editable" #actions><div id="draft-actions" /></template>
+    <template v-else-if="quote" #actions>
       <UiButton class="max-md:h-11" :disabled="busy" @click="pdf">
         <Download aria-hidden="true" />
         {{ quote.state === 'issued' ? t('invoices.download') : t('invoices.preview') }}

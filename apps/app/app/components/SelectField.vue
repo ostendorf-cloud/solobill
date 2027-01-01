@@ -3,6 +3,7 @@
 // A labeled select with a hint and an error. It is the native select, which works well on a phone.
 const props = defineProps<{
   label: string
+  labelHidden?: boolean
   options: { value: string; label: string }[]
   hint?: string
   error?: string
@@ -18,7 +19,7 @@ const describedBy = computed(
 </script>
 
 <template>
-  <FieldLayout :id="id" :label="label" :hint="hint" :error="error">
+  <FieldLayout :id="id" :label="label" :label-hidden="labelHidden" :hint="hint" :error="error">
     <UiNativeSelect
       :id="id"
       v-model="model"

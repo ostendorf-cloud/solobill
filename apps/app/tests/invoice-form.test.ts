@@ -7,7 +7,10 @@ import {
   dueDay,
   emptyLine,
   emptyQuote,
+  addMonths,
   invoiceValues,
+  missingToPrint,
+  wholeMonth,
   toInvoiceInput,
   toQuoteInput,
   taxCasesFor,
@@ -199,4 +202,45 @@ it('previews payment dates across leap day in the document language', () => {
   expect(expandTerms('{days} Tage bis {due_date}', 2, day, 'de-DE')).toBe('2 Tage bis 01.03.2028')
   expect(expandTerms('Pay by {due_date}', 2, day, 'en-US')).toBe('Pay by 1 March 2028')
   expect(expandTerms('Cash', undefined, '', 'en-US')).toBe('Cash')
+})
+
+describe('the texts around the lines', () => {
+  it('sends an empty introduction, which clears the saved one', () => {
+    const values = filled()
+    expect(toInvoiceInput(values, 'standard', 'de-DE').input).toMatchObject({ introduction: '', notes: '' })
+    values.introduction = ' Hallo '
+    values.notes = ' Danke '
+    expect(toInvoiceInput(values, 'standard', 'de-DE').input).toMatchObject({
+      introduction: 'Hallo',
+      notes: 'Danke',
+    })
+  })
+})
+
+describe('missingToPrint', () => {
+  it('names what a page needs, by the kind of document', () => {
+    const values = { ...filled(), validUntil: '' }
+    expect(Object.keys(missingToPrint(values, 'invoice'))).toEqual(['service_period'])
+    expect(Object.keys(missingToPrint(values, 'quote'))).toEqual(['valid_until'])
+    values.serviceFrom = '2026-12-01'
+    values.lines.push(emptyLine())
+    expect(Object.keys(missingToPrint(values, 'invoice'))).toEqual([
+      'lines[1].description',
+      'lines[1].unit_price_cents',
+    ])
+    values.lines = []
+    expect(Object.keys(missingToPrint(values, 'invoice'))).toEqual(['lines'])
+    expect(missingToPrint({ lines: [] }, 'cancellation')).toEqual({})
+  })
+})
+
+describe('the months of a service', () => {
+  it('knows a whole month from other days', () => {
+    expect(wholeMonth('2028-02-01', '2028-02-29')).toBe('2028-02')
+    expect(wholeMonth('2026-02-01', '2026-02-27')).toBeNull()
+    expect(wholeMonth('2026-01-01', '2026-02-28')).toBeNull()
+    expect(wholeMonth('', '')).toBeNull()
+    expect(addMonths('2026-12', 1)).toBe('2027-01')
+    expect(addMonths('2027-01', -2)).toBe('2026-11')
+  })
 })

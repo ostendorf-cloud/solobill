@@ -47,6 +47,12 @@ function clock(day: string): string {
   return `<script>{const offset=${offset};globalThis.Date=new Proxy(Date,{construct:(D,a,N)=>Reflect.construct(D,a.length?a:[D.now()+offset],N),apply:(D)=>new D(D.now()+offset).toString(),get:(D,k)=>k==='now'?()=>D.now()+offset:Reflect.get(D,k)})}</script>`
 }
 
+/**
+ * Gives every canvas its picture as a background too. A saved page has no scripts and would show an
+ * empty canvas otherwise.
+ */
+const canvasPictures = `<script>new MutationObserver((changes)=>{for(const change of changes)for(const node of change.addedNodes){if(node instanceof HTMLCanvasElement&&node.width)node.style.background='url('+node.toDataURL()+') 0 0 / 100% 100%'}}).observe(document,{childList:true,subtree:true})</script>`
+
 /** The policy of a page: the hashes of its inline scripts and styles, and no other origin. */
 function policy(html: string): string {
   const hashes = (tag: string) =>
@@ -106,7 +112,7 @@ createServer(async (request, response) => {
   }
   const html = extname(file) === '.html'
   if (html && process.env.E2E_TODAY)
-    content = content.toString().replace('<head>', `<head>${clock(process.env.E2E_TODAY)}`)
+    content = content.toString().replace('<head>', `<head>${clock(process.env.E2E_TODAY)}${canvasPictures}`)
   response.writeHead(200, {
     'Content-Type': types[extname(file)] ?? 'application/octet-stream',
     ...(html && process.env.E2E_SIGNED_IN

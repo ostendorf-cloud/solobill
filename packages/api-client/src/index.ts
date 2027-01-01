@@ -219,6 +219,8 @@ export const manualAmountKeys = [
 export class ApiError extends Error {
   readonly status: number
   readonly problem: Problem | Schemas['AccountProblem'] | null
+  /** The seconds after which the API takes the request again, or null when it named none. */
+  readonly retryAfter: number | null
 
   /** The stable name of the error, or null when the API sent no problem. */
   get code(): ErrorCode | Schemas['AccountProblem']['code'] | null {
@@ -230,11 +232,17 @@ export class ApiError extends Error {
     return this.problem && 'errors' in this.problem ? (this.problem.errors ?? []) : []
   }
 
-  constructor(status: number, message: string, problem: ApiError['problem']) {
+  constructor(
+    status: number,
+    message: string,
+    problem: ApiError['problem'],
+    retryAfter: number | null = null,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.problem = problem
+    this.retryAfter = retryAfter
   }
 }
 
@@ -251,10 +259,11 @@ function isAccountProblem(value: unknown): value is Schemas['AccountProblem'] {
 }
 
 /** Maps a failed response body to a typed error. A body that is no problem keeps only the status. */
-export function toApiError(status: number, body: unknown): ApiError {
-  if (isProblem(body)) return new ApiError(status, body.title, body)
-  if (isAccountProblem(body)) return new ApiError(status, body.detail, body)
-  return new ApiError(status, `Request failed with status ${status}`, null)
+export function toApiError(status: number, body: unknown, retryAfter: string | null = null): ApiError {
+  const seconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : null
+  if (isProblem(body)) return new ApiError(status, body.title, body, seconds)
+  if (isAccountProblem(body)) return new ApiError(status, body.detail, body, seconds)
+  return new ApiError(status, `Request failed with status ${status}`, null, seconds)
 }
 
 export interface ClientOptions {
@@ -304,7 +313,7 @@ export function createApiClient(options: ClientOptions) {
       } catch {
         body = null
       }
-      throw toApiError(response.status, body)
+      throw toApiError(response.status, body, response.headers.get('Retry-After'))
     },
   }
   client.use(guard)

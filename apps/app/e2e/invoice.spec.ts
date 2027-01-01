@@ -11,6 +11,12 @@ async function navigate(page: Page, name: string) {
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click()
 }
 
+/** Takes a single day, which is not one of the months to choose from. */
+async function serviceOn(page: Page, day: string) {
+  await page.getByRole('combobox', { name: 'Service' }).selectOption('other')
+  await page.getByLabel('Service date from').fill(day)
+}
+
 test.use({ allowStatuses: [401, 400] })
 // The long path checks every view with axe in both color modes.
 test.describe.configure({ timeout: 90_000 })
@@ -70,14 +76,14 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await page.getByRole('textbox', { name: 'Quantity' }).fill('2.5')
   await page.getByRole('textbox', { name: 'Unit price (EUR)' }).fill('90')
   await expectAccessible(page)
-  await page.getByRole('button', { name: 'Save draft' }).click()
+  await page.getByRole('button', { name: 'Keep as draft' }).click()
 
   await expect(page.getByRole('heading', { level: 1, name: 'Draft invoice' })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('€267.75')
   await expectAccessible(page)
 
   // Issuing names what the invoice and the business still lack.
-  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await expectAccessible(page)
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click()
   const alert = page.getByRole('alert').filter({ hasText: 'cannot be issued yet' })
@@ -92,14 +98,15 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await navigate(page, 'Invoices')
   await page.getByRole('link', { name: /Beispiel GmbH/ }).click()
   await page.getByRole('link', { name: 'Edit draft' }).click()
-  await page.getByLabel('Service date from').fill('2026-03-01')
+  await serviceOn(page, '2026-03-01')
 
-  // The preview saves the unsaved change first.
+  // The download saves the unsaved change first.
+  await page.getByRole('button', { name: 'More details' }).click()
   const update = page.waitForResponse(
     (response) => response.request().method() === 'PUT' && response.url().includes('/invoices/'),
   )
   const preview = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Preview PDF' }).click()
+  await page.getByRole('button', { name: 'Download PDF' }).click()
   expect((await preview).suggestedFilename()).toBe('entwurf.pdf')
 
   const saved = await (await update).json()
@@ -113,11 +120,11 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
     }),
   )
   const issue = page.waitForRequest('**/issue')
-  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click()
   expect((await issue).postDataJSON().revision).toBe(saved.revision)
   await expect(page.getByRole('heading', { level: 1, name: 'Invoice RE-20260001' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Save draft' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Keep as draft' })).toHaveCount(0)
   await expectAccessible(page)
 
   if (page.viewportSize()!.width < 768) await page.getByRole('button', { name: 'Document preview' }).click()
@@ -143,15 +150,16 @@ test('German input is read as German and unsaved input is not lost silently', as
   await page.goto(`/de-DE/businesses/${ids.business}/invoices/${ids.invoice}`)
   await expect(page.getByRole('textbox', { name: 'Menge' })).toHaveValue('2,5')
   await page.getByRole('textbox', { name: 'Einzelpreis (EUR)' }).fill('1.5')
-  await page.getByRole('button', { name: 'Entwurf speichern' }).click()
+  await page.getByRole('button', { name: 'Als Entwurf behalten' }).click()
   await expect(page.getByRole('textbox', { name: 'Einzelpreis (EUR)' })).toBeFocused()
   await page.getByRole('textbox', { name: 'Einzelpreis (EUR)' }).fill('1.000,50')
   await page.getByRole('link', { name: 'Rechnungen' }).first().click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Abbrechen' }).click()
-  await page.getByRole('button', { name: 'Entwurf speichern' }).click()
+  await page.getByRole('button', { name: 'Als Entwurf behalten' }).click()
   await expect(page.getByRole('main')).toContainText('2.976,49 €')
   await expectAccessible(page)
 
+  await page.getByRole('button', { name: 'Weitere Angaben' }).click()
   await page.getByRole('button', { name: 'Entwurf löschen' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Entwurf löschen' }).click()
   await expect(page.getByText('Noch keine Rechnungen')).toBeVisible()
@@ -170,25 +178,30 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
   await expectAccessible(page)
   await page.getByRole('link', { name: 'New quote' }).first().click()
   await page.getByRole('combobox', { name: 'Customer', exact: true }).selectOption({ label: 'Beispiel GmbH' })
+  await page.getByRole('button', { name: 'More details' }).click()
   await page.getByLabel('Valid until').fill('2026-04-30')
   await page.getByRole('textbox', { name: 'Description' }).fill('Consulting')
   await page.getByRole('textbox', { name: 'Quantity' }).fill('10')
   await page.getByRole('textbox', { name: 'Unit price (EUR)' }).fill('100')
+  await page.getByRole('button', { name: 'More for line 1' }).click()
   await page.getByRole('combobox', { name: 'Line discount' }).selectOption('percent')
   await page.getByRole('textbox', { name: 'Discount in percent' }).fill('10')
+  await page.getByRole('button', { name: 'Introduction, closing text and discount' }).click()
   await page.getByRole('combobox', { name: 'Discount on the whole document' }).selectOption('amount')
   await page.getByRole('textbox', { name: 'Discount (EUR)' }).fill('100')
   await page.getByLabel('Reason for line discount').fill('Volume')
   await page.getByLabel('Reason for document discount').fill('Loyalty')
   await expectAccessible(page)
-  await page.getByRole('button', { name: 'Save draft' }).click()
+  await page.getByRole('button', { name: 'Keep as draft' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Draft quote' })).toBeVisible()
+  await page.getByRole('button', { name: 'More for line 1' }).click()
   await expect(page.getByLabel('Reason for line discount')).toHaveValue('Volume')
+  await page.getByRole('button', { name: 'Introduction, closing text and discount' }).click()
   await page.getByLabel('Reason for document discount').fill('Returning customer')
-  await page.getByRole('button', { name: 'Save draft' }).click()
+  await page.getByRole('button', { name: 'Keep as draft' }).click()
   await expect(page.getByRole('main')).toContainText('€952.00')
   await expectAccessible(page)
-  await page.getByRole('button', { name: 'Issue quote' }).click()
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue quote' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Quote AN-20260001' })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('Discount 10%')
@@ -207,8 +220,8 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
   await page.getByRole('button', { name: 'Create invoice' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Draft invoice' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Made from quote AN-20260001' })).toBeVisible()
-  await page.getByLabel('Service date from').fill('2026-03-01')
-  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  await serviceOn(page, '2026-03-01')
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Invoice RE-20260001' })).toBeVisible()
   await expectAccessible(page)
@@ -223,7 +236,7 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
   await expect(page.getByRole('main')).toContainText('the date of the corrected invoice')
   await expect(page.getByRole('main')).not.toContainText('Today it is')
   await page.getByRole('textbox', { name: 'Quantity' }).fill('8')
-  await page.getByRole('button', { name: 'Issue correction' }).click()
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue correction' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Correction RE-20260001-1' })).toBeVisible()
   await expectAccessible(page)
@@ -236,7 +249,7 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
   await expect(page.getByRole('heading', { level: 1, name: 'Draft cancellation' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Description' })).toHaveCount(0)
   await expectAccessible(page)
-  await page.getByRole('button', { name: 'Issue cancellation' }).click()
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await expect(page.getByRole('alertdialog')).toContainText('canceled in full. This cannot be undone.')
   await expectAccessible(page)
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue cancellation' }).click()
@@ -255,8 +268,8 @@ test('payments, a write-off and other income', async ({ page, context, request }
   await request.post(`${apiOrigin}/__mock/tax-number`)
   await signIn(context)
   await page.goto(`/en-US/businesses/${ids.business}/invoices/${ids.invoice}`)
-  await page.getByLabel('Service date from').fill('2026-03-01')
-  await page.getByRole('button', { name: 'Issue invoice' }).click()
+  await serviceOn(page, '2026-03-01')
+  await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Invoice RE-20260001' })).toBeVisible()
   await expect(page.getByText('No payment yet')).toBeVisible()
@@ -397,8 +410,8 @@ test.describe('mail request recovery', () => {
       await route.fulfill({ json: row })
     })
     await page.goto(`/en-US/businesses/${ids.business}/invoices/${ids.invoice}`)
-    await page.getByLabel('Service date from').fill('2026-03-01')
-    await page.getByRole('button', { name: 'Issue invoice' }).click()
+    await serviceOn(page, '2026-03-01')
+    await page.getByRole('button', { name: 'Issue', exact: true }).click()
     await page.getByRole('alertdialog').getByRole('button', { name: 'Issue invoice' }).click()
     await page.getByRole('button', { name: 'Email and history' }).press('Enter')
     await page.getByLabel('Recipient', { exact: true }).fill('buyer@example.org')
@@ -480,7 +493,7 @@ test.describe('write recovery', () => {
       const path = `/businesses/${ids.business}/${draft ? 'invoices/' + ids.invoice : 'customers/' + ids.customer}`
       await page.goto('/en-US' + path)
       const field = page.getByRole('textbox', { name: draft ? 'Subject' : 'Name', exact: true })
-      const save = page.getByRole('button', { name: draft ? 'Save draft' : 'Save customer' })
+      const save = page.getByRole('button', { name: draft ? 'Keep as draft' : 'Save customer' })
       const reference = page.getByLabel('Buyer reference', { exact: true })
       const customerFields = draft
         ? []
@@ -512,7 +525,7 @@ test.describe('write recovery', () => {
       try {
         await expect(field).toBeDisabled()
         for (const control of customerFields) await expect(control).toBeDisabled()
-        if (draft) await expect(page.getByRole('button', { name: 'Add line' })).toBeDisabled()
+        if (draft) await expect(page.getByRole('button', { name: 'Line', exact: true })).toBeDisabled()
       } finally {
         gate.resolve(null)
       }
@@ -537,7 +550,7 @@ test.describe('write recovery', () => {
       await expect(field).toHaveValue('Later edit')
       if (!draft) await expect(reference).toHaveValue('PO-42')
       if (second) {
-        await second.getByRole('button', { name: 'Save draft' }).click()
+        await second.getByRole('button', { name: 'Keep as draft' }).click()
         await expect(second.getByRole('button', { name: 'Load the draft again' })).toBeVisible()
         await expect(second.getByLabel('Subject', { exact: true })).toHaveValue('Other tab')
       }
