@@ -897,7 +897,7 @@ func (m *accountMailbox) token(t *testing.T, purpose accounts.MailPurpose) objec
 
 func (m *accountMailbox) fixture(t *testing.T) *fixture {
 	t.Helper()
-	return accountFixture(t, 0, &accounts.MailConfig{Mail: m, Submit: m.submit})
+	return accountFixture(t, 0, &accounts.MailConfig{Mail: m, Submit: m.submit}, time.Time{})
 }
 
 func TestDeletionByMail(t *testing.T) {
@@ -980,7 +980,7 @@ func TestConfirmDeletionOfAnotherSession(t *testing.T) {
 
 func TestDeleteSoleBusiness(t *testing.T) {
 	t.Parallel()
-	f := newFixture(t)
+	f := newClosingFixture(t)
 	owner := f.person(ada).taxed()
 	invoice := owner.issue(owner.draft(1900))
 	owner.pay(invoice, invoice.Totals.GrossCents)

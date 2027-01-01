@@ -189,7 +189,7 @@ func TestImportBodyLimit(t *testing.T) {
 }
 
 func TestFiledFiguresAndClose(t *testing.T) {
-	f := newFixture(t)
+	f := newClosingFixture(t)
 	s := f.person(ada).shop()
 	b := s.books()
 	b.earned("2025-03-01", "small_business_income", 0, 10000)

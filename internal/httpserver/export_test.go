@@ -63,7 +63,7 @@ func records(t *testing.T, content string) []map[string]string {
 }
 
 func TestTheExport(t *testing.T) {
-	f := newFixture(t)
+	f := newClosingFixture(t)
 	owner := f.person(ada).taxed()
 	invoice := owner.issue(owner.draft(1900))
 	owner.pay(invoice, invoice.Totals.GrossCents)

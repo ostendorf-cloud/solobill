@@ -197,7 +197,7 @@ func TestASmallBusinessCountsGross(t *testing.T) {
 }
 
 func TestClosingAndReopeningAYear(t *testing.T) {
-	f := newFixture(t)
+	f := newClosingFixture(t)
 	owner := f.person(ada).taxed()
 	member := books{shop: shop{person: owner.join("member@example.com", "member"), id: owner.id, base: owner.base}, account: owner.account}
 	invoice := owner.issue(owner.draft(1900))
@@ -205,8 +205,7 @@ func TestClosingAndReopeningAYear(t *testing.T) {
 	owner.receipt("loose.pdf", aPDF)
 	purchase := owner.bought("2025-06-01", 1900, 11900)
 
-	current := f.clock.Now().Year()
-	wantStrings(t, blockers(owner.check(current)), "too_early")
+	wantStrings(t, blockers(owner.check(2026)), "too_early")
 	wantStrings(t, blockers(owner.check(2023)), "no_checked_mapping")
 	check := owner.check(2025)
 	wantStrings(t, blockers(check), "asset_entry_missing")
@@ -275,7 +274,7 @@ func TestClosingAndReopeningAYear(t *testing.T) {
 
 // The transfers of the asset schedule are the amounts of the statement of the same year.
 func TestTheAssetSchedule(t *testing.T) {
-	f := newFixture(t)
+	f := newClosingFixture(t)
 	owner := f.person(ada).taxed()
 	owner.record(older("linear", "2024-07-01", 36, 360000, 2025, 300000))
 	laptop := owner.record(fromPurchase("linear", "2025-03-01", 36, owner.bought("2025-03-01", 1900, 119000), 119000))

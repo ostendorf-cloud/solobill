@@ -212,12 +212,22 @@ func newFixture(t *testing.T, change ...func(*httpserver.Options)) *fixture {
 	return newFixtureWithPool(t, 0, change...)
 }
 
-// newFixtureWithPool is newFixture with a number of connections, 0 for the default of pgx.
-func newFixtureWithPool(t *testing.T, conns int32, change ...func(*httpserver.Options)) *fixture {
-	return accountFixture(t, conns, nil, change...)
+func newFixtureAt(t *testing.T, at time.Time) *fixture {
+	t.Helper()
+	return accountFixture(t, 0, nil, at)
 }
 
-func accountFixture(t *testing.T, conns int32, mail *accounts.MailConfig, change ...func(*httpserver.Options)) *fixture {
+func newClosingFixture(t *testing.T) *fixture {
+	t.Helper()
+	return newFixtureAt(t, time.Date(2026, time.January, 11, 12, 0, 0, 0, time.UTC))
+}
+
+// newFixtureWithPool is newFixture with a number of connections, 0 for the default of pgx.
+func newFixtureWithPool(t *testing.T, conns int32, change ...func(*httpserver.Options)) *fixture {
+	return accountFixture(t, conns, nil, time.Time{}, change...)
+}
+
+func accountFixture(t *testing.T, conns int32, mail *accounts.MailConfig, at time.Time, change ...func(*httpserver.Options)) *fixture {
 	t.Helper()
 	database := dbtest.NewMigrated(t)
 	config, err := pgxpool.ParseConfig(database.App)
@@ -235,6 +245,12 @@ func accountFixture(t *testing.T, conns int32, mail *accounts.MailConfig, change
 	}
 	t.Cleanup(pool.Close)
 	f := &fixture{t: t, clock: &clock{}, logs: &lockedBuffer{}, database: database.Owner, conns: int(pool.Config().MaxConns), queries: queries}
+	authClock := f.clock
+	if !at.IsZero() {
+		f.clock.Advance(at.Sub(f.clock.Now()))
+		// The OIDC stub timestamps its tokens with the wall clock.
+		authClock = &clock{}
+	}
 	stub, err := oidcstub.New(oidcstub.Options{
 		ClientID: "solobill", ClientSecret: "stub-secret", RedirectURLs: []string{appURL + auth.CallbackPath},
 	})
@@ -253,7 +269,7 @@ func accountFixture(t *testing.T, conns int32, mail *accounts.MailConfig, change
 			return connections.EndConsents(ctx, b, user, whole, accepted)
 		},
 		Pool: pool, Logger: logger, Issuer: server.URL, ClientID: "solobill", ClientSecret: "stub-secret", ProviderName: "Stub", ProviderKind: "keycloak",
-		AllowedEmails: []string{ada, bob, "third@example.com"}, AppURL: appURL, SessionTTL: 800 * 24 * time.Hour, Now: f.clock.Now,
+		AllowedEmails: []string{ada, bob, "third@example.com"}, AppURL: appURL, SessionTTL: 800 * 24 * time.Hour, Now: authClock.Now,
 		Keys: auth.Keys{Current: "1", ByName: map[string][]byte{"1": bytes.Repeat([]byte("k"), 32)}}, Transport: f.provider.Transport,
 	})
 	if err != nil {
