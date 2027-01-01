@@ -233,26 +233,33 @@ func TestMarks(t *testing.T) {
 	refused(s.person, http.MethodPost, mark, object{"mark": "private"}, http.StatusConflict, gen.Conflict)
 }
 
-// A closed year takes neither the booking nor its match, and an existing booking is still matched.
 func TestMatchingInAClosedYear(t *testing.T) {
-	f := newFixture(t)
-	s := f.person(ada).taxed()
-	year := time.Now().Year() - 1
-	day := strconv.Itoa(year) + "-06-01"
-	income := object{
-		"description": "d", "category": "vat_refund", "vat_rate_permyriad": 0, "gross_cents": 100, "payment_date": day, "money_account_id": s.account,
+	for _, now := range []time.Time{
+		time.Date(2027, time.January, 1, 12, 0, 0, 0, time.UTC),
+		time.Date(2027, time.January, 11, 12, 0, 0, 0, time.UTC),
+		time.Date(2027, time.December, 31, 12, 0, 0, 0, time.UTC),
+		time.Date(2028, time.February, 29, 12, 0, 0, 0, time.UTC),
+	} {
+		t.Run(now.Format(time.DateOnly), func(t *testing.T) {
+			f := newFixtureAt(t, now)
+			s := f.person(ada).taxed()
+			const day = "2025-06-01"
+			income := object{
+				"description": "d", "category": "vat_refund", "vat_rate_permyriad": 0, "gross_cents": 100, "payment_date": day, "money_account_id": s.account,
+			}
+			old := call[gen.Booking](s.person, http.MethodPost, s.base+"/other-income", income, http.StatusCreated)
+			s.importCSV(bankLine(day, "1.00", "x", "old"), bankLine(day, "1.00", "x", "again"))
+			s.closeYear(2025)
+			first, second := s.transaction("old"), s.transaction("again")
+			refused(s.person, http.MethodPost, s.base+"/other-income", with(income, first), http.StatusConflict, gen.YearClosed)
+			s.rest(first, "100 open none")
+			if d := s.detail(first); len(d.Bookings) != 0 {
+				t.Errorf("bookings = %+v", d.Bookings)
+			}
+			s.match(old, second)
+			s.rest(second, "0 settled none")
+		})
 	}
-	old := call[gen.Booking](s.person, http.MethodPost, s.base+"/other-income", income, http.StatusCreated)
-	s.importCSV(bankLine(day, "1.00", "x", "old"), bankLine(day, "1.00", "x", "again"))
-	s.closeYear(year)
-	first, second := s.transaction("old"), s.transaction("again")
-	refused(s.person, http.MethodPost, s.base+"/other-income", with(income, first), http.StatusConflict, gen.YearClosed)
-	s.rest(first, "100 open none")
-	if d := s.detail(first); len(d.Bookings) != 0 {
-		t.Errorf("bookings = %+v", d.Bookings)
-	}
-	s.match(old, second)
-	s.rest(second, "0 settled none")
 }
 
 func TestBankFilesOverHTTP(t *testing.T) {

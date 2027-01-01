@@ -49,7 +49,7 @@ func TestPaymentChoices(t *testing.T) {
 }
 
 func TestAtomicCashIssue(t *testing.T) {
-	f := newFixture(t)
+	f := newClosingFixture(t)
 	s := f.person(ada).taxed()
 	list := call[gen.PaymentTerms](s.person, http.MethodGet, s.base+"/payment-terms", nil, 200)
 	input := s.twoRates(700, 1900)
@@ -127,7 +127,7 @@ func TestTermPreferences(t *testing.T) {
 }
 
 func TestQuotePreferenceAndMidnightIssue(t *testing.T) {
-	f := newFixture(t)
+	f := newFixtureAt(t, time.Date(2027, time.December, 31, 12, 0, 0, 0, time.UTC))
 	s := f.person(ada).shop()
 	terms := call[gen.PaymentTerms](s.person, http.MethodGet, s.base+"/payment-terms", nil, 200)
 	preferred := terms.Items[1].Id

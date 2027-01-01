@@ -639,7 +639,7 @@ func TestReceiptPreservesPurchaseAndMatch(t *testing.T) {
 }
 
 func TestCompetingReceiptChangesAndClose(t *testing.T) {
-	f := newFixture(t)
+	f := newClosingFixture(t)
 	b := f.person(ada).taxed()
 	initial := b.spent("2025-03-02", "goods", 1900, 1190)
 	path := b.base + "/bookings/" + initial.Id.String()
