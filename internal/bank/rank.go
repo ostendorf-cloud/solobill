@@ -52,7 +52,7 @@ func prepare(open []invoice.OpenInvoice) *candidates {
 	for i := range open {
 		c.names[i] = plain(open[i].CustomerName)
 		for _, n := range open[i].Numbers {
-			c.numbers.add(numberLetters(n), i)
+			c.numbers.add(numberLetters(n), i, open[i].OpenCents)
 		}
 		amount := open[i].OpenCents
 		if c.amounts[amount] == nil {
@@ -86,11 +86,17 @@ func (c *candidates) rank(t Row, bookings []bookkeeping.Booking) []ranked {
 
 // first returns the first suggestion of rank, or nil. It looks up the one invoice that can come
 // first, so the work does not grow with the number of the invoices times that of the transactions.
-func (c *candidates) first(t Row, bookings []bookkeeping.Booking) *ranked {
-	numbered := c.numbered(t)
-	list := []int{}
-	if i := c.leading(t, len(bookings) > 0, numbered); i >= 0 {
-		list = append(list, i)
+// The booking is the first one, or nil.
+func (c *candidates) first(t Row, booking *bookkeeping.Booking) *ranked {
+	var bookings []bookkeeping.Booking
+	if booking != nil {
+		bookings = []bookkeeping.Booking{*booking}
+	}
+	var list, numbered []int
+	if i := c.leadingNumber(t); i >= 0 {
+		list, numbered = []int{i}, []int{i}
+	} else if i := c.leading(t, booking != nil); i >= 0 {
+		list = []int{i}
 	}
 	found := c.order(t, bookings, list, numbered)
 	if len(found) == 0 {
@@ -99,13 +105,30 @@ func (c *candidates) first(t Row, bookings []bookkeeping.Booking) *ranked {
 	return &found[0]
 }
 
-// leading returns the invoice that comes before all the others, -1 when none has a reason or a
-// booking comes first.
-func (c *candidates) leading(t Row, booked bool, numbered []int) int {
-	if len(numbered) > 0 {
-		exact := slices.IndexFunc(numbered, func(i int) bool { return c.open[i].OpenCents == t.RestCents })
-		return numbered[max(exact, 0)]
+// leadingNumber returns the first invoice that the purpose names, one with the amount before the
+// others, -1 for none.
+func (c *candidates) leadingNumber(t Row) int {
+	if !concernsInvoices(t) {
+		return -1
 	}
+	exact, first := -1, -1
+	for at := range c.numbers.in(letters(t.Purpose)) {
+		if i, ok := at.exact[t.RestCents]; ok && (exact < 0 || i < exact) {
+			exact = i
+		}
+		if list := at.open(t.RestCents < 0); len(list) > 0 && (first < 0 || list[0] < first) {
+			first = list[0]
+		}
+	}
+	if exact >= 0 {
+		return exact
+	}
+	return first
+}
+
+// leading returns the invoice that comes before all the others when the purpose names none, -1 when
+// none has a reason or a booking comes first.
+func (c *candidates) leading(t Row, booked bool) int {
 	if booked || !concernsInvoices(t) {
 		return -1
 	}
@@ -127,7 +150,15 @@ func (c *candidates) numbered(t Row) []int {
 	if !concernsInvoices(t) {
 		return nil
 	}
-	return slices.DeleteFunc(c.numbers.in(letters(t.Purpose)), func(i int) bool { return !fits(c.open[i], t.RestCents < 0) })
+	out, seen := []int{}, map[*numberTree]bool{}
+	for at := range c.numbers.in(letters(t.Purpose)) {
+		if !seen[at] {
+			seen[at] = true
+			out = append(out, at.open(t.RestCents < 0)...)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // order ranks the invoices of a list, and the bookings.
@@ -297,12 +328,23 @@ func parts(name string) iter.Seq[part] {
 // numberTree holds the prepared numbers of the documents, one letter at each step.
 type numberTree struct {
 	next map[rune]*numberTree
-	// open are the invoices whose number ends here.
-	open []int
+	// incoming and refunds are the invoices whose number ends here, in their order. Many may, because
+	// numbers that differ only in case or separators end at one place.
+	incoming, refunds []int
+	// exact is the first one of each open amount.
+	exact map[int64]int
 }
 
-func (n *numberTree) add(number []letter, i int) {
-	if len(number) == 0 {
+// open returns the invoices whose number ends here and that wait for money, or for a refund.
+func (n *numberTree) open(refund bool) []int {
+	if refund {
+		return n.refunds
+	}
+	return n.incoming
+}
+
+func (n *numberTree) add(number []letter, i int, cents int64) {
+	if len(number) == 0 || cents == 0 {
 		return
 	}
 	for _, l := range number {
@@ -314,29 +356,39 @@ func (n *numberTree) add(number []letter, i int) {
 		}
 		n = n.next[l.r]
 	}
-	n.open = append(n.open, i)
+	if cents > 0 {
+		n.incoming = append(n.incoming, i)
+	} else {
+		n.refunds = append(n.refunds, i)
+	}
+	if n.exact == nil {
+		n.exact = map[int64]int{}
+	}
+	if _, ok := n.exact[cents]; !ok {
+		n.exact[cents] = i
+	}
 }
 
-// in returns the invoices whose number is in a text, in their order: without case, with at most 3
-// separators between two of its characters, and with no letter or digit right before or after it.
-func (n *numberTree) in(text []letter) []int {
-	out := []int{}
-	for start := range text {
-		if start > 0 && text[start].gap == 0 {
-			continue
-		}
-		at := n
-		for i := start; i < len(text) && (i == start || text[i].gap <= 3); i++ {
-			if at = at.next[text[i].r]; at == nil {
-				break
+// in returns the places where a number in a text ends, one again each time the text names it: without
+// case, with at most 3 separators between two of its characters, and with no letter or digit right
+// before or after it.
+func (n *numberTree) in(text []letter) iter.Seq[*numberTree] {
+	return func(yield func(*numberTree) bool) {
+		for start := range text {
+			if start > 0 && text[start].gap == 0 {
+				continue
 			}
-			if i+1 == len(text) || text[i+1].gap > 0 {
-				out = append(out, at.open...)
+			at := n
+			for i := start; i < len(text) && (i == start || text[i].gap <= 3); i++ {
+				if at = at.next[text[i].r]; at == nil {
+					break
+				}
+				if at.exact != nil && (i+1 == len(text) || text[i+1].gap > 0) && !yield(at) {
+					return
+				}
 			}
 		}
 	}
-	slices.Sort(out)
-	return slices.Compact(out)
 }
 
 // letter is a letter or digit of a text in one case, with how many other characters are before it.

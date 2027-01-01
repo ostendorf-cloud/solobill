@@ -452,11 +452,9 @@ func (s *Service) Transaction(ctx context.Context, businessID, user, id uuid.UUI
 				return err
 			}
 		}
-		found, err := bookkeeping.Unmatched(ctx, q, businessID, []uuid.UUID{id}, maxDays)
-		if err != nil {
+		if bookings, err = bookkeeping.Unmatched(ctx, q, businessID, id, maxDays); err != nil {
 			return err
 		}
-		bookings = found[id]
 		return bookkeeping.WithLines(ctx, q, businessID, bookings)
 	})
 	if err != nil {

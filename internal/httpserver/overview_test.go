@@ -15,6 +15,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/bank"
+	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 )
 
@@ -374,6 +376,100 @@ FROM documents d, generate_series(1, $2::integer) n WHERE d.id = $1`, first.Id, 
 	// Sorting a page may read all of them, and so may looking up the corrections.
 	if read < 200 || read > 5*many {
 		t.Errorf("read %d documents of %d", read, many)
+	}
+}
+
+// TestReadingTheOpenTransactionsReadsEachBookingOnce counts the bookings that the database reads when
+// many of them and many transactions have one amount on near days. Joining each pair reads many times
+// more.
+func TestReadingTheOpenTransactionsReadsEachBookingOnce(t *testing.T) {
+	const many = 1_000
+	f := newFixtureAt(t, time.Date(2026, time.June, 1, 12, 0, 0, 0, time.UTC))
+	s := f.person(ada).shop().books()
+	today := f.today()
+	s.importCSV(bankLine(today, "-7.00", "Shop", "copied"), bankLine(today, "-7.00", "Shop", "settled"), bankLine(today, "7.00", "Shop", "back"))
+	// Neither a matched booking nor a reversed one nor its reversal stands for a transaction.
+	copied := s.spent(today, "goods", 0, 700)
+	s.match(s.spent(today, "goods", 0, 700), s.transaction("settled"))
+	s.reverse(s.spent(today, "goods", 0, 700))
+	owner, err := pgx.Connect(t.Context(), f.database)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = owner.Close(t.Context()) }()
+	var business uuid.UUID
+	if err := owner.QueryRow(t.Context(), "SELECT business_id FROM bookings WHERE id = $1", copied.Id).Scan(&business); err != nil {
+		t.Fatal(err)
+	}
+	// Booking each one takes long, so these are copies.
+	if _, err := owner.Exec(t.Context(), `WITH ids AS MATERIALIZED (
+    SELECT n, gen_random_uuid() AS id FROM generate_series(1, $2::integer) n
+), copies AS (
+    INSERT INTO bookings
+    SELECT (jsonb_populate_record(b, jsonb_build_object('id', ids.id, 'payment_date', b.payment_date - ids.n % 20))).*
+    FROM bookings b, ids WHERE b.id = $1
+)
+INSERT INTO booking_lines
+SELECT (jsonb_populate_record(l, jsonb_build_object('id', gen_random_uuid(), 'booking_id', ids.id))).* FROM booking_lines l, ids WHERE l.booking_id = $1`, copied.Id, many); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := owner.Exec(t.Context(), `INSERT INTO bank_transactions
+SELECT (jsonb_populate_record(t, jsonb_build_object('id', gen_random_uuid(), 'source_key', sha256(n::text::bytea), 'booking_date', t.booking_date - n % 40))).*
+FROM bank_transactions t, generate_series(1, $2::integer) n WHERE t.id = $1`, s.transaction("copied").Id, many); err != nil {
+		t.Fatal(err)
+	}
+
+	app, err := pgx.Connect(t.Context(), f.app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = app.Close(t.Context()) }()
+	tx, err := app.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(t.Context()) }()
+	if _, err := tx.Exec(t.Context(), "SELECT set_config('app.business_id', $1, true)", business.String()); err != nil {
+		t.Fatal(err)
+	}
+	q := sqlcgen.New(tx)
+	found, err := bank.ReadOpen(t.Context(), q, business)
+	if err != nil || len(found.Rows) != many+2 || len(found.Bookings) != many+1 {
+		t.Fatalf("%d transactions, %d bookings, %v", len(found.Rows), len(found.Bookings), err)
+	}
+	var read int64
+	if err := tx.QueryRow(t.Context(), "SELECT seq_tup_read + idx_tup_fetch FROM pg_stat_xact_user_tables WHERE schemaname = 'public' AND relname = 'bookings'").Scan(&read); err != nil {
+		t.Fatal(err)
+	}
+	if read < many || read > 10*many {
+		t.Errorf("read %d bookings of %d", read, many)
+	}
+
+	// The first booking is the one that the detail of the transaction has first.
+	leads, err := found.Leads(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	with := 0
+	for i, l := range leads {
+		if i%10 != 0 && l.RestCents < 0 {
+			continue
+		}
+		alone, err := bookkeeping.Unmatched(t.Context(), q, business, l.ID, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch {
+		case (l.First == nil) != (len(alone) == 0), l.RestCents > 0 && l.First != nil:
+			t.Errorf("%s of %d: first %+v, alone %d", l.BookingDate.Format(time.DateOnly), l.RestCents, l.First, len(alone))
+		case l.First != nil && l.First.Booking.ID != alone[0].ID:
+			t.Errorf("%s: first %s, alone %s", l.BookingDate.Format(time.DateOnly), l.First.Booking.ID, alone[0].ID)
+		case l.First != nil:
+			with++
+		}
+	}
+	if with == 0 {
+		t.Error("no transaction has a booking")
 	}
 }
 

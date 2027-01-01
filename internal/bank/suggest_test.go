@@ -147,6 +147,9 @@ func TestAnInvoiceRanksTheSameAmongOthers(t *testing.T) {
 		}
 		row := transaction([]int64{100, 200, -100}[random.IntN(3)], name(), pick("", "x ", "x")+number()+pick("", " ", ", ", "    ")+number())
 		bookings := make([]bookkeeping.Booking, random.IntN(3))
+		for n := range bookings {
+			bookings[n] = bookkeeping.Booking{ID: uuid.UUID{byte(9 - n)}, GrossCents: row.RestCents}
+		}
 
 		type placed struct {
 			place int
@@ -169,7 +172,7 @@ func TestAnInvoiceRanksTheSameAmongOthers(t *testing.T) {
 		if diff := gocmp.Diff(want, bank.Rank(row, invoices, bookings)); diff != "" {
 			t.Fatalf("%+v among %+v (-alone +together):\n%s", row, invoices, diff)
 		}
-		leads, err := bank.OpenTransactions{Rows: []bank.Row{row}, Bookings: map[uuid.UUID][]bookkeeping.Booking{row.ID: bookings}}.Leads(t.Context(), invoices)
+		leads, err := bank.OpenTransactions{Rows: []bank.Row{row}, Bookings: bookings}.Leads(t.Context(), invoices)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -184,6 +187,8 @@ func TestAnInvoiceRanksTheSameAmongOthers(t *testing.T) {
 type shape struct {
 	transaction func(n int) bank.Row
 	invoice     func(n int) invoice.OpenInvoice
+	// booking is nil for a shape without bookings.
+	booking func(n int) bookkeeping.Booking
 	// want is the invoice that comes first for a transaction, -1 for none.
 	want func(n int) int
 	// many is how many of both there are, 30,000 when it is 0.
@@ -259,14 +264,82 @@ var shapes = map[string]shape{
 		want: func(int) int { return 1 },
 		many: 80_000,
 	},
+	"one number in many spellings that is named often": {
+		transaction: func(int) bank.Row { return transaction(1, "", strings.Repeat("7 ", 500)) },
+		invoice: func(n int) invoice.OpenInvoice {
+			return open("7"+strings.NewReplacer("0", "-", "1", "/").Replace(fmt.Sprintf("%017b", n)), "", 999)
+		},
+		want: func(int) int { return 0 },
+	},
+	"bookings with one amount on near days": {
+		transaction: func(n int) bank.Row {
+			row := transaction(999, "Customer", filler)
+			row.BookingDate = firstDay.AddDate(0, 0, n%20)
+			return row
+		},
+		invoice: func(int) invoice.OpenInvoice { return open("", "Customer", 999) },
+		booking: func(n int) bookkeeping.Booking {
+			return bookkeeping.Booking{GrossCents: 999, PaymentDate: firstDay.AddDate(0, 0, n%20)}
+		},
+		want: func(int) int { return -1 },
+	},
 }
 
-func (s shape) make(many int) (rows []bank.Row, invoices []invoice.OpenInvoice) {
-	rows, invoices = make([]bank.Row, many), make([]invoice.OpenInvoice, many)
+var firstDay = time.Date(2026, time.June, 1, 0, 0, 0, 0, time.UTC)
+
+func (s shape) make(many int) (bank.OpenTransactions, []invoice.OpenInvoice) {
+	in, invoices := bank.OpenTransactions{Rows: make([]bank.Row, many)}, make([]invoice.OpenInvoice, many)
 	for n := range many {
-		rows[n], invoices[n] = s.transaction(n), s.invoice(n)
+		in.Rows[n], invoices[n] = s.transaction(n), s.invoice(n)
+		if s.booking != nil {
+			in.Bookings = append(in.Bookings, s.booking(n))
+		}
 	}
-	return rows, invoices
+	return in, invoices
+}
+
+// TestTheNearestBookingIsFirst has bookings around one day, the newest first as the database gives
+// them.
+func TestTheNearestBookingIsFirst(t *testing.T) {
+	t.Parallel()
+	account, other := uuid.UUID{1}, uuid.UUID{2}
+	booking := func(id byte, account uuid.UUID, cents int64, days int) bookkeeping.Booking {
+		return bookkeeping.Booking{ID: uuid.UUID{id}, MoneyAccountID: account, GrossCents: cents, PaymentDate: firstDay.AddDate(0, 0, days)}
+	}
+	for name, tc := range map[string]struct {
+		bookings []bookkeeping.Booking
+		// want is the first byte of the ID, 0 for none.
+		want byte
+	}{
+		"no booking":                       {nil, 0},
+		"another account":                  {[]bookkeeping.Booking{booking(9, other, 100, 0)}, 0},
+		"another amount":                   {[]bookkeeping.Booking{booking(9, account, 101, 0), booking(8, account, -100, 0)}, 0},
+		"the last day before":              {[]bookkeeping.Booking{booking(9, account, 100, -10)}, 9},
+		"the last day after":               {[]bookkeeping.Booking{booking(9, account, 100, 10)}, 9},
+		"too far apart":                    {[]bookkeeping.Booking{booking(9, account, 100, -11), booking(8, account, 100, 11)}, 0},
+		"nearer before newer":              {[]bookkeeping.Booking{booking(9, account, 100, 2), booking(8, account, 100, -1)}, 8},
+		"the newest of one day":            {[]bookkeeping.Booking{booking(9, account, 100, 1), booking(8, account, 100, 1)}, 9},
+		"as far before as after, newer":    {[]bookkeeping.Booking{booking(9, account, 100, -3), booking(8, account, 100, 3)}, 9},
+		"as far after as before, newer":    {[]bookkeeping.Booking{booking(9, account, 100, 3), booking(8, account, 100, -3)}, 9},
+		"the rest and not the full amount": {[]bookkeeping.Booking{booking(9, account, 150, 0), booking(8, account, 100, 5)}, 8},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			row := transaction(150, "", "")
+			row.MoneyAccountID, row.BookingDate, row.RestCents = account, firstDay, 100
+			leads, err := bank.OpenTransactions{Rows: []bank.Row{row}, Bookings: tc.bookings}.Leads(t.Context(), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got byte
+			if leads[0].First != nil {
+				got = leads[0].First.Booking.ID[0]
+			}
+			if got != tc.want {
+				t.Errorf("booking %d, want %d", got, tc.want)
+			}
+		})
+	}
 }
 
 // TestTheWorkDoesNotGrowWithTheProduct compares more transactions and invoices than one import may
@@ -278,8 +351,8 @@ func TestTheWorkDoesNotGrowWithTheProduct(t *testing.T) {
 			t.Parallel()
 			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 			defer cancel()
-			rows, invoices := s.make(cmp.Or(s.many, 30_000))
-			leads, err := bank.OpenTransactions{Rows: rows}.Leads(ctx, invoices)
+			in, invoices := s.make(cmp.Or(s.many, 30_000))
+			leads, err := in.Leads(ctx, invoices)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -288,7 +361,11 @@ func TestTheWorkDoesNotGrowWithTheProduct(t *testing.T) {
 				if i := s.want(n); i >= 0 {
 					want = &invoices[i]
 				}
-				if (l.First == nil) != (want == nil) || (want != nil && l.First.Invoice != want) {
+				var got *invoice.OpenInvoice
+				if l.First != nil {
+					got = l.First.Invoice
+				}
+				if got != want || (l.First != nil && l.First.Booking != nil) != (s.booking != nil) {
 					t.Fatalf("transaction %d has %+v, want %+v", n, l.First, want)
 				}
 			}
@@ -302,10 +379,10 @@ func TestTheMemoryDoesNotGrowWithTheProduct(t *testing.T) {
 	for name, s := range shapes {
 		t.Run(name, func(t *testing.T) {
 			allocated := func(many int) uint64 {
-				rows, invoices := s.make(many)
+				in, invoices := s.make(many)
 				var before, after runtime.MemStats
 				runtime.ReadMemStats(&before)
-				if _, err := (bank.OpenTransactions{Rows: rows}).Leads(t.Context(), invoices); err != nil {
+				if _, err := in.Leads(t.Context(), invoices); err != nil {
 					t.Fatal(err)
 				}
 				runtime.ReadMemStats(&after)

@@ -3,11 +3,12 @@
 package bank
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"fmt"
-	"maps"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -31,8 +32,6 @@ const (
 	maxDays = 10
 	// openPage is how many open transactions are read at a time.
 	openPage = 10_000
-	// batch is for how many transactions the bookings are read at a time.
-	batch = 200
 )
 
 // Suggestion is an invoice to record a payment or refund for, or a booking to match, for the rest
@@ -67,8 +66,8 @@ func Turn(ctx context.Context) (done func(), err error) {
 type OpenTransactions struct {
 	// Rows are the transactions, the newest first.
 	Rows []Row
-	// Bookings are those each transaction may stand for, without their lines.
-	Bookings map[uuid.UUID][]bookkeeping.Booking
+	// Bookings are those of bookkeeping.UnmatchedOfDays that they may stand for.
+	Bookings []bookkeeping.Booking
 }
 
 // ReadOpen reads the open transactions of a business inside the transaction of the caller.
@@ -84,7 +83,8 @@ func ReadOpen(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID) (Op
 // Lead is an open transaction with the suggestion that is first for its rest.
 type Lead struct {
 	Row
-	// First is nil for a transaction without a suggestion. Its booking has no lines.
+	// First is nil for a transaction without a suggestion. Its booking has only what
+	// bookkeeping.UnmatchedOfDays reads.
 	First *Suggestion
 }
 
@@ -93,13 +93,13 @@ type Lead struct {
 // database has ended.
 func (o OpenTransactions) Leads(ctx context.Context, open []invoice.OpenInvoice) ([]Lead, error) {
 	out := make([]Lead, 0, len(o.Rows))
-	candidates := prepare(open)
+	candidates, bookings := prepare(open), byDay(o.Bookings)
 	for _, t := range o.Rows {
 		if err := ctx.Err(); err != nil {
 			return nil, fmt.Errorf("compare the bank transactions: %w", err)
 		}
 		l := Lead{Row: t}
-		if found := candidates.first(t, o.Bookings[t.ID]); found != nil {
+		if found := candidates.first(t, bookings.nearest(t)); found != nil {
 			l.First = &found.Suggestion
 		}
 		out = append(out, l)
@@ -125,22 +125,65 @@ func openRows(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID) ([]
 	}
 }
 
-// unmatched is bookkeeping.Unmatched for any number of transactions.
-func unmatched(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, rows []Row) (map[uuid.UUID][]bookkeeping.Booking, error) {
-	out := map[uuid.UUID][]bookkeeping.Booking{}
-	for part := range slices.Chunk(rows, batch) {
-		ids := make([]uuid.UUID, len(part))
-		for i, t := range part {
-			ids[i] = t.ID
-		}
-		found, err := bookkeeping.Unmatched(ctx, q, businessID, ids, maxDays)
-		if err != nil {
-			return nil, err
-		}
-		maps.Copy(out, found)
+// unmatched reads the bookings that one of the transactions may stand for.
+func unmatched(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, rows []Row) ([]bookkeeping.Booking, error) {
+	if len(rows) == 0 {
+		return nil, nil
 	}
-	return out, nil
+	first, last := rows[0].BookingDate, rows[0].BookingDate
+	for _, t := range rows {
+		if t.BookingDate.Before(first) {
+			first = t.BookingDate
+		}
+		if t.BookingDate.After(last) {
+			last = t.BookingDate
+		}
+	}
+	return bookkeeping.UnmatchedOfDays(ctx, q, businessID, first.AddDate(0, 0, -maxDays), last.AddDate(0, 0, maxDays))
 }
+
+// paid is what a booking has in common with the transaction it stands for, and its day.
+type paid struct {
+	account    uuid.UUID
+	cents, day int64
+}
+
+// booked holds the newest booking of each account, amount and day.
+type booked map[paid]*bookkeeping.Booking
+
+// byDay prepares bookings, the newest first, once for all the transactions.
+func byDay(bookings []bookkeeping.Booking) booked {
+	out := booked{}
+	for i := range bookings {
+		b := &bookings[i]
+		key := paid{account: b.MoneyAccountID, cents: b.GrossCents, day: day(b.PaymentDate)}
+		if out[key] == nil {
+			out[key] = b
+		}
+	}
+	return out
+}
+
+// nearest returns the first booking of bookkeeping.Unmatched for a transaction, or nil.
+func (b booked) nearest(t Row) *bookkeeping.Booking {
+	key := paid{account: t.MoneyAccountID, cents: t.RestCents}
+	on := day(t.BookingDate)
+	for apart := range int64(maxDays + 1) {
+		key.day = on - apart
+		found := b[key]
+		key.day = on + apart
+		if after := b[key]; found == nil || (after != nil && bytes.Compare(after.ID[:], found.ID[:]) > 0) {
+			found = after
+		}
+		if found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+// day numbers the days. A date of the database is midnight UTC.
+func day(date time.Time) int64 { return date.Unix() / (24 * 60 * 60) }
 
 // SuggestedPayments names, for each of the invoices, the open transaction whose first suggestion it
 // is. Of several the one with the better reason wins, then the newest. It is an
@@ -174,15 +217,14 @@ func (s *Service) SuggestedPayments(ctx context.Context, businessID uuid.UUID, a
 	if err != nil {
 		return nil, err
 	}
-	// A booking with the amount is a better suggestion than an invoice without its number. Only the
-	// few transactions that are left are looked up.
+	// A booking with the amount is a better suggestion than an invoice without its number.
 	unsure := []Row{}
 	for _, p := range payments {
 		if p.place > placeBooking {
 			unsure = append(unsure, p.Row)
 		}
 	}
-	var bookings map[uuid.UUID][]bookkeeping.Booking
+	var bookings []bookkeeping.Booking
 	if len(unsure) > 0 {
 		err = db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
 			if err := allowed(ctx, q); err != nil {
@@ -196,9 +238,9 @@ func (s *Service) SuggestedPayments(ctx context.Context, businessID uuid.UUID, a
 			return nil, err
 		}
 	}
-	out := map[uuid.UUID]uuid.UUID{}
+	out, near := map[uuid.UUID]uuid.UUID{}, byDay(bookings)
 	for _, p := range payments {
-		if p.place > placeBooking && len(bookings[p.ID]) > 0 {
+		if p.place > placeBooking && near.nearest(p.Row) != nil {
 			continue
 		}
 		if _, ok := out[p.invoice]; !ok {
