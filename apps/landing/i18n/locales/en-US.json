@@ -40,7 +40,7 @@
     "eyebrow": "What it does",
     "title": "From quote to payment",
     "numbers": {
-      "title": "Gapless numbering",
+      "title": "Automatic invoice numbering",
       "text": "Issue an invoice to assign the next number for the year."
     },
     "frozen": {
