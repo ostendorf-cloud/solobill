@@ -157,6 +157,7 @@ const rateOptions = (entry: Line) =>
 function restoreRate(entry: Line) {
   entry.rate = entry.rateBeforeDefault!
   delete entry.rateBeforeDefault
+  if (!entry.manualTax) entry.tax = proposedTax(entry)
 }
 // A rate that the day or the category no longer allows gives way to the first one that they do.
 // It comes back with the tax of the invoice once they allow it again.

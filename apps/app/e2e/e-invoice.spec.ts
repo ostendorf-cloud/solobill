@@ -211,3 +211,29 @@ test('a PDF that holds a broken e-invoice shows its warnings beside the document
   await expect(main).toContainText('The rules of the format were not checked.')
   await expect(main).not.toContainText('breaks rules')
 })
+
+test('the VAT of the invoice survives a category without input VAT', async ({ page, request }) => {
+  await page.route('**/receipts/*/e-invoice', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.proposal.lines[0].vat_cents = 1902
+    await route.fulfill({ response, json })
+  })
+  await uploadReceipt(page, request, 'rounded.xml')
+  const category = page.getByRole('combobox', { name: 'Category' })
+  const rate = page.getByRole('combobox', { name: 'VAT' })
+  const tax = page.getByRole('textbox', { name: 'VAT on the receipt', includeHidden: true })
+  await category.selectOption('work_equipment')
+  await expect(tax).toHaveValue('19.02')
+  for (const between of ['vat_payment', '']) {
+    await category.selectOption(between)
+    await category.selectOption('work_equipment')
+    await expect(rate).toHaveValue('1900')
+    await expect(tax).toHaveValue('19.02')
+  }
+  // The tax of the invoice belongs to its amount, so another amount gets the computed tax.
+  await page.getByRole('textbox', { name: 'Amount' }).fill('238.00')
+  await category.selectOption('vat_payment')
+  await category.selectOption('work_equipment')
+  await expect(tax).toHaveValue('38.00')
+})
