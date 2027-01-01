@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import type { Page } from '@playwright/test'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 
 let business: string
@@ -8,6 +9,14 @@ test.beforeEach(async ({ page, context, request }) => {
   business = (await (await request.post(`${apiOrigin}/__mock/seed`)).json()).business
   await signIn(context)
 })
+
+/** The import stands beside the quotes, and behind the menu of the invoices. */
+async function openImport(page: Page, kind: string, german = false) {
+  const name = german ? 'PDFs importieren' : 'Import PDFs'
+  if (kind === 'quotes') return page.getByRole('link', { name }).click()
+  await page.getByRole('button', { name: german ? 'Weitere Aktionen' : 'More actions' }).click()
+  await page.getByRole('menuitem', { name }).click()
+}
 
 const zip = (name: string) => ({ name, mimeType: 'application/zip', buffer: Buffer.from('PK') })
 
@@ -112,7 +121,7 @@ for (const kind of ['invoices', 'quotes']) {
       }
     })
     await page.goto(`/en-US/businesses/${business}/${kind}`)
-    await page.getByRole('link', { name: 'Import PDFs' }).click()
+    await openImport(page, kind)
     await page
       .getByLabel('Original PDFs')
       .setInputFiles({ name: 'old.pdf', mimeType: 'application/pdf', buffer: await page.pdf() })
@@ -211,7 +220,7 @@ for (const german of [false, true]) {
       pdfs.push({ name: d.fields.number + '.pdf', mimeType: 'application/pdf', buffer: await page.pdf() })
     }
     await page.goto('/' + locale + '/businesses/' + business + '/invoices')
-    await page.getByRole('link', { name: german ? 'PDFs importieren' : 'Import PDFs' }).click()
+    await openImport(page, 'invoices', german)
     await page.getByLabel(german ? 'Original-PDFs' : 'Original PDFs').setInputFiles(pdfs)
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     await button(german ? 'Dokumente prüfen' : 'Review documents').click()

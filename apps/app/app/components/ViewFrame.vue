@@ -8,6 +8,8 @@ import { ArrowLeft, CircleAlert, RefreshCw } from '@lucide/vue'
 const props = withDefaults(
   defineProps<{
     framedForm?: boolean
+    /** One short action, which stays beside the title on a phone too. */
+    oneAction?: boolean
     title: string
     description?: string
     status: ViewStatus
@@ -36,8 +38,8 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
         <ArrowLeft class="size-4" aria-hidden="true" />
         {{ back.label }}
       </NuxtLink>
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <div class="flex min-w-0 flex-col gap-1">
+      <div class="flex flex-wrap justify-between gap-4" :class="oneAction ? 'items-start' : 'items-end'">
+        <div class="flex min-w-0 flex-col gap-1" :class="{ 'grow basis-36 gap-0.5!': oneAction }">
           <h1 tabindex="-1" class="text-xl font-semibold break-words outline-none">{{ title }}</h1>
           <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
         </div>
@@ -69,8 +71,8 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
       </template>
     </CustomPageFrame>
     <component
-      v-else
       :is="framedForm && status === 'content' ? 'div' : CustomPageFrame"
+      v-else
       :kind="$slots.aside ? 'split' : 'full'"
     >
       <template v-if="$slots.aside && status === 'content'" #aside>

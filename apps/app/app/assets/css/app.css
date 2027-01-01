@@ -3,3 +3,74 @@
 html.dark {
   --destructive: oklch(0.73 0.16 25);
 }
+
+/* Amber for what is due soon or still a draft. */
+:root {
+  --severity-high: oklch(0.5 0.11 65);
+}
+.dark {
+  --severity-high: oklch(0.77 0.14 72);
+}
+
+/* The mark of a customer is a tinted tile with letters in the same hue, 4.5:1 and more. */
+:root {
+  --mark-blue: oklch(0.93 0.035 245);
+  --mark-blue-foreground: oklch(0.43 0.13 250);
+  --mark-teal: oklch(0.93 0.035 190);
+  --mark-teal-foreground: oklch(0.42 0.08 190);
+  --mark-violet: oklch(0.93 0.035 295);
+  --mark-violet-foreground: oklch(0.45 0.17 295);
+  --mark-amber: oklch(0.94 0.045 80);
+  --mark-amber-foreground: oklch(0.45 0.1 70);
+  --mark-green: oklch(0.93 0.045 155);
+  --mark-green-foreground: oklch(0.42 0.1 155);
+  --mark-red: oklch(0.93 0.035 45);
+  --mark-red-foreground: oklch(0.47 0.15 40);
+  --mark-slate: oklch(0.92 0.012 255);
+  --mark-slate-foreground: oklch(0.42 0.04 255);
+  --mark-indigo: oklch(0.93 0.035 275);
+  --mark-indigo-foreground: oklch(0.44 0.17 275);
+}
+.dark {
+  --mark-blue: oklch(0.29 0.045 240);
+  --mark-blue-foreground: oklch(0.74 0.12 240);
+  --mark-teal: oklch(0.29 0.04 190);
+  --mark-teal-foreground: oklch(0.76 0.1 190);
+  --mark-violet: oklch(0.3 0.045 295);
+  --mark-violet-foreground: oklch(0.74 0.14 295);
+  --mark-amber: oklch(0.31 0.05 75);
+  --mark-amber-foreground: oklch(0.79 0.13 75);
+  --mark-green: oklch(0.3 0.035 155);
+  --mark-green-foreground: oklch(0.76 0.11 155);
+  --mark-red: oklch(0.31 0.05 40);
+  --mark-red-foreground: oklch(0.74 0.15 45);
+  --mark-slate: oklch(0.31 0.015 255);
+  --mark-slate-foreground: oklch(0.78 0.03 255);
+  --mark-indigo: oklch(0.3 0.05 275);
+  --mark-indigo-foreground: oklch(0.75 0.13 275);
+}
+/* The library gives every mark one color for its letters. Here they follow the tile. */
+.bg-mark-blue {
+  --mark-foreground: var(--mark-blue-foreground);
+}
+.bg-mark-teal {
+  --mark-foreground: var(--mark-teal-foreground);
+}
+.bg-mark-violet {
+  --mark-foreground: var(--mark-violet-foreground);
+}
+.bg-mark-amber {
+  --mark-foreground: var(--mark-amber-foreground);
+}
+.bg-mark-green {
+  --mark-foreground: var(--mark-green-foreground);
+}
+.bg-mark-red {
+  --mark-foreground: var(--mark-red-foreground);
+}
+.bg-mark-slate {
+  --mark-foreground: var(--mark-slate-foreground);
+}
+.bg-mark-indigo {
+  --mark-foreground: var(--mark-indigo-foreground);
+}

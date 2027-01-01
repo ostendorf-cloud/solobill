@@ -5,6 +5,8 @@
 // /config.json and a Content-Security-Policy that allows inline scripts only by their hash and no
 // inline style. So a test fails on what the policy of the image would block. Like the ingress, it
 // sends /v1 to the API, here the mock.
+// For preview.ts it can do two things more: with E2E_TODAY the pages live on that day, so that the demo
+// data reads the same on every day, and with E2E_SIGNED_IN a page signs the browser in at the mock.
 import { createHash } from 'node:crypto'
 import { createServer, request as forward } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
@@ -37,6 +39,12 @@ async function find(pathname: string): Promise<string | null> {
     }
   }
   return null
+}
+
+/** Runs before the app and moves its clock to the day of E2E_TODAY. */
+function clock(day: string): string {
+  const offset = `Date.parse('${day}T12:00:00+01:00') - Date.now()`
+  return `<script>{const offset=${offset};globalThis.Date=new Proxy(Date,{construct:(D,a,N)=>Reflect.construct(D,a.length?a:[D.now()+offset],N),apply:(D)=>new D(D.now()+offset).toString(),get:(D,k)=>k==='now'?()=>D.now()+offset:Reflect.get(D,k)})}</script>`
 }
 
 /** The policy of a page: the hashes of its inline scripts and styles, and no other origin. */
@@ -96,9 +104,15 @@ createServer(async (request, response) => {
   if (['.html', '.js', '.css', '.json'].includes(extname(file))) {
     content = content.toString().replaceAll('/__ss_base__/', '/')
   }
+  const html = extname(file) === '.html'
+  if (html && process.env.E2E_TODAY)
+    content = content.toString().replace('<head>', `<head>${clock(process.env.E2E_TODAY)}`)
   response.writeHead(200, {
     'Content-Type': types[extname(file)] ?? 'application/octet-stream',
-    ...(extname(file) === '.html' ? { 'Content-Security-Policy': policy(content.toString()) } : {}),
+    ...(html && process.env.E2E_SIGNED_IN
+      ? { 'Set-Cookie': ['mock_session=1; Path=/', 'solobill_local_csrf=mock-csrf; Path=/'] }
+      : {}),
+    ...(html ? { 'Content-Security-Policy': policy(content.toString()) } : {}),
   })
   response.end(content)
 }).listen(port, '127.0.0.1', () => {

@@ -42,6 +42,16 @@ async function open() {
   form.value?.querySelector('input')?.focus()
 }
 
+// The menu at the name of a business leads here with the wish to create one.
+const route = useRoute()
+watch(
+  [canCreate, () => query.status.value],
+  ([allowed, state]) => {
+    if (allowed && state !== 'pending' && 'create' in route.query && !creating.value) void open()
+  },
+  { immediate: true },
+)
+
 async function submit() {
   errors.value = {}
   if (!values.value.legal_name.trim()) errors.value.legal_name = messageKey('form.required')
@@ -63,7 +73,7 @@ async function submit() {
   })
   if (done) {
     notify.success(t('businesses.created'))
-    await navigateTo(localePath(`/businesses/${id}/invoices`))
+    await navigateTo(localePath(`/businesses/${id}`))
     return
   }
   await nextTick()
@@ -109,7 +119,7 @@ async function signOut() {
       <ul class="divide-y rounded-lg border bg-card">
         <li v-for="business in items" :key="business.id">
           <NuxtLink
-            :to="localePath(`/businesses/${business.id}/invoices`)"
+            :to="localePath(`/businesses/${business.id}`)"
             class="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-accent"
           >
             <span class="min-w-0 font-semibold break-words">{{ business.legal_name }}</span>

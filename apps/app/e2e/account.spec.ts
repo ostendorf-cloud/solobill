@@ -483,9 +483,9 @@ test('a session that ended leads to the sign-in and forgets the business', async
   await page.goto(`/en-US/businesses/${business}/customers`)
   await expect(page.getByRole('main')).toContainText('Beispiel GmbH')
   await context.clearCookies()
-  const menu = page.getByRole('button', { name: 'Toggle the sidebar' })
-  if (page.viewportSize()!.width < 768) await menu.click()
-  await page.getByRole('link', { name: 'Quotes' }).first().click()
+  // The menu of a phone reads the businesses when it opens, and that read already ends the session.
+  if (page.viewportSize()!.width < 768) await page.getByRole('button', { name: 'Toggle the sidebar' }).click()
+  else await page.getByRole('link', { name: 'Quotes' }).first().click()
   await expect(page).toHaveURL(/\/en-US\/sign-in$/)
   await expect(page.getByText('Beispiel GmbH')).toHaveCount(0)
 })

@@ -40,7 +40,9 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Create business' }).click()
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page).toHaveURL(/\/businesses\/[^/]+$/)
+  await expect(page.getByRole('main')).toContainText('All done')
   await expectAccessible(page)
   if (page.viewportSize()!.width >= 768) {
     await expect(page.getByRole('complementary').getByText('Solobill', { exact: true })).toBeVisible()
@@ -88,7 +90,8 @@ test('from a new business to the PDF of an issued invoice', async ({ page }) => 
   await expect(page.getByText('Business data saved')).toBeVisible()
 
   await navigate(page, 'Invoices')
-  await page.getByRole('link', { name: /Draft without number/ }).click()
+  await page.getByRole('link', { name: /Beispiel GmbH/ }).click()
+  await page.getByRole('link', { name: 'Edit draft' }).click()
   await page.getByLabel('Service date from').fill('2026-03-01')
 
   // The preview saves the unsaved change first.
@@ -243,7 +246,7 @@ test('from a quote to an invoice, its correction and its cancellation', async ({
 
   await navigate(page, 'Invoices')
   await expect(page.getByRole('main')).toContainText('Superseded')
-  await expect(page.getByRole('main')).toContainText('Cancellation')
+  await expect(page.getByRole('main')).toContainText('Canceled')
   await expectAccessible(page)
 })
 
@@ -305,7 +308,7 @@ test('payments, a write-off and other income', async ({ page, context, request }
 
   await navigate(page, 'Invoices')
   await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible()
-  await expect(main.getByText('Paid', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Beispiel GmbH.*Paid/ })).toBeVisible()
   await expectAccessible(page)
 
   await navigate(page, 'Other income')

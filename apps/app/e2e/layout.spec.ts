@@ -27,6 +27,7 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
   const routes: Record<string, string> = {
     'index.vue': '/' + locale,
     'sign-in.vue': '/' + locale + '/sign-in',
+    [prefix + 'index.vue']: base,
     'account/index.vue': '/' + locale + '/account',
     'account/delete.vue': '/account/delete',
     'account/confirm-email.vue': '/account/confirm-email',
@@ -77,7 +78,6 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
   checkLayoutCoverage('app/pages', [...urls, callback], {
     routes,
     exceptions: {
-      [prefix + 'index.vue']: 'The business opens its invoices in route middleware.',
       [prefix + 'tax-years/index.vue']:
         'The year chooser always redirects to the last complete year in Berlin.',
     },
@@ -160,6 +160,7 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
     const tab = url.split('?tab=')[1]
     if (tab) return 'settings-' + tab
     const file = Object.keys(routes).find((key) => routes[key] === url.split('#')[0])!
+    if (file === prefix + 'index.vue') return 'overview'
     return file
       .replace(prefix, '')
       .replace(/\.vue$/, '')
@@ -172,6 +173,7 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
     const name = nameOf(url)
     const fixture: Record<string, string> = {
       index: 'Example Studio',
+      overview: 'Max Mustermann',
       'sign-in': 'Example ID',
       account: 'demo@example.com',
       'account-delete': 'other@example.com',
@@ -247,7 +249,7 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
         await p.waitForLoadState('networkidle')
         await expect(main.locator('[aria-busy=true]')).toHaveCount(0)
         expect(new URL(p.url()).pathname).toBe(url.split(/[?#]/)[0])
-        if (url.startsWith(base + '/') || url === routes['account/index.vue']) await checkAccountPlacement(p)
+        if (url.startsWith(base) || url === routes['account/index.vue']) await checkAccountPlacement(p)
         expect(errors, url).toEqual([])
         await loaded(p, url)
         await capture(p, nameOf(url), theme)
@@ -272,8 +274,6 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
   await measure(signInPath)
   await signIn(context)
   await request.post(apiOrigin + '/__mock/account?otherPending')
-  await page.goto(base)
-  await expect(page).toHaveURL(base + '/invoices')
   const year =
     Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Berlin', year: 'numeric' }).format(new Date())) -
     1

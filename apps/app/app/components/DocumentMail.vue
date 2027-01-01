@@ -1,7 +1,15 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import type { Schemas } from '@solobill/api-client'
-const props = defineProps<{ businessId: string; kind: 'invoice' | 'quote'; documentId: string }>()
+// The page of a document shows the message and the history in one. The panel shows one part of it,
+// and that part loads at once.
+const props = defineProps<{
+  businessId: string
+  kind: 'invoice' | 'quote'
+  documentId: string
+  part?: 'message' | 'history'
+}>()
+const emit = defineEmits<{ sent: [] }>()
 const { t } = useI18n()
 const { time } = useFormat()
 const api = useDocumentMail(props.businessId, props.kind, props.documentId)
@@ -59,14 +67,24 @@ function send() {
     }
     await api.submit(pending.value)
     await refresh()
+    emit('sent')
   })
 }
+onMounted(() => {
+  if (props.part === 'message') void open()
+  if (props.part === 'history') void run(refresh)
+})
 </script>
 <template>
-  <section class="min-w-0 space-y-4 rounded-lg border p-4 wrap-anywhere">
-    <UiButton class="h-auto max-w-full whitespace-normal" :disabled="busy" variant="outline" @click="open">{{
-      t('mail.open')
-    }}</UiButton>
+  <section class="min-w-0 space-y-4 wrap-anywhere" :class="{ 'rounded-lg border p-4': part !== 'history' }">
+    <UiButton
+      v-if="!part"
+      class="h-auto max-w-full whitespace-normal"
+      :disabled="busy"
+      variant="outline"
+      @click="open"
+      >{{ t('mail.open') }}</UiButton
+    >
     <ProblemAlert :error="failure" />
     <p v-if="busy" role="status">{{ t('mail.wait') }}</p>
     <template v-if="history">
@@ -112,21 +130,27 @@ function send() {
         >
       </form>
       <p v-else-if="message">{{ t('mail.unavailable') }}</p>
-      <h2 class="font-semibold">{{ t('mail.history') }}</h2>
-      <p v-if="!history.items.length">{{ t('mail.empty') }}</p>
-      <article v-for="row in history.items" :key="row.id" class="border-t py-2">
-        <p role="status">
-          {{ time(row.created_at) }} · {{ t(mailKeys[row.state]) }}
-          {{ row.failure ? t(mailKeys[row.failure]) : '' }}
-        </p>
-        <p>{{ t('mail.actor') }} {{ row.actor_id }}</p>
-        <p>{{ t('mail.to') }} {{ row.recipient }}</p>
-        <p v-if="row.bcc">{{ t('mail.bcc') }} {{ row.bcc }}</p>
-        <strong>{{ row.subject }}</strong>
-        <p class="whitespace-pre-wrap">{{ row.body }}</p>
-        <p>{{ t('mail.expires') }} {{ time(row.expires_at) }}</p>
-      </article>
-      <UiButton v-if="history.next_cursor" :disabled="busy" @click="more">{{ t('mail.more') }}</UiButton>
+      <p v-if="part === 'message' && last" role="status">
+        {{ time(last.created_at) }} · {{ t(mailKeys[last.state]) }}
+        {{ last.failure ? t(mailKeys[last.failure]) : '' }}
+      </p>
+      <template v-if="part !== 'message'">
+        <h2 class="font-semibold">{{ t('mail.history') }}</h2>
+        <p v-if="!history.items.length">{{ t('mail.empty') }}</p>
+        <article v-for="row in history.items" :key="row.id" class="border-t py-2">
+          <p role="status">
+            {{ time(row.created_at) }} · {{ t(mailKeys[row.state]) }}
+            {{ row.failure ? t(mailKeys[row.failure]) : '' }}
+          </p>
+          <p>{{ t('mail.actor') }} {{ row.actor_id }}</p>
+          <p>{{ t('mail.to') }} {{ row.recipient }}</p>
+          <p v-if="row.bcc">{{ t('mail.bcc') }} {{ row.bcc }}</p>
+          <strong>{{ row.subject }}</strong>
+          <p class="whitespace-pre-wrap">{{ row.body }}</p>
+          <p>{{ t('mail.expires') }} {{ time(row.expires_at) }}</p>
+        </article>
+        <UiButton v-if="history.next_cursor" :disabled="busy" @click="more">{{ t('mail.more') }}</UiButton>
+      </template>
     </template>
     <ConfirmDialog
       v-model:open="leaving"

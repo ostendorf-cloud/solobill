@@ -69,7 +69,7 @@ export function useMutations() {
       }),
     )
     cache.setQueryData(['business', businessId], saved)
-    await refresh('businesses', 'series')
+    await refresh('businesses', 'series', 'overview')
     return saved
   }
 
@@ -132,7 +132,7 @@ export function useMutations() {
           }),
     )
     cache.setQueryData(['customer', businessId, saved.id], saved)
-    await refresh('customers', 'invoices', 'quotes')
+    await refresh('customers', 'invoices', 'quotes', 'overview')
     return saved
   }
 
@@ -151,7 +151,7 @@ export function useMutations() {
   async function storeInvoice(businessId: string, invoice: Invoice) {
     cache.setQueryData(['invoice', businessId, invoice.id], invoice)
     // A quote lists its invoices.
-    await refresh('invoices', 'quote')
+    await refresh('invoices', 'quote', 'overview')
     return invoice
   }
 
@@ -179,7 +179,7 @@ export function useMutations() {
     await $api.DELETE('/v1/businesses/{business_id}/invoices/{invoice_id}', {
       params: { path: { business_id: businessId, invoice_id: invoiceId } },
     })
-    await refresh('invoices', 'quote')
+    await refresh('invoices', 'quote', 'overview')
   }
 
   async function issueInvoice(businessId: string, invoiceId: string, revision: number) {
@@ -296,6 +296,7 @@ export function useMutations() {
       'receipts',
       'assetPurchases',
       'bank',
+      'overview',
     )
 
   async function uploadReceipt(businessId: string, file: File) {
@@ -434,7 +435,7 @@ export function useMutations() {
     try {
       await write()
     } finally {
-      await refresh('tax-year')
+      await refresh('tax-year', 'overview')
     }
   }
 
@@ -553,7 +554,7 @@ export function useMutations() {
         ...upload(file),
       }),
     )
-    await refresh('bank')
+    await refresh('bank', 'invoices', 'overview')
     return created
   }
 
@@ -638,7 +639,7 @@ export function useMutations() {
     try {
       await write()
     } finally {
-      await refresh('bank')
+      await refresh('bank', 'invoices', 'overview')
     }
   }
 

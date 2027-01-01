@@ -7,7 +7,8 @@
 // who may not create a business, `POST /__mock/tax-number` gives the business one. `POST /__mock/example` fills it with the made up data that the
 // screenshots of the landing page show (screenshot.ts). `POST /__mock/bank` switches the bank connection
 // on, and with `?consent=ending`, `ended` or `failed` it adds a connection in that state. `POST /__mock/push`
-// gives the server a key for notifications.
+// gives the server a key for notifications. `POST /__mock/demo?today=` fills a business with invented data
+// for every page, counted back from that day: preview.ts and the tests of the overview use it.
 import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
@@ -22,6 +23,13 @@ type Discount = Schemas['Discount']
 const port = Number(process.env.E2E_API_PORT)
 const appOrigin = `http://127.0.0.1:${process.env.E2E_APP_PORT}`
 
+/** The day the mock counts from: the one of the demo data, or the real one. */
+const today = () =>
+  state.today ?? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date())
+const addDays = (day: string, days: number) =>
+  new Date(Date.parse(day + 'T00:00:00Z') + days * 86_400_000).toISOString().slice(0, 10)
+const daysUntil = (day: string) => (Date.parse(day) - Date.parse(today())) / 86_400_000
+
 let counter = 0
 const id = () => `0199f3a2-7c10-7b3e-9d52-${String(++counter).padStart(12, '0')}`
 const me: Schemas['Me'] = {
@@ -33,6 +41,10 @@ const me: Schemas['Me'] = {
 }
 
 interface State {
+  today?: string
+  /** When a draft was edited last. The others say a fixed time. */
+  edited: Record<string, string>
+  mails: Record<string, Schemas['MailAttempt'][]>
   terms: Schemas['PaymentTerm'][]
   me: Schemas['Me']
   businesses: Business[]
@@ -71,6 +83,8 @@ interface State {
   devices: string[]
 }
 const empty = (): State => ({
+  edited: {},
+  mails: {},
   terms: [
     {
       id: '0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e',
@@ -116,7 +130,7 @@ const empty = (): State => ({
   dataImports: [],
   filed: [],
 })
-let state = empty()
+let state: State = empty()
 
 function business(input: Schemas['BusinessCreate']): Business {
   const { vat_regime_period: period, ...fields } = input
@@ -308,7 +322,11 @@ function settled<T extends Invoice | Quote>(item: T) {
   const paid = sum(state.bookings.filter((b) => b.document_id === item.id).map((b) => b.gross_cents))
   const written = sum(state.writeOffs.filter((w) => w.document_id === item.id).map((w) => w.amount_cents))
   const open = item.totals.gross_cents - paid - written
-  const status = open === 0 ? (written ? 'written_off' : 'paid') : paid || written ? 'partly_paid' : 'open'
+  const late = !!item.due_date && daysUntil(item.due_date) < 0
+  let status: NonNullable<Schemas['Settlement']['status']> = late ? 'overdue' : 'open'
+  if (open < 0) status = 'refund_due'
+  else if (open === 0) status = written ? 'written_off' : 'paid'
+  else if (!late && (paid || written)) status = 'partly_paid'
   const settlement: Schemas['Settlement'] = {
     status,
     paid_cents: paid,
@@ -343,6 +361,8 @@ function summaries(items: (Invoice | Quote)[]) {
     ...('superseded_by' in item ? { superseded: !!item.superseded_by } : { superseded: false }),
     gross_cents: item.totals.gross_cents,
     created_at: '2026-03-04T09:15:00Z',
+    subject: item.subject ?? '',
+    updated_at: state.edited[item.id] ?? '2026-03-04T09:15:00Z',
   }))
 }
 
@@ -705,6 +725,361 @@ function suggestions(item: Schemas['BankTransaction']): Schemas['BankSuggestion'
       booking: entry,
     }))
   return [...invoices, ...bookings]
+}
+
+/** The first open transaction that suggests each invoice. */
+function payments() {
+  const found: Record<string, { transaction: Schemas['BankTransaction'] }> = {}
+  for (const transaction of state.transactions.map(bankView)) {
+    const first = suggestions(transaction)[0]?.invoice
+    if (first) found[first.id] ??= { transaction }
+  }
+  return found
+}
+
+function invoiceSummaries() {
+  const found = payments()
+  return summaries(state.invoices).map((item) => ({
+    ...item,
+    ...(found[item.id] ? { suggested_transaction_id: found[item.id]!.transaction.id } : {}),
+  }))
+}
+
+/** The overview, from the same rows as the pages it leads to. */
+function overview(): Schemas['Overview'] {
+  const year = Number(today().slice(0, 4))
+  const invoices = state.invoices.filter((item) => item.state === 'issued' && !item.superseded_by)
+  const open = invoices.map((item) => ({ item, cents: settled(item).settlement!.open_cents }))
+  const due = open.filter(({ cents }) => cents > 0)
+  const late = ({ item }: { item: Invoice }) => (item.due_date ? Math.max(0, -daysUntil(item.due_date)) : 0)
+  const overdue = due.filter((entry) => late(entry) > 0).sort((a, b) => late(b) - late(a))
+  const balance = (items: typeof due) => ({
+    count: items.length,
+    open_cents: items.reduce((sum, entry) => sum + entry.cents, 0),
+  })
+  const reference = ({ item, cents }: (typeof due)[number]) => ({
+    id: item.id,
+    number: item.number,
+    customer_name: item.customer_name,
+    open_cents: cents,
+    ...(item.due_date ? { due_date: item.due_date } : {}),
+    overdue_days: late({ item }),
+  })
+  const transactions = state.transactions.map(bankView).filter((item) => item.state === 'open')
+  const found = payments()
+  const matches: Schemas['OverviewTask'][] = []
+  const expenses: Schemas['OverviewTask'][] = []
+  for (const transaction of transactions) {
+    const [first] = suggestions(transaction)
+    const entry = first?.invoice && due.find(({ item }) => item.id === first.invoice!.id)
+    if (entry) matches.push({ kind: 'match_payment', transaction, invoice: reference(entry) })
+    else if (!first && transaction.rest_cents < 0) expenses.push({ kind: 'record_expense', transaction })
+  }
+  const drafts = state.invoices.filter((item) => item.state === 'draft')
+  const names = [...new Set(drafts.map((item) => item.customer_name))]
+  const items: Schemas['OverviewTask'][] = [
+    ...matches,
+    ...expenses,
+    ...overdue
+      .filter(({ item }) => !found[item.id])
+      .map((entry) => ({ kind: 'overdue_invoice' as const, invoice: reference(entry) })),
+    ...(drafts.length
+      ? [
+          {
+            kind: 'drafts' as const,
+            drafts: {
+              count: drafts.length,
+              customer_count: names.length,
+              customer_names: names.slice(0, 3),
+            },
+          },
+        ]
+      : []),
+  ]
+  const quarters = [1, 2, 3, 4].map((quarter) => {
+    const own = state.bookings.filter(
+      (item) =>
+        Number(item.payment_date.slice(0, 4)) === year &&
+        Math.ceil(Number(item.payment_date.slice(5, 7)) / 3) === quarter,
+    )
+    const sum = (expense: boolean) =>
+      own
+        .filter((item) => (item.kind === 'expense') === expense)
+        .reduce((total, item) => total + item.gross_cents, 0)
+    return { quarter, income_cents: sum(false), expense_cents: 0 - sum(true) }
+  })
+  const closing = state.closings.find((item) => item.figures.year === year - 1 && !item.reopening)
+  return {
+    today: today(),
+    open: balance(due),
+    overdue: balance(overdue),
+    oldest_overdue_days: overdue[0] ? late(overdue[0]) : 0,
+    year,
+    income_cents: quarters.reduce((sum, item) => sum + item.income_cents, 0),
+    expense_cents: quarters.reduce((sum, item) => sum + item.expense_cents, 0),
+    quarters,
+    previous_year: {
+      year: year - 1,
+      closed: !!closing,
+      ...(closing ? { closed_at: closing.closed_at } : {}),
+    },
+    open_bank_transaction_count: transactions.length,
+    task_count: items.length,
+    items,
+    next_cursor: '',
+  }
+}
+
+/**
+ * A business with something on every page, counted back from `day`. Every name is made up. Seeding
+ * again gives the same data and the same addresses.
+ */
+function demo(day: string) {
+  // The color of a customer comes from the ID. From here on the four have different ones.
+  counter = 4076
+  state = { ...empty(), today: day }
+  const company = business({
+    legal_name: 'Erika Muster IT',
+    tax_number: '12/345/67890',
+    email: 'erika@example.com',
+    vat_regime_period: { regime: 'standard', valid_from: '2024-01-01' },
+  })
+  const second = business({
+    legal_name: 'Muster Fotografie',
+    vat_regime_period: { regime: 'kleinunternehmer', valid_from: '2024-01-01' },
+  })
+  state.businesses.push(company, second)
+  const [bakery, limited, club, partner] = [
+    ['Testbäckerei Mustermann', 'Berlin'],
+    ['Beispiel GmbH', 'Hamburg'],
+    ['Beispielverein e. V.', 'Köln'],
+    ['Muster & Partner', 'München'],
+  ].map(([name, city]): Customer => {
+    const customer: Customer = {
+      id: id(),
+      archived: false,
+      name: name!,
+      name_line2: '',
+      street: 'Ring 2',
+      postal_code: '20095',
+      city: city!,
+      country_code: 'DE',
+      email: 'kunde@example.com',
+      vat_id: '',
+      buyer_reference: '',
+      language: 'de-DE',
+    }
+    state.customers.push(customer)
+    return customer
+  })
+  const account = id()
+  state.accounts.push({ id: account, name: 'Geschäftskonto', type: 'bank', archived: false })
+  type Line = [string, number, Schemas['LineInput']['unit'], number]
+  const input = (customer: Customer, subject: string, lines: Line[]) => ({
+    customer_id: customer.id,
+    subject,
+    lines: lines.map(([description, amount, unit, price]) => ({
+      description,
+      quantity_thousandths: amount * 1000,
+      unit,
+      unit_price_cents: price,
+      vat_rate_permyriad: 1900,
+    })),
+  })
+  const offer = Object.assign(
+    quote(
+      input(partner!, 'Beratung', [
+        ['Beratung vor Ort', 12, 'hour', 11000],
+        ['Konzept', 1, 'flat_rate', 72250],
+      ]),
+      company,
+    ),
+    {
+      state: 'issued',
+      number: `AN-${day.slice(0, 4)}0006`,
+      issue_date: addDays(day, -70),
+      valid_until: addDays(day, -40),
+    },
+  )
+  state.quotes.push(offer)
+  const edited = (item: Invoice, days: number) => (state.edited[item.id] = `${addDays(day, -days)}T10:30:00Z`)
+  const draft = (customer: Customer, subject: string, line: Line, days: number) => {
+    const item = invoice(input(customer, subject, [line]), company)
+    state.invoices.push(item)
+    edited(item, days)
+  }
+  draft(bakery!, 'Neue Kasse', ['Einrichtung der Kasse', 6, 'hour', 7500], 0)
+  draft(limited!, 'Wartung Dezember', ['Wartung', 12, 'hour', 9000], 1)
+  const issued = (
+    customer: Customer,
+    subject: string,
+    lines: Line[],
+    number: number,
+    days: number,
+    due: number,
+  ) => {
+    const date = addDays(day, -days)
+    const item: Invoice = {
+      ...invoice({ ...input(customer, subject, lines), due_date: addDays(day, due) }, company),
+      state: 'issued',
+      number: `RE-${date.slice(0, 4)}${String(number).padStart(4, '0')}`,
+      issue_date: date,
+      service_date_from: addDays(date, -28),
+      service_date_to: addDays(date, -3),
+    }
+    state.invoices.push(item)
+    edited(item, days)
+    return item
+  }
+  issued(club!, 'Webseite', [['Pflege der Webseite', 3, 'hour', 8000]], 4, 13, 5)
+  const late = issued(
+    partner!,
+    'Beratung',
+    [
+      ['Beratung vor Ort', 12, 'hour', 11000],
+      ['Konzept', 1, 'flat_rate', 72250],
+    ],
+    3,
+    31,
+    -17,
+  )
+  late.e_invoice = { zugferd: { available: true, missing: [] }, xrechnung: { available: true, missing: [] } }
+  late.source_quote = { id: offer.id, number: offer.number }
+  offer.invoices.push({ id: late.id, number: late.number })
+  const found = issued(limited!, 'Projekt Alpen', [['Entwicklung', 40, 'hour', 9000]], 2, 59, 3)
+  const paid = issued(bakery!, 'Einrichtung', [['Einrichtung', 1, 'flat_rate', 102784]], 1, 87, -73)
+  booking({
+    document_id: paid.id,
+    money_account_id: account,
+    payment_date: addDays(day, -75),
+    gross_cents: paid.totals.gross_cents,
+    description: 'Überweisung',
+  })
+  // What the year brought apart from this invoice, so that the quarters have bars.
+  const year = day.slice(0, 4)
+  const income = [963600, 1237000, 1093800, 1536600 - paid.totals.gross_cents]
+  const spent = [199917, 330600, 176800, 276900]
+  for (const [index, month] of ['02', '05', '08', '11'].entries()) {
+    const line = (category: string, gross: number) => ({
+      position: 1,
+      category,
+      vat_rate_permyriad: 1900,
+      net_cents: Math.round(gross / 1.19),
+      vat_cents: gross - Math.round(gross / 1.19),
+      gross_cents: gross,
+    })
+    const common = { money_account_id: account, payment_date: `${year}-${month}-15` }
+    booking({
+      ...common,
+      kind: 'other_income',
+      description: 'Workshop',
+      gross_cents: income[index]!,
+      lines: [line('other', income[index]!)] as Schemas['Booking']['lines'],
+    })
+    booking({
+      ...common,
+      kind: 'expense',
+      description: 'Büromaterial',
+      gross_cents: -spent[index]!,
+      lines: [line('office', -spent[index]!)] as Schemas['Booking']['lines'],
+    })
+  }
+  importFile(account, 'umsaetze.xml')
+  const [incoming, outgoing] = state.transactions
+  state.transactions.length = 2
+  state.imports[0]!.added_count = 2
+  const at = addDays(day, -3)
+  Object.assign(incoming!, {
+    amount_cents: found.totals.gross_cents,
+    rest_cents: found.totals.gross_cents,
+    counterparty_name: limited!.name,
+    purpose: found.number,
+    booking_date: at,
+    value_date: at,
+  })
+  Object.assign(outgoing!, {
+    amount_cents: -8900,
+    rest_cents: -8900,
+    counterparty_name: 'Muster Software',
+    purpose: 'Abo',
+    booking_date: at,
+    value_date: at,
+  })
+  const asset = entry({
+    name: 'Laptop',
+    asset_group: 'office_equipment',
+    method: 'linear',
+    useful_life_months: 36,
+    acquired_on: `${Number(year) - 1}-01-15`,
+    opening: { cost_cents: 150000, opening_year: Number(year), opening_value_cents: 100000 },
+  })
+  state.assets.push(asset)
+  const attempt = mail(late, {
+    id: id(),
+    subject: `Rechnung ${late.number}`,
+    body: 'Hallo,\n\nanbei die Rechnung.',
+    recipient: partner!.email,
+  })
+  attempt.created_at = `${late.issue_date}T10:35:00Z`
+  attempt.expires_at = `${addDays(late.issue_date!, 90)}T10:35:00Z`
+  return {
+    business: company.id,
+    second: second.id,
+    customer: partner!.id,
+    quote: offer.id,
+    invoice: late.id,
+    draft: state.invoices[0]!.id,
+    transaction: incoming!.id,
+    expense: outgoing!.id,
+    booking: state.bookings.find((item) => item.kind === 'expense')!.id,
+    asset: asset.asset.id,
+  }
+}
+
+/** An email the server took. */
+function mail(
+  document: Invoice | Quote,
+  input: Pick<Schemas['MailSubmission'], 'id' | 'subject' | 'body' | 'recipient'>,
+) {
+  const attempt: Schemas['MailAttempt'] = {
+    id: input.id,
+    subject: input.subject,
+    body: input.body,
+    recipient: input.recipient,
+    state: 'accepted',
+    failure: '',
+    actor_id: state.me.id,
+    bcc: '',
+    created_at: new Date().toISOString(),
+    completed_at: new Date().toISOString(),
+    expires_at: inDays(90),
+  }
+  const list = (state.mails[document.id] ??= [])
+  list.unshift(attempt)
+  return attempt
+}
+
+async function mailing(
+  request: IncomingMessage,
+  response: ServerResponse,
+  document: Invoice | Quote,
+  action: string,
+) {
+  const customer = state.customers.find((item) => item.id === document.customer_id)
+  if (action === 'mail-preview') {
+    const preview: Schemas['MailPreview'] = {
+      configured: true,
+      recipient: customer?.email ?? '',
+      subject: `Rechnung ${document.number}`,
+      body: 'Hallo,\n\nanbei die Rechnung.',
+      bcc: '',
+      attachment: `${document.number}.pdf`,
+    }
+    return send(response, 200, preview)
+  }
+  if (request.method === 'GET') return send(response, 200, page(state.mails[document.id] ?? []))
+  const { state: result, failure } = mail(document, (await read(request)) as Schemas['MailSubmission'])
+  return send(response, 201, { state: result, failure })
 }
 
 function send(response: ServerResponse, status: number, body?: unknown) {
@@ -1165,6 +1540,10 @@ createServer(async (request, response) => {
   if (path === '/__mock/layout') return send(response, 200, layoutSeed())
   if (path === '/__mock/seed') return send(response, 200, seed(url.searchParams.has('demo')))
   if (path === '/__mock/example' && method === 'POST') return send(response, 200, example())
+  if (path === '/__mock/demo') {
+    const answer = demo(url.searchParams.get('today') ?? process.env.E2E_TODAY ?? today())
+    return send(response, 200, answer)
+  }
   if (path === '/__mock/account') return (setAccount(url.searchParams), send(response, 200, {}))
   if (path === '/__mock/person-deleted') return ((state.personDeleted = true), send(response, 200, {}))
   if (path === '/__mock/push') return ((state.pushKey = 'AQIDBA'), send(response, 200, {}))
@@ -1279,6 +1658,7 @@ createServer(async (request, response) => {
     return send(response, 200, company)
   }
 
+  if (resource === 'overview') return send(response, 200, overview())
   if (resource === 'payment-terms') {
     const revision = () => createHash('sha256').update(JSON.stringify(state.terms)).digest('hex')
     if (method === 'PUT') {
@@ -1597,6 +1977,7 @@ createServer(async (request, response) => {
     const index = state.quotes.findIndex((item) => item.id === itemId)
     const current = state.quotes[index]
     if (!current) return problem(response, 404, 'not_found')
+    if (action?.startsWith('mail-')) return mailing(request, response, current, action)
     if (action === 'pdf') return sendPdf(current.number)
     if (action === 'issue') {
       if (!current.valid_until)
@@ -1625,8 +2006,9 @@ createServer(async (request, response) => {
   }
   if (resource === 'invoices') {
     if (!itemId) {
-      if (method === 'GET') return send(response, 200, page(summaries(state.invoices)))
+      if (method === 'GET') return send(response, 200, page(invoiceSummaries()))
       const created = invoice(await read(request), company)
+      state.edited[created.id] = new Date().toISOString()
       state.invoices.unshift(created)
       return send(response, 201, created)
     }
@@ -1664,6 +2046,7 @@ createServer(async (request, response) => {
       state.writeOffs.unshift(created)
       return send(response, 201, created)
     }
+    if (action?.startsWith('mail-')) return mailing(request, response, current, action)
     if (action === 'pdf') return sendPdf(current.number)
     if (action === 'xrechnung') return sendFile('application/xml', `${current.number}.xml`, '<Invoice/>')
     if (action === 'correct' || action === 'cancel') {
@@ -1699,6 +2082,7 @@ createServer(async (request, response) => {
       const { revision, ...input } = await read(request)
       if (revision !== current.revision) return problem(response, 409, 'draft_changed')
       state.invoices[index] = invoice(input, company, current)
+      state.edited[current.id] = new Date().toISOString()
     }
     return send(response, 200, settled(state.invoices[index]!))
   }

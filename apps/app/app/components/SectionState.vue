@@ -3,7 +3,7 @@
 import { CircleAlert, RefreshCw } from '@lucide/vue'
 
 // The four states of one section inside a page.
-const props = defineProps<{ status: ViewStatus; error?: unknown; emptyTitle: string; emptyText: string }>()
+const props = defineProps<{ status: ViewStatus; error?: unknown; emptyTitle?: string; emptyText?: string }>()
 const emit = defineEmits<{ retry: [] }>()
 const { t } = useI18n()
 </script>

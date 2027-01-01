@@ -36,6 +36,35 @@ export function useBusinessesQuery() {
   })
 }
 
+/**
+ * How the business stands and every task. The menu and the overview read it, so both show the same
+ * counts.
+ */
+export function useOverviewQuery(businessId: MaybeRefOrGetter<string>) {
+  const { $api } = useNuxtApp()
+  return useQuery({
+    key: () => ['overview', toValue(businessId)],
+    enabled: () => toValue(businessId) !== '',
+    query: async ({ signal }) => {
+      const read = async (cursor: string | undefined) =>
+        body(
+          await $api.GET('/v1/businesses/{business_id}/overview', {
+            params: { path: { business_id: toValue(businessId) }, query: query(cursor) },
+            signal,
+          }),
+        )
+      const overview = await read(undefined)
+      const items = [...overview.items]
+      for (let cursor = overview.next_cursor; cursor;) {
+        const page = await read(cursor)
+        items.push(...page.items)
+        cursor = page.next_cursor
+      }
+      return { ...overview, items }
+    },
+  })
+}
+
 export function useTermsQuery(businessId: string) {
   const { $api } = useNuxtApp()
   return useQuery({
