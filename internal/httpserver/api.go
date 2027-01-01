@@ -798,9 +798,9 @@ func (a *api) GetInvoicePdf(ctx context.Context, req gen.GetInvoicePdfRequestObj
 	}, nil
 }
 
-func termsOf(terms []business.Term) gen.PaymentTerms {
-	out := gen.PaymentTerms{Items: make([]gen.PaymentTerm, len(terms))}
-	for i, t := range terms {
+func termsOf(terms business.TermList) gen.PaymentTerms {
+	out := gen.PaymentTerms{Items: make([]gen.PaymentTerm, len(terms.Items)), Revision: terms.Revision}
+	for i, t := range terms.Items {
 		out.Items[i] = gen.PaymentTerm{Id: t.ID, Name: t.Name, TextDe: t.TextDe, TextEn: t.TextEn, Kind: gen.PaymentTermKind(t.Kind), Days: t.Days, IsDefault: t.Default}
 	}
 	return out
@@ -823,8 +823,9 @@ func (a *api) PutPaymentTerms(ctx context.Context, req gen.PutPaymentTermsReques
 	for i, t := range b.Items {
 		terms[i] = business.Term{ID: t.Id, Name: t.Name, TextDe: t.TextDe, TextEn: t.TextEn, Kind: string(t.Kind), Days: t.Days, Default: t.IsDefault}
 	}
-	if err := a.businesses.ReplaceTerms(ctx, req.BusinessId, userFrom(ctx).ID, terms); err != nil {
+	saved, err := a.businesses.ReplaceTerms(ctx, req.BusinessId, userFrom(ctx).ID, business.TermsChange{Items: terms, ExpectedRevision: b.ExpectedRevision, RemovedIDs: b.RemovedIds})
+	if err != nil {
 		return nil, err
 	}
-	return gen.PutPaymentTerms200JSONResponse(termsOf(terms)), nil
+	return gen.PutPaymentTerms200JSONResponse(termsOf(saved)), nil
 }

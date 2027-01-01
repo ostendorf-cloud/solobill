@@ -5304,6 +5304,25 @@ type PaymentTermKind string
 // PaymentTerms defines model for PaymentTerms.
 type PaymentTerms struct {
 	Items []PaymentTerm `json:"items"`
+
+	// Revision Identifies the saved choices. It changes with every change to them. Send it as expected_revision.
+	//
+	// Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	Revision string `json:"revision"`
+}
+
+// PaymentTermsInput defines model for PaymentTermsInput.
+type PaymentTermsInput struct {
+	// ExpectedRevision The revision you read. The change is refused with 409 when the saved choices have another one. Omit it to skip this check.
+	//
+	// Example: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+	ExpectedRevision *string       `json:"expected_revision,omitempty"`
+	Items            []PaymentTerm `json:"items"`
+
+	// RemovedIds The saved terms that this change removes. The change is refused with 409 unless these are exactly the saved terms missing from items. Omit it to skip this check.
+	//
+	// Example: ["0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f"]
+	RemovedIds *[]openapi_types.UUID `json:"removed_ids,omitempty"`
 }
 
 // PdfFields Named columns of quotes.csv or invoices.csv, with decimal amounts in EUR. The file is taken from the upload.
@@ -6913,7 +6932,7 @@ type SetNumberSeriesJSONRequestBody = NumberSeriesInput
 type RecordOtherIncomeJSONRequestBody = OtherIncomeInput
 
 // PutPaymentTermsJSONRequestBody defines body for PutPaymentTerms for application/json ContentType.
-type PutPaymentTermsJSONRequestBody = PaymentTerms
+type PutPaymentTermsJSONRequestBody = PaymentTermsInput
 
 // CreateQuoteJSONRequestBody defines body for CreateQuote for application/json ContentType.
 type CreateQuoteJSONRequestBody = QuoteInput
@@ -20658,6 +20677,20 @@ func (response PutPaymentTerms404ApplicationProblemPlusJSONResponse) VisitPutPay
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPaymentTerms409ApplicationProblemPlusJSONResponse Problem
+
+func (response PutPaymentTerms409ApplicationProblemPlusJSONResponse) VisitPutPaymentTermsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
