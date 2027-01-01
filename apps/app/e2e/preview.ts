@@ -50,6 +50,9 @@ const pages: [string, string][] = [
   ['bank', `${business}/bank`],
   ['bank-match', `${business}/bank/${ids.transaction}`],
   ['expense-new', `${business}/expenses/new?transaction=${ids.expense}`],
+  ['expense-plain', `${business}/expenses/new?receipt=${ids.plain}`],
+  ['expense-xml', `${business}/expenses/new?receipt=${ids.readable}`],
+  ['expense-match', `${business}/expenses/new?receipt=${ids.electronic}`],
   ['expenses', `${business}/expenses`],
   ['other-income', `${business}/other-income`],
   ['assets', `${business}/assets`],
@@ -76,6 +79,35 @@ async function styles(href: string): Promise<string> {
 
 /** The page as the browser shows it, without its scripts and with its styles inside. */
 async function rendered(page: Page, url: string): Promise<string> {
+  if (url.includes('/expenses/new?receipt=')) {
+    await page.goto(url)
+    const receipt = new URL(url).searchParams.get('receipt')
+    if (receipt === ids.readable)
+      await page.getByRole('heading', { name: /^(From the e-invoice|Aus der E-Rechnung)$/ }).waitFor()
+    else await page.locator('canvas').waitFor()
+    if (receipt === ids.electronic) {
+      await page
+        .locator('input[type=date]')
+        .first()
+        .fill(new Date(Date.parse(values.today) - 3 * 86400000).toISOString().slice(0, 10))
+      await page.locator('select').nth(1).selectOption('it_costs')
+      await page.getByRole('button', { name: /^(Assign|Zuordnen)$/ }).waitFor()
+    }
+    const html = await page.evaluate(() => {
+      for (const canvas of document.querySelectorAll('canvas')) {
+        const image = new Image()
+        image.src = canvas.toDataURL()
+        image.style.cssText = canvas.style.cssText
+        canvas.replaceWith(image)
+      }
+      for (const input of document.querySelectorAll<HTMLInputElement>('input:not([type=file])'))
+        input.setAttribute('value', input.value)
+      for (const option of document.querySelectorAll('option'))
+        option.toggleAttribute('selected', option.selected)
+      return document.documentElement.outerHTML
+    })
+    return savedPage(page, html, styles)
+  }
   const { stdout } = await promisify(execFile)(
     chromium.executablePath(),
     [

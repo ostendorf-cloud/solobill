@@ -116,7 +116,8 @@ test('a received e-invoice fills the expense, and its text stays text', async ({
   await uploadReceipt(page, request, 'r.xml')
   await expect(page.getByRole('heading', { name: 'From the e-invoice' })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('Muster <b>Supplier</b>')
-  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('Muster Supplier S-7')
+  await expect(page.getByRole('textbox', { name: 'What for' })).toHaveValue('Paper')
+  await expect(page.getByLabel('Paid to')).toHaveValue('Muster <b>Supplier</b>')
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('119.00')
   const proposal = page.url()
   await page.getByRole('main').getByRole('link', { name: 'Expenses' }).click()
@@ -124,6 +125,8 @@ test('a received e-invoice fills the expense, and its text stays text', async ({
   await page.goto(proposal)
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('119.00')
   await expectAccessible(page)
+  await page.getByLabel('Payment date').fill('2026-03-04')
+  await page.getByRole('combobox', { name: 'Money account' }).selectOption({ index: 1 })
   await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
   await page.getByRole('button', { name: 'Book expense' }).click()
   await expect(page).toHaveURL(/expenses$/)
@@ -135,7 +138,35 @@ test('a received e-invoice without a proposal says why and leaves the form empty
 }) => {
   await uploadReceipt(page, request, 'owed.xml')
   await expect(page.getByRole('main')).toContainText('You owe the VAT yourself (reverse charge).')
-  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('')
+  await expect(page.getByRole('textbox', { name: 'What for' })).toHaveValue('')
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('')
   await expectAccessible(page)
+})
+
+test('one VAT group for several items uses the summary and keeps a manual edit', async ({
+  page,
+  request,
+}) => {
+  await page.route('**/receipts/*/e-invoice', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.invoice.lines = [
+      { ...json.invoice.lines[0], name: 'Ink', net_cents: 5000 },
+      { ...json.invoice.lines[0], name: 'Pens', net_cents: 5000 },
+    ]
+    json.invoice.line_count = 2
+    await route.fulfill({ response, json })
+  })
+  await uploadReceipt(page, request, 'group.xml')
+  const line = page.getByLabel('What for')
+  await expect(line).toHaveValue('Muster Supplier S-7')
+  await expect(line).toHaveAccessibleDescription('From the e-invoice')
+  await line.fill('Supplies')
+  await expect(line).toHaveAccessibleDescription('')
+  await expect(page.getByLabel('Payment date')).toHaveValue('')
+  await expect(page.getByRole('combobox', { name: 'Money account' })).toHaveValue('')
+  await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download', exact: true }).click()
+  expect((await download).suggestedFilename()).toBe('group.xml')
 })

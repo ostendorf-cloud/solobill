@@ -16,6 +16,10 @@ task preview:web
 - A reload in the browser keeps what you changed. To start again from the same data, send `curl -X POST http://127.0.0.1:3301/__mock/demo`.
 - A change of the code needs a new start, which builds again. For work with reload use `task dev` and `task dev:web`.
 
+## Review expense entry
+
+Open the addresses printed by `task preview:web`. The `expenses` route lists unbooked receipts. Use `expense-plain` for a PDF, `expense-xml` for a readable invoice and `expense-match` for the software receipt. Enter December 28, 2026 as the payment date to see the €89 debit. Choose a category, assign the debit and book the expense. Open the first line in Expenses to check the saved details. The mock download is a placeholder. The HTTP tests check the CSV files in a real export.
+
 ## Save pages as HTML
 
 ```sh

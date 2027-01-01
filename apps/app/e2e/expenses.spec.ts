@@ -41,6 +41,7 @@ test('guard isolated expense edits and allow reverted defaults', async ({ page, 
   const back = page.getByRole('main').getByRole('link', { name: 'Expenses' })
   const dialog = page.getByRole('alertdialog')
   const date = page.getByLabel('Payment date')
+  await page.getByText('Service dates and help').click()
   const original = await date.inputValue()
   const changed = original === '2026-03-01' ? '2026-03-02' : '2026-03-01'
   for (const field of [date, page.getByLabel('Service date from'), page.getByLabel('Service date to')]) {
@@ -73,7 +74,7 @@ test('guard isolated expense edits and allow reverted defaults', async ({ page, 
   })
   await page.goto(path)
   const account = page.getByRole('combobox', { name: 'Money account' })
-  await expect(account).not.toHaveValue('')
+  await expect(account).toHaveValue('')
   await account.selectOption({ index: 1 })
   await back.click()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -98,9 +99,13 @@ test('a receipt is uploaded, booked and reversed', async ({ page, request }) => 
   await upload(page, request)
   await page.reload()
   await expect(page.getByRole('main')).toContainText('paper.pdf')
-  await page.getByRole('textbox', { name: 'Description' }).fill('Printer paper')
+  await page.getByLabel('Payment date').fill('2026-03-04')
+  await page.getByRole('combobox', { name: 'Money account' }).selectOption({ index: 1 })
+  await page.getByLabel('Paid to').fill('Shop')
+  await page.getByLabel('What for').fill('Printer paper')
   await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
   await page.getByRole('textbox', { name: 'Amount' }).fill('119.00')
+  await page.locator('summary').filter({ hasText: 'VAT' }).click()
   await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('19.00')
   // An emptied field stays empty while the person is in it and shows the computed tax afterwards.
   await page.getByRole('textbox', { name: 'VAT on the receipt' }).fill('')
@@ -199,7 +204,12 @@ test('the preview paints both pages and downloads the unchanged receipt', async 
     expect(sizes.length).toBeGreaterThan(6)
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44)
   }
-  if (phone) await expand.click()
+  if (phone) {
+    await expand.press('Enter')
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(expand).toBeFocused()
+  }
   const canvas = page.locator('canvas')
   await expect(canvas).toBeVisible()
   const painted = () => canvas.evaluate((c: HTMLCanvasElement) => c.toDataURL().slice(-8000))
@@ -302,9 +312,13 @@ test.describe('booking lists recover when business details fail', () => {
 
 test('clearing an expense requires a replacement before saving', async ({ page, request }) => {
   await upload(page, request)
-  await page.getByRole('textbox', { name: 'Description' }).fill('Paper')
+  await page.getByLabel('Payment date').fill('2026-03-04')
+  await page.getByRole('combobox', { name: 'Money account' }).selectOption({ index: 1 })
+  await page.getByLabel('Paid to').fill('Shop')
+  await page.getByLabel('What for').fill('Paper')
   await page.getByRole('combobox', { name: 'Category' }).selectOption('goods')
   await page.getByRole('textbox', { name: 'Amount' }).fill('119')
+  await page.locator('summary').filter({ hasText: 'VAT' }).click()
   await page.getByRole('textbox', { name: 'VAT on the receipt' }).fill('19.03')
   await page.getByRole('button', { name: 'Book expense' }).click()
   await page.getByRole('link', { name: 'Paper', exact: true }).click()
@@ -387,7 +401,7 @@ test('late invoice proposals update untouched expense fields', async ({ page, re
   const first = await store('first.xml')
   const second = await store('second.xml')
   await page.goto(`/en-US/businesses/${business}/expenses/new`)
-  const description = page.getByRole('textbox', { name: 'Description' })
+  const description = page.getByRole('textbox', { name: 'What for' })
   const amount = page.getByRole('textbox', { name: 'Amount' })
   await expect(description).toHaveValue('')
   async function select(name: string, id: string) {
@@ -398,7 +412,7 @@ test('late invoice proposals update untouched expense fields', async ({ page, re
     await expect(dialog).toBeHidden()
   }
   await select('Choose a receipt', first)
-  await expect(description).toHaveValue('Muster Supplier S-7')
+  await expect(description).toHaveValue('Paper')
   await expect(amount).toHaveValue('119.00')
   const gate = Promise.withResolvers<boolean>()
   await page.route('**/receipts/*/e-invoice', async (route) => {
@@ -410,11 +424,13 @@ test('late invoice proposals update untouched expense fields', async ({ page, re
     await gate.promise
     await route.fulfill({ response, json })
   })
+  await page.getByText('Replace receipt', { exact: true }).first().click()
   await select('Replace receipt', second)
   await description.fill('Office supplies')
   gate.resolve(true)
   await expect(amount).toHaveValue('238.00')
   await expect(description).toHaveValue('Office supplies')
+  await page.locator('summary').filter({ hasText: 'VAT' }).click()
   await expect(page.getByRole('textbox', { name: 'VAT on the receipt' })).toHaveValue('38.00')
 })
 
@@ -458,4 +474,142 @@ test('an assigned year locks receipt edits until reopened', async ({ page, reque
   await page.reload()
   await expect(page.getByRole('button', { name: 'Remove link' })).toBeVisible()
   await expect(page.locator('input[type=file]').first()).toBeVisible()
+})
+
+test('defer and reopen a receipt, then check an explicit match again before booking', async ({
+  page,
+  request,
+}) => {
+  await upload(page, request)
+  await page.getByRole('link', { name: 'Book later' }).click()
+  await page.getByRole('link', { name: 'Book expense paper.pdf' }).click()
+  await expect(page.locator('canvas')).toBeVisible()
+  if (page.viewportSize()!.width < 768) {
+    const preview = page.getByRole('button', { name: 'Document preview', exact: true })
+    await preview.press('Enter')
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(preview).toBeFocused()
+  }
+  const date = '2026-03-04'
+  const account = page.getByRole('combobox', { name: 'Money account' })
+  const id = await account.locator('option').nth(1).getAttribute('value')
+  const debit = {
+    booking_date: date,
+    amount_cents: -1100,
+    rest_cents: -1000,
+    state: 'open',
+    money_account_id: id,
+    counterparty_name: 'Shop',
+    purpose: 'Ink',
+  }
+  let settled = false
+  await page.route('**/bank-transactions?*', async (route) => {
+    const params = new URL(route.request().url()).searchParams
+    expect(params.get('state')).toBe('open')
+    const next = params.has('cursor')
+    await route.fulfill({
+      json: {
+        items: next
+          ? [
+              { ...debit, id: 'first', state: settled ? 'settled' : 'open' },
+              { ...debit, id: 'second' },
+            ]
+          : [],
+        next_cursor: next ? '' : 'later',
+      },
+    })
+  })
+  await page.getByLabel('Payment date').fill(date)
+  await page.getByLabel('Paid to').fill('Stationery shop')
+  await page.getByLabel('What for').fill('Ink')
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('goods')
+  await page.getByRole('textbox', { name: 'Amount' }).fill('8')
+  await page.getByRole('button', { name: 'Add line' }).click()
+  await page.getByLabel('What for').last().fill('Pens')
+  await page.getByRole('combobox', { name: 'Category' }).last().selectOption('work_equipment')
+  const amount = page.getByRole('textbox', { name: 'Amount' }).last()
+  await amount.fill('2')
+  const assign = page.getByRole('button', { name: 'Assign', exact: true })
+  await expect(assign).toHaveCount(2)
+  await expect(account).toHaveValue('')
+  await assign.first().click()
+  await expect(account).toHaveValue(id!)
+  await amount.fill('3')
+  await expect(page.getByRole('button', { name: 'Remove match' })).toHaveCount(0)
+  await amount.fill('2')
+  await assign.first().click()
+  await page.getByRole('button', { name: 'Remove match' }).click()
+  await assign.first().click()
+  settled = true
+  const save = page.getByRole('button', { name: 'Book expense' })
+  await save.click()
+  await expect(page.getByText(/payment no longer matches/)).toBeVisible()
+  await expect(amount).toHaveValue('2')
+  await expect(assign).toHaveCount(1)
+  await assign.click()
+  const post = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/expenses'))
+  await save.click()
+  expect((await post).postDataJSON()).toMatchObject({
+    payee: 'Stationery shop',
+    description: 'Ink',
+    bank_transaction_id: 'second',
+    lines: [{ description: 'Ink' }, { description: 'Pens' }],
+  })
+  await page.getByRole('link', { name: 'Ink', exact: true }).click()
+  await expect(page.getByRole('main')).toContainText('Stationery shop')
+  await expect(page.getByRole('main')).toContainText('Pens')
+})
+
+test.describe('expense retry', () => {
+  test.use({ allowStatuses: [401, 409] })
+  test('a dropped file needs confirmation and a failed save keeps the unassigned expense', async ({
+    page,
+    request,
+  }) => {
+    await request.post(apiOrigin + '/v1/businesses/' + business + '/money-accounts', {
+      headers: { cookie: 'mock_session=1' },
+      data: { name: 'Bank', type: 'bank' },
+    })
+    await page.goto('/en-US/businesses/' + business + '/expenses')
+    await expect(page.getByRole('button', { name: 'Upload receipt' }).first()).toBeEnabled()
+    const transfer = await page.evaluateHandle(() => {
+      const data = new DataTransfer()
+      data.items.add(new File(['%PDF-1.7'], 'drop.pdf', { type: 'application/pdf' }))
+      return data
+    })
+    await page
+      .getByRole('heading', { name: 'Expenses', exact: true })
+      .dispatchEvent('drop', { dataTransfer: transfer })
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('drop.pdf')
+    await expect(dialog).toContainText('until Dec 31, 2034')
+    await dialog.getByRole('checkbox', { name: 'I know that I cannot remove this file.' }).check()
+    await dialog.getByRole('button', { name: 'Upload receipt' }).click()
+    await page.getByLabel('Payment date').fill('2026-03-04')
+    await page.getByRole('combobox', { name: 'Money account' }).selectOption({ index: 1 })
+    await page.getByLabel('Paid to').fill('Shop')
+    await page.getByLabel('What for').fill('Pens')
+    await page.getByRole('combobox', { name: 'Category' }).selectOption('goods')
+    await page.getByRole('textbox', { name: 'Amount' }).fill('10')
+    let attempts = 0
+    await page.route('**/expenses', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      expect(route.request().postDataJSON()).not.toHaveProperty('bank_transaction_id')
+      if (attempts++) return route.continue()
+      await route.fulfill({
+        status: 409,
+        contentType: 'application/problem+json',
+        json: { status: 409, code: 'conflict', title: 'Conflict', detail: 'Retry' },
+      })
+    })
+    const save = page.getByRole('button', { name: 'Book expense' })
+    await save.click()
+    await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
+    await expect(page.getByLabel('What for')).toHaveValue('Pens')
+    await expect(page.getByLabel('Paid to')).toHaveValue('Shop')
+    await save.click()
+    await expect(page.getByRole('link', { name: 'Pens', exact: true })).toBeVisible()
+    expect(attempts).toBe(2)
+  })
 })

@@ -4,7 +4,14 @@ import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from 'pdfjs
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&url'
 import { RotateCw, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Maximize, Download } from '@lucide/vue'
 
-const props = defineProps<{ file?: File; businessId?: string; receiptId?: string; invoiceId?: string }>()
+const props = defineProps<{
+  compact?: boolean
+  name?: string
+  file?: File
+  businessId?: string
+  receiptId?: string
+  invoiceId?: string
+}>()
 const { t } = useI18n()
 const receipt = useReceiptDownload()
 const invoice = usePdfDownload()
@@ -20,16 +27,17 @@ const zoom = ref(100)
 const large = ref(false)
 const retry = ref(0)
 const surface = useTemplateRef('surface')
-const opener = useTemplateRef('opener')
+let opener: HTMLElement | null = null
 const expanded = ref(false)
 const panel = useTemplateRef('panel')
-function enlarge() {
+function enlarge(event: MouseEvent) {
+  opener = event.currentTarget as HTMLElement
   large.value = true
   panel.value?.showModal()
 }
 function restore() {
   large.value = false
-  void nextTick(() => opener.value?.$el.focus())
+  void nextTick(() => opener?.focus())
 }
 
 watch(
@@ -152,7 +160,7 @@ watchEffect(async (cleanup) => {
 <template>
   <section class="min-w-0 rounded-lg border bg-card p-3" :aria-label="t('viewer.preview')">
     <UiButton
-      v-if="!file"
+      v-if="!file && !compact"
       type="button"
       class="min-h-11 w-full md:hidden"
       variant="outline"
@@ -171,32 +179,71 @@ watchEffect(async (cleanup) => {
       }}</UiButton>
     </dialog>
     <Teleport v-if="panel" :to="panel" :disabled="!large">
-      <div :class="!file && !expanded && !large ? 'hidden md:block' : ''">
-        <p v-if="error" role="status" class="p-3">
-          {{
-            error === 'locked' ? t('viewer.locked') : error === 'xml' ? t('viewer.xml') : t('viewer.invalid')
-          }}
-          <UiButton
-            v-if="error === 'invalid'"
-            class="max-md:min-h-11"
-            type="button"
-            variant="outline"
-            @click="retry++"
-            >{{ t('states.retry') }}</UiButton
+      <div class="flex flex-col" :class="!compact && !file && !expanded && !large ? 'hidden md:block' : ''">
+        <div class="relative">
+          <div
+            v-if="error === 'xml' && $slots.xml"
+            tabindex="0"
+            role="region"
+            :aria-label="t('received.title')"
+            class="overflow-auto p-2"
+            :class="large ? 'max-h-[70dvh]' : 'max-h-[30dvh] md:max-h-[80dvh]'"
           >
-        </p>
+            <slot name="xml" />
+          </div>
+          <p v-else-if="error" role="status" class="p-3">
+            {{
+              error === 'locked'
+                ? t('viewer.locked')
+                : error === 'xml'
+                  ? t('viewer.xml')
+                  : t('viewer.invalid')
+            }}
+            <UiButton
+              v-if="error === 'invalid'"
+              class="max-md:min-h-11"
+              type="button"
+              variant="outline"
+              @click="retry++"
+              >{{ t('states.retry') }}</UiButton
+            >
+          </p>
+          <div
+            v-else
+            ref="surface"
+            tabindex="0"
+            role="region"
+            :aria-label="t('viewer.preview')"
+            class="mt-2 min-h-32 overflow-auto rounded bg-muted"
+            :class="large ? 'max-h-[70dvh]' : compact ? 'max-h-[30dvh] md:max-h-[80dvh]' : 'max-h-[58dvh]'"
+          />
+          <UiButton
+            v-show="!large"
+            v-if="compact && (!error || (error === 'xml' && $slots.xml))"
+            variant="ghost"
+            type="button"
+            class="absolute inset-0 h-full w-full md:hidden"
+            :aria-label="t('viewer.preview')"
+            @click="enlarge"
+          />
+        </div>
         <div
-          v-else
-          ref="surface"
-          tabindex="0"
-          role="region"
-          :aria-label="t('viewer.preview')"
-          class="mt-2 min-h-32 overflow-auto rounded bg-muted"
-          :class="large ? 'max-h-[70dvh]' : 'max-h-[58dvh]'"
-        />
-        <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+          class="flex flex-wrap items-center"
+          :class="
+            compact
+              ? '-order-1 gap-1 [&_button]:border-0 [&_button]:shadow-none'
+              : 'mt-3 justify-center gap-2'
+          "
+        >
+          <span
+            v-if="compact"
+            :class="{ 'basis-full!': total > 1 }"
+            class="min-w-0 flex-1 truncate text-sm font-semibold"
+            >{{ name }}</span
+          >
           <template v-if="!error">
             <UiButton
+              v-if="!compact || large || total > 1"
               type="button"
               variant="outline"
               size="icon"
@@ -213,8 +260,8 @@ watchEffect(async (cleanup) => {
               :disabled="zoom <= 50"
               :aria-label="t('viewer.out')"
               @click="zoom -= 25"
-              ><ZoomOut
-            /></UiButton>
+              ><ZoomOut /></UiButton
+            ><span v-if="compact && total === 1" aria-live="polite" class="text-sm">{{ zoom }}%</span>
             <UiButton
               type="button"
               variant="outline"
@@ -226,6 +273,7 @@ watchEffect(async (cleanup) => {
               ><ZoomIn
             /></UiButton>
             <UiButton
+              v-if="!compact || total > 1"
               type="button"
               variant="outline"
               size="icon"
@@ -235,10 +283,11 @@ watchEffect(async (cleanup) => {
               @click="page--"
               ><ChevronLeft
             /></UiButton>
-            <span aria-live="polite" class="text-sm"
+            <span v-if="!compact || total > 1" aria-live="polite" class="text-sm"
               >{{ t('viewer.page', { page, total }) }} · {{ zoom }}% · {{ rotation }}°</span
             >
             <UiButton
+              v-if="!compact || total > 1"
               type="button"
               variant="outline"
               size="icon"
@@ -248,19 +297,19 @@ watchEffect(async (cleanup) => {
               @click="page++"
               ><ChevronRight
             /></UiButton>
-            <UiButton
-              v-if="!large"
-              ref="opener"
-              type="button"
-              variant="outline"
-              size="icon"
-              class="max-md:min-h-11 max-md:min-w-11"
-              :aria-label="t('viewer.large')"
-              @click="enlarge"
-            >
-              <Maximize class="size-4" />
-            </UiButton>
           </template>
+          <UiButton
+            v-show="!large"
+            v-if="!error || (error === 'xml' && $slots.xml)"
+            type="button"
+            variant="outline"
+            size="icon"
+            class="max-md:min-h-11 max-md:min-w-11"
+            :aria-label="t('viewer.large')"
+            @click="enlarge"
+          >
+            <Maximize class="size-4" />
+          </UiButton>
           <UiButton
             v-if="original"
             type="button"
