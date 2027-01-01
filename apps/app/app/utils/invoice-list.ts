@@ -155,7 +155,9 @@ export function readListQuery(query: Record<string, unknown>, years: number[]) {
   const wanted = text(query.year)
   const year: number | 'all' =
     wanted === 'all' ? 'all' : (years.find((item) => String(item) === wanted) ?? years[0] ?? 'all')
-  return { search: text(query.q), filter, year, selected: text(query.invoice) }
+  const id = text(query.invoice)
+  const selected = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) ? id : ''
+  return { search: text(query.q), filter, year, selected }
 }
 
 /** Two letters for the mark of a name: of its first and its last word. */
