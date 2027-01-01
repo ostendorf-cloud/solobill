@@ -6,14 +6,14 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"slices"
-	"strings"
-	"time"
-	"unicode"
 
 	"github.com/google/uuid"
 
 	"github.com/ostendorf-cloud/solobill/internal/bookkeeping"
+	"github.com/ostendorf-cloud/solobill/internal/business"
+	"github.com/ostendorf-cloud/solobill/internal/db"
 	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 	"github.com/ostendorf-cloud/solobill/internal/invoice"
 )
@@ -29,9 +29,9 @@ const (
 	maxSuggestions = 10
 	// maxDays is how far the payment date of a booking may be from the day of the bank.
 	maxDays = 10
-	// minName is the shortest name that says anything.
-	minName = 4
-	// batch is how many transactions are read at a time.
+	// openPage is how many open transactions are read at a time.
+	openPage = 10_000
+	// batch is for how many transactions the bookings are read at a time.
 	batch = 200
 )
 
@@ -46,30 +46,39 @@ type Suggestion struct {
 	Booking *bookkeeping.Booking
 }
 
-func suggest(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, t Row, today time.Time) ([]Suggestion, error) {
-	if t.State != StateOpen {
-		return []Suggestion{}, nil
+// comparing bounds how many requests of the process read and compare all open transactions and
+// invoices of a business at once. Each one needs a connection while it reads, and pgx may have no
+// more than 4 for all businesses.
+var comparing = make(chan struct{}, 2)
+
+// Turn waits for a place to read and compare a whole business, as long as the request lasts. Take
+// it before the transaction starts, so that nobody waits with a connection, and call done after the
+// comparison.
+func Turn(ctx context.Context) (done func(), err error) {
+	select {
+	case comparing <- struct{}{}:
+		return func() { <-comparing }, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("wait to compare the bank transactions: %w", ctx.Err())
 	}
-	var open []invoice.OpenInvoice
-	if concernsInvoices(t) {
-		var err error
-		if open, err = invoice.Open(ctx, q, businessID, today); err != nil {
-			return nil, err
-		}
-	}
-	found, err := bookkeeping.Unmatched(ctx, q, businessID, []uuid.UUID{t.ID}, maxDays)
+}
+
+// OpenTransactions is what the suggestions of every open transaction need besides the invoices.
+type OpenTransactions struct {
+	// Rows are the transactions, the newest first.
+	Rows []Row
+	// Bookings are those each transaction may stand for, without their lines.
+	Bookings map[uuid.UUID][]bookkeeping.Booking
+}
+
+// ReadOpen reads the open transactions of a business inside the transaction of the caller.
+func ReadOpen(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID) (OpenTransactions, error) {
+	rows, err := openRows(ctx, q, businessID)
 	if err != nil {
-		return nil, err
+		return OpenTransactions{}, err
 	}
-	bookings := found[t.ID]
-	if err := bookkeeping.WithLines(ctx, q, businessID, bookings); err != nil {
-		return nil, err
-	}
-	out := []Suggestion{}
-	for _, r := range rank(t, prepare(open), bookings) {
-		out = append(out, r.Suggestion)
-	}
-	return out, nil
+	bookings, err := unmatched(ctx, q, businessID, rows)
+	return OpenTransactions{Rows: rows, Bookings: bookings}, err
 }
 
 // Lead is an open transaction with the suggestion that is first for its rest.
@@ -77,91 +86,152 @@ type Lead struct {
 	Row
 	// First is nil for a transaction without a suggestion. Its booking has no lines.
 	First *Suggestion
-	// place is the rank of First, the best one 0.
-	place int
 }
 
-// Leads returns every open transaction of a business, the newest first, with its first suggestion.
-// The invoices are those of invoice.Open. It reads inside the transaction of the caller.
-func Leads(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, open []invoice.OpenInvoice) ([]Lead, error) {
-	rows, err := openRows(ctx, q, businessID)
-	if err != nil {
-		return nil, err
+// Leads returns each transaction with its first suggestion. The invoices are those of invoice.Open.
+// It reads nothing: call it after the transaction of the database has ended.
+func (o OpenTransactions) Leads(ctx context.Context, open []invoice.OpenInvoice) ([]Lead, error) {
+	out := make([]Lead, 0, len(o.Rows))
+	candidates := prepare(open)
+	for _, t := range o.Rows {
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("compare the bank transactions: %w", err)
+		}
+		l := Lead{Row: t}
+		if found := candidates.rank(t, o.Bookings[t.ID], 1); len(found) > 0 {
+			l.First = &found[0].Suggestion
+		}
+		out = append(out, l)
 	}
-	return lead(ctx, q, businessID, rows, open)
+	return out, nil
 }
 
 func openRows(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID) ([]Row, error) {
 	out := []Row{}
 	before := uuid.Max
 	for {
-		rows, err := q.ListBankTransactions(ctx, sqlcgen.ListBankTransactionsParams{BusinessID: businessID, State: StateOpen, Before: before, MaxRows: batch})
+		rows, err := q.ListOpenBankTransactions(ctx, sqlcgen.ListOpenBankTransactionsParams{BusinessID: businessID, Before: before, MaxRows: openPage})
 		if err != nil {
 			return nil, fmt.Errorf("list the open bank transactions: %w", err)
 		}
 		for _, r := range rows {
 			out = append(out, row(sqlcgen.GetBankTransactionRow(r)))
 		}
-		if len(rows) < batch {
+		if len(rows) < openPage {
 			return out, nil
 		}
 		before = rows[len(rows)-1].ID
 	}
 }
 
-func lead(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, rows []Row, open []invoice.OpenInvoice) ([]Lead, error) {
-	out := make([]Lead, 0, len(rows))
-	candidates := prepare(open)
+// unmatched is bookkeeping.Unmatched for any number of transactions.
+func unmatched(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, rows []Row) (map[uuid.UUID][]bookkeeping.Booking, error) {
+	out := map[uuid.UUID][]bookkeeping.Booking{}
 	for part := range slices.Chunk(rows, batch) {
 		ids := make([]uuid.UUID, len(part))
 		for i, t := range part {
 			ids[i] = t.ID
 		}
-		bookings, err := bookkeeping.Unmatched(ctx, q, businessID, ids, maxDays)
+		found, err := bookkeeping.Unmatched(ctx, q, businessID, ids, maxDays)
 		if err != nil {
 			return nil, err
 		}
-		for _, t := range part {
-			l := Lead{Row: t}
-			if found := rank(t, candidates, bookings[t.ID]); len(found) > 0 {
-				l.First, l.place = &found[0].Suggestion, found[0].place
+		maps.Copy(out, found)
+	}
+	return out, nil
+}
+
+// SuggestedPayments names, for each of the invoices, the open transaction whose first suggestion it
+// is. Of several the one with the better reason wins, then the newest. It is an
+// invoice.PaymentFinder.
+func (s *Service) SuggestedPayments(ctx context.Context, businessID uuid.UUID, allowed business.Check, invoices []uuid.UUID) (map[uuid.UUID]uuid.UUID, error) {
+	done, err := Turn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	var rows []Row
+	var open []invoice.OpenInvoice
+	err = db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
+		if err := allowed(ctx, q); err != nil {
+			return err
+		}
+		var err error
+		if rows, err = openRows(ctx, q, businessID); err != nil {
+			return err
+		}
+		rows = slices.DeleteFunc(rows, func(t Row) bool { return t.RestCents < 0 || !concernsInvoices(t) })
+		if len(rows) > 0 {
+			open, err = invoice.Open(ctx, q, businessID, invoice.Today(s.Now()))
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	payments, err := payments(ctx, rows, open, invoices)
+	if err != nil {
+		return nil, err
+	}
+	// A booking with the amount is a better suggestion than an invoice without its number. Only the
+	// few transactions that are left are looked up.
+	unsure := []Row{}
+	for _, p := range payments {
+		if p.place > placeBooking {
+			unsure = append(unsure, p.Row)
+		}
+	}
+	var bookings map[uuid.UUID][]bookkeeping.Booking
+	if len(unsure) > 0 {
+		err = db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
+			if err := allowed(ctx, q); err != nil {
+				return err
 			}
-			out = append(out, l)
+			var err error
+			bookings, err = unmatched(ctx, q, businessID, unsure)
+			return err
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	out := map[uuid.UUID]uuid.UUID{}
+	for _, p := range payments {
+		if p.place > placeBooking && len(bookings[p.ID]) > 0 {
+			continue
+		}
+		if _, ok := out[p.invoice]; !ok {
+			out[p.invoice] = p.ID
 		}
 	}
 	return out, nil
 }
 
-// SuggestedPayments names, for each invoice to be paid, the open transaction whose first suggestion
-// it is. Of several the one with the better reason wins, then the newest. It is an
-// invoice.PaymentFinder.
-func SuggestedPayments(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, today time.Time) (map[uuid.UUID]uuid.UUID, error) {
-	rows, err := openRows(ctx, q, businessID)
-	if err != nil {
-		return nil, err
+// payment is a transaction with the invoice that comes first for it.
+type payment struct {
+	Row
+	invoice uuid.UUID
+	place   int
+}
+
+// payments returns the transactions for which one of the wanted invoices comes before every other
+// open one, the best reason first. It leaves the bookings out.
+func payments(ctx context.Context, rows []Row, open []invoice.OpenInvoice, wanted []uuid.UUID) ([]payment, error) {
+	out := []payment{}
+	want := map[uuid.UUID]bool{}
+	for _, id := range wanted {
+		want[id] = true
 	}
-	rows = slices.DeleteFunc(rows, func(t Row) bool { return t.RestCents < 0 || !concernsInvoices(t) })
-	if len(rows) == 0 {
-		return map[uuid.UUID]uuid.UUID{}, nil
-	}
-	open, err := invoice.Open(ctx, q, businessID, today)
-	if err != nil {
-		return nil, err
-	}
-	leads, err := lead(ctx, q, businessID, rows, open)
-	if err != nil {
-		return nil, err
-	}
-	slices.SortStableFunc(leads, func(a, b Lead) int { return cmp.Compare(a.place, b.place) })
-	out := map[uuid.UUID]uuid.UUID{}
-	for _, l := range leads {
-		if l.First == nil || l.First.Invoice == nil {
-			continue
+	candidates := prepare(open)
+	for _, t := range rows {
+		if err := ctx.Err(); err != nil {
+			return nil, fmt.Errorf("compare the bank transactions: %w", err)
 		}
-		if _, ok := out[l.First.Invoice.ID]; !ok {
-			out[l.First.Invoice.ID] = l.ID
+		if found := candidates.rank(t, nil, 1); len(found) > 0 && want[found[0].Invoice.ID] {
+			out = append(out, payment{Row: t, invoice: found[0].Invoice.ID, place: found[0].place})
 		}
 	}
+	slices.SortStableFunc(out, func(a, b payment) int { return cmp.Compare(a.place, b.place) })
 	return out, nil
 }
 
@@ -169,147 +239,3 @@ func SuggestedPayments(ctx context.Context, q *sqlcgen.Queries, businessID uuid.
 // came in pays invoices, money that went out refunds them. A rest of the other sign, such as a fee
 // that is not booked yet, belongs to none.
 func concernsInvoices(t Row) bool { return (t.RestCents > 0) == (t.AmountCents > 0) }
-
-// candidate is an open invoice with its texts prepared once for all the transactions.
-type candidate struct {
-	*invoice.OpenInvoice
-	numbers [][]letter
-	name    string
-}
-
-func prepare(open []invoice.OpenInvoice) []candidate {
-	out := make([]candidate, len(open))
-	for i := range open {
-		out[i] = candidate{OpenInvoice: &open[i], name: plain(open[i].CustomerName)}
-		for _, n := range open[i].Numbers {
-			out[i].numbers = append(out[i].numbers, numberLetters(n))
-		}
-	}
-	return out
-}
-
-type ranked struct {
-	place int
-	Suggestion
-}
-
-// rank orders the candidates: number with amount, number, booking with the same amount, amount with
-// name, amount, name. An invoice without a reason is no suggestion.
-func rank(t Row, open []candidate, bookings []bookkeeping.Booking) []ranked {
-	found := []ranked{}
-	for i := range bookings {
-		found = append(found, ranked{place: 2, Suggestion: Suggestion{
-			Reasons: []string{ReasonAmount}, AmountCents: bookings[i].GrossCents, Booking: &bookings[i],
-		}})
-	}
-	if !concernsInvoices(t) {
-		open = nil
-	}
-	rest := t.RestCents
-	sign := int64(1)
-	if rest < 0 {
-		rest, sign = -rest, -1
-	}
-	other, purpose := plain(t.CounterpartyName), letters(t.Purpose)
-	for i := range open {
-		amount := sign * open[i].OpenCents
-		if amount <= 0 {
-			continue
-		}
-		number := slices.ContainsFunc(open[i].numbers, func(n []letter) bool { return names(purpose, n) })
-		exact := amount == rest
-		name := sameName(open[i].name, other)
-		reasons := []string{}
-		if number {
-			reasons = append(reasons, ReasonNumber)
-		}
-		if exact {
-			reasons = append(reasons, ReasonAmount)
-		}
-		if name {
-			reasons = append(reasons, ReasonName)
-		}
-		var place int
-		switch {
-		case number && exact:
-			place = 0
-		case number:
-			place = 1
-		case exact && name:
-			place = 3
-		case exact:
-			place = 4
-		case name:
-			place = 5
-		default:
-			continue
-		}
-		found = append(found, ranked{place: place, Suggestion: Suggestion{Reasons: reasons, AmountCents: min(amount, rest), Invoice: open[i].OpenInvoice}})
-	}
-	slices.SortStableFunc(found, func(a, b ranked) int { return cmp.Compare(a.place, b.place) })
-	return found[:min(len(found), maxSuggestions)]
-}
-
-// letter is a letter or digit of a text in one case, with how many other characters are before it.
-type letter struct {
-	r   rune
-	gap int
-}
-
-// letters prepares a text once for all the numbers that are searched in it.
-func letters(text string) []letter {
-	out, gap := []letter{}, 0
-	for _, r := range text {
-		if !unicode.IsLetter(r) && !unicode.IsNumber(r) {
-			gap++
-			continue
-		}
-		out = append(out, letter{r: unicode.ToLower(unicode.ToUpper(r)), gap: gap})
-		gap = 0
-	}
-	return out
-}
-
-// numberLetters prepares the number of a document for names.
-func numberLetters(number string) []letter {
-	return slices.DeleteFunc(letters(number), func(l letter) bool { return !unicode.IsLetter(l.r) && !unicode.IsDigit(l.r) })
-}
-
-// names reports whether the prepared number of a document is in a text: without case, with
-// separators between its characters, and with no letter or digit right before or after it.
-func names(text, want []letter) bool {
-	if len(want) == 0 {
-		return false
-	}
-	apart := func(i int) bool { return i == 0 || i == len(text) || text[i].gap > 0 }
-	for start := 0; start+len(want) <= len(text); start++ {
-		if apart(start) && apart(start+len(want)) && spells(text[start:start+len(want)], want) {
-			return true
-		}
-	}
-	return false
-}
-
-// spells reports whether the letters are the wanted ones, at most 3 separators between two.
-func spells(text, want []letter) bool {
-	for i := range want {
-		if text[i].r != want[i].r || (i > 0 && text[i].gap > 3) {
-			return false
-		}
-	}
-	return true
-}
-
-// plain is a name in small letters without punctuation, its words separated by one space.
-func plain(name string) string {
-	words := strings.FieldsFunc(strings.ToLower(name), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
-	return strings.Join(words, " ")
-}
-
-// sameName reports whether one plain name holds the other one.
-func sameName(a, b string) bool {
-	if len([]rune(a)) > len([]rune(b)) {
-		a, b = b, a
-	}
-	return len([]rune(a)) >= minName && strings.Contains(b, a)
-}

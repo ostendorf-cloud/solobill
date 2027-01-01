@@ -144,6 +144,7 @@ func New(opts Options) http.Handler {
 		opts.Push = push.New(push.Options{Pool: opts.Pool})
 	}
 	books := &bookkeeping.Service{Pool: opts.Pool, Now: opts.Now}
+	transactions := &bank.Service{Pool: opts.Pool, Now: opts.Now}
 	files := &vault.Vault{Pool: opts.Pool, Monitor: opts.Files, Logger: opts.Logger, Now: opts.Now}
 	// A renderer that cannot check a logo takes none.
 	printer, _ := opts.Renderer.(logo.Printer)
@@ -156,14 +157,14 @@ func New(opts Options) http.Handler {
 		invoices: &invoice.Service{RecordCash: func(ctx context.Context, q *sqlcgen.Queries, b, user, doc, account uuid.UUID, day time.Time, cents int64) error {
 			_, err := books.RecordPaymentIn(ctx, q, b, user, doc, bookkeeping.Payment{AmountCents: cents, PaymentDate: day, MoneyAccountID: account})
 			return err
-		}, FindPayments: bank.SuggestedPayments, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Counter: opts.Counter, Now: opts.Now},
+		}, FindPayments: transactions.SuggestedPayments, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Counter: opts.Counter, Now: opts.Now},
 		quotes:   &invoice.Service{Kind: invoice.Quotes, Pool: opts.Pool, Renderer: opts.Renderer, Logos: files, Now: opts.Now},
 		vault:    files,
 		receipts: &receipt.Service{Vault: files, EInvoices: einvoice.NewReader(einvoice.Options{})},
 		logos:    &logo.Service{Vault: files, Printer: printer},
 		years:    &euer.Service{Pool: opts.Pool, Now: opts.Now},
 		exports:  &export.Service{Pool: opts.Pool, Vault: files, Now: opts.Now},
-		bank:     &bank.Service{Pool: opts.Pool, Now: opts.Now},
+		bank:     transactions,
 		overview: &overview.Service{Pool: opts.Pool, Now: opts.Now},
 
 		connections: opts.Connections,

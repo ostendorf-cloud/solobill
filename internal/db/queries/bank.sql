@@ -79,6 +79,32 @@ WHERE sqlc.arg(state)::text = ''
 ORDER BY id DESC
 LIMIT sqlc.arg(max_rows);
 
+-- name: ListOpenBankTransactions :many
+-- The open transactions, as ListBankTransactions has them. It adds the bookings up once for all
+-- rows, so it is the one for a whole business. Take large pages: each one adds them up again.
+WITH matched AS MATERIALIZED (
+    SELECT m.transaction_id, sum(b.gross_cents)::bigint AS cents
+    FROM bank_matches m JOIN bookings b ON b.business_id = m.business_id AND b.id = m.booking_id
+    WHERE m.business_id = $1 AND m.transaction_id IS NOT NULL
+        AND NOT EXISTS (SELECT FROM bank_matches n WHERE n.business_id = m.business_id
+            AND n.booking_id = m.booking_id AND n.revision > m.revision)
+        AND NOT EXISTS (SELECT FROM bookings r WHERE r.business_id = b.business_id AND r.reverses_id = b.id)
+    GROUP BY m.transaction_id
+), marks AS MATERIALIZED (
+    SELECT DISTINCT ON (transaction_id) transaction_id, mark FROM bank_transaction_marks
+    WHERE business_id = $1 ORDER BY transaction_id, revision DESC
+)
+SELECT t.id, t.import_id, t.money_account_id, t.source, t.booking_date, t.value_date, t.amount_cents,
+    t.counterparty_name, t.counterparty_identifier, t.purpose, t.bank_reference, t.bank_code,
+    COALESCE(s.cents, 0)::bigint AS matched_cents, 'none'::text AS mark
+FROM bank_transactions t
+LEFT JOIN matched s ON s.transaction_id = t.id
+LEFT JOIN marks k ON k.transaction_id = t.id
+WHERE t.business_id = $1 AND t.id < sqlc.arg(before)::uuid
+    AND t.amount_cents <> COALESCE(s.cents, 0) AND COALESCE(k.mark, 'none') = 'none'
+ORDER BY t.id DESC
+LIMIT sqlc.arg(max_rows);
+
 -- name: NewestBankMark :one
 SELECT revision, mark FROM bank_transaction_marks WHERE business_id = $1 AND transaction_id = $2
 ORDER BY revision DESC

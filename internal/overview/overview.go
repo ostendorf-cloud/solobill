@@ -111,27 +111,47 @@ func (s *Service) Read(ctx context.Context, businessID, user uuid.UUID, limit in
 	}
 	today := invoice.Today(s.Now())
 	out := View{Today: today, Year: today.Year()}
+	done, err := bank.Turn(ctx)
+	if err != nil {
+		return View{}, err
+	}
+	defer done()
+	var in waiting
 	check := business.Allow(businessID, user, business.ReadOnly)
 	err = db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
 		if err := check(ctx, q); err != nil {
 			return err
 		}
-		tasks, err := read(ctx, q, businessID, &out)
-		if err != nil {
-			return err
-		}
-		out.TaskCount = len(tasks)
-		out.Tasks, out.Next = cut(tasks, after, limit)
-		return nil
+		var err error
+		in, err = read(ctx, q, businessID, &out)
+		return err
 	})
-	return out, err
+	if err != nil {
+		return View{}, err
+	}
+	// The connection is free again while the transactions are compared with the invoices.
+	leads, err := in.transactions.Leads(ctx, in.invoices)
+	if err != nil {
+		return View{}, err
+	}
+	all := tasks(leads, in.invoices, in.drafts)
+	out.TaskCount = len(all)
+	out.Tasks, out.Next = cut(all, after, limit)
+	return out, nil
 }
 
-// read fills the figures and returns every task in its order.
-func read(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, out *View) ([]Task, error) {
+// waiting is what the tasks are made of.
+type waiting struct {
+	invoices     []invoice.OpenInvoice
+	transactions bank.OpenTransactions
+	drafts       Drafts
+}
+
+// read fills the figures and returns what the tasks are made of.
+func read(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, out *View) (waiting, error) {
 	open, err := invoice.Open(ctx, q, businessID, out.Today)
 	if err != nil {
-		return nil, err
+		return waiting{}, err
 	}
 	for _, i := range open {
 		if i.OpenCents <= 0 {
@@ -143,22 +163,25 @@ func read(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, out *Vi
 			out.OldestDays = max(out.OldestDays, i.OverdueDays)
 		}
 	}
-	leads, err := bank.Leads(ctx, q, businessID, open)
+	transactions, err := bank.ReadOpen(ctx, q, businessID)
 	if err != nil {
-		return nil, err
+		return waiting{}, err
 	}
-	out.OpenTransactions = len(leads)
+	out.OpenTransactions = len(transactions.Rows)
 	drafts, err := q.DraftInvoices(ctx, businessID)
 	if err != nil {
-		return nil, fmt.Errorf("count the drafts: %w", err)
+		return waiting{}, fmt.Errorf("count the drafts: %w", err)
 	}
 	if out.Quarters, err = bookkeeping.CashOfYear(ctx, q, businessID, out.Year); err != nil {
-		return nil, err
+		return waiting{}, err
 	}
 	if out.LastYearClosedAt, err = euer.ClosedAt(ctx, q, businessID, out.Year-1); err != nil {
-		return nil, err
+		return waiting{}, err
 	}
-	return tasks(leads, open, Drafts{Count: drafts.Documents, Customers: drafts.Customers, CustomerNames: drafts.CustomerNames}), nil
+	return waiting{
+		invoices: open, transactions: transactions,
+		drafts: Drafts{Count: drafts.Documents, Customers: drafts.Customers, CustomerNames: drafts.CustomerNames},
+	}, nil
 }
 
 // tasks lists what waits for a person. An overdue invoice whose payment is probably there has the

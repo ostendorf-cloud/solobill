@@ -8,7 +8,6 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
-	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -347,20 +346,27 @@ func (s *Service) List(ctx context.Context, business, before uuid.UUID, limit in
 		if err != nil {
 			return fmt.Errorf("list the documents: %w", err)
 		}
-		if out, err = summaries(ctx, q, business, s.Kind, rows, Today(s.Now())); err != nil {
-			return err
-		}
-		return s.findPayments(ctx, q, business, out)
+		out, err = summaries(ctx, q, business, s.Kind, rows, Today(s.Now()))
+		return err
 	})
-	return out, err
+	if err != nil {
+		return nil, err
+	}
+	return out, s.findPayments(ctx, business, out, allowed)
 }
 
 // findPayments fills the suggested transactions. A list without an invoice to be paid reads nothing.
-func (s *Service) findPayments(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, list []Summary) error {
-	if s.FindPayments == nil || !slices.ContainsFunc(list, func(d Summary) bool { return d.Settlement != nil && d.Settlement.OpenCents > 0 }) {
+func (s *Service) findPayments(ctx context.Context, business uuid.UUID, list []Summary, allowed tenant.Check) error {
+	open := []uuid.UUID{}
+	for _, d := range list {
+		if d.Settlement != nil && d.Settlement.OpenCents > 0 {
+			open = append(open, d.ID)
+		}
+	}
+	if s.FindPayments == nil || len(open) == 0 {
 		return nil
 	}
-	found, err := s.FindPayments(ctx, q, business, Today(s.Now()))
+	found, err := s.FindPayments(ctx, business, allowed, open)
 	if err != nil {
 		return err
 	}

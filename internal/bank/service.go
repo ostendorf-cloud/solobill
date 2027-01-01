@@ -434,6 +434,8 @@ func (s *Service) Transactions(ctx context.Context, businessID, user uuid.UUID, 
 // Transaction returns one transaction with its bookings and suggestions.
 func (s *Service) Transaction(ctx context.Context, businessID, user, id uuid.UUID) (Detail, error) {
 	var out Detail
+	var open []invoice.OpenInvoice
+	var bookings []bookkeeping.Booking
 	err := s.tx(ctx, businessID, user, business.ReadOnly, func(q *sqlcgen.Queries) error {
 		var err error
 		if out.Row, err = get(ctx, q, businessID, id); err != nil {
@@ -442,10 +444,31 @@ func (s *Service) Transaction(ctx context.Context, businessID, user, id uuid.UUI
 		if out.Bookings, err = bookkeeping.OfTransaction(ctx, q, businessID, id); err != nil {
 			return err
 		}
-		out.Suggestions, err = suggest(ctx, q, businessID, out.Row, invoice.Today(s.Now()))
-		return err
+		if out.State != StateOpen {
+			return nil
+		}
+		if concernsInvoices(out.Row) {
+			if open, err = invoice.Open(ctx, q, businessID, invoice.Today(s.Now())); err != nil {
+				return err
+			}
+		}
+		found, err := bookkeeping.Unmatched(ctx, q, businessID, []uuid.UUID{id}, maxDays)
+		if err != nil {
+			return err
+		}
+		bookings = found[id]
+		return bookkeeping.WithLines(ctx, q, businessID, bookings)
 	})
-	return out, err
+	if err != nil {
+		return Detail{}, err
+	}
+	out.Suggestions = []Suggestion{}
+	if out.State == StateOpen {
+		for _, r := range prepare(open).rank(out.Row, bookings, maxSuggestions) {
+			out.Suggestions = append(out.Suggestions, r.Suggestion)
+		}
+	}
+	return out, nil
 }
 
 // Mark says what the part of a transaction without a booking is. It creates no booking.
