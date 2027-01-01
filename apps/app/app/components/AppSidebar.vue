@@ -92,6 +92,7 @@ watch(
         :label="t('nav.label')"
         :groups="groups"
         class="[&_[data-sidebar=group]:not(:first-child)]:pt-4 [&_[data-sidebar=group]]:py-0 [&_[data-sidebar=menu]]:gap-0 [&_[data-sidebar=menu-button]]:h-auto [&_[data-sidebar=menu-button]]:min-h-[2.125rem] [&_[data-sidebar=menu-button]]:max-md:min-h-11"
+        @click="setOpenMobile(false)"
       >
         <template #trailing="{ entry: item }">
           <template v-if="counts[item.id]">

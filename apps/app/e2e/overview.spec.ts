@@ -96,6 +96,13 @@ test('the menu has groups, counts, and only pages of the business', async ({ pag
   await expect(menu.getByRole('link', { name: 'Settings' })).toHaveCount(0)
   await expectAccessible(page)
 
+  // The sheet of a phone closes on the page that is open already.
+  // Vue drops a click that is no later than its listener, so the fixed clock has to move.
+  await page.clock.setFixedTime(new Date(`${today}T12:01:00+01:00`))
+  await menu.getByRole('link', { name: /^Overview/ }).click()
+  await expect(menu).toHaveCount(narrow(page) ? 0 : 1)
+  await openMenu(page)
+
   await menu.getByRole('link', { name: 'Invoices' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Invoices' })).toBeVisible()
   await openMenu(page)
