@@ -342,6 +342,10 @@ func validDate(s string) bool {
 // version it ever shipped.
 const TemplateCurrent = "document-v5"
 
+// TemplateV8 prints every type of document and every version of the payload. A check of a stored
+// payload names it and never TemplateCurrent, which moves on.
+const TemplateV8 = "document-v8"
+
 // The units of a line. An e-invoice needs their UN/ECE codes.
 const (
 	UnitPiece     = "piece"

@@ -124,7 +124,11 @@ func matchTemplate(t *testing.T, version string) {
 	}
 	src := string(b)
 	if modernTemplate(version) {
-		for _, fragment := range []string{"Open Sans", "170mm", "95mm", "30mm", "6.3pt", "table.header", "<fit-char>", "<fit-cell>", "(9mm, 1fr, 17mm, 24mm, 26mm)"} {
+		columns := "(9mm, 1fr, 17mm, 24mm, 26mm) + vat-col(15mm) + (22mm,)"
+		if version == templateV8 {
+			columns = "(9mm, 1fr, 17mm, 22mm) + vat-col(14mm) + (26mm, 25mm)"
+		}
+		for _, fragment := range []string{"Open Sans", "170mm", "95mm", "30mm", "6.3pt", "table.header", "<fit-char>", "<fit-cell>", columns} {
 			if !strings.Contains(src, fragment) {
 				t.Errorf("missing %s", fragment)
 			}
@@ -162,6 +166,15 @@ func matchTemplate(t *testing.T, version string) {
 	}
 }
 
+// The description takes what the fixed columns of document-v8 and its insets leave of 170 mm.
+func TestDescriptionWidthV8(t *testing.T) {
+	for vat, want := range map[bool]float64{true: 170 - 113 - 2, false: 170 - 99 - 2} {
+		if got := descriptionModern(templateV8, vat).widthMM; got != want {
+			t.Errorf("with VAT %v: %v mm, want %v mm", vat, got, want)
+		}
+	}
+}
+
 // TestLimitsPinned pins the limits of the shipped templates: a shipped version's limits
 // never tighten, because issued payloads must stay renderable.
 func TestLimitsPinned(t *testing.T) {
@@ -170,7 +183,7 @@ func TestLimitsPinned(t *testing.T) {
 		FooterTextChars: 300, FooterTextLines: 4, TextChars: 1000, TextLines: 20,
 		Pages: 200, DataBytes: 2 << 20,
 	}
-	for _, version := range []string{"document-v1", "document-v2", "document-v3", "document-v4", templateV5, templateV6, templateV7} {
+	for _, version := range []string{"document-v1", "document-v2", "document-v3", "document-v4", templateV5, templateV6, templateV7, templateV8} {
 		if got, ok := TemplateLimits(version); !ok || got != want {
 			t.Errorf("%s limits = %+v, want %+v: a shipped version's limits never change", version, got, want)
 		}

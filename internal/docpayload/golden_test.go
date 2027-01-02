@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -308,7 +310,7 @@ func TestVersion5HoldsItsIntroduction(t *testing.T) {
 		"blank":                 func(p *docpayload.FrozenPayloadV5) { p.Introduction = " \n" },
 		"too long":              func(p *docpayload.FrozenPayloadV5) { p.Introduction = strings.Repeat("ä", 1001) },
 		"in an earlier version": func(p *docpayload.FrozenPayloadV5) { p.Version = docpayload.Version3 },
-		"another template":      func(p *docpayload.FrozenPayloadV5) { p.TemplateVersion = docpayload.TemplateCurrent },
+		"another template":      func(p *docpayload.FrozenPayloadV5) { p.TemplateVersion = "document-v5" },
 		"reasons on an invoice": func(p *docpayload.FrozenPayloadV5) {
 			p.Reasons = &docpayload.DiscountReasons{Document: &reason, Lines: make([]*string, len(p.Lines))}
 		},
@@ -319,6 +321,45 @@ func TestVersion5HoldsItsIntroduction(t *testing.T) {
 			change(&p)
 			if _, err := docpayload.Encode(p); err == nil {
 				t.Error("encoded")
+			}
+		})
+	}
+}
+
+// A stored payload stays readable with the template it was issued with.
+func TestVersions4And5ReadTheirTemplates(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		version  int
+		template string
+		valid    bool
+	}{
+		{docpayload.Version4, "document-v6", true},
+		{docpayload.Version4, "document-v8", true},
+		{docpayload.Version4, "document-v5", false},
+		{docpayload.Version4, "document-v7", false},
+		{docpayload.Version5, "document-v7", true},
+		{docpayload.Version5, "document-v8", true},
+		{docpayload.Version5, "document-v5", false},
+		{docpayload.Version5, "document-v6", false},
+	} {
+		t.Run(fmt.Sprintf("version %d with %s", tt.version, tt.template), func(t *testing.T) {
+			t.Parallel()
+			data, err := os.ReadFile(fmt.Sprintf("testdata/frozen_payload_v%d.golden.json", tt.version))
+			if err != nil {
+				t.Fatal(err)
+			}
+			old := regexp.MustCompile(`"template_version":\s*"document-v\d"`)
+			if !old.Match(data) {
+				t.Fatal("the golden file names no template")
+			}
+			data = old.ReplaceAll(data, []byte(`"template_version":"`+tt.template+`"`))
+			p, err := docpayload.Read(data)
+			if (err == nil) != tt.valid {
+				t.Fatalf("Read() error = %v, valid %v", err, tt.valid)
+			}
+			if _, err := docpayload.Encode(p); (err == nil) != tt.valid {
+				t.Errorf("Encode() error = %v, valid %v", err, tt.valid)
 			}
 		})
 	}

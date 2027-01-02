@@ -76,6 +76,7 @@ var templates = map[string]string{
 	templateV5:    "templates/document-v5.typ",
 	templateV6:    "templates/document-v6.typ",
 	templateV7:    "templates/document-v7.typ",
+	templateV8:    "templates/document-v8.typ",
 	"document-v4": "templates/document-v4.typ",
 }
 

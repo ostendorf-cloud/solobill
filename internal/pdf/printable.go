@@ -103,6 +103,20 @@ var documentV7Limits = Limits{
 	DataBytes:       2 << 20,
 }
 
+// documentV8Limits are document-v8's own limits. They start as those of document-v7.
+var documentV8Limits = Limits{
+	Lines:           1000,
+	LineChars:       200,
+	UnitChars:       16,
+	SellerChars:     80,
+	FooterTextChars: 300,
+	FooterTextLines: 4,
+	TextChars:       1000,
+	TextLines:       20,
+	Pages:           MaxPages,
+	DataBytes:       2 << 20,
+}
+
 // MaxPages is the most pages a document-v1 PDF has. A render also has a
 // limit on its bytes (Options.MaxOutputBytes), and staying within
 // MaxPages does not mean staying within that one. CheckPayload meets
@@ -121,6 +135,7 @@ var limitsByTemplate = map[string]Limits{
 	templateV5:    documentV1Limits,
 	templateV6:    documentV1Limits,
 	templateV7:    documentV7Limits,
+	templateV8:    documentV8Limits,
 }
 
 // TemplateLimits returns the limits of a template version.
@@ -191,7 +206,8 @@ type printer struct {
 	m            *metrics
 	lim          Limits
 	problems     map[string]string
-	// showVAT selects the description cell's width.
+	// version and showVAT select the description cell's width.
+	version string
 	showVAT bool
 }
 
@@ -201,7 +217,7 @@ func newPrinter(lim Limits, version string) (*printer, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &printer{cov: cov, m: metricsFor(cov, true), lim: lim, problems: map[string]string{}}, nil
+		return &printer{version: version, cov: cov, m: metricsFor(cov, true), lim: lim, problems: map[string]string{}}, nil
 	}
 	cov, err := loadCoverage()
 	if err != nil {
@@ -212,7 +228,7 @@ func newPrinter(lim Limits, version string) (*printer, error) {
 		return nil, err
 	}
 
-	return &printer{cov: cov, m: m, lim: lim, problems: map[string]string{}}, nil
+	return &printer{version: version, cov: cov, m: m, lim: lim, problems: map[string]string{}}, nil
 }
 
 func (pr *printer) add(path, reason string) {
@@ -317,7 +333,7 @@ func (pr *printer) description(path, s string) []string {
 	lines := pr.freeText(path, s, pr.lim.TextChars, pr.lim.TextLines)
 	c := cellDescription(pr.showVAT)
 	if pr.m.modern {
-		c = descriptionV5(pr.showVAT)
+		c = descriptionModern(pr.version, pr.showVAT)
 	}
 	pr.fit(path, strings.Join(lines, "\n"), c)
 

@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-// Version4 and QuoteTemplate freeze discount reasons on quotes.
+// Version4 freezes discount reasons on quotes. QuoteTemplate is the first template that prints them.
 const (
 	Version4      = 4
 	QuoteTemplate = "document-v6"
@@ -26,7 +26,7 @@ type FrozenPayloadV4 struct {
 }
 
 func (p FrozenPayloadV4) checkReasons() error {
-	if p.Type != TypeOffer || p.Imported || p.TemplateVersion != QuoteTemplate || p.Reasons == nil || len(p.Reasons.Lines) != len(p.Lines) {
+	if p.Type != TypeOffer || p.Imported || (p.TemplateVersion != QuoteTemplate && p.TemplateVersion != TemplateV8) || p.Reasons == nil || len(p.Reasons.Lines) != len(p.Lines) {
 		return fmt.Errorf("docpayload: invalid version 4 quote")
 	}
 	return nil

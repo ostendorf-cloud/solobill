@@ -31,6 +31,18 @@ func TestFormatCents(t *testing.T) {
 	}
 }
 
+func TestFormatEuro(t *testing.T) {
+	nbsp := string(noBreakSpace)
+	for cents, want := range map[int64]string{
+		0: "€" + nbsp + "0,00", 108000: "€" + nbsp + "1.080,00", -5100: "-€" + nbsp + "51,00",
+		999999999: "€" + nbsp + "9.999.999,99", math.MinInt64: "-€" + nbsp + "92.233.720.368.547.758,08",
+	} {
+		if got := formatEuro(cents, "de-DE"); got != want {
+			t.Errorf("formatEuro(%d) = %q, want %q", cents, got, want)
+		}
+	}
+}
+
 func TestFormatQuantityAndPercent(t *testing.T) {
 	nbsp := string(noBreakSpace)
 	cases := []struct {

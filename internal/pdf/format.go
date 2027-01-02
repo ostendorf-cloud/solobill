@@ -66,6 +66,18 @@ func FormatCents(cents int64, currency, lang string) string {
 	return sign + groupDigits(whole, s.group) + s.decimal + frac + " " + currency
 }
 
+// formatEuro prints an amount in cents with the euro sign before it and a no-break space between
+// them: "€ 1.234,56", and "-€ 51,00" for a negative one.
+func formatEuro(cents int64, lang string) string {
+	number, negative := strings.CutPrefix(strings.TrimSpace(FormatCents(cents, "", lang)), "-")
+	sign := ""
+	if negative {
+		sign = "-"
+	}
+
+	return sign + "€" + string(noBreakSpace) + number
+}
+
 // formatFixed prints value/10^places with trailing fractional zeros
 // removed: formatFixed(1500, 3) is "1,5" in German.
 func formatFixed(value int64, places int, lang string) string {
