@@ -59,22 +59,94 @@ func writing(method string) bool {
 
 func (s *server) clientKey(r *http.Request) string { return auth.ClientKey(r, s.TrustedProxyHeader) }
 
-func handoverPermission(method, pattern string) string {
-	switch pattern {
-	case "POST /v1/businesses/{business_id}/quotes":
-		if method == http.MethodPost {
-			return "createQuote"
-		}
-	case "GET /v1/businesses/{business_id}/customers":
-		if method == http.MethodGet {
-			return "listCustomers"
-		}
-	case "GET /v1/businesses/{business_id}/customers/{customer_id}":
-		if method == http.MethodGet {
-			return "getCustomer"
-		}
+var tokenPermissions = map[string]string{
+	"GET /v1/businesses/{business_id}":                                                 "read",
+	"GET /v1/businesses/{business_id}/vat-regime-periods":                              "read",
+	"GET /v1/businesses/{business_id}/number-series":                                   "read",
+	"GET /v1/businesses/{business_id}/customers":                                       "listCustomers",
+	"POST /v1/businesses/{business_id}/customers":                                      "full",
+	"GET /v1/businesses/{business_id}/customers/{customer_id}":                         "getCustomer",
+	"PUT /v1/businesses/{business_id}/customers/{customer_id}":                         "full",
+	"POST /v1/businesses/{business_id}/customers/{customer_id}/archive":                "full",
+	"POST /v1/businesses/{business_id}/customers/{customer_id}/unarchive":              "full",
+	"GET /v1/businesses/{business_id}/overview":                                        "read",
+	"GET /v1/businesses/{business_id}/invoices":                                        "read",
+	"POST /v1/businesses/{business_id}/invoices":                                       "draft",
+	"GET /v1/businesses/{business_id}/invoices/{invoice_id}":                           "read",
+	"PUT /v1/businesses/{business_id}/invoices/{invoice_id}":                           "full",
+	"DELETE /v1/businesses/{business_id}/invoices/{invoice_id}":                        "full",
+	"POST /v1/businesses/{business_id}/invoices/{invoice_id}/issue":                    "full",
+	"POST /v1/businesses/{business_id}/invoices/{invoice_id}/correct":                  "full",
+	"POST /v1/businesses/{business_id}/invoices/{invoice_id}/cancel":                   "full",
+	"GET /v1/businesses/{business_id}/invoices/{invoice_id}/pdf":                       "read",
+	"GET /v1/businesses/{business_id}/invoices/{invoice_id}/xrechnung":                 "read",
+	"GET /v1/businesses/{business_id}/quotes":                                          "read",
+	"POST /v1/businesses/{business_id}/quotes":                                         "createQuote",
+	"GET /v1/businesses/{business_id}/quotes/{quote_id}":                               "read",
+	"PUT /v1/businesses/{business_id}/quotes/{quote_id}":                               "full",
+	"DELETE /v1/businesses/{business_id}/quotes/{quote_id}":                            "full",
+	"POST /v1/businesses/{business_id}/quotes/{quote_id}/issue":                        "full",
+	"GET /v1/businesses/{business_id}/quotes/{quote_id}/pdf":                           "read",
+	"POST /v1/businesses/{business_id}/quotes/{quote_id}/convert":                      "full",
+	"GET /v1/businesses/{business_id}/money-accounts":                                  "read",
+	"GET /v1/businesses/{business_id}/invoices/{invoice_id}/payments":                  "read",
+	"POST /v1/businesses/{business_id}/invoices/{invoice_id}/payments":                 "full",
+	"GET /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs":                "read",
+	"POST /v1/businesses/{business_id}/invoices/{invoice_id}/write-offs":               "full",
+	"POST /v1/businesses/{business_id}/write-offs/{write_off_id}/reverse":              "full",
+	"GET /v1/businesses/{business_id}/other-income":                                    "read",
+	"POST /v1/businesses/{business_id}/other-income":                                   "full",
+	"GET /v1/businesses/{business_id}/bookings/{booking_id}":                           "read",
+	"PUT /v1/businesses/{business_id}/bookings/{booking_id}/receipt":                   "full",
+	"POST /v1/businesses/{business_id}/bookings/{booking_id}/reverse":                  "full",
+	"POST /v1/businesses/{business_id}/money-accounts/{money_account_id}/bank-imports": "full",
+	"GET /v1/businesses/{business_id}/bank-imports":                                    "read",
+	"GET /v1/businesses/{business_id}/bank-transactions":                               "read",
+	"GET /v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}":         "read",
+	"POST /v1/businesses/{business_id}/bank-transactions/{bank_transaction_id}/mark":   "full",
+	"POST /v1/businesses/{business_id}/bookings/{booking_id}/match":                    "full",
+	"POST /v1/businesses/{business_id}/bookings/{booking_id}/unmatch":                  "full",
+	"GET /v1/businesses/{business_id}/receipts":                                        "read",
+	"POST /v1/businesses/{business_id}/receipts":                                       "full",
+	"GET /v1/businesses/{business_id}/receipts/{receipt_id}":                           "read",
+	"GET /v1/businesses/{business_id}/receipts/{receipt_id}/content":                   "read",
+	"GET /v1/businesses/{business_id}/receipts/{receipt_id}/e-invoice":                 "read",
+	"GET /v1/businesses/{business_id}/expenses":                                        "read",
+	"POST /v1/businesses/{business_id}/expenses":                                       "full",
+	"GET /v1/businesses/{business_id}/assets":                                          "read",
+	"POST /v1/businesses/{business_id}/assets":                                         "full",
+	"GET /v1/businesses/{business_id}/assets/{asset_id}":                               "read",
+	"POST /v1/businesses/{business_id}/assets/{asset_id}/reverse":                      "full",
+	"POST /v1/businesses/{business_id}/assets/{asset_id}/dispose":                      "full",
+	"POST /v1/businesses/{business_id}/assets/{asset_id}/reverse-disposal":             "full",
+	"GET /v1/businesses/{business_id}/asset-purchases":                                 "read",
+	"GET /v1/businesses/{business_id}/depreciation/{year}":                             "read",
+	"GET /v1/businesses/{business_id}/payment-terms":                                   "read",
+	"GET /v1/businesses/{business_id}/logo":                                            "read",
+	"GET /v1/businesses/{business_id}/tax-years/{year}/income-surplus-statement":       "read",
+	"GET /v1/businesses/{business_id}/tax-years/{year}/asset-schedule":                 "read",
+	"GET /v1/businesses/{business_id}/tax-years/{year}/entries":                        "read",
+	"GET /v1/businesses/{business_id}/tax-years/{year}/turn-of-year-entries":           "read",
+	"POST /v1/businesses/{business_id}/bookings/{booking_id}/assign-tax-year":          "full",
+	"GET /v1/businesses/{business_id}/tax-years/{year}/manual-amounts":                 "read",
+	"POST /v1/businesses/{business_id}/tax-years/{year}/manual-amounts":                "full",
+	"GET /v1/businesses/{business_id}/tax-years/{year}/closing-check":                  "read",
+	"GET /v1/businesses/{business_id}/tax-years/{year}/closings":                       "read",
+	"GET /v1/businesses/{business_id}/tax-years/{year}/filed-figures":                  "read",
+	"POST /v1/businesses/{business_id}/tax-years/{year}/filed-figures":                 "full",
+	"GET /v1/businesses/{business_id}/invoices/{invoice_id}/mail-preview":              "full",
+	"GET /v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts":             "full",
+	"POST /v1/businesses/{business_id}/invoices/{invoice_id}/mail-attempts":            "full",
+	"GET /v1/businesses/{business_id}/quotes/{quote_id}/mail-preview":                  "full",
+	"GET /v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts":                 "full",
+	"POST /v1/businesses/{business_id}/quotes/{quote_id}/mail-attempts":                "full",
+}
+
+func tokenPermission(method, pattern string) string {
+	if !strings.HasPrefix(pattern, method+" ") {
+		return ""
 	}
-	return ""
+	return tokenPermissions[pattern]
 }
 
 // guard lets a request reach its route when the caller may call it. What a role may do is checked
@@ -92,7 +164,7 @@ func (s *server) guard(pattern string, next http.HandlerFunc) http.HandlerFunc {
 		var user auth.User
 		var err error
 		if len(r.Header.Values("Authorization")) != 0 {
-			user, err = s.Auth.AuthenticateKey(r, handoverPermission(r.Method, pattern))
+			user, err = s.Auth.AuthenticateKey(r, tokenPermission(r.Method, pattern))
 		} else {
 			user, err = s.Auth.Authenticate(r)
 		}
@@ -105,18 +177,21 @@ func (s *server) guard(pattern string, next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		// A browser names the origin of every writing request, so one without it is not the app.
-		if user.Handover && writing(r.Method) {
+		if user.Token {
+			r = r.WithContext(business.WithToken(r.Context()))
+		}
+		if user.Token && tokenPermissions[pattern] == "createQuote" {
 			keys := r.Header.Values("Idempotency-Key")
 			if len(keys) != 1 || len(keys[0]) != 36 || uuid.Validate(keys[0]) != nil {
 				writeProblemError(w, problem.Invalid("Idempotency-Key", "supply one UUID"))
 				return
 			}
 		}
-		if !user.Handover && writing(r.Method) && origin == "" {
+		if !user.Token && writing(r.Method) && origin == "" {
 			writeForbidden(w, "The Origin header is missing.")
 			return
 		}
-		if !user.Handover && writing(r.Method) && !s.Auth.ProvesOrigin(r, user) {
+		if !user.Token && writing(r.Method) && !s.Auth.ProvesOrigin(r, user) {
 			writeForbidden(w, "The X-CSRF-Token header does not match the session.")
 			return
 		}

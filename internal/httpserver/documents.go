@@ -67,11 +67,11 @@ func (a *api) CreateQuote(ctx context.Context, req gen.CreateQuoteRequestObject)
 		return nil, err
 	}
 	user := userFrom(ctx)
-	d, err := quoteDraftOf(b, user.Handover)
+	d, err := quoteDraftOf(b, user.Token)
 	if err != nil {
 		return nil, err
 	}
-	if user.Handover {
+	if user.Token {
 		key := req.Params.IdempotencyKey
 		if key == nil || *key == uuid.Nil {
 			return nil, problem.Invalid("Idempotency-Key", "supply one UUID")

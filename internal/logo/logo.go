@@ -201,6 +201,10 @@ func (s *Service) Get(ctx context.Context, businessID, user uuid.UUID) (vault.Fi
 		return f, nil, err
 	}
 	err := db.InBusinessTx(ctx, s.Vault.Pool, businessID, func(q *sqlcgen.Queries) error {
+		if err := business.Allow(businessID, user, business.ReadOnly)(ctx, q); err != nil {
+			return err
+		}
+
 		b, err := q.GetBusiness(ctx, businessID)
 		if err != nil {
 			return fmt.Errorf("read the business: %w", err)

@@ -203,7 +203,7 @@ func New(opts Options) http.Handler {
 	routed := otelhttp.RouteMiddleware(mux)
 	router := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, pattern := mux.Handler(r)
-		if len(r.Header.Values("Authorization")) != 0 && handoverPermission(r.Method, pattern) == "" {
+		if len(r.Header.Values("Authorization")) != 0 && tokenPermission(r.Method, pattern) == "" {
 			writeUnauthenticated(w)
 			return
 		}

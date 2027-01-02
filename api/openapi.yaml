@@ -75,7 +75,7 @@ paths:
       summary: Create an API key
       description: |
         Supply a nonblank name and scope without control characters and an optional future expiry.
-        Only a current owner can grant quote-handover:<business_uuid>. Other scopes return 403.
+        Only a current owner can grant a scope of business-read, business-draft, business-full or quote-handover (legacy), followed by a colon and the canonical business UUID. Other scopes return 403.
         Supply the trusted Origin and session CSRF proof. Copy the secret once.
       security:
         - session: []
@@ -1620,6 +1620,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: getBusiness
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [businesses]
       summary: Read a business
       description: With the role of the person and the VAT regime of today.
@@ -1756,6 +1757,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listVatRegimePeriods
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [vat]
       summary: List the VAT periods
       description: The newest entry first.
@@ -1794,6 +1796,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listNumberSeries
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [numbers]
       summary: List the invoice counters
       description: One per year with a number.
@@ -1835,7 +1838,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listCustomers
-      security: [{ session: [] }, { handoverKey: [] }]
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [customers]
       summary: List the customers
       description: Newest first, archived ones included.
@@ -1851,6 +1854,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     post:
       operationId: createCustomer
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [customers]
       summary: Add a customer
       description: Owners and members.
@@ -1872,7 +1876,7 @@ paths:
       - { $ref: "#/components/parameters/customer_id" }
     get:
       operationId: getCustomer
-      security: [{ session: [] }, { handoverKey: [] }]
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [customers]
       summary: Read a customer
       description: One customer.
@@ -1885,6 +1889,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     put:
       operationId: updateCustomer
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [customers]
       summary: Change a customer
       description: Owners and members. Issued invoices keep the old data.
@@ -1906,6 +1911,7 @@ paths:
       - { $ref: "#/components/parameters/customer_id" }
     post:
       operationId: archiveCustomer
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [customers]
       summary: Archive a customer
       description: An archived customer gets no new invoice.
@@ -1923,6 +1929,7 @@ paths:
       - { $ref: "#/components/parameters/customer_id" }
     post:
       operationId: unarchiveCustomer
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [customers]
       summary: Restore a customer
       description: Undoes the archive.
@@ -1939,6 +1946,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: getOverview
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [overview]
       summary: Read the overview of a business
       description: "Every member, also one who may only read. What customers owe, what was paid in the calendar year of today, whether the year before is closed, and the tasks that wait for a person. Sums and counts cover everything and do not depend on the page of tasks."
@@ -1958,6 +1966,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listInvoices
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [invoices]
       summary: List the invoices
       description: Drafts and issued ones, newest first.
@@ -1974,6 +1983,7 @@ paths:
         "503": { $ref: "#/components/responses/Problem" }
     post:
       operationId: createInvoice
+      security: [{ session: [], csrf: [] }, { apiToken: [draft] }]
       tags: [invoices]
       summary: Create a draft
       description: Owners and members. The draft takes the VAT regime of today.
@@ -1996,6 +2006,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     get:
       operationId: getInvoice
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [invoices]
       summary: Read an invoice
       description: With lines and totals.
@@ -2008,6 +2019,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     put:
       operationId: updateInvoice
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [invoices]
       summary: Save a draft
       description: Owners and members. It replaces the lines and takes the VAT regime of today.
@@ -2026,6 +2038,7 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteInvoice
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [invoices]
       summary: Delete a draft
       description: Owners and members. An issued invoice cannot be deleted.
@@ -2042,6 +2055,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     post:
       operationId: issueInvoice
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [invoices]
       summary: Issue an invoice
       description: Gives the draft its number and freezes it. It cannot be changed afterwards.
@@ -2065,6 +2079,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     post:
       operationId: correctInvoice
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [invoices]
       summary: Start a correction
       description: Owners and members. It adds a draft with everything of the newest issued document of the invoice. Issued, it replaces that one.
@@ -2083,6 +2098,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     post:
       operationId: cancelInvoice
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [invoices]
       summary: Start a cancellation
       description: Owners and members. It adds a draft of a correction without lines. Issued, it cancels the invoice in full, and nothing can follow it.
@@ -2101,6 +2117,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     get:
       operationId: getInvoicePdf
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [invoices]
       summary: Download the PDF
       description: An imported invoice keeps its original PDF. Solobill stores the PDF of an issued invoice when it first needs it for download or email. Later requests return the same bytes. A draft has a watermark and is not stored.
@@ -2119,6 +2136,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     get:
       operationId: getInvoiceXrechnung
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [invoices]
       summary: Download the XRechnung
       description: An invoice that was issued as XRechnung has one XML, made at the first download and returned unchanged ever after.
@@ -2135,6 +2153,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listQuotes
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [quotes]
       summary: List the quotes
       description: Drafts and issued ones, newest first.
@@ -2150,12 +2169,12 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     post:
       operationId: createQuote
+      security: [{ session: [], csrf: [] }, { apiToken: [draft] }]
       tags: [quotes]
       summary: Create a draft
-      security: [{ session: [], csrf: [] }, { handoverKey: [] }]
       description: |
         Owners and members can save drafts with a session. The draft takes today's VAT regime.
-        A handover key requires a UUID and a reason on every discount. Repeat the same key and input
+        A bearer token requires a UUID and a reason on every discount. Repeat the same key and input
         to get the same receipt, even after issue. Changed input returns 409 idempotency_conflict.
         An identical retry after deletion returns 410 quote_gone. Review requires sign-in.
       parameters:
@@ -2187,6 +2206,7 @@ paths:
       - { $ref: "#/components/parameters/quote_id" }
     get:
       operationId: getQuote
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [quotes]
       summary: Read a quote
       description: With lines, totals and the invoices made from it.
@@ -2199,6 +2219,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     put:
       operationId: updateQuote
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [quotes]
       summary: Save a draft
       description: Owners and members. It replaces the lines and takes the VAT regime of today.
@@ -2217,6 +2238,7 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
     delete:
       operationId: deleteQuote
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [quotes]
       summary: Delete a draft
       description: Owners and members. An issued quote cannot be deleted.
@@ -2233,6 +2255,7 @@ paths:
       - { $ref: "#/components/parameters/quote_id" }
     post:
       operationId: issueQuote
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [quotes]
       summary: Issue a quote
       description: Gives the draft its number and freezes it. It cannot be changed afterwards.
@@ -2256,6 +2279,7 @@ paths:
       - { $ref: "#/components/parameters/quote_id" }
     get:
       operationId: getQuotePdf
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [quotes]
       summary: Download the PDF
       description: Solobill stores the PDF of an issued quote when it first needs it for download or email. Later requests return the same bytes. A draft has a watermark and is not stored.
@@ -2274,6 +2298,7 @@ paths:
       - { $ref: "#/components/parameters/quote_id" }
     post:
       operationId: convertQuote
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [quotes]
       summary: Create an invoice from a quote
       description: Owners and members. It adds an invoice draft with the customer, lines and discounts of an issued quote. A quote can be used more than once.
@@ -2291,6 +2316,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listMoneyAccounts
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bookkeeping]
       summary: List the money accounts
       description: "Newest first, archived ones included."
@@ -2386,6 +2412,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     get:
       operationId: listPayments
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bookkeeping]
       summary: List the payments of an invoice
       description: "Payments, refunds and reversals of the invoice, newest first. invoice_id is any issued document of the invoice."
@@ -2402,6 +2429,7 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
     post:
       operationId: recordPayment
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bookkeeping]
       summary: Record a payment or a refund
       description: "Owners and members. It counts for the original invoice. invoice_id is any issued document of the invoice."
@@ -2424,6 +2452,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     get:
       operationId: listWriteOffs
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bookkeeping]
       summary: List the write-offs of an invoice
       description: "Write-offs and their reversals, newest first. invoice_id is any issued document of the invoice."
@@ -2440,6 +2469,7 @@ paths:
         "409": { $ref: "#/components/responses/Problem" }
     post:
       operationId: writeOffInvoice
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bookkeeping]
       summary: Write off the rest of an invoice
       description: "Owners and members. It closes the whole open amount. No money moves, and the invoice stays unchanged."
@@ -2462,6 +2492,7 @@ paths:
       - { $ref: "#/components/parameters/write_off_id" }
     post:
       operationId: reverseWriteOff
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bookkeeping]
       summary: Reverse a write-off
       description: Owners and members. A write-off can be reversed once.
@@ -2479,6 +2510,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listOtherIncome
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bookkeeping]
       summary: List the other income
       description: "Income without an invoice and its reversals, newest first."
@@ -2494,6 +2526,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     post:
       operationId: recordOtherIncome
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bookkeeping]
       summary: Record other income
       description: Owners and members. The server computes the tax from the gross amount.
@@ -2516,6 +2549,7 @@ paths:
       - { $ref: "#/components/parameters/booking_id" }
     get:
       operationId: getBooking
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bookkeeping]
       summary: Read a booking
       description: "All business roles with a session can read the booking with its current receipt."
@@ -2534,6 +2568,7 @@ paths:
       - { $ref: "#/components/parameters/booking_id" }
     put:
       operationId: setBookingReceipt
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bookkeeping]
       summary: Change the receipt of a booking
       description: "Owners and members with a session and a valid origin. Only active expenses and other income in open years accept changes. Null removes an income link. Files and booked figures stay unchanged."
@@ -2561,6 +2596,7 @@ paths:
       - { $ref: "#/components/parameters/booking_id" }
     post:
       operationId: reverseBooking
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bookkeeping]
       summary: Reverse a booking
       description: "Owners and members. A new booking negates a payment, a refund, other income or an expense, with the same date. A booking can be reversed once."
@@ -2590,6 +2626,7 @@ paths:
       - { $ref: "#/components/parameters/money_account_id" }
     post:
       operationId: importBankFile
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bank]
       summary: Import a file of the bank
       description: "Owners and members. A CAMT.053 file in version 02 or 08, or the CSV export of N26, at most 5 MiB and 10,000 transactions, in euro. A transaction that is stored already is not added again. The file is kept as it came. The account must be a bank account or another account that is not cash."
@@ -2618,6 +2655,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listBankImports
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bank]
       summary: List the imports
       description: "The imported files and the reads of the bank connection, the newest first, with their counts and the check of the balance."
@@ -2636,6 +2674,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listBankTransactions
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bank]
       summary: List the transactions of the bank
       description: "The newest imported first, which is not the order of their days. A transaction is settled when its bookings add up to its amount or when it has a mark."
@@ -2661,6 +2700,7 @@ paths:
       - { $ref: "#/components/parameters/bank_transaction_id" }
     get:
       operationId: getBankTransaction
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bank]
       summary: Read a transaction
       description: "With the bookings it is matched with, reversed ones included, and at most 10 suggestions for its rest, the best first. A suggestion is computed at each call and never booked by itself."
@@ -2677,6 +2717,7 @@ paths:
       - { $ref: "#/components/parameters/bank_transaction_id" }
     post:
       operationId: markBankTransaction
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bank]
       summary: Mark the rest of a transaction
       description: "Owners and members. A mark says that the part without a booking is a transfer or private, or with none takes that back. It creates no booking. A transaction whose bookings cover it takes no mark but none."
@@ -2701,6 +2742,7 @@ paths:
       - { $ref: "#/components/parameters/booking_id" }
     post:
       operationId: matchBooking
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bank]
       summary: Match a booking with a transaction
       description: "Owners and members. The transaction must be of the money account of the booking. A reversal, a reversed booking and a booking with a transaction are refused. It works in a closed year too, because no figure changes."
@@ -2725,6 +2767,7 @@ paths:
       - { $ref: "#/components/parameters/booking_id" }
     post:
       operationId: unmatchBooking
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bank]
       summary: Take the match of a booking back
       description: "Owners and members. The booking stays."
@@ -2742,6 +2785,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listReceipts
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [files]
       summary: List the receipts
       description: "The uploaded receipts, newest first. A receipt is booked while an active expense or other income links to it."
@@ -2764,6 +2808,7 @@ paths:
         "503": { $ref: "#/components/responses/Problem" }
     post:
       operationId: uploadReceipt
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [files]
       summary: Upload a receipt
       description: "Owners and members. The file is stored as it is, locked in an object store, and can never be removed or changed. PDF, JPEG, PNG or XML, told by the content."
@@ -2794,6 +2839,7 @@ paths:
       - { $ref: "#/components/parameters/receipt_id" }
     get:
       operationId: getReceipt
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [files]
       summary: Read a receipt
       description: What is recorded about one receipt.
@@ -2810,6 +2856,7 @@ paths:
       - { $ref: "#/components/parameters/receipt_id" }
     get:
       operationId: getReceiptContent
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [files]
       summary: Download a receipt
       description: "The bytes as they were uploaded, sent only when size and hash still match, as an attachment with the detected type."
@@ -2828,6 +2875,7 @@ paths:
       - { $ref: "#/components/parameters/receipt_id" }
     get:
       operationId: getReceiptEInvoice
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [files]
       summary: Read the e-invoice of a receipt
       description: "Reads the XML of a receipt, or the one attached to its PDF, with the expense it proposes."
@@ -2844,6 +2892,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listExpenses
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [bookkeeping]
       summary: List the expenses
       description: "Expenses and their reversals, newest first."
@@ -2859,6 +2908,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     post:
       operationId: recordExpense
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [bookkeeping]
       summary: Book an expense
       description: "Owners and members. The amounts are entered positive and booked negative. A reversal of the booking corrects it."
@@ -2880,6 +2930,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listAssets
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [assets]
       summary: List the register of assets
       description: "Every entry, reversed ones included, newest first."
@@ -2895,6 +2946,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     post:
       operationId: createAsset
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [assets]
       summary: Add an asset to the register
       description: "Owners and members. Either from the line of a purchase or with what is left of an older asset."
@@ -2917,6 +2969,7 @@ paths:
       - { $ref: "#/components/parameters/asset_id" }
     get:
       operationId: getAsset
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [assets]
       summary: An entry with its schedule
       description: "A pool entry has the schedule of its pool. A reversed entry has none."
@@ -2933,6 +2986,7 @@ paths:
       - { $ref: "#/components/parameters/asset_id" }
     post:
       operationId: reverseAsset
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [assets]
       summary: Reverse an entry
       description: "Owners and members. An entry with a disposal is reversed after its disposal is."
@@ -2951,6 +3005,7 @@ paths:
       - { $ref: "#/components/parameters/asset_id" }
     post:
       operationId: disposeAsset
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [assets]
       summary: Record a disposal
       description: "Owners and members. A sale, a loss or a private withdrawal. The money of a sale is booked as other income."
@@ -2973,6 +3028,7 @@ paths:
       - { $ref: "#/components/parameters/asset_id" }
     post:
       operationId: reverseAssetDisposal
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [assets]
       summary: Reverse a disposal
       description: "Owners and members. A new row repeats the disposal and takes it back."
@@ -2990,6 +3046,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: listAssetPurchases
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [assets]
       summary: Purchases without an entry
       description: "Lines of expenses with the category asset_purchase that entries do not cover, newest first."
@@ -3020,6 +3077,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: getDepreciation
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [assets]
       summary: The figures of a year
       description: "What the register adds to a year, per category, with the assets behind each sum."
@@ -3035,6 +3093,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: getPaymentTerms
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [businesses]
       summary: Read payment terms
       description: Members can read the choices in display order.
@@ -3070,6 +3129,7 @@ paths:
       - { $ref: "#/components/parameters/business_id" }
     get:
       operationId: getLogo
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [files]
       summary: Download the logo
       description: The image that new documents print.
@@ -3130,6 +3190,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: getIncomeSurplusStatement
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [taxYears]
       summary: The income surplus statement of a year
       description: "The amounts of the lines of the form Anlage EÜR. A closed year returns the figures stored at its close. A year without a checked form has no line numbers."
@@ -3151,6 +3212,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: getAssetSchedule
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [taxYears]
       summary: The asset schedule of a year
       description: "The figures of the form Anlage AVEÜR by line and Kennzahl, for assets and pools. A closed year returns the figures stored at its close. A year closed before they were stored returns figures computed from the register. A year without a form has the lines with an amount, without line numbers."
@@ -3172,6 +3234,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: listTaxYearEntries
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [taxYears]
       summary: The bookings behind an amount
       description: "The booking lines behind a key of the statement, newest first. The amounts of the register come from getDepreciation, those entered by hand from listManualAmounts."
@@ -3202,6 +3265,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: listTurnOfYearEntries
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [taxYears]
       summary: The bookings near the turn of the year
       description: "The bookings from 22 December to 10 January on both sides of the year that are neither a reversal nor reversed, newest first."
@@ -3221,6 +3285,7 @@ paths:
       - { $ref: "#/components/parameters/booking_id" }
     post:
       operationId: assignTaxYear
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [taxYears]
       summary: Set the year a booking counts in
       description: "Owners and members. The year of the payment date, which marks the booking as reviewed, or the neighbor year when the booking is near the turn of the year. Both years must be open."
@@ -3248,6 +3313,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: listManualAmounts
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [taxYears]
       summary: The amounts entered by hand
       description: "Every revision of every key, newest first. The newest revision of a key counts."
@@ -3263,6 +3329,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     post:
       operationId: recordManualAmount
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [taxYears]
       summary: Enter an amount by hand
       description: "Owners and members. A new revision for a line that no booking holds. An amount of 0 withdraws the entry. The year must be open."
@@ -3290,6 +3357,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: checkTaxYear
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [taxYears]
       summary: Check whether a year can be closed
       description: "What blocks a close, what a person should look at, and the hash of the figures a close would store."
@@ -3311,6 +3379,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: listTaxYearClosings
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [taxYears]
       summary: The closes of a year
       description: "Every close with its figures and, when it was reopened, who did it, when and why. Newest first."
@@ -3586,6 +3655,7 @@ paths:
         schema: { type: integer, format: int32, minimum: 2000, maximum: 2999 }
     get:
       operationId: getFiledFigures
+      security: [{ session: [] }, { apiToken: [read] }]
       tags: [taxYears]
       summary: The filed figures of a year beside those of Solobill
       description: "Every Kennzahl of the form and every one that was entered, with the amount of Solobill, the filed amount and the difference."
@@ -3598,6 +3668,7 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
     post:
       operationId: recordFiledFigures
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [taxYears]
       summary: Enter the filed figures of a year
       description: "Owners and members. The figures of the income surplus statement that was filed, as a new revision. An empty list withdraws them. The year must be open."
@@ -4022,6 +4093,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     get:
       operationId: previewInvoiceMail
+      security: [{ session: [] }, { apiToken: [full] }]
       tags: [businesses]
       summary: Compose a message
       description: Owners and members with an issued document only. Times are UTC. History expires after 90 days.
@@ -4044,6 +4116,7 @@ paths:
       - { $ref: "#/components/parameters/invoice_id" }
     get:
       operationId: listInvoiceMail
+      security: [{ session: [] }, { apiToken: [full] }]
       tags: [businesses]
       summary: Read sending history
       description: Owners and members with an issued document only. Times are UTC. History expires after 90 days.
@@ -4065,6 +4138,7 @@ paths:
         "503": { $ref: "#/components/responses/Problem" }
     post:
       operationId: sendInvoiceMail
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [businesses]
       summary: Submit a message
       description: Owners and members with an issued document only. Use a fresh UUIDv7 per send and repeat it only with identical input. Pass the latest attempt ID or null for the first send. Confirm another copy after acceptance or uncertainty. Check the relay first for unknown results. Acceptance does not prove delivery.
@@ -4091,6 +4165,7 @@ paths:
       - { $ref: "#/components/parameters/quote_id" }
     get:
       operationId: previewQuoteMail
+      security: [{ session: [] }, { apiToken: [full] }]
       tags: [businesses]
       summary: Compose a message
       description: Owners and members with an issued document only. Times are UTC. History expires after 90 days.
@@ -4113,6 +4188,7 @@ paths:
       - { $ref: "#/components/parameters/quote_id" }
     get:
       operationId: listQuoteMail
+      security: [{ session: [] }, { apiToken: [full] }]
       tags: [businesses]
       summary: Read sending history
       description: Owners and members with an issued document only. Times are UTC. History expires after 90 days.
@@ -4134,6 +4210,7 @@ paths:
         "503": { $ref: "#/components/responses/Problem" }
     post:
       operationId: sendQuoteMail
+      security: [{ session: [], csrf: [] }, { apiToken: [full] }]
       tags: [businesses]
       summary: Submit a message
       description: Owners and members with an issued document only. Use a fresh UUIDv7 per send and repeat it only with identical input. Pass the latest attempt ID or null for the first send. Confirm another copy after acceptance or uncertainty. Check the relay first for unknown results. Acceptance does not prove delivery.
@@ -4156,10 +4233,10 @@ paths:
         "503": { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
-    handoverKey:
+    apiToken:
       type: http
       scheme: bearer
-      description: A quote-handover key of a current owner for this business. Never combine with a session.
+      description: A current owner grants business-read, business-draft, business-full or quote-handover (legacy), followed by a colon and the canonical business UUID. Draft adds invoice and quote creation to read access. Full adds member actions. Legacy keys only read customers and create quotes. Never combine with a session.
     session:
       type: apiKey
       in: cookie
@@ -5146,7 +5223,8 @@ components:
         scope:
           type: string
           minLength: 1
-          example: "quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+          description: Use business-read, business-draft, business-full or quote-handover (legacy), followed by a colon and the canonical business UUID.
+          example: "business-read:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
         expires_at:
           type: string
           format: date-time
@@ -5162,7 +5240,8 @@ components:
         scope:
           type: string
           minLength: 1
-          example: "quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
+          description: Use business-read, business-draft, business-full or quote-handover (legacy), followed by a colon and the canonical business UUID.
+          example: "business-read:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e"
         expires_at:
           type: string
           format: date-time
@@ -6519,7 +6598,7 @@ components:
         review_url: { type: string, format: uri, example: "https://app.example.com/de-DE/businesses/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e/quotes/0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f" }
     QuoteDiscount:
       type: object
-      description: Supply exactly one percentage or amount. A handover key also requires a reason.
+      description: Supply exactly one percentage or amount. A bearer token also requires a reason.
       properties:
         reason: { type: string, minLength: 1, maxLength: 1000, description: Nonblank after trimming., example: Volume discount }
         percent_permyriad: { type: integer, format: int32, minimum: 1, maximum: 10000, description: "1000 is 10 %.", example: 1000 }

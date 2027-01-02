@@ -17,7 +17,7 @@ export interface paths {
         /**
          * Create an API key
          * @description Supply a nonblank name and scope without control characters and an optional future expiry.
-         *     Only a current owner can grant quote-handover:<business_uuid>. Other scopes return 403.
+         *     Only a current owner can grant a scope of business-read, business-draft, business-full or quote-handover (legacy), followed by a colon and the canonical business UUID. Other scopes return 403.
          *     Supply the trusted Origin and session CSRF proof. Copy the secret once.
          */
         post: operations["CreateAPIKey"];
@@ -1493,7 +1493,7 @@ export interface paths {
         /**
          * Create a draft
          * @description Owners and members can save drafts with a session. The draft takes today's VAT regime.
-         *     A handover key requires a UUID and a reason on every discount. Repeat the same key and input
+         *     A bearer token requires a UUID and a reason on every discount. Repeat the same key and input
          *     to get the same receipt, even after issue. Changed input returns 409 idempotency_conflict.
          *     An identical retry after deletion returns 410 quote_gone. Review requires sign-in.
          */
@@ -4324,7 +4324,10 @@ export interface components {
             recovery_code?: string;
             /** @example Reports */
             name: string;
-            /** @example quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e */
+            /**
+             * @description Use business-read, business-draft, business-full or quote-handover (legacy), followed by a colon and the canonical business UUID.
+             * @example business-read:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
             scope: string;
             /**
              * Format: date-time
@@ -4335,7 +4338,10 @@ export interface components {
         APIKey: {
             /** @example Reports */
             name: string;
-            /** @example quote-handover:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e */
+            /**
+             * @description Use business-read, business-draft, business-full or quote-handover (legacy), followed by a colon and the canonical business UUID.
+             * @example business-read:0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
+             */
             scope: string;
             /**
              * Format: date-time
@@ -6820,7 +6826,7 @@ export interface components {
              */
             review_url: string;
         };
-        /** @description Supply exactly one percentage or amount. A handover key also requires a reason. */
+        /** @description Supply exactly one percentage or amount. A bearer token also requires a reason. */
         QuoteDiscount: {
             /**
              * @description Nonblank after trimming.

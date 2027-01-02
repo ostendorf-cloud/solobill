@@ -62,6 +62,10 @@ func TestFromSignInToPDF(t *testing.T) {
 	update := s.input(0)
 	update["revision"] = issued.Revision
 	refused(s.person, http.MethodPut, path, update, http.StatusConflict, gen.NotDraft)
+	_, secret := s.token("business-full")
+	if w := s.bearer(secret, "PUT", path, update, false); w.Code != 409 || problemCode(w) != "not_draft" {
+		t.Errorf("token update = %d %s", w.Code, problemCode(w))
+	}
 	refused(s.person, http.MethodDelete, path, nil, http.StatusConflict, gen.NotDraft)
 	refused(s.person, http.MethodPost, path+"/issue", object{"revision": issued.Revision}, http.StatusConflict, gen.NotDraft)
 	refused(s.person, http.MethodPut, series, object{"last_number": 99}, http.StatusConflict, gen.NumberSeriesLocked)

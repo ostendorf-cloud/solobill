@@ -397,13 +397,25 @@ func (s *Service) leave(ctx context.Context, businessID, id uuid.UUID) error {
 	})
 }
 
-const handover = "quote-handover:"
+func parseScope(scope string) (string, uuid.UUID, bool) {
+	right, raw, _ := strings.Cut(scope, ":")
+	id, err := uuid.Parse(raw)
+	if err != nil || raw != id.String() {
+		return "", uuid.Nil, false
+	}
+	switch right {
+	case "business-read", "business-draft", "business-full", "quote-handover":
+		return right, id, true
+	}
+	return "", uuid.Nil, false
+}
 
 func (s *Service) ownsScope(ctx context.Context, user uuid.UUID, scope string) bool {
-	id, err := uuid.Parse(strings.TrimPrefix(scope, handover))
-	if err != nil || scope != handover+id.String() {
-		return false
-	}
+	_, id, ok := parseScope(scope)
+	return ok && s.isOwner(ctx, user, id)
+}
+
+func (s *Service) isOwner(ctx context.Context, user, id uuid.UUID) bool {
 	return db.InBusinessTx(ctx, s.o.Pool, id, func(q *sqlcgen.Queries) error {
 		return business.Allow(id, user, business.Owner)(ctx, q)
 	}) == nil
@@ -414,9 +426,22 @@ func (s *Service) grantKey(ctx context.Context, a accounts.Account, scope string
 }
 
 func (s *Service) useKey(ctx context.Context, a accounts.Account, k accounts.APIKey, channel, permission string) bool {
+	right, id, ok := parseScope(k.Scope)
+	return ok && id.String() == channel && permits(right, permission) && s.isOwner(ctx, a.ID, id)
+}
+
+func permits(right, permission string) bool {
 	switch permission {
-	case "getCustomer", "listCustomers", "createQuote":
-		return k.Scope == handover+channel && s.ownsScope(ctx, a.ID, k.Scope)
+	case "getCustomer", "listCustomers":
+		return true
+	case "createQuote":
+		return right != "business-read"
+	case "read":
+		return right != "quote-handover"
+	case "draft":
+		return right == "business-draft" || right == "business-full"
+	case "full":
+		return right == "business-full"
 	}
 	return false
 }

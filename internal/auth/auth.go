@@ -418,9 +418,9 @@ func (s *Service) join(ctx context.Context, userID uuid.UUID, i sqlcgen.OpenInvi
 
 // User is a signed-in person.
 type User struct {
-	Handover bool
-	ID       uuid.UUID
-	Email    string
+	Token bool
+	ID    uuid.UUID
+	Email string
 	// Name is what the provider said before the shared accounts, empty for everyone who came later.
 	Name string
 	csrf [sha256.Size]byte
@@ -503,5 +503,5 @@ func (s *Service) AuthenticateKey(r *http.Request, permission string) (User, err
 	if err != nil {
 		return User{}, fmt.Errorf("verify API key: %w", err)
 	}
-	return User{ID: p.Account.ID, Handover: true}, nil
+	return User{ID: p.Account.ID, Token: true}, nil
 }

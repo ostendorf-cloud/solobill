@@ -45,6 +45,13 @@ func (r Role) Allows(need Role) bool { return ranks[r] >= ranks[need] && ranks[n
 // what it guards, so a role that was just taken away counts.
 type Check func(ctx context.Context, q *sqlcgen.Queries) error
 
+type tokenKey struct{}
+
+// WithToken requires current ownership in every transaction made with a business token.
+func WithToken(ctx context.Context) context.Context {
+	return context.WithValue(ctx, tokenKey{}, true)
+}
+
 // Allow is the check that user has at least the role need in the business. A person who does not
 // belong to it learns nothing about it.
 func Allow(business, user uuid.UUID, need Role) Check {
@@ -55,7 +62,7 @@ func Allow(business, user uuid.UUID, need Role) Check {
 			return problem.NotFoundError()
 		case err != nil:
 			return fmt.Errorf("read the membership: %w", err)
-		case !Role(m.Role).Allows(need):
+		case !Role(m.Role).Allows(need) || (ctx.Value(tokenKey{}) == true && Role(m.Role) != Owner):
 			return problem.New(http.StatusForbidden, problem.Forbidden, "Your role does not allow this")
 		}
 		return nil

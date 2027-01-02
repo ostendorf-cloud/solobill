@@ -252,6 +252,10 @@ func TestMatchingInAClosedYear(t *testing.T) {
 			s.closeYear(2025)
 			first, second := s.transaction("old"), s.transaction("again")
 			refused(s.person, http.MethodPost, s.base+"/other-income", with(income, first), http.StatusConflict, gen.YearClosed)
+			_, secret := s.token("business-full")
+			if w := s.bearer(secret, "POST", s.base+"/other-income", income, false); w.Code != 409 || problemCode(w) != "year_closed" {
+				t.Errorf("token booking = %d %s", w.Code, problemCode(w))
+			}
 			s.rest(first, "100 open none")
 			if d := s.detail(first); len(d.Bookings) != 0 {
 				t.Errorf("bookings = %+v", d.Bookings)
