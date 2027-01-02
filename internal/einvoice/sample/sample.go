@@ -193,7 +193,7 @@ func All(logo []byte) []Sample {
 	noBank := cash
 	noBank.Seller.IBAN = ""
 	introduced := texts
-	introduced.Version, introduced.TemplateVersion = docpayload.Version5, docpayload.IntroductionTemplate
+	introduced.Version, introduced.TemplateVersion = docpayload.Version5, docpayload.TemplateCurrent
 	introduced.Subject = "Workshop"
 	return []Sample{
 		{Name: "cash", Payload: cash},

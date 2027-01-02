@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/ostendorf-cloud/solobill/internal/api/gen"
+	"github.com/ostendorf-cloud/solobill/internal/docpayload"
 )
 
 func (s shop) quoteInput() object {
@@ -291,6 +292,9 @@ func testQuoteToken(t *testing.T, scope string) {
 	pdf := s.do("GET", path+"/pdf", nil)
 	if pdf.Code != 200 || !bytes.HasPrefix(pdf.Body.Bytes(), []byte("%PDF-")) || !bytes.Equal(pdf.Body.Bytes(), s.do("GET", path+"/pdf", nil).Body.Bytes()) {
 		t.Fatal("PDF not stable")
+	}
+	if got := f.rows("SELECT template_version FROM document_pdfs WHERE document_id=$1", issued.Id); len(got) != 1 || got[0] != docpayload.TemplateCurrent {
+		t.Errorf("templates of the quote with reasons = %v", got)
 	}
 	converted := call[gen.Invoice](s.person, "POST", path+"/convert", nil, 201)
 	if converted.Totals.GrossCents != 11700 || f.rows("SELECT count(*)::text FROM document_lines WHERE document_id=$1 AND discount_reason IS NOT NULL", converted.Id)[0] != "0" {

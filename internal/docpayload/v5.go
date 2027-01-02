@@ -10,7 +10,8 @@ import (
 	"unicode/utf8"
 )
 
-// Version5 and IntroductionTemplate freeze a document that prints an introduction above its lines.
+// Version5 freezes a document that prints an introduction above its lines. IntroductionTemplate is
+// the first template that prints one.
 const (
 	Version5             = 5
 	IntroductionTemplate = "document-v7"
@@ -45,7 +46,7 @@ func (p FrozenPayloadV5) CheckVersion() error {
 	if strings.TrimSpace(p.Introduction) == "" {
 		return errIntroduction
 	}
-	if p.Imported || p.TemplateVersion != IntroductionTemplate || utf8.RuneCountInString(p.Introduction) > maxIntroduction {
+	if p.Imported || (p.TemplateVersion != IntroductionTemplate && p.TemplateVersion != TemplateV8) || utf8.RuneCountInString(p.Introduction) > maxIntroduction {
 		return fmt.Errorf("docpayload: invalid version 5 document")
 	}
 	if r := p.Reasons; r != nil && (p.Type != TypeOffer || len(r.Lines) != len(p.Lines)) {

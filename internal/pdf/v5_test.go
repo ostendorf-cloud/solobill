@@ -107,25 +107,31 @@ func checkV5Layout(t *testing.T, r *Renderer, p docpayload.FrozenPayloadV3, logo
 
 func TestV5PageLimit(t *testing.T) {
 	t.Parallel()
-	p := examples.Base()
-	p.Subject = ""
-	line := p.Lines[0]
-	line.Description = strings.Repeat("Long description\n", 19) + "End"
-	p.Lines = make([]docpayload.Line, 1000)
-	for i := range p.Lines {
-		p.Lines[i] = line
-	}
-	var invalid *InvalidPayloadError
-	if err := CheckPrintable(p); !errors.As(err, &invalid) || !strings.Contains(invalid.Details["lines"], "pages") {
-		t.Fatalf("expected page limit, got %v", err)
+	for _, version := range []string{templateV5, templateV8} {
+		t.Run(version, func(t *testing.T) {
+			t.Parallel()
+			p := examples.Base()
+			p.TemplateVersion, p.Subject = version, ""
+			line := p.Lines[0]
+			line.Description = strings.Repeat("Long description\n", 19) + "End"
+			p.Lines = slices.Repeat([]docpayload.Line{line}, 1000)
+			var invalid *InvalidPayloadError
+			if err := CheckPrintable(p); !errors.As(err, &invalid) || !strings.Contains(invalid.Details["lines"], "pages") {
+				t.Fatalf("expected page limit, got %v", err)
+			}
+		})
 	}
 }
 
 func TestV5Pagination(t *testing.T) {
-	for _, tc := range []struct{ lines, pages int }{{6, 2}, {25, 3}} {
-		t.Run(fmt.Sprintf("%d pages", tc.pages), func(t *testing.T) {
+	for _, tc := range []struct {
+		version      string
+		lines, pages int
+	}{{templateV5, 6, 2}, {templateV5, 25, 3}, {templateV8, 6, 2}, {templateV8, 25, 3}} {
+		t.Run(fmt.Sprintf("%s, %d pages", tc.version, tc.pages), func(t *testing.T) {
 			t.Parallel()
 			p := examples.Base()
+			p.TemplateVersion = tc.version
 			p.Seller.Phone, p.Seller.Email, p.Seller.IBAN = "", "", ""
 			p = examples.Calculate(p, slices.Repeat(p.Lines[:1], tc.lines), docpayload.Discount{})
 			src, err := BuildSource(p, false)

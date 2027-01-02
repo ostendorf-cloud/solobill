@@ -409,7 +409,7 @@ func (m *metrics) estimatePages(in Input) (int, []string) {
 	for _, l := range in.Lines {
 		desc, size := cellDescription(in.ShowVAT), tableSizePt
 		if m.modern {
-			desc = descriptionV5(in.ShowVAT)
+			desc = descriptionModern(in.TemplateVersion, in.ShowVAT)
 			size = 9.6
 		}
 		h := heightMM(rowsOf(l.Description, desc), size)
@@ -461,6 +461,23 @@ var (
 	cellPositionV5   = cell{9 - 2*1, 9.6, bold}
 	cellSenderCityV5 = cell{85, 6.5, regular}
 )
+
+// descriptionModern is the description cell of a template with the layout of document-v5.
+func descriptionModern(version string, vat bool) cell {
+	if version == templateV8 {
+		return descriptionV8(vat)
+	}
+	return descriptionV5(vat)
+}
+
+// descriptionV8 subtracts fixed columns and both horizontal insets.
+func descriptionV8(vat bool) cell {
+	width := 170.0 - 9 - 17 - 22 - 26 - 25 - 2
+	if vat {
+		width -= 14
+	}
+	return cell{width, 9.6, regular}
+}
 
 // descriptionV5 subtracts fixed columns and both horizontal insets.
 func descriptionV5(vat bool) cell {

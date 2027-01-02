@@ -36,7 +36,7 @@ type Input struct {
 	Title         string `json:"title"`
 	// Intro is the sentence of a correction or a cancellation. document-v1 has none.
 	Intro string `json:"intro,omitempty"`
-	// Introduction is the free text above the lines. Only document-v7 has one.
+	// Introduction is the free text above the lines. The templates before document-v7 have none.
 	Introduction []string `json:"introduction,omitempty"`
 
 	SenderLine     string   `json:"sender_line"`
@@ -248,11 +248,12 @@ const (
 	templateV6 = docpayload.QuoteTemplate
 	templateV4 = "document-v4"
 	templateV7 = docpayload.IntroductionTemplate
+	templateV8 = docpayload.TemplateV8
 )
 
 // modernTemplate reports whether a template has the layout that document-v5 brought.
 func modernTemplate(version string) bool {
-	return version == templateV5 || version == templateV6 || version == templateV7
+	return version == templateV5 || version == templateV6 || version == templateV7 || version == templateV8
 }
 
 // logoFile is the name of the logo next to the template. Typst reads its format from the bytes.
@@ -459,6 +460,7 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		in.Meta = append(in.Meta, Pair{l.DueDate, date("due_date", p.DueDate, cellMetaValue), "due_date"})
 	}
 
+	namesDiscount := version == templateV7 || version == templateV8
 	// Nr. 5 and Nr. 7: quantity, kind and the reductions per line. The
 	// figures never wrap: each must fit its fixed column on one line.
 	for i, line := range p.Lines {
@@ -482,14 +484,14 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		}
 		if d := discountText(line.LineDiscount, p.Currency, lang); d != "" {
 			row.Discount = l.Discount + " " + d
-			if version == templateV7 {
+			if namesDiscount {
 				row.DiscountPath = "line_discount"
 			}
 			if pr.reasons != nil && pr.reasons.Lines[i] != nil {
 				reason := *pr.reasons.Lines[i]
 				pr.check(path+"discount.reason", reason, true)
 				row.Discount += " – " + reason
-				if version == templateV7 {
+				if namesDiscount {
 					row.DiscountPath = "discount.reason"
 				}
 			}
@@ -643,12 +645,16 @@ func discountText(d docpayload.Discount, currency, lang string) string {
 
 func totalRows(p docpayload.FrozenPayloadV1, l labels, showVAT bool, version string) []TotalRow {
 	lang := p.Language
-	money := func(c int64) string { return FormatCents(c, p.Currency, lang) }
+	money := func(c int64) string {
+		if version == templateV8 && lang == docpayload.LanguageGerman {
+			return formatEuro(c, lang)
+		}
+		return FormatCents(c, p.Currency, lang)
+	}
 	t := p.Totals
 
 	var rows []TotalRow
-	hasDiscount := t.DocumentDiscountCents != 0 || (p.DocumentDiscount.PercentPermyriad != nil &&
-		(version == templateV6 || version == templateV7 && p.Type == docpayload.TypeOffer))
+	hasDiscount := t.DocumentDiscountCents != 0 || (p.DocumentDiscount.PercentPermyriad != nil && printsRoundedDiscount(p, version))
 	if showVAT || hasDiscount {
 		rows = append(rows, TotalRow{Label: l.NetTotal, Value: money(t.NetTotalCents), Path: "totals.net_total_cents"})
 	}
@@ -677,6 +683,21 @@ func totalRows(p docpayload.FrozenPayloadV1, l labels, showVAT bool, version str
 	rows = append(rows, TotalRow{Label: l.GrandTotal, Value: money(t.GrandTotalCents), Strong: true, Path: "totals.grand_total_cents"})
 
 	return rows
+}
+
+// printsRoundedDiscount reports whether a percentage discount that rounds to 0 is printed.
+// document-v6 and document-v7 tell it by the template, document-v8 prints every payload version.
+func printsRoundedDiscount(p docpayload.FrozenPayloadV1, version string) bool {
+	switch version {
+	case templateV6:
+		return true
+	case templateV7:
+		return p.Type == docpayload.TypeOffer
+	case templateV8:
+		return p.Type == docpayload.TypeOffer && (p.Version == docpayload.Version4 || p.Version == docpayload.Version5)
+	default:
+		return false
+	}
 }
 
 func cityLine(a docpayload.Address) string {
