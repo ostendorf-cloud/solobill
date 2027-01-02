@@ -179,10 +179,14 @@ func (s shop) handover(token, key string, body []byte) *httptest.ResponseRecorde
 }
 
 func TestQuoteHandover(t *testing.T) {
+	testQuoteToken(t, "quote-handover")
+}
+func TestDraftQuoteToken(t *testing.T) { testQuoteToken(t, "business-draft") }
+func testQuoteToken(t *testing.T, scope string) {
 	t.Parallel()
 	f := newFixture(t)
 	s := f.person(ada).shop()
-	id, token := s.key()
+	id, token := s.token(scope)
 	key := uuid.NewString()
 	in := s.quoteInput()
 	delete(in, "valid_until")

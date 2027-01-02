@@ -6,9 +6,17 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/ostendorf-cloud/solobill/internal/business"
+	"github.com/ostendorf-cloud/solobill/internal/db"
+	"github.com/ostendorf-cloud/solobill/internal/db/sqlcgen"
 
 	"github.com/google/uuid"
 
@@ -347,8 +355,12 @@ func TestAnInvitationNeverLowersARole(t *testing.T) {
 }
 
 func (s shop) key() (string, string) {
+	return s.token("quote-handover")
+}
+
+func (s shop) token(scope string) (string, string) {
 	s.f.t.Helper()
-	w := s.do(http.MethodPost, keysPath, object{"name": "Casecount", "scope": "quote-handover:" + s.id})
+	w := s.do(http.MethodPost, keysPath, object{"name": "Casecount", "scope": scope + ":" + s.id})
 	var grant struct {
 		Key    struct{ ID string }
 		Secret string
@@ -399,5 +411,293 @@ func TestHandoverAccess(t *testing.T) {
 	check("GET", path, false, 401)
 	if got := s.do(http.MethodDelete, revoke, nil).Code; got != http.StatusForbidden {
 		t.Errorf("revoke as member = %d", got)
+	}
+}
+
+var tokenRights = map[string]string{
+	"GetDeletionImpact":         "session",
+	"GetMe":                     "session",
+	"ListBusinesses":            "session",
+	"CreateBusiness":            "session",
+	"GetBusiness":               "read",
+	"GetOverview":               "read",
+	"GetPaymentTerms":           "read",
+	"PutPaymentTerms":           "session",
+	"UpdateBusiness":            "session",
+	"ListMembers":               "session",
+	"UpdateMember":              "session",
+	"RemoveMember":              "session",
+	"ListInvitations":           "session",
+	"CreateInvitation":          "session",
+	"RevokeInvitation":          "session",
+	"ListVatRegimePeriods":      "read",
+	"CreateVatRegimePeriod":     "session",
+	"ListNumberSeries":          "read",
+	"SetNumberSeries":           "session",
+	"ListCustomers":             "read",
+	"CreateCustomer":            "full",
+	"GetCustomer":               "read",
+	"UpdateCustomer":            "full",
+	"ArchiveCustomer":           "full",
+	"UnarchiveCustomer":         "full",
+	"ListInvoices":              "read",
+	"CreateInvoice":             "draft",
+	"GetInvoice":                "read",
+	"UpdateInvoice":             "full",
+	"DeleteInvoice":             "full",
+	"IssueInvoice":              "full",
+	"GetInvoicePdf":             "read",
+	"GetInvoiceXrechnung":       "read",
+	"CorrectInvoice":            "full",
+	"CancelInvoice":             "full",
+	"ListQuotes":                "read",
+	"CreateQuote":               "draft",
+	"GetQuote":                  "read",
+	"UpdateQuote":               "full",
+	"DeleteQuote":               "full",
+	"IssueQuote":                "full",
+	"GetQuotePdf":               "read",
+	"ConvertQuote":              "full",
+	"ListMoneyAccounts":         "read",
+	"CreateMoneyAccount":        "session",
+	"UpdateMoneyAccount":        "session",
+	"ArchiveMoneyAccount":       "session",
+	"UnarchiveMoneyAccount":     "session",
+	"ListPayments":              "read",
+	"RecordPayment":             "full",
+	"ListWriteOffs":             "read",
+	"WriteOffInvoice":           "full",
+	"ReverseWriteOff":           "full",
+	"ListOtherIncome":           "read",
+	"RecordOtherIncome":         "full",
+	"GetBooking":                "read",
+	"SetBookingReceipt":         "full",
+	"ReverseBooking":            "full",
+	"GetFileStore":              "session",
+	"ListReceipts":              "read",
+	"UploadReceipt":             "full",
+	"GetReceipt":                "read",
+	"GetReceiptContent":         "read",
+	"GetReceiptEInvoice":        "read",
+	"ListExpenses":              "read",
+	"RecordExpense":             "full",
+	"ListAssets":                "read",
+	"CreateAsset":               "full",
+	"GetAsset":                  "read",
+	"ReverseAsset":              "full",
+	"DisposeAsset":              "full",
+	"ReverseAssetDisposal":      "full",
+	"ListAssetPurchases":        "read",
+	"GetDepreciation":           "read",
+	"GetLogo":                   "read",
+	"SetLogo":                   "session",
+	"DeleteLogo":                "session",
+	"GetIncomeSurplusStatement": "read",
+	"GetAssetSchedule":          "read",
+	"ListTaxYearEntries":        "read",
+	"ListTurnOfYearEntries":     "read",
+	"AssignTaxYear":             "full",
+	"ListManualAmounts":         "read",
+	"RecordManualAmount":        "full",
+	"CheckTaxYear":              "read",
+	"ListTaxYearClosings":       "read",
+	"CloseTaxYear":              "session",
+	"ReopenTaxYear":             "session",
+	"ExportBusiness":            "session",
+	"ImportBankFile":            "full",
+	"ListBankImports":           "read",
+	"GetDataImportTemplate":     "session",
+	"PreviewPdfImport":          "session",
+	"CheckPdfImport":            "session",
+	"CommitPdfImport":           "session",
+	"CheckDataImport":           "session",
+	"ImportData":                "session",
+	"ListDataImports":           "session",
+	"GetFiledFigures":           "read",
+	"RecordFiledFigures":        "full",
+	"ListBankTransactions":      "read",
+	"GetBankTransaction":        "read",
+	"MarkBankTransaction":       "full",
+	"MatchBooking":              "full",
+	"UnmatchBooking":            "full",
+	"GetBankApplication":        "session",
+	"AddBankApplication":        "session",
+	"RemoveBankApplication":     "session",
+	"ListBanks":                 "session",
+	"ListBankConnections":       "session",
+	"AddBankConnection":         "session",
+	"RemoveBankConnection":      "session",
+	"AuthorizeBankConnection":   "session",
+	"AssignBankAccounts":        "session",
+	"SyncBankConnection":        "session",
+	"GetMailSettings":           "session",
+	"TestMailSettings":          "session",
+	"PutMailSettings":           "session",
+	"GetMailTemplate":           "session",
+	"PutMailTemplate":           "session",
+	"PreviewMailTemplate":       "session",
+	"PreviewInvoiceMail":        "full",
+	"ListInvoiceMail":           "full",
+	"SendInvoiceMail":           "full",
+	"PreviewQuoteMail":          "full",
+	"ListQuoteMail":             "full",
+	"SendQuoteMail":             "full",
+	"GetPushConfig":             "session",
+	"CreatePushSubscription":    "session",
+	"DeletePushSubscription":    "session",
+}
+
+func TestTokenContract(t *testing.T) {
+	contract, err := os.ReadFile("../../api/openapi.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := map[string]string{}
+	var op string
+	for line := range strings.Lines(string(contract)) {
+		if id, ok := strings.CutPrefix(strings.TrimSpace(line), "operationId: "); ok {
+			op = strings.ToUpper(id[:1]) + id[1:]
+		}
+		if _, tail, ok := strings.Cut(line, "apiToken: ["); ok {
+			found[op], _, _ = strings.Cut(tail, "]")
+		}
+	}
+	if len(tokenRights) != len(operations) {
+		t.Error("wrong number of rights")
+	}
+	for name := range operations {
+		want := tokenRights[name]
+		switch want {
+		case "session":
+			want = ""
+		case "":
+			t.Errorf("missing classification for %s", name)
+		}
+		if found[name] != want {
+			t.Errorf("%s documents %q, want %q", name, found[name], want)
+		}
+		delete(found, name)
+	}
+	if len(found) > 0 {
+		t.Errorf("extra permissions %v", found)
+	}
+}
+
+func (s shop) bearer(secret, method, url string, body any, session bool) *httptest.ResponseRecorder {
+	s.f.t.Helper()
+	data, err := json.Marshal(body)
+	if err != nil {
+		s.f.t.Fatal(err)
+	}
+	r := httptest.NewRequestWithContext(s.f.t.Context(), method, appURL+url, strings.NewReader(string(data)))
+	r.Header.Set("Authorization", "Bearer "+secret)
+	r.Header.Set("Content-Type", "application/json")
+	if method == "POST" && url == s.base+"/quotes" {
+		r.Header.Set("Idempotency-Key", uuid.NewString())
+	}
+	if session {
+		s.sign(r)
+	}
+	w := httptest.NewRecorder()
+	s.f.handler.ServeHTTP(w, r)
+	return w
+}
+
+func TestTokenRights(t *testing.T) {
+	for level, scope := range []string{"quote-handover", "business-read", "business-draft", "business-full"} {
+		t.Run(scope, func(t *testing.T) {
+			f := newFixture(t)
+			s := f.person(ada).shop()
+			id, key := s.token(scope)
+			for name, o := range operations {
+				allowed := level >= map[string]int{"read": 1, "draft": 2, "full": 3, "session": 4}[tokenRights[name]]
+				if level == 0 {
+					allowed = name == "ListCustomers" || name == "GetCustomer" || name == "CreateQuote"
+				}
+				got := s.bearer(key, o.method, path(o, s.id), o.body, false).Code
+				if allowed && (got == 401 || got == 403) || !allowed && got != 401 {
+					t.Errorf("%s = %d, allowed %t", name, got, allowed)
+				}
+			}
+			customers := s.base + "/customers"
+			denied := func(method, url string, session bool) {
+				t.Helper()
+				if got := s.bearer(key, method, url, nil, session).Code; got != 401 {
+					t.Errorf("%s %s = %d", method, url, got)
+				}
+			}
+			denied("GET", "/v1/accounts/current/export", false)
+			denied("GET", keysPath, false)
+			denied("GET", s.person.shop().base+"/customers", false)
+			denied("GET", customers, true)
+			denied("HEAD", customers, false)
+			if s.do("DELETE", keysPath+"/"+id, nil).Code != 204 {
+				t.Fatal("revoke")
+			}
+			denied("GET", customers, false)
+			id, key = s.token(scope)
+			other := s.join("other@example.com", "owner")
+			if other.do("PUT", s.base+"/members/"+s.userID(), object{"role": "member"}).Code != 200 {
+				t.Fatal("demote")
+			}
+			denied("GET", customers, false)
+			if s.do("DELETE", keysPath+"/"+id, nil).Code != 403 {
+				t.Error("member revoked a token")
+			}
+		})
+	}
+}
+
+func TestTokenExpiry(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	for _, scope := range []string{"unknown:" + s.id, "business-full:" + uuid.NewString(), "business-read:{" + s.id + "}"} {
+		if s.do("POST", keysPath, object{"name": "test", "scope": scope}).Code != 403 {
+			t.Errorf("accepted %s", scope)
+		}
+	}
+	for _, scope := range []string{"quote-handover", "business-read", "business-draft", "business-full"} {
+		input := object{"name": "test", "scope": scope + ":" + s.id, "expires_at": f.clock.Now().Add(time.Minute)}
+		var grant struct{ Secret string }
+		w := s.do("POST", keysPath, input)
+		if w.Code != 201 || json.Unmarshal(w.Body.Bytes(), &grant) != nil {
+			t.Fatalf("grant %s = %d", scope, w.Code)
+		}
+		f.clock.Advance(time.Minute)
+		if s.bearer(grant.Secret, "GET", s.base+"/customers", nil, false).Code != 401 {
+			t.Errorf("expired %s", scope)
+		}
+	}
+	f.clock.Advance(time.Hour)
+	w := s.do("POST", keysPath, object{"name": "test", "scope": "business-full:" + s.id})
+	if w.Code != 403 || problemCode(w) != "fresh_authentication_required" {
+		t.Error("expected fresh proof")
+	}
+}
+
+func TestTokenTransaction(t *testing.T) {
+	f := newFixture(t)
+	s := f.person(ada).shop()
+	member := s.join("member@example.com", "member")
+	pool, err := pgxpool.New(t.Context(), f.app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	id := uuid.MustParse(s.id)
+	for _, role := range []business.Role{business.ReadOnly, business.Member, business.Owner} {
+		for _, user := range []string{member.userID(), s.userID()} {
+			allow := business.Allow(id, uuid.MustParse(user), role)
+			for _, token := range []bool{false, true} {
+				ctx := t.Context()
+				if token {
+					ctx = business.WithToken(ctx)
+				}
+				err := db.InBusinessTx(ctx, pool, id, func(q *sqlcgen.Queries) error { return allow(ctx, q) })
+				if (err == nil) != (user == s.userID() || !token && role != business.Owner) {
+					t.Errorf("token=%t role=%s err=%v", token, role, err)
+				}
+			}
+		}
 	}
 }

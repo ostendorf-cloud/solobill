@@ -840,6 +840,12 @@ func TestOwnersNeverAllLeaveAtOnce(t *testing.T) {
 func TestTheAccountRoutesOfTheContract(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)
+	owner := f.person(ada).shop()
+	var tokens []string
+	for _, scope := range []string{"quote-handover", "business-read", "business-draft", "business-full"} {
+		_, secret := owner.token(scope)
+		tokens = append(tokens, secret)
+	}
 	contract, err := os.ReadFile("../../api/openapi.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -856,6 +862,11 @@ func TestTheAccountRoutesOfTheContract(t *testing.T) {
 			routes++
 			at := strings.NewReplacer("{provider}", auth.ProviderID, "{credentialId}", "AQID",
 				"{id}", uuid.NewString(), "{account_id}", uuid.NewString(), "{picture_version}", uuid.NewString()).Replace(path)
+			for _, secret := range tokens {
+				if got := owner.bearer(secret, method, at, nil, false).Code; got != http.StatusUnauthorized {
+					t.Errorf("%s %s with token = %d", method, path, got)
+				}
+			}
 			w := f.do(request{method: method, path: at, origin: appURL, body: object{}, client: fmt.Sprintf("192.0.2.%d", routes)})
 			if w.Code == http.StatusNotFound || w.Code == http.StatusMethodNotAllowed || w.Code >= 500 {
 				t.Errorf("%s %s = %d %s", method, path, w.Code, w.Body)

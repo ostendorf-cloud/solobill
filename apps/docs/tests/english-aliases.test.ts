@@ -58,3 +58,20 @@ test('sitemaps, canonical links and alternates omit the alias tree', () => {
     )
   }
 })
+
+test('old guide links stay under the mount in the requested language', () => {
+  for (const prefix of ['', 'de-DE/']) {
+    const html = read(prefix + 'guides/connect-casecount/index.html')
+    const target = prefix + 'guides/use-an-api-token/'
+    assert.ok(html.includes('url=' + base + target + '"'), html.slice(0, 300))
+    if (html.includes('location.replace('))
+      assert.ok(html.includes('location.replace("' + base + target + '"'), html.slice(0, 300))
+    assert.ok(existsSync(join(root, target, 'index.html')))
+  }
+  assert.deepEqual(
+    readdirSync(root)
+      .filter((name) => /^[a-z]{2}-[A-Z]{2}$/.test(name))
+      .sort(),
+    ['de-DE', 'en-US'],
+  )
+})

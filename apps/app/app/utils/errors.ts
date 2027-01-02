@@ -3,8 +3,6 @@
 import { ApiError, type ErrorCode, type FieldError } from '@solobill/api-client'
 import { messageKey } from './message-key'
 
-export class PasskeyProofError extends Error {}
-
 // The keys are declared with messageKey, so that the i18n check can see them. The type makes sure
 // that every code of the contract has one.
 const byCode: Record<ErrorCode | 'fresh_authentication_required', string> = {
@@ -108,7 +106,9 @@ export function namesFields(error: unknown): boolean {
 
 /** The message key of a failed request: one text per code, a generic one for an unknown code. */
 export function errorMessageKey(error: unknown): string {
-  if (error instanceof PasskeyProofError) return messageKey('handover.passkeyFailed')
+  if (error instanceof Error && 'code' in error && error.code === 'oidc_stale')
+    return messageKey('account.problems.freshAuthenticationRequired')
+  if (error instanceof ApiError && error.status === 401) return messageKey('errors.code.unauthenticated')
   if (error instanceof ApiError) {
     if (badRow(error)) return messageKey('errors.code.bankFileRow')
     if (error.code === 'bank_file_columns') {

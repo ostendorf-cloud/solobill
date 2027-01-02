@@ -8,7 +8,10 @@ import { guardTarget } from '../app/utils/session-guard'
 import en from '../i18n/locales/en-US.json'
 import de from '../i18n/locales/de-DE.json'
 
-vi.mock('#ui/accounts', () => ({ accountDeletionLabels: { 'en-US': {}, 'de-DE': {} } }))
+vi.mock('#ui/accounts', () => ({
+  accountConfirmationLabels: { 'en-US': { text: 'Confirm' }, 'de-DE': { text: 'Bestätigen' } },
+  accountDeletionLabels: { 'en-US': {}, 'de-DE': {} },
+}))
 afterEach(() => vi.unstubAllGlobals())
 
 it('updates the recovery label with the language of the inline form', () => {
@@ -20,8 +23,10 @@ it('updates the recovery label with the language of the inline form', () => {
   }))
   const labels = useAccountLabels()
   expect(labels.value.resetRequest).toBe('Forgot password?')
+  expect(labels.value.confirmation?.text).toBe('Confirm')
   locale.value = 'de-DE'
   expect(labels.value.resetRequest).toBe('Passwort vergessen?')
+  expect(labels.value.confirmation?.text).toBe('Bestätigen')
 })
 
 it('leaves navigation to the browser on HTTPS and protects both account settings paths', () => {

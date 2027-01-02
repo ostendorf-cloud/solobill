@@ -5664,7 +5664,7 @@ type Quote struct {
 	// CustomerReference Example:
 	CustomerReference string `json:"customer_reference"`
 
-	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	// Discount Supply exactly one percentage or amount. A bearer token also requires a reason.
 	Discount *QuoteDiscount `json:"discount,omitempty"`
 
 	// Id Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -5749,7 +5749,7 @@ type QuoteTaxCase string
 // QuoteVatRegime Example: kleinunternehmer
 type QuoteVatRegime string
 
-// QuoteDiscount Supply exactly one percentage or amount. A handover key also requires a reason.
+// QuoteDiscount Supply exactly one percentage or amount. A bearer token also requires a reason.
 type QuoteDiscount struct {
 	// AmountCents Example: 2500
 	AmountCents *int64 `json:"amount_cents,omitempty"`
@@ -5773,7 +5773,7 @@ type QuoteInput struct {
 	// CustomerReference Example:
 	CustomerReference *string `json:"customer_reference,omitempty"`
 
-	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	// Discount Supply exactly one percentage or amount. A bearer token also requires a reason.
 	Discount *QuoteDiscount `json:"discount,omitempty"`
 
 	// Language Example: de-DE
@@ -5815,7 +5815,7 @@ type QuoteLine struct {
 	// Description Example: Consulting
 	Description string `json:"description"`
 
-	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	// Discount Supply exactly one percentage or amount. A bearer token also requires a reason.
 	Discount *QuoteDiscount `json:"discount,omitempty"`
 
 	// NetCents After the discount of the line.
@@ -5855,7 +5855,7 @@ type QuoteLineInput struct {
 	// Description Example: Consulting
 	Description string `json:"description"`
 
-	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	// Discount Supply exactly one percentage or amount. A bearer token also requires a reason.
 	Discount *QuoteDiscount `json:"discount,omitempty"`
 
 	// QuantityThousandths 2500 is 2.5.
@@ -5952,7 +5952,7 @@ type QuoteUpdate struct {
 	// CustomerReference Example:
 	CustomerReference *string `json:"customer_reference,omitempty"`
 
-	// Discount Supply exactly one percentage or amount. A handover key also requires a reason.
+	// Discount Supply exactly one percentage or amount. A bearer token also requires a reason.
 	Discount *QuoteDiscount `json:"discount,omitempty"`
 
 	// Language Example: de-DE

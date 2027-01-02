@@ -13,7 +13,7 @@ describe('settings', () => {
           ['members', 'members'],
           ...(role === 'owner'
             ? [
-                ['handover', 'handover'],
+                ['tokens', 'tokens'],
                 ['mail', 'mail'],
               ]
             : []),

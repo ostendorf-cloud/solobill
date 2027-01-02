@@ -10,7 +10,7 @@ export function settingsGroups(role: string | undefined, push: boolean) {
     { id: 'members', cards: ['members'] },
     ...(owner
       ? [
-          { id: 'handover' as const, cards: ['handover'] },
+          { id: 'tokens' as const, cards: ['tokens'] },
           { id: 'mail' as const, cards: ['mail'] },
         ]
       : []),
@@ -28,6 +28,7 @@ export function oldSettingsAddress(
   if (hash === '#export' || query.tab === 'export')
     return { path, query: { ...query, tab: 'data' }, hash: '#business-export' }
   const tab = query.tab
+  if (tab === 'handover') return { path, query: { ...query, tab: 'tokens' } }
   if (typeof tab !== 'string') return
   const group = settingsGroups('owner', true).find((item) => item.cards.some((card) => card === tab))
   if (group && group.id !== tab) return { path, query: { ...query, tab: group.id }, hash: '#' + tab }

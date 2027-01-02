@@ -270,6 +270,10 @@ export async function accounts(
       )
     case 'POST /v1/accounts/current/oidc/start':
       return start({ kind: 'link' })
+    case 'POST /v1/accounts/current/credential-changes/passkeys/begin':
+      return (json(response, 200, { publicKey: { challenge: 'AQID' } }), true)
+    case 'POST /v1/accounts/current/credential-changes/passkeys/finish':
+      return (json(response, 200, { challenge: challenge(), expires_at: inMinutes(5) }), true)
     case 'POST /v1/accounts/current/credential-changes/oidc/start':
       return start({ kind: 'credential', operation: input.operation })
     case 'POST /v1/accounts/current/deletion/oidc/start':

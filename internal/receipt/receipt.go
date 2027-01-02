@@ -116,7 +116,12 @@ func (s *Service) tx(ctx context.Context, businessID, user uuid.UUID, fn func(q 
 	if err := s.Vault.Allowed(ctx, businessID, user, business.ReadOnly); err != nil {
 		return err
 	}
-	return db.InBusinessTx(ctx, s.Vault.Pool, businessID, fn)
+	return db.InBusinessTx(ctx, s.Vault.Pool, businessID, func(q *sqlcgen.Queries) error {
+		if err := business.Allow(businessID, user, business.ReadOnly)(ctx, q); err != nil {
+			return err
+		}
+		return fn(q)
+	})
 }
 
 // List returns up to limit receipts older than before, the newest first. booked narrows the list to
