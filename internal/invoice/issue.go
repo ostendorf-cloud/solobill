@@ -109,12 +109,12 @@ func snapshot(ctx context.Context, q *sqlcgen.Queries, business sqlcgen.Business
 			has = has || l.DiscountReason != nil
 		}
 		if has {
-			p.Version, p.TemplateVersion, p.Reasons = docpayload.Version4, docpayload.QuoteTemplate, &reasons
+			p.Version, p.Reasons = docpayload.Version4, &reasons
 		}
 	}
 	// A blank introduction prints nothing, so it keeps the version of a document without one.
 	if strings.TrimSpace(doc.Introduction) != "" {
-		p.Version, p.TemplateVersion, p.Introduction = docpayload.Version5, docpayload.IntroductionTemplate, doc.Introduction
+		p.Version, p.Introduction = docpayload.Version5, doc.Introduction
 	}
 	for i, l := range entered {
 		p.Lines[i] = docpayload.Line{

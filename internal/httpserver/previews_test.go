@@ -198,6 +198,9 @@ func TestAPreviewIsTheDraftThatASaveWouldMake(t *testing.T) {
 		if printed.Version != docpayload.Version5 || printed.Introduction == "" {
 			t.Errorf("%s: version %d, introduction %q", kind, printed.Version, printed.Introduction)
 		}
+		if printed.TemplateVersion != docpayload.TemplateCurrent {
+			t.Errorf("%s: template %q", kind, printed.TemplateVersion)
+		}
 		refused(s.person, http.MethodPost, s.base+"/"+kind+"/preview", object{"input": input, "draft_id": doc.ID}, http.StatusConflict, gen.NotDraft)
 	}
 }

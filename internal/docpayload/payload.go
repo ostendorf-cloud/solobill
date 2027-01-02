@@ -340,7 +340,7 @@ func validDate(s string) bool {
 
 // TemplateCurrent is the template version issuing writes into a payload. internal/pdf keeps every
 // version it ever shipped.
-const TemplateCurrent = "document-v5"
+const TemplateCurrent = TemplateV8
 
 // TemplateV8 prints every type of document and every version of the payload. A check of a stored
 // payload names it and never TemplateCurrent, which moves on.

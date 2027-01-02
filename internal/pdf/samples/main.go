@@ -51,7 +51,7 @@ func drafts() map[string]docpayload.FrozenPayloadV5 {
 	base := docpayload.FrozenPayloadV3{FrozenPayloadV2: docpayload.FrozenPayloadV2{
 		FrozenPayloadV1: docpayload.FrozenPayloadV1{
 			Version: docpayload.Version5, Type: docpayload.TypeInvoice, Language: docpayload.LanguageGerman,
-			VATRegime: docpayload.RegimeStandard, TemplateVersion: docpayload.IntroductionTemplate, Currency: docpayload.CurrencyEUR,
+			VATRegime: docpayload.RegimeStandard, TemplateVersion: docpayload.TemplateCurrent, Currency: docpayload.CurrencyEUR,
 			IssueDate: "2026-12-31", DueDate: "2027-01-14",
 			ServicePeriod: &docpayload.ServicePeriod{From: "2026-12-01", To: "2026-12-31"},
 			Seller: docpayload.SellerSnapshot{
