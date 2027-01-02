@@ -109,7 +109,7 @@ func (a *api) UpdateQuote(ctx context.Context, req gen.UpdateQuoteRequestObject)
 		return nil, err
 	}
 	d, err := quoteDraftOf(gen.QuoteInput{
-		CustomerId: b.CustomerId, ValidUntil: b.ValidUntil, Notes: b.Notes, Subject: b.Subject, CustomerReference: b.CustomerReference,
+		CustomerId: b.CustomerId, ValidUntil: b.ValidUntil, Notes: b.Notes, Introduction: b.Introduction, Subject: b.Subject, CustomerReference: b.CustomerReference,
 		Lines: b.Lines, Discount: b.Discount, Language: (*gen.QuoteInputLanguage)(b.Language),
 		TaxCase: (*gen.QuoteInputTaxCase)(b.TaxCase), TaxExemptionReason: b.TaxExemptionReason,
 	}, false)

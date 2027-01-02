@@ -33,7 +33,7 @@ type File struct {
 func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allowed tenant.Check) (File, error) {
 	var (
 		file    File
-		payload docpayload.FrozenPayloadV4
+		payload docpayload.FrozenPayloadV5
 		isDraft bool
 	)
 	err := db.InBusinessTx(ctx, s.Pool, businessID, func(q *sqlcgen.Queries) error {
@@ -53,7 +53,7 @@ func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allo
 			if err != nil {
 				return fmt.Errorf("read the business: %w", err)
 			}
-			payload, err = snapshot(ctx, q, business, sqlcgen.LockDocumentRow(doc), Today(s.Now()))
+			payload, err = storedSnapshot(ctx, q, business, sqlcgen.LockDocumentRow(doc), Today(s.Now()))
 			file.Name = "draft.pdf"
 			return err
 		}
@@ -67,21 +67,9 @@ func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allo
 	if err != nil || file.Content != nil {
 		return file, err
 	}
-	// Only a render needs the logo, and with it the file store.
-	var logo []byte
-	if hash := payload.Seller.LogoSHA256; hash != "" {
-		if logo, err = s.Logos.Logo(ctx, businessID, hash); err != nil {
-			return File{}, err
-		}
-	}
-	// Outside a transaction: a render takes a while and needs no row.
-	content, err := s.Renderer.RenderDocument(ctx, payload, isDraft, logo)
+	content, err := s.render(ctx, businessID, payload, isDraft)
 	if err != nil {
-		var invalid *pdf.InvalidPayloadError
-		if isDraft && errors.As(err, &invalid) {
-			return File{}, failed(invalid.Details)
-		}
-		return File{}, unavailable(err)
+		return File{}, err
 	}
 	if isDraft {
 		file.Content = content
@@ -108,6 +96,30 @@ func (s *Service) PDF(ctx context.Context, businessID, actor, id uuid.UUID, allo
 		return err
 	})
 	return file, err
+}
+
+// render makes the PDF of a payload. Call it outside a transaction: it takes a while and needs no row.
+func (s *Service) render(ctx context.Context, businessID uuid.UUID, payload docpayload.FrozenPayloadV5, isDraft bool) ([]byte, error) {
+	// Only a render needs the logo, and with it the file store.
+	var logo []byte
+	if hash := payload.Seller.LogoSHA256; hash != "" {
+		var err error
+		if logo, err = s.Logos.Logo(ctx, businessID, hash); err != nil {
+			return nil, err
+		}
+	}
+	content, err := s.Renderer.RenderDocument(ctx, payload, isDraft, logo)
+	if err == nil {
+		return content, nil
+	}
+	if !isDraft {
+		return nil, unavailable(err)
+	}
+	var invalid *pdf.InvalidPayloadError
+	if errors.As(err, &invalid) {
+		return nil, failed(invalid.Details)
+	}
+	return nil, unavailable(err)
 }
 
 // stored reads the PDF of a document and checks it against its hash, or returns nil without one.

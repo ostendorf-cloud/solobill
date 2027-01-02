@@ -4557,6 +4557,11 @@ type Invoice struct {
 	// Example: false
 	Imported bool `json:"imported"`
 
+	// Introduction Printed above the lines.
+	//
+	// Example: Thank you for your order.
+	Introduction *string `json:"introduction,omitempty"`
+
 	// IssueDate Example: 2026-03-04
 	IssueDate *openapi_types.Date `json:"issue_date,omitempty"`
 
@@ -4564,7 +4569,9 @@ type Invoice struct {
 	Language InvoiceLanguage `json:"language"`
 	Lines    []Line          `json:"lines"`
 
-	// Notes Example:
+	// Notes The closing text. Printed below the lines.
+	//
+	// Example:
 	Notes string `json:"notes"`
 
 	// Number Empty for a draft.
@@ -4686,11 +4693,18 @@ type InvoiceInput struct {
 	// DueDate Example: 2026-03-18
 	DueDate *openapi_types.Date `json:"due_date,omitempty"`
 
+	// Introduction Printed above the lines. Left out it is empty.
+	//
+	// Example: Thank you for your order.
+	Introduction *string `json:"introduction,omitempty"`
+
 	// Language Example: de-DE
 	Language *InvoiceInputLanguage `json:"language,omitempty"`
 	Lines    []LineInput           `json:"lines"`
 
-	// Notes Example:
+	// Notes The closing text. Printed below the lines.
+	//
+	// Example:
 	Notes *string `json:"notes,omitempty"`
 
 	// PaymentDate Cash only. Defaults to the issue date.
@@ -4747,6 +4761,17 @@ type InvoiceList struct {
 	//
 	// Example:
 	NextCursor string `json:"next_cursor"`
+}
+
+// InvoicePreviewInput Unsaved input to print. Nothing of it is stored.
+type InvoicePreviewInput struct {
+	// DraftId The saved draft that the input changes. Leave it out for a new one.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f
+	DraftId *openapi_types.UUID `json:"draft_id,omitempty"`
+
+	// Input A draft. The language is the one of the customer when it is left out.
+	Input InvoiceInput `json:"input"`
 }
 
 // InvoiceSummary An invoice in a list.
@@ -4847,11 +4872,18 @@ type InvoiceUpdate struct {
 	// DueDate Example: 2026-03-18
 	DueDate *openapi_types.Date `json:"due_date,omitempty"`
 
+	// Introduction Printed above the lines. Left out it stays as it is, and an empty one removes it.
+	//
+	// Example: Thank you for your order.
+	Introduction *string `json:"introduction,omitempty"`
+
 	// Language Example: de-DE
 	Language *InvoiceUpdateLanguage `json:"language,omitempty"`
 	Lines    []LineInput            `json:"lines"`
 
-	// Notes Example:
+	// Notes The closing text. Printed below the lines.
+	//
+	// Example:
 	Notes *string `json:"notes,omitempty"`
 
 	// PaymentDate Cash only. Defaults to the issue date.
@@ -5698,6 +5730,11 @@ type Quote struct {
 	// Example: accepted
 	ImportedQuoteStatus *string `json:"imported_quote_status,omitempty"`
 
+	// Introduction Printed above the lines.
+	//
+	// Example: Thank you for your order.
+	Introduction *string `json:"introduction,omitempty"`
+
 	// Invoices The invoices made from the quote, the newest first.
 	Invoices []DocumentReference `json:"invoices"`
 
@@ -5708,7 +5745,9 @@ type Quote struct {
 	Language QuoteLanguage `json:"language"`
 	Lines    []QuoteLine   `json:"lines"`
 
-	// Notes Example:
+	// Notes The closing text. Printed below the lines.
+	//
+	// Example:
 	Notes string `json:"notes"`
 
 	// Number Empty for a draft.
@@ -5796,11 +5835,18 @@ type QuoteInput struct {
 	// Discount Supply exactly one percentage or amount. A bearer token also requires a reason.
 	Discount *QuoteDiscount `json:"discount,omitempty"`
 
+	// Introduction Printed above the lines. Left out it is empty.
+	//
+	// Example: Thank you for your order.
+	Introduction *string `json:"introduction,omitempty"`
+
 	// Language Example: de-DE
 	Language *QuoteInputLanguage `json:"language,omitempty"`
 	Lines    []QuoteLineInput    `json:"lines"`
 
-	// Notes Example:
+	// Notes The closing text. Printed below the lines.
+	//
+	// Example:
 	Notes *string `json:"notes,omitempty"`
 
 	// Subject Example: Project Alpen
@@ -5912,6 +5958,17 @@ type QuoteList struct {
 	NextCursor string `json:"next_cursor"`
 }
 
+// QuotePreviewInput Unsaved input to print. Nothing of it is stored.
+type QuotePreviewInput struct {
+	// DraftId The saved draft that the input changes. Leave it out for a new one.
+	//
+	// Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5f
+	DraftId *openapi_types.UUID `json:"draft_id,omitempty"`
+
+	// Input A draft of a quote. The language is the one of the customer when it is left out.
+	Input QuoteInput `json:"input"`
+}
+
 // QuoteReceipt defines model for QuoteReceipt.
 type QuoteReceipt struct {
 	// QuoteId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -5975,11 +6032,18 @@ type QuoteUpdate struct {
 	// Discount Supply exactly one percentage or amount. A bearer token also requires a reason.
 	Discount *QuoteDiscount `json:"discount,omitempty"`
 
+	// Introduction Printed above the lines. Left out it stays as it is, and an empty one removes it.
+	//
+	// Example: Thank you for your order.
+	Introduction *string `json:"introduction,omitempty"`
+
 	// Language Example: de-DE
 	Language *QuoteUpdateLanguage `json:"language,omitempty"`
 	Lines    []QuoteLineInput     `json:"lines"`
 
-	// Notes Example:
+	// Notes The closing text. Printed below the lines.
+	//
+	// Example:
 	Notes *string `json:"notes,omitempty"`
 
 	// Revision Example: 1
@@ -7132,6 +7196,9 @@ type CreateInvitationJSONRequestBody = InvitationInput
 // CreateInvoiceJSONRequestBody defines body for CreateInvoice for application/json ContentType.
 type CreateInvoiceJSONRequestBody = InvoiceInput
 
+// PreviewInvoicePdfJSONRequestBody defines body for PreviewInvoicePdf for application/json ContentType.
+type PreviewInvoicePdfJSONRequestBody = InvoicePreviewInput
+
 // UpdateInvoiceJSONRequestBody defines body for UpdateInvoice for application/json ContentType.
 type UpdateInvoiceJSONRequestBody = InvoiceUpdate
 
@@ -7182,6 +7249,9 @@ type PutPaymentTermsJSONRequestBody = PaymentTermsInput
 
 // CreateQuoteJSONRequestBody defines body for CreateQuote for application/json ContentType.
 type CreateQuoteJSONRequestBody = QuoteInput
+
+// PreviewQuotePdfJSONRequestBody defines body for PreviewQuotePdf for application/json ContentType.
+type PreviewQuotePdfJSONRequestBody = QuotePreviewInput
 
 // UpdateQuoteJSONRequestBody defines body for UpdateQuote for application/json ContentType.
 type UpdateQuoteJSONRequestBody = QuoteUpdate
@@ -7374,6 +7444,9 @@ type ServerInterface interface {
 	// CreateInvoice Create a draft
 	// (POST /v1/businesses/{business_id}/invoices)
 	CreateInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId)
+	// PreviewInvoicePdf Preview the PDF of unsaved input
+	// (POST /v1/businesses/{business_id}/invoices/preview)
+	PreviewInvoicePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// DeleteInvoice Delete a draft
 	// (DELETE /v1/businesses/{business_id}/invoices/{invoice_id})
 	DeleteInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId)
@@ -7500,6 +7573,9 @@ type ServerInterface interface {
 	// CreateQuote Create a draft
 	// (POST /v1/businesses/{business_id}/quotes)
 	CreateQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, params CreateQuoteParams)
+	// PreviewQuotePdf Preview the PDF of unsaved input
+	// (POST /v1/businesses/{business_id}/quotes/preview)
+	PreviewQuotePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId)
 	// DeleteQuote Delete a draft
 	// (DELETE /v1/businesses/{business_id}/quotes/{quote_id})
 	DeleteQuote(w http.ResponseWriter, r *http.Request, businessId BusinessId, quoteId QuoteId)
@@ -9546,6 +9622,32 @@ func (siw *ServerInterfaceWrapper) CreateInvoice(w http.ResponseWriter, r *http.
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewInvoicePdf operation middleware
+func (siw *ServerInterfaceWrapper) PreviewInvoicePdf(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewInvoicePdf(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteInvoice operation middleware
 func (siw *ServerInterfaceWrapper) DeleteInvoice(w http.ResponseWriter, r *http.Request) {
 
@@ -11175,6 +11277,32 @@ func (siw *ServerInterfaceWrapper) CreateQuote(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewQuotePdf operation middleware
+func (siw *ServerInterfaceWrapper) PreviewQuotePdf(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "business_id" -------------
+	var businessId BusinessId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "business_id", r.PathValue("business_id"), &businessId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "business_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewQuotePdf(w, r, businessId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DeleteQuote operation middleware
 func (siw *ServerInterfaceWrapper) DeleteQuote(w http.ResponseWriter, r *http.Request) {
 
@@ -12624,6 +12752,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/overview", wrapper.GetOverview)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices", wrapper.ListInvoices)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices", wrapper.CreateInvoice)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/preview", wrapper.PreviewInvoicePdf)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}", wrapper.DeleteInvoice)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}", wrapper.GetInvoice)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}", wrapper.UpdateInvoice)
@@ -12634,6 +12763,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/invoices/{invoice_id}/xrechnung", wrapper.GetInvoiceXrechnung)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes", wrapper.ListQuotes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes", wrapper.CreateQuote)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/preview", wrapper.PreviewQuotePdf)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}", wrapper.DeleteQuote)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}", wrapper.GetQuote)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/v1/businesses/{business_id}/quotes/{quote_id}", wrapper.UpdateQuote)
@@ -17324,6 +17454,183 @@ func (response CreateInvoice409ApplicationProblemPlusJSONResponse) VisitCreateIn
 	return err
 }
 
+type PreviewInvoicePdfRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *PreviewInvoicePdfJSONRequestBody
+}
+
+type PreviewInvoicePdfResponseObject interface {
+	VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error
+}
+
+type PreviewInvoicePdf200ResponseHeaders struct {
+	CacheControl         *string
+	SolobillLineNetCents *string
+	SolobillTotals       *string
+}
+
+type PreviewInvoicePdf200ApplicationpdfResponse struct {
+	Body          io.Reader
+	Headers       PreviewInvoicePdf200ResponseHeaders
+	ContentLength int64
+}
+
+func (response PreviewInvoicePdf200ApplicationpdfResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.SolobillLineNetCents != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Solobill-Line-Net-Cents", *response.Headers.SolobillLineNetCents, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Solobill-Line-Net-Cents: %w", err)
+			}
+			w.Header().Set("Solobill-Line-Net-Cents", v)
+		}
+	}
+	if response.Headers.SolobillTotals != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Solobill-Totals", *response.Headers.SolobillTotals, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Solobill-Totals: %w", err)
+			}
+			w.Header().Set("Solobill-Totals", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type PreviewInvoicePdf400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewInvoicePdf400ApplicationProblemPlusJSONResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoicePdf401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoicePdf401ApplicationProblemPlusJSONResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoicePdf403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoicePdf403ApplicationProblemPlusJSONResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoicePdf404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoicePdf404ApplicationProblemPlusJSONResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoicePdf409ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoicePdf409ApplicationProblemPlusJSONResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoicePdf413ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoicePdf413ApplicationProblemPlusJSONResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoicePdf429ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoicePdf429ApplicationProblemPlusJSONResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewInvoicePdf503ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewInvoicePdf503ApplicationProblemPlusJSONResponse) VisitPreviewInvoicePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteInvoiceRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	InvoiceId  InvoiceId  `json:"invoice_id"`
@@ -21286,6 +21593,183 @@ func (response CreateQuote410ApplicationProblemPlusJSONResponse) VisitCreateQuot
 	return err
 }
 
+type PreviewQuotePdfRequestObject struct {
+	BusinessId BusinessId `json:"business_id"`
+	Body       *PreviewQuotePdfJSONRequestBody
+}
+
+type PreviewQuotePdfResponseObject interface {
+	VisitPreviewQuotePdfResponse(w http.ResponseWriter) error
+}
+
+type PreviewQuotePdf200ResponseHeaders struct {
+	CacheControl         *string
+	SolobillLineNetCents *string
+	SolobillTotals       *string
+}
+
+type PreviewQuotePdf200ApplicationpdfResponse struct {
+	Body          io.Reader
+	Headers       PreviewQuotePdf200ResponseHeaders
+	ContentLength int64
+}
+
+func (response PreviewQuotePdf200ApplicationpdfResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.CacheControl != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Cache-Control", *response.Headers.CacheControl, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Cache-Control: %w", err)
+			}
+			w.Header().Set("Cache-Control", v)
+		}
+	}
+	if response.Headers.SolobillLineNetCents != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Solobill-Line-Net-Cents", *response.Headers.SolobillLineNetCents, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Solobill-Line-Net-Cents: %w", err)
+			}
+			w.Header().Set("Solobill-Line-Net-Cents", v)
+		}
+	}
+	if response.Headers.SolobillTotals != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Solobill-Totals", *response.Headers.SolobillTotals, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Solobill-Totals: %w", err)
+			}
+			w.Header().Set("Solobill-Totals", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type PreviewQuotePdf400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response PreviewQuotePdf400ApplicationProblemPlusJSONResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuotePdf401ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuotePdf401ApplicationProblemPlusJSONResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuotePdf403ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuotePdf403ApplicationProblemPlusJSONResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuotePdf404ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuotePdf404ApplicationProblemPlusJSONResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuotePdf409ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuotePdf409ApplicationProblemPlusJSONResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuotePdf413ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuotePdf413ApplicationProblemPlusJSONResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuotePdf429ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuotePdf429ApplicationProblemPlusJSONResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PreviewQuotePdf503ApplicationProblemPlusJSONResponse Problem
+
+func (response PreviewQuotePdf503ApplicationProblemPlusJSONResponse) VisitPreviewQuotePdfResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteQuoteRequestObject struct {
 	BusinessId BusinessId `json:"business_id"`
 	QuoteId    QuoteId    `json:"quote_id"`
@@ -24263,6 +24747,9 @@ type StrictServerInterface interface {
 	// CreateInvoice Create a draft
 	// (POST /v1/businesses/{business_id}/invoices)
 	CreateInvoice(ctx context.Context, request CreateInvoiceRequestObject) (CreateInvoiceResponseObject, error)
+	// PreviewInvoicePdf Preview the PDF of unsaved input
+	// (POST /v1/businesses/{business_id}/invoices/preview)
+	PreviewInvoicePdf(ctx context.Context, request PreviewInvoicePdfRequestObject) (PreviewInvoicePdfResponseObject, error)
 	// DeleteInvoice Delete a draft
 	// (DELETE /v1/businesses/{business_id}/invoices/{invoice_id})
 	DeleteInvoice(ctx context.Context, request DeleteInvoiceRequestObject) (DeleteInvoiceResponseObject, error)
@@ -24389,6 +24876,9 @@ type StrictServerInterface interface {
 	// CreateQuote Create a draft
 	// (POST /v1/businesses/{business_id}/quotes)
 	CreateQuote(ctx context.Context, request CreateQuoteRequestObject) (CreateQuoteResponseObject, error)
+	// PreviewQuotePdf Preview the PDF of unsaved input
+	// (POST /v1/businesses/{business_id}/quotes/preview)
+	PreviewQuotePdf(ctx context.Context, request PreviewQuotePdfRequestObject) (PreviewQuotePdfResponseObject, error)
 	// DeleteQuote Delete a draft
 	// (DELETE /v1/businesses/{business_id}/quotes/{quote_id})
 	DeleteQuote(ctx context.Context, request DeleteQuoteRequestObject) (DeleteQuoteResponseObject, error)
@@ -26099,6 +26589,39 @@ func (sh *strictHandler) CreateInvoice(w http.ResponseWriter, r *http.Request, b
 	}
 }
 
+// PreviewInvoicePdf operation middleware
+func (sh *strictHandler) PreviewInvoicePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request PreviewInvoicePdfRequestObject
+
+	request.BusinessId = businessId
+
+	var body PreviewInvoicePdfJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewInvoicePdf(ctx, request.(PreviewInvoicePdfRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewInvoicePdf")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewInvoicePdfResponseObject); ok {
+		if err := validResponse.VisitPreviewInvoicePdfResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DeleteInvoice operation middleware
 func (sh *strictHandler) DeleteInvoice(w http.ResponseWriter, r *http.Request, businessId BusinessId, invoiceId InvoiceId) {
 	var request DeleteInvoiceRequestObject
@@ -27341,6 +27864,39 @@ func (sh *strictHandler) CreateQuote(w http.ResponseWriter, r *http.Request, bus
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CreateQuoteResponseObject); ok {
 		if err := validResponse.VisitCreateQuoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PreviewQuotePdf operation middleware
+func (sh *strictHandler) PreviewQuotePdf(w http.ResponseWriter, r *http.Request, businessId BusinessId) {
+	var request PreviewQuotePdfRequestObject
+
+	request.BusinessId = businessId
+
+	var body PreviewQuotePdfJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.PreviewQuotePdf(ctx, request.(PreviewQuotePdfRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PreviewQuotePdf")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(PreviewQuotePdfResponseObject); ok {
+		if err := validResponse.VisitPreviewQuotePdfResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

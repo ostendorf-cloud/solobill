@@ -469,7 +469,9 @@
     "bankTransaction": "Bank transaction",
     "bankMark": "Mark",
     "owner": "Owner",
-    "documentSubject": "Subject"
+    "documentSubject": "Subject",
+    "introduction": "Introduction",
+    "closingText": "Closing text"
   },
   "role": {
     "owner": "Owner",
@@ -662,12 +664,9 @@
     "regimeChanged": "The draft was saved under another VAT regime. Today it is: {regime}. Save to update the totals.",
     "serviceToHint": "Leave empty for a service on a single day.",
     "paymentTermsHint": "For example: Payable within 14 days.",
-    "notesHint": "Printed on the invoice. Empty means no note.",
     "line": "Line {number}",
-    "lineNet": "Net amount: {amount}",
     "addLine": "Add line",
     "removeLine": "Remove line",
-    "save": "Save draft",
     "saved": "Draft saved",
     "reload": "Load the draft again",
     "preview": "Preview PDF",
@@ -698,10 +697,9 @@
     "vat": "VAT {rate} on {net}",
     "gross": "Total",
     "noVat": "No VAT is charged (small business under § 19 UStG).",
-    "afterSave": "The totals appear after you save the draft.",
-    "stale": "These are the totals of the last saved draft. Save to update them.",
     "discount": "Discount",
-    "netAfterDiscount": "Net amount after discount"
+    "netAfterDiscount": "Net amount after discount",
+    "vatOnly": "VAT {rate}"
   },
   "badge": {
     "imported": "Imported"
@@ -749,7 +747,6 @@
     "number": "Quote number",
     "issueDate": "Quote date",
     "language": "Quote language",
-    "notesHint": "Printed on the quote. Empty means no note.",
     "saved": "Draft saved",
     "draftFileName": "quote-draft",
     "frozen": "This quote is issued and cannot be changed.",
@@ -1891,5 +1888,50 @@
     "month": "month | months",
     "kilometer": "km | km",
     "flat_rate": "flat rate | flat rates"
+  },
+  "draft": {
+    "keep": "Keep as draft",
+    "issue": "Issue",
+    "views": "Parts of the draft",
+    "edit": "Edit",
+    "preview": "Preview",
+    "service": "Service",
+    "chooseService": "Choose a period",
+    "otherService": "Other days",
+    "terms": "Payment term",
+    "line": "Line",
+    "lineMore": "More for line {number}",
+    "lineNet": "Net amount:",
+    "texts": "Introduction, closing text and discount",
+    "textsOnly": "Introduction and closing text",
+    "introductionHint": "Printed above the lines.",
+    "closingHint": "Printed below the lines and the total.",
+    "more": "More details",
+    "download": "Download PDF",
+    "totalsLater": "The totals appear with the preview.",
+    "price": "Price",
+    "net": "Net",
+    "gross": "Total",
+    "grossOutdated": "Total (not current)",
+    "unit": {
+      "piece": "Piece",
+      "hour": "Hr.",
+      "day": "Day",
+      "month": "Month",
+      "kilometer": "km",
+      "flat_rate": "Flat rate"
+    }
+  },
+  "preview": {
+    "title": "Live preview",
+    "page": "Page of the PDF",
+    "live": "Live, this is how the PDF looks",
+    "updating": "Updating",
+    "waiting": "Continues in a moment",
+    "stale": "From before your last change",
+    "none": "No preview yet",
+    "missing": "Still needed for the preview:",
+    "wrong": "Check these fields for the preview:",
+    "zoom": "{zoom}%"
   }
 }

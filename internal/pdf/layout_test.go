@@ -123,7 +123,7 @@ func matchTemplate(t *testing.T, version string) {
 		t.Fatal(err)
 	}
 	src := string(b)
-	if version == templateV5 || version == templateV6 {
+	if modernTemplate(version) {
 		for _, fragment := range []string{"Open Sans", "170mm", "95mm", "30mm", "6.3pt", "table.header", "<fit-char>", "<fit-cell>", "(9mm, 1fr, 17mm, 24mm, 26mm)"} {
 			if !strings.Contains(src, fragment) {
 				t.Errorf("missing %s", fragment)
@@ -170,7 +170,7 @@ func TestLimitsPinned(t *testing.T) {
 		FooterTextChars: 300, FooterTextLines: 4, TextChars: 1000, TextLines: 20,
 		Pages: 200, DataBytes: 2 << 20,
 	}
-	for _, version := range []string{"document-v1", "document-v2", "document-v3", "document-v4", templateV5, templateV6} {
+	for _, version := range []string{"document-v1", "document-v2", "document-v3", "document-v4", templateV5, templateV6, templateV7} {
 		if got, ok := TemplateLimits(version); !ok || got != want {
 			t.Errorf("%s limits = %+v, want %+v: a shipped version's limits never change", version, got, want)
 		}

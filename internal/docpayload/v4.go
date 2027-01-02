@@ -32,8 +32,8 @@ func (p FrozenPayloadV4) checkReasons() error {
 	return nil
 }
 
-// Encode keeps earlier formats when no reasons are present.
-func Encode(p FrozenPayloadV4) ([]byte, error) {
+// encodeV4 keeps earlier formats when no reasons are present.
+func encodeV4(p FrozenPayloadV4) ([]byte, error) {
 	if p.Version != Version4 && p.Reasons == nil {
 		return Marshal(p.FrozenPayloadV3)
 	}
@@ -50,15 +50,8 @@ func Encode(p FrozenPayloadV4) ([]byte, error) {
 	return data, nil
 }
 
-// Read decodes each version strictly before exposing its fields to current readers.
-func Read(data []byte) (FrozenPayloadV4, error) {
-	var head struct {
-		Version int `json:"version"`
-	}
-	if err := json.Unmarshal(data, &head); err != nil {
-		return FrozenPayloadV4{}, fmt.Errorf("read version: %w", err)
-	}
-	if head.Version != Version4 {
+func readV4(data []byte, version int) (FrozenPayloadV4, error) {
+	if version != Version4 {
 		p, err := Unmarshal(data)
 		return FrozenPayloadV4{FrozenPayloadV3: p}, err
 	}

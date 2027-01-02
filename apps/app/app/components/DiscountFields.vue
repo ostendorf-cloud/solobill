@@ -2,7 +2,14 @@
 <script setup lang="ts">
 // The discount of a line or of a whole document: none, a percentage or an amount. The error is a
 // message key.
-defineProps<{ label: string; error?: string; reasonLabel?: string; reasonError?: string }>()
+defineProps<{
+  label: string
+  error?: string
+  reasonLabel?: string
+  reasonError?: string
+  /** The JSON path of the discount, by which the form finds the field. */
+  path?: string
+}>()
 const kind = defineModel<DiscountKind>('kind', { required: true })
 const value = defineModel<string>('value', { required: true })
 const reason = defineModel<string>('reason', { default: '' })
@@ -21,6 +28,7 @@ const options = computed(() => [
 <template>
   <div class="grid gap-4 sm:grid-cols-2">
     <SelectField
+      :data-field="kind === 'none' ? path : undefined"
       :model-value="kind"
       :label="label"
       :options="options"
@@ -30,6 +38,7 @@ const options = computed(() => [
     <TextField
       v-if="kind !== 'none'"
       v-model="value"
+      :data-field="path"
       inputmode="decimal"
       :label="kind === 'percent' ? t('discount.percentValue') : t('discount.amountValue')"
       :error="error"

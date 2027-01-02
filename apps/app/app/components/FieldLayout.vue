@@ -1,6 +1,13 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
-defineProps<{ id: string; label: string; hint?: string; error?: string }>()
+defineProps<{
+  id: string
+  label: string
+  /** Keeps the label for screen readers only, where the place of the field says what it is. */
+  labelHidden?: boolean
+  hint?: string
+  error?: string
+}>()
 const row = inject('settingsRows', false)
 const { t } = useI18n()
 </script>
@@ -14,7 +21,7 @@ const { t } = useI18n()
       ></template>
     </CustomSettingsRow>
     <template v-else>
-      <UiFieldLabel :for="id">{{ label }}</UiFieldLabel>
+      <UiFieldLabel :for="id" :class="{ 'sr-only': labelHidden }">{{ label }}</UiFieldLabel>
       <slot />
       <UiFieldDescription v-if="hint" :id="`${id}-hint`">{{ hint }}</UiFieldDescription>
     </template>

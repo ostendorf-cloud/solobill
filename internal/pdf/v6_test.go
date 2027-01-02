@@ -29,7 +29,7 @@ func TestQuoteReasonsV6(t *testing.T) {
 			}
 			base = examples.Calculate(base, lines, docpayload.Discount{PercentPermyriad: &percent})
 			base.Version, base.TemplateVersion = docpayload.Version4, templateV6
-			p := docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &reasons}
+			p := docpayload.FrozenPayloadV5{FrozenPayloadV4: docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &reasons}}
 			src, err := source(p, false)
 			if err != nil {
 				t.Fatal(err)
@@ -70,7 +70,7 @@ func TestRoundedQuoteDiscountV6(t *testing.T) {
 				t.Fatalf("totals = %+v", base.Totals)
 			}
 			base.Version, base.TemplateVersion = docpayload.Version4, templateV6
-			in, _, err := buildDocument(base, nil, false)
+			in, _, err := buildDocument(docpayload.Current(base), false)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -83,7 +83,7 @@ func TestRoundedQuoteDiscountV6(t *testing.T) {
 			if discount.Label != label+" "+formatPercent(int64(percent), lang) || discount.Value != FormatCents(0, base.Currency, lang) {
 				t.Errorf("rounded discount without a document reason = %+v", discount)
 			}
-			src, err := source(docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &docpayload.DiscountReasons{Document: &reason, Lines: []*string{nil}}}, false)
+			src, err := source(docpayload.FrozenPayloadV5{FrozenPayloadV4: docpayload.FrozenPayloadV4{FrozenPayloadV3: base, Reasons: &docpayload.DiscountReasons{Document: &reason, Lines: []*string{nil}}}}, false)
 			if err != nil {
 				t.Fatal(err)
 			}

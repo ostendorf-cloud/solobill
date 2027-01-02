@@ -54,7 +54,7 @@ describe('describeField', () => {
     ['service_period.to', 'invoice', 'fields.serviceTo', null],
     ['number', 'seller', 'fields.invoiceNumber', null],
     ['due_date', 'invoice', 'fields.dueDate', null],
-    ['notes', 'invoice', 'fields.notes', null],
+    ['notes', 'invoice', 'fields.closingText', null],
     ['customer', 'invoice', 'fields.customer', null],
     ['valid_until', 'invoice', 'fields.validUntil', null],
     ['discount.amount_cents', 'invoice', 'fields.discount', null],

@@ -20,6 +20,26 @@ task preview:web
 
 Open the addresses printed by `task preview:web`. The `expenses` route lists unbooked receipts. Use `expense-plain` for a PDF, `expense-xml` for a readable invoice and `expense-match` for the software receipt. Enter December 28, 2026 as the payment date to see the €89 debit. Choose a category, assign the debit and book the expense. Open the first line in Expenses to check the saved details. The mock download is a placeholder. The HTTP tests check the CSV files in a real export.
 
+## Look at the draft pages
+
+The links of `task preview:web` include every state of the page on which a document is written. With the default port and data they are:
+
+| Page                                       | Address after `http://127.0.0.1:3300/de-DE/businesses/0199f3a2-7c10-7b3e-9d52-000000004078` |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| New invoice                                | `/invoices/new`                                                                             |
+| Saved invoice                              | `/invoices/0199f3a2-7c10-7b3e-9d52-000000004088`                                            |
+| The same, tab "Preview" of a narrow window | `/invoices/0199f3a2-7c10-7b3e-9d52-000000004088?view=preview`                               |
+| Correction                                 | `/invoices/0199f3a2-7c10-7b3e-9d52-000000004108`                                            |
+| Cancellation                               | `/invoices/0199f3a2-7c10-7b3e-9d52-000000004109`                                            |
+| New quote                                  | `/quotes/new`                                                                               |
+| Saved quote                                | `/quotes/0199f3a2-7c10-7b3e-9d52-000000004107`                                              |
+
+The PDF in the preview is a file from `samples/`, printed by the template of the server. The mock API has no renderer, so the page does not change while you type. Use `task dev` and `task dev:web` to see that. After a change of the template, print the files again:
+
+```sh
+go run ./internal/pdf/samples apps/app/e2e/samples
+```
+
 ## Save pages as HTML
 
 ```sh
@@ -27,9 +47,9 @@ pnpm --dir apps/app exec playwright install chromium
 task preview:web -- --save /tmp/solobill-pages
 ```
 
-The first line is needed once. The command writes each page in both languages as one HTML file with its styles inside, and ends. It needs no test and no running preview. The files open in every browser without a server. They have no scripts, so their links and buttons do nothing.
+The first line is needed once. The command writes each page in both languages as one HTML file with its styles inside, and ends. It needs no test and no running preview. The files open in every browser without a server. They have no scripts, so their links and buttons do nothing. The PDF of a preview is in them as a picture.
 
-To save a single page by hand, start the preview and open its address, then use "Save page as" of the browser. On the command line, `chromium --headless --virtual-time-budget=10000 --dump-dom <address>` prints the rendered page.
+To save a single page by hand, start the preview and open its address, then use "Save page as" of the browser.
 
 ## Take pictures
 

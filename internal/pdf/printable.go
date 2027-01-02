@@ -89,6 +89,20 @@ var documentV1Limits = Limits{
 	DataBytes:       2 << 20,
 }
 
+// documentV7Limits are document-v7's own limits. They start as those of document-v6.
+var documentV7Limits = Limits{
+	Lines:           1000,
+	LineChars:       200,
+	UnitChars:       16,
+	SellerChars:     80,
+	FooterTextChars: 300,
+	FooterTextLines: 4,
+	TextChars:       1000,
+	TextLines:       20,
+	Pages:           MaxPages,
+	DataBytes:       2 << 20,
+}
+
 // MaxPages is the most pages a document-v1 PDF has. A render also has a
 // limit on its bytes (Options.MaxOutputBytes), and staying within
 // MaxPages does not mean staying within that one. CheckPayload meets
@@ -106,6 +120,7 @@ var limitsByTemplate = map[string]Limits{
 	"document-v4": documentV1Limits,
 	templateV5:    documentV1Limits,
 	templateV6:    documentV1Limits,
+	templateV7:    documentV7Limits,
 }
 
 // TemplateLimits returns the limits of a template version.
@@ -121,7 +136,7 @@ type fontCoverage struct {
 }
 
 func fontFamily(version string) string {
-	if version == templateV5 || version == templateV6 {
+	if modernTemplate(version) {
 		return "OpenSans"
 	}
 	return "Go"
@@ -168,18 +183,20 @@ func isBidiControl(r rune) bool {
 // printer collects the problems of every payload string BuildInput
 // prints, keyed by the payload's field path.
 type printer struct {
-	reasons  *docpayload.DiscountReasons
-	cov      *fontCoverage
-	buf      sfnt.Buffer
-	m        *metrics
-	lim      Limits
-	problems map[string]string
+	reasons *docpayload.DiscountReasons
+	// introduction is the text above the lines, empty without one.
+	introduction string
+	cov          *fontCoverage
+	buf          sfnt.Buffer
+	m            *metrics
+	lim          Limits
+	problems     map[string]string
 	// showVAT selects the description cell's width.
 	showVAT bool
 }
 
 func newPrinter(lim Limits, version string) (*printer, error) {
-	if version == templateV5 || version == templateV6 {
+	if modernTemplate(version) {
 		cov, err := openCoverage()
 		if err != nil {
 			return nil, err
@@ -307,7 +324,7 @@ func (pr *printer) description(path, s string) []string {
 	return lines
 }
 
-// note checks the tax note, the payment terms or the notes.
+// note checks the introduction, the tax note, the payment terms or the notes.
 func (pr *printer) note(path, s string) []string {
 	lines := pr.freeText(path, s, pr.lim.TextChars, pr.lim.TextLines)
 	pr.fit(path, strings.Join(lines, "\n"), cellFullText)

@@ -27,6 +27,7 @@ import (
 func (d Draft) check(regime string) error {
 	errs := []error{
 		problem.Text("payment_terms", d.PaymentTerms, maxText), problem.Text("subject", d.Subject, 200), problem.Text("notes", d.Notes, maxText),
+		problem.Text("introduction", d.Introduction, maxText),
 		problem.Text("customer_reference", d.CustomerReference, maxReference),
 		problem.Text("buyer_reference", d.BuyerReference, maxReference),
 		problem.Text("tax_exemption_reason", d.TaxExemptionReason, maxText),
@@ -192,6 +193,59 @@ func keepsChain(before sqlcgen.LockDocumentRow, d Draft) error {
 	return nil
 }
 
+// blank is the row of a document that is not stored yet.
+func (s *Service) blank() sqlcgen.LockDocumentRow {
+	if s.Kind == Quotes {
+		return sqlcgen.LockDocumentRow{Type: docpayload.TypeOffer}
+	}
+	return sqlcgen.LockDocumentRow{Type: docpayload.TypeInvoice}
+}
+
+// fill checks what a person entered against the row it replaces, completes it with what the
+// business and the customer say, and returns its VAT regime. A save and a preview share it.
+func (s *Service) fill(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, before sqlcgen.LockDocumentRow, d *Draft) (string, error) {
+	if d.KeepIntroduction {
+		d.Introduction = before.Introduction
+	}
+	if err := keepsChain(before, *d); err != nil {
+		return "", err
+	}
+	day, err := s.regimeDay(ctx, q, business, before.CorrectsID)
+	if err != nil {
+		return "", err
+	}
+	regime, err := regimeOn(ctx, q, business, day)
+	if err != nil {
+		return "", err
+	}
+	regime = keptRegime(regime, before.VatRegime, before.TaxCase, before.Cancellation)
+	d.TaxCase = d.taxCase()
+	if s.Kind == Quotes {
+		d.BuyerReference = ""
+	}
+	if err := d.check(regime); err != nil {
+		return "", err
+	}
+	// Computed before it is stored, so that a discount above its amount is refused.
+	if _, _, err := amounts(d.Lines, d.Discount, regime); err != nil {
+		return "", err
+	}
+	customer, err := q.GetCustomer(ctx, sqlcgen.GetCustomerParams{BusinessID: business, ID: d.CustomerID})
+	if db.IsNoRows(err) {
+		return "", problem.Invalid("customer_id", "no customer of this business")
+	}
+	if err != nil {
+		return "", fmt.Errorf("read the customer: %w", err)
+	}
+	if customer.ArchivedAt != nil && before.CustomerID != customer.ID {
+		return "", problem.New(http.StatusConflict, problem.Archived, "The customer is archived")
+	}
+	if d.Language == "" {
+		d.Language = customer.Language
+	}
+	return regime, d.choose(ctx, q, business, before)
+}
+
 func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revision int64, d Draft, allowed tenant.Check, request *handover) (View, error) {
 	var view View
 	err := db.InBusinessTx(ctx, s.Pool, business, func(q *sqlcgen.Queries) error {
@@ -213,10 +267,7 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 				return nil
 			}
 		}
-		before := sqlcgen.LockDocumentRow{Type: docpayload.TypeInvoice}
-		if s.Kind == Quotes {
-			before.Type = docpayload.TypeOffer
-		}
+		before := s.blank()
 		var beforeLines []Line
 		if id != uuid.Nil {
 			var err error
@@ -226,44 +277,9 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 			if beforeLines, err = lines(ctx, q, business, id); err != nil {
 				return err
 			}
-			if err := keepsChain(before, d); err != nil {
-				return err
-			}
 		}
-		day, err := s.regimeDay(ctx, q, business, before.CorrectsID)
+		regime, err := s.fill(ctx, q, business, before, &d)
 		if err != nil {
-			return err
-		}
-		regime, err := regimeOn(ctx, q, business, day)
-		if err != nil {
-			return err
-		}
-		regime = keptRegime(regime, before.VatRegime, before.TaxCase, before.Cancellation)
-		d.TaxCase = d.taxCase()
-		if s.Kind == Quotes {
-			d.BuyerReference = ""
-		}
-		if err := d.check(regime); err != nil {
-			return err
-		}
-		// Computed before it is stored, so that a discount above its amount is refused.
-		if _, _, err := amounts(d.Lines, d.Discount, regime); err != nil {
-			return err
-		}
-		customer, err := q.GetCustomer(ctx, sqlcgen.GetCustomerParams{BusinessID: business, ID: d.CustomerID})
-		if db.IsNoRows(err) {
-			return problem.Invalid("customer_id", "no customer of this business")
-		}
-		if err != nil {
-			return fmt.Errorf("read the customer: %w", err)
-		}
-		if customer.ArchivedAt != nil && before.CustomerID != customer.ID {
-			return problem.New(http.StatusConflict, problem.Archived, "The customer is archived")
-		}
-		if d.Language == "" {
-			d.Language = customer.Language
-		}
-		if err := d.choose(ctx, q, business, before); err != nil {
 			return err
 		}
 		name := entity(before.Type)
@@ -284,7 +300,7 @@ func (s *Service) save(ctx context.Context, business, actor, id uuid.UUID, revis
 				PaymentTerms:        d.PaymentTerms,
 				Notes:               d.Notes, CustomerReference: d.CustomerReference, ValidUntil: d.ValidUntil,
 				DiscountReason: d.DiscountReason, DiscountPercentPermyriad: d.Discount.PercentPermyriad, DiscountAmountCents: d.Discount.AmountCents,
-				BuyerReference: d.BuyerReference, TaxCase: d.TaxCase, TaxExemptionReason: d.TaxExemptionReason,
+				BuyerReference: d.BuyerReference, TaxCase: d.TaxCase, TaxExemptionReason: d.TaxExemptionReason, Introduction: d.Introduction,
 			})
 			if err == nil {
 				err = replaceLines(ctx, q, business, id, d.Lines)
@@ -332,7 +348,7 @@ func insert(ctx context.Context, q *sqlcgen.Queries, business uuid.UUID, d Draft
 	with.CashAccountID = d.CashAccountID
 	with.PaymentTextOverride = d.PaymentTextOverride
 	with.PaymentDateOverride = d.PaymentDateOverride
-	with.Subject = d.Subject
+	with.Subject, with.Introduction = d.Subject, d.Introduction
 	with.ValidUntil = d.ValidUntil
 	with.DiscountReason = d.DiscountReason
 	with.DiscountPercentPermyriad, with.DiscountAmountCents = d.Discount.PercentPermyriad, d.Discount.AmountCents
@@ -366,7 +382,7 @@ func draftOf(doc sqlcgen.LockDocumentRow, entered []Line) Draft {
 	return Draft{
 		CustomerID: doc.CustomerID, Language: doc.Language, ServiceDateFrom: doc.ServiceDateFrom,
 		ServiceDateTo: doc.ServiceDateTo, DueDate: doc.DueDate, ValidUntil: doc.ValidUntil,
-		Subject: doc.Subject,
+		Subject: doc.Subject, Introduction: doc.Introduction,
 		Choice: Choice{
 			PaymentTermID: doc.PaymentTermID,
 			PaymentDays:   doc.PaymentDays,
@@ -387,7 +403,7 @@ func (d Draft) audited(regime string) map[string]any {
 	return map[string]any{
 		"customer_id": d.CustomerID, "language": d.Language, "service_date_from": date(d.ServiceDateFrom),
 		"service_date_to": date(d.ServiceDateTo), "due_date": date(d.DueDate), "valid_until": date(d.ValidUntil),
-		"subject": d.Subject, "payment_choice": d.Choice, "payment_terms": d.PaymentTerms, "notes": d.Notes, "customer_reference": d.CustomerReference,
+		"subject": d.Subject, "payment_choice": d.Choice, "payment_terms": d.PaymentTerms, "notes": d.Notes, "introduction": d.Introduction, "customer_reference": d.CustomerReference,
 		"vat_regime": regime, "discount": d.Discount, "discount_reason": d.DiscountReason,
 		"tax_case": d.TaxCase, "tax_exemption_reason": d.TaxExemptionReason, "buyer_reference": d.BuyerReference,
 		// Copied into a list that is never nil, so that no line and an empty list count as the same.

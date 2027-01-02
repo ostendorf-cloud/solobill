@@ -64,6 +64,7 @@ var operations = map[string]operation{
 	"UpdateInvoice":             {"PUT", "/v1/businesses/{b}/invoices/{x}", "member", object{"customer_id": uuid.Nil, "lines": []object{}, "revision": 1}},
 	"DeleteInvoice":             {"DELETE", "/v1/businesses/{b}/invoices/{x}", "member", nil},
 	"IssueInvoice":              {"POST", "/v1/businesses/{b}/invoices/{x}/issue", "member", object{"revision": 1}},
+	"PreviewInvoicePdf":         {"POST", "/v1/businesses/{b}/invoices/preview", "member", object{"input": object{"customer_id": uuid.Nil, "lines": []object{}}}},
 	"GetInvoicePdf":             {"GET", "/v1/businesses/{b}/invoices/{x}/pdf", "read_only", nil},
 	"GetInvoiceXrechnung":       {"GET", "/v1/businesses/{b}/invoices/{x}/xrechnung", "read_only", nil},
 	"CorrectInvoice":            {"POST", "/v1/businesses/{b}/invoices/{x}/correct", "member", nil},
@@ -74,6 +75,7 @@ var operations = map[string]operation{
 	"UpdateQuote":               {"PUT", "/v1/businesses/{b}/quotes/{x}", "member", object{"customer_id": uuid.Nil, "lines": []object{}, "revision": 1}},
 	"DeleteQuote":               {"DELETE", "/v1/businesses/{b}/quotes/{x}", "member", nil},
 	"IssueQuote":                {"POST", "/v1/businesses/{b}/quotes/{x}/issue", "member", object{"revision": 1}},
+	"PreviewQuotePdf":           {"POST", "/v1/businesses/{b}/quotes/preview", "member", object{"input": object{"customer_id": uuid.Nil, "lines": []object{}}}},
 	"GetQuotePdf":               {"GET", "/v1/businesses/{b}/quotes/{x}/pdf", "read_only", nil},
 	"ConvertQuote":              {"POST", "/v1/businesses/{b}/quotes/{x}/convert", "member", nil},
 	"ListMoneyAccounts":         {"GET", "/v1/businesses/{b}/money-accounts", "read_only", nil},
@@ -398,6 +400,8 @@ func TestHandoverAccess(t *testing.T) {
 	check("POST", path, false, 401)
 	check("GET", s.base+"/quotes", false, 401)
 	check("POST", s.base+"/quotes/"+uuid.NewString()+"/issue", false, 401)
+	check("POST", s.base+"/quotes/preview", false, 401)
+	check("POST", s.base+"/invoices/preview", false, 401)
 	check("GET", keysPath, true, 401)
 	other := s.join("other@example.com", "owner")
 	revoke := keysPath + "/" + id
@@ -442,6 +446,8 @@ var tokenRights = map[string]string{
 	"UnarchiveCustomer":         "full",
 	"ListInvoices":              "read",
 	"CreateInvoice":             "draft",
+	"PreviewInvoicePdf":         "session",
+	"PreviewQuotePdf":           "session",
 	"GetInvoice":                "read",
 	"UpdateInvoice":             "full",
 	"DeleteInvoice":             "full",

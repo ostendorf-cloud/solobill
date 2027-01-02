@@ -9,10 +9,11 @@
 // on, and with `?consent=ending`, `ended` or `failed` it adds a connection in that state. `POST /__mock/push`
 // gives the server a key for notifications. `POST /__mock/demo?today=` fills a business with invented data
 // for every page, counted back from that day: preview.ts and the tests of the overview use it.
-import { sampleDocument, softwareReceipt } from './document.ts'
 import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
+import { draftDocument, sampleDocument, softwareReceipt } from './document.ts'
 import { accounts, hasSession, lacksToken, resetAccount, setAccount } from './mock-accounts.ts'
 
 type Business = Schemas['Business']
@@ -53,6 +54,8 @@ interface State {
   invoices: Invoice[]
   quotes: Quote[]
   secondPeriod?: Schemas['VatRegimePeriod']
+  /** Drafts that only their address leads to, so that the lists stay short. */
+  unlisted: string[]
   periods: Schemas['VatRegimePeriod'][]
   invitations: Schemas['Invitation'][]
   series: Schemas['NumberSeries'][]
@@ -112,6 +115,7 @@ const empty = (): State => ({
   customers: [],
   invoices: [],
   quotes: [],
+  unlisted: [],
   periods: [],
   invitations: [],
   series: [],
@@ -358,7 +362,8 @@ function booking(input: Partial<Schemas['Booking']> & { bank_transaction_id?: st
 }
 
 function summaries(items: (Invoice | Quote)[]) {
-  return items.map(settled).map((item) => ({
+  const listed = items.filter((item) => !state.unlisted.includes(item.id))
+  return listed.map(settled).map((item) => ({
     ...item,
     ...('superseded_by' in item ? { superseded: !!item.superseded_by } : { superseded: false }),
     gross_cents: item.totals.gross_cents,
@@ -777,7 +782,7 @@ function overview(): Schemas['Overview'] {
     if (entry) matches.push({ kind: 'match_payment', transaction, invoice: reference(entry) })
     else if (!first && transaction.rest_cents < 0) expenses.push({ kind: 'record_expense', transaction })
   }
-  const drafts = state.invoices.filter((item) => item.state === 'draft')
+  const drafts = state.invoices.filter((item) => item.state === 'draft' && !state.unlisted.includes(item.id))
   const names = [...new Set(drafts.map((item) => item.customer_name))]
   const items: Schemas['OverviewTask'][] = [
     ...matches,
@@ -907,13 +912,33 @@ function demo(day: string) {
   )
   state.quotes.push(offer)
   const edited = (item: Invoice, days: number) => (state.edited[item.id] = `${addDays(day, -days)}T10:30:00Z`)
-  const draft = (customer: Customer, subject: string, line: Line, days: number) => {
-    const item = invoice(input(customer, subject, [line]), company)
+  const draft = (
+    customer: Customer,
+    subject: string,
+    lines: Line[],
+    days: number,
+    more: Partial<Schemas['InvoiceInput']> = {},
+  ) => {
+    const item = invoice({ ...input(customer, subject, lines), ...more }, company)
     state.invoices.push(item)
     edited(item, days)
+    return item
   }
-  draft(bakery!, 'Neue Kasse', ['Einrichtung der Kasse', 6, 'hour', 7500], 0)
-  draft(limited!, 'Wartung Dezember', ['Wartung', 12, 'hour', 9000], 1)
+  draft(bakery!, 'Neue Kasse', [['Einrichtung der Kasse', 6, 'hour', 7500]], 0)
+  // The one that samples/invoice.pdf shows. internal/pdf/samples has the same data.
+  const maintenance: Line[] = [
+    ['Wartung der Server', 8, 'hour', 11000],
+    ['Einrichtung Backup', 1, 'piece', 20000],
+  ]
+  const saved = draft(limited!, 'Wartung Dezember', maintenance, 1, {
+    introduction: 'Vielen Dank für den Auftrag. Ich berechne wie vereinbart:',
+    notes: 'Vielen Dank für die gute Zusammenarbeit.',
+    service_date_from: `${day.slice(0, 7)}-01`,
+    service_date_to: addDays(day, 0),
+    payment_term_id: state.terms[0]!.id,
+    payment_terms: `Zahlbar bis ${addDays(day, 14).split('-').reverse().join('.')}.`,
+    due_date: addDays(day, 14),
+  })
   const issued = (
     customer: Customer,
     subject: string,
@@ -1018,6 +1043,32 @@ function demo(day: string) {
     opening: { cost_cents: 150000, opening_year: Number(year), opening_value_cents: 100000 },
   })
   state.assets.push(asset)
+  const proposal = quote(
+    {
+      ...input(limited!, 'Wartung 2027', maintenance),
+      introduction: 'Vielen Dank für die Anfrage. Gern biete ich an:',
+      notes: 'Ich freue mich auf deine Antwort.',
+      valid_until: addDays(day, 31),
+    },
+    company,
+  )
+  state.quotes.push(proposal)
+  const correction = invoice(
+    {
+      ...input(limited!, 'Projekt Alpen', [['Entwicklung', 38, 'hour', 9000]]),
+      introduction: 'Die Rechnung enthielt zwei Stunden zu viel.',
+      notes: 'Vielen Dank für die gute Zusammenarbeit.',
+      service_date_from: '2026-10-01',
+      service_date_to: '2026-10-31',
+      payment_terms: `Zahlbar bis ${addDays(day, 14).split('-').reverse().join('.')}.`,
+      due_date: addDays(day, 14),
+    },
+    company,
+    follow(found, false),
+  )
+  const cancellation = { ...follow(found, true), introduction: 'Das Projekt ist abgesagt.' }
+  state.invoices.push(correction, cancellation)
+  state.unlisted.push(proposal.id, correction.id, cancellation.id)
   const attempt = mail(late, {
     id: id(),
     subject: `Rechnung ${late.number}`,
@@ -1053,6 +1104,10 @@ function demo(day: string) {
     quote: offer.id,
     invoice: late.id,
     draft: state.invoices[0]!.id,
+    saved: saved.id,
+    proposal: proposal.id,
+    correction: correction.id,
+    cancellation: cancellation.id,
     transaction: incoming!.id,
     expense: outgoing!.id,
     plain,
@@ -1061,6 +1116,13 @@ function demo(day: string) {
     booking: state.bookings.find((item) => item.kind === 'expense')!.id,
     asset: asset.asset.id,
   }
+}
+
+/** A page of the real server for the demo data, which internal/pdf/samples writes. */
+function sample(resource: string, draft?: Invoice | Quote) {
+  const kind = draft && 'type' in draft && draft.type !== 'invoice' ? draft : undefined
+  const name = kind ? (kind.cancellation ? 'cancellation' : 'correction') : resource.slice(0, -1)
+  return readFile(new URL(`samples/${name}.pdf`, import.meta.url))
 }
 
 /** An email the server took. */
@@ -2033,6 +2095,28 @@ createServer(async (request, response) => {
       'Content-Disposition': `attachment; filename="${number || 'entwurf'}.pdf"`,
     })
     response.end('%PDF-1.7\n% mock\n')
+  }
+  if (itemId === 'preview') {
+    const { input, draft_id: draftId } = (await read(request)) as Schemas['InvoicePreviewInput']
+    const draft = [...state.invoices, ...state.quotes].find((item) => item.id === draftId)
+    if (draftId && !draft) return problem(response, 404, 'not_found')
+    const missing = input.lines.findIndex((line) => !line.description)
+    if (missing >= 0)
+      return problem(response, 400, 'validation_failed', [
+        { field: `lines[${missing}].description`, code: 'required' },
+      ])
+    const { lines, totals } = amounts(input)
+    response.writeHead(200, {
+      'Content-Type': 'application/pdf',
+      'Cache-Control': 'no-store',
+      'Solobill-Line-Net-Cents': lines.map((line) => line.net_cents).join(','),
+      'Solobill-Totals': JSON.stringify(totals),
+    })
+    return void response.end(
+      state.today
+        ? await sample(resource, draft)
+        : draftDocument({ title: input.subject || 'Entwurf', ...input }),
+    )
   }
   if (resource === 'quotes') {
     if (!itemId) {

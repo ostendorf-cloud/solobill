@@ -11,6 +11,11 @@ const props = withDefaults(
     maxlength?: number
     required?: boolean
     multiline?: boolean
+    /** A multiline field that starts with one row and grows with its text. */
+    oneRow?: boolean
+    labelHidden?: boolean
+    /** Names a field whose label is hidden as long as it is empty. */
+    placeholder?: string
     /** A unit at the end of the field, such as a currency. */
     suffix?: string
   }>(),
@@ -23,6 +28,7 @@ const props = withDefaults(
     required: false,
     multiline: false,
     suffix: undefined,
+    placeholder: undefined,
   },
 )
 
@@ -41,6 +47,7 @@ const input = computed(() => ({
   type: props.type,
   inputmode: props.inputmode,
   maxlength: props.maxlength,
+  placeholder: props.placeholder,
   autocomplete: 'off',
   'aria-required': props.required ? ('true' as const) : undefined,
   'aria-invalid': !!props.error,
@@ -49,18 +56,20 @@ const input = computed(() => ({
 </script>
 
 <template>
-  <FieldLayout :id="id" :label="label" :hint="hint" :error="error">
+  <FieldLayout :id="id" :label="label" :label-hidden="labelHidden" :hint="hint" :error="error">
     <UiTextarea
       v-if="multiline"
       :id="id"
       :model-value="model"
       :maxlength="maxlength"
+      :placeholder="placeholder"
+      :class="{ 'min-h-9 resize-none max-md:min-h-11': oneRow }"
       :aria-invalid="!!error"
       :aria-describedby="describedBy"
       @update:model-value="model = String($event ?? '')"
     />
     <UiInputGroup v-else-if="suffix" class="max-md:h-11">
-      <UiInputGroupInput v-bind="input" @update:model-value="model = String($event ?? '')" />
+      <UiInputGroupInput v-bind="input" class="min-w-0" @update:model-value="model = String($event ?? '')" />
       <UiInputGroupAddon align="inline-end">
         <UiInputGroupText :id="`${id}-suffix`">{{ suffix }}</UiInputGroupText>
       </UiInputGroupAddon>

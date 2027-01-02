@@ -37,7 +37,8 @@ const facts = computed(() => {
     { label: t('fields.customerReference'), value: invoice.customer_reference },
     { label: t('fields.buyerReference'), value: invoice.buyer_reference },
     ...(invoice.cancellation ? [] : [{ label: t('fields.paymentTerms'), value: invoice.payment_terms }]),
-    { label: t('fields.notes'), value: invoice.notes },
+    { label: t('fields.introduction'), value: invoice.introduction ?? '' },
+    { label: t('fields.closingText'), value: invoice.notes },
   ]
 })
 </script>

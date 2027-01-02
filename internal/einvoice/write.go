@@ -46,9 +46,17 @@ func Specification(profile string) string {
 	return string(lib.SpecEN16931)
 }
 
-// Write returns the CII of a payload in a profile.
+// Write returns the CII of a payload without an introduction in a profile.
 func Write(p docpayload.FrozenPayloadV3, profile string) ([]byte, error) {
-	inv, err := build(p, profile)
+	return WriteDocument(docpayload.Current(p), profile)
+}
+
+// WriteDocument returns the CII of a payload in a profile. It refuses one that lost its introduction.
+func WriteDocument(p docpayload.FrozenPayloadV5, profile string) ([]byte, error) {
+	if err := p.CheckVersion(); err != nil {
+		return nil, fmt.Errorf("einvoice: %w", err)
+	}
+	inv, err := build(p.FrozenPayloadV3, p.Introduction, profile)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +106,7 @@ func address(a docpayload.Address) *lib.PostalAddress {
 	return &lib.PostalAddress{Line1: a.Street, Line2: a.Line2, PostcodeCode: a.PostalCode, City: a.City, CountryID: a.CountryCode}
 }
 
-func build(p docpayload.FrozenPayloadV3, profile string) (*lib.Invoice, error) {
+func build(p docpayload.FrozenPayloadV3, introduction, profile string) (*lib.Invoice, error) {
 	issued, err := day(p.IssueDate)
 	if err != nil {
 		return nil, err
@@ -131,6 +139,9 @@ func build(p docpayload.FrozenPayloadV3, profile string) (*lib.Invoice, error) {
 	}
 	if p.Subject != "" {
 		inv.Notes = append(inv.Notes, lib.Note{Text: p.Subject})
+	}
+	if introduction != "" {
+		inv.Notes = append(inv.Notes, lib.Note{Text: introduction})
 	}
 	if p.Notes != "" {
 		inv.Notes = append(inv.Notes, lib.Note{Text: p.Notes})

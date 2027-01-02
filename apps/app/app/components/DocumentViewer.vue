@@ -1,7 +1,6 @@
 <!-- SPDX-License-Identifier: Elastic-2.0 -->
 <script setup lang="ts">
 import type { PDFDocumentProxy, PDFDocumentLoadingTask, RenderTask } from 'pdfjs-dist'
-import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?worker&url'
 import {
   RotateCw,
   ZoomIn,
@@ -90,21 +89,10 @@ watch(
         else image.value = bitmap
         return
       }
-      const lib = await import('pdfjs-dist')
       const data = await source.arrayBuffer()
       if (signal.aborted) return
-      lib.GlobalWorkerOptions.workerSrc = worker
-      task = lib.getDocument({
-        data,
-        cMapUrl: base + 'cmaps/',
-        standardFontDataUrl: base + 'standard_fonts/',
-        iccUrl: base + 'iccs/',
-        wasmUrl: base + 'wasm/',
-        useWasm: false,
-        useSystemFonts: false,
-        maxImageSize: 32000000,
-        enableXfa: false,
-      })
+      task = await openPdf(data, base)
+      if (signal.aborted) return void task.destroy()
       const loaded = await task.promise
       if (!signal.aborted) pdf.value = loaded
     } catch (e) {

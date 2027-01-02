@@ -30,7 +30,8 @@ const facts = computed(() => {
     ...(quote.discount?.reason
       ? [{ label: t('discount.documentReason'), value: quote.discount.reason }]
       : []),
-    { label: t('fields.notes'), value: quote.notes },
+    { label: t('fields.introduction'), value: quote.introduction ?? '' },
+    { label: t('fields.closingText'), value: quote.notes },
   ]
 })
 </script>

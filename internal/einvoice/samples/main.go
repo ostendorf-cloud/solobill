@@ -41,19 +41,19 @@ func run(ctx context.Context, args []string) error {
 		return os.WriteFile(filepath.Join(args[0], name), content, 0o600) //nolint:gosec // The folder of the person who runs it.
 	}
 	for _, s := range sample.All(logo) {
-		for _, a := range einvoice.Profiles(s.Payload) {
+		for _, a := range einvoice.ProfilesOf(s.Document()) {
 			if !a.Available {
 				return fmt.Errorf("%s is no %s: %v", s.Name, a.Profile, a.Missing)
 			}
 		}
-		content, err := renderer.RenderPayload(ctx, s.Payload, false, s.Logo)
+		content, err := renderer.RenderDocument(ctx, s.Document(), false, s.Logo)
 		if err != nil {
 			return fmt.Errorf("%s: %w", s.Name, err)
 		}
 		if err := write(s.Name+".pdf", content); err != nil {
 			return err
 		}
-		xml, err := einvoice.Write(s.Payload, docpayload.ProfileXRechnung)
+		xml, err := einvoice.WriteDocument(s.Document(), docpayload.ProfileXRechnung)
 		if err != nil {
 			return fmt.Errorf("%s: %w", s.Name, err)
 		}

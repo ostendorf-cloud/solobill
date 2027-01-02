@@ -117,7 +117,7 @@ const getDocument = `-- name: GetDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, imported_quote_status, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
+    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, imported_quote_status, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override, introduction
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 `
 
@@ -168,6 +168,7 @@ type GetDocumentRow struct {
 	CashAccountID            *uuid.UUID
 	PaymentTextOverride      bool
 	PaymentDateOverride      bool
+	Introduction             string
 }
 
 func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDocumentRow, error) {
@@ -214,6 +215,7 @@ func (q *Queries) GetDocument(ctx context.Context, arg GetDocumentParams) (GetDo
 		&i.CashAccountID,
 		&i.PaymentTextOverride,
 		&i.PaymentDateOverride,
+		&i.Introduction,
 	)
 	return i, err
 }
@@ -281,11 +283,11 @@ const insertDocument = `-- name: InsertDocument :exec
 INSERT INTO documents (id, business_id, type, state, customer_id, vat_regime, language, service_date_from,
     service_date_to, due_date, payment_terms, notes, customer_reference, revision, valid_until, source_quote_id,
     corrects_id, correction_base_id, cancellation, discount_percent_permyriad, discount_amount_cents, discount_reason,
-    buyer_reference, tax_case, tax_exemption_reason, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override)
+    buyer_reference, tax_case, tax_exemption_reason, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override, introduction)
 VALUES ($1, $2, $12, 'draft', $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, $13,
     $14, $15, $16, $17,
     $18, $19, $20, $21, $22,
-    $23, $24, $25, $26, $27, $28, $29, $30)
+    $23, $24, $25, $26, $27, $28, $29, $30, $31)
 `
 
 type InsertDocumentParams struct {
@@ -319,6 +321,7 @@ type InsertDocumentParams struct {
 	CashAccountID            *uuid.UUID
 	PaymentTextOverride      bool
 	PaymentDateOverride      bool
+	Introduction             string
 }
 
 func (q *Queries) InsertDocument(ctx context.Context, arg InsertDocumentParams) error {
@@ -353,6 +356,7 @@ func (q *Queries) InsertDocument(ctx context.Context, arg InsertDocumentParams) 
 		arg.CashAccountID,
 		arg.PaymentTextOverride,
 		arg.PaymentDateOverride,
+		arg.Introduction,
 	)
 	return err
 }
@@ -803,7 +807,7 @@ const lockDocument = `-- name: LockDocument :one
 SELECT id, type, state, customer_id, vat_regime, language, service_date_from, service_date_to, due_date, payment_terms,
     notes, customer_reference, revision, display_number, frozen_payload, frozen_payload_sha256, issue_date,
     number, number_year, valid_until, source_quote_id, corrects_id, correction_base_id, correction_seq, cancellation,
-    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, imported_quote_status, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override
+    discount_percent_permyriad, discount_amount_cents, discount_reason, buyer_reference, tax_case, tax_exemption_reason, imported, imported_quote_status, subject, payment_term_id, payment_days, payment_date, cash_account_id, payment_text_override, payment_date_override, introduction
 FROM documents WHERE business_id = $1 AND id = $2 AND type = ANY($3::text[])
 FOR UPDATE
 `
@@ -855,6 +859,7 @@ type LockDocumentRow struct {
 	CashAccountID            *uuid.UUID
 	PaymentTextOverride      bool
 	PaymentDateOverride      bool
+	Introduction             string
 }
 
 func (q *Queries) LockDocument(ctx context.Context, arg LockDocumentParams) (LockDocumentRow, error) {
@@ -901,6 +906,7 @@ func (q *Queries) LockDocument(ctx context.Context, arg LockDocumentParams) (Loc
 		&i.CashAccountID,
 		&i.PaymentTextOverride,
 		&i.PaymentDateOverride,
+		&i.Introduction,
 	)
 	return i, err
 }
@@ -1043,7 +1049,7 @@ UPDATE documents SET customer_id = $3, vat_regime = $4, language = $5, service_d
     due_date = $8, payment_terms = $9, notes = $10, customer_reference = $11, valid_until = $12,
     discount_percent_permyriad = $13,
     discount_amount_cents = $14, discount_reason = $15, buyer_reference = $16,
-    tax_case = $17, tax_exemption_reason = $18, subject = $19, payment_term_id = $20, payment_days = $21, payment_date = $22, cash_account_id = $23, payment_text_override = $24, payment_date_override = $25, revision = revision + 1, updated_at = now()
+    tax_case = $17, tax_exemption_reason = $18, subject = $19, payment_term_id = $20, payment_days = $21, payment_date = $22, cash_account_id = $23, payment_text_override = $24, payment_date_override = $25, introduction = $26, revision = revision + 1, updated_at = now()
 WHERE business_id = $1 AND id = $2 AND state = 'draft'
 `
 
@@ -1073,6 +1079,7 @@ type UpdateDraftParams struct {
 	CashAccountID            *uuid.UUID
 	PaymentTextOverride      bool
 	PaymentDateOverride      bool
+	Introduction             string
 }
 
 func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) error {
@@ -1102,6 +1109,7 @@ func (q *Queries) UpdateDraft(ctx context.Context, arg UpdateDraftParams) error 
 		arg.CashAccountID,
 		arg.PaymentTextOverride,
 		arg.PaymentDateOverride,
+		arg.Introduction,
 	)
 	return err
 }

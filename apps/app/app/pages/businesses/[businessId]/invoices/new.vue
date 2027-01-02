@@ -14,7 +14,7 @@ const writes = computed(() => canWrite(business.data.value?.role))
 
 <template>
   <ViewFrame
-    :framed-form="writes"
+    :editor="writes"
     :title="t('invoices.create')"
     :status="status === 'content' && writes && !hasCustomer ? 'empty' : status"
     :error="error"
@@ -23,6 +23,7 @@ const writes = computed(() => canWrite(business.data.value?.role))
     :back="{ to: localePath(`/businesses/${businessId}/invoices`), label: t('nav.invoices') }"
     @retry="retry"
   >
+    <template v-if="writes" #actions><div id="draft-actions" /></template>
     <template #empty-action>
       <UiButton as-child class="max-md:h-11">
         <NuxtLink :to="localePath(`/businesses/${businessId}/customers/new`)">{{

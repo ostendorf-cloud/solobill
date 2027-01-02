@@ -36,6 +36,8 @@ type Input struct {
 	Title         string `json:"title"`
 	// Intro is the sentence of a correction or a cancellation. document-v1 has none.
 	Intro string `json:"intro,omitempty"`
+	// Introduction is the free text above the lines. Only document-v7 has one.
+	Introduction []string `json:"introduction,omitempty"`
 
 	SenderLine     string   `json:"sender_line"`
 	SellerName     string   `json:"seller_name"`
@@ -84,11 +86,13 @@ type LineRow struct {
 	Position    string   `json:"position"`
 	Description []string `json:"description"`
 	Discount    string   `json:"discount"`
-	Quantity    string   `json:"quantity"`
-	Unit        string   `json:"unit"`
-	UnitPrice   string   `json:"unit_price"`
-	VATRate     string   `json:"vat_rate"`
-	Amount      string   `json:"amount"`
+	// DiscountPath names the payload field of Discount. The templates before document-v7 fix it.
+	DiscountPath string `json:"discount_path,omitempty"`
+	Quantity     string `json:"quantity"`
+	Unit         string `json:"unit"`
+	UnitPrice    string `json:"unit_price"`
+	VATRate      string `json:"vat_rate"`
+	Amount       string `json:"amount"`
 }
 
 // TotalRow is one row of the totals block. Strong rows print bold.
@@ -159,10 +163,14 @@ var draftExempt = map[string]bool{
 // freezes a payload, so an issued document can never become
 // unrenderable.
 func CheckPrintable(p docpayload.FrozenPayloadV3) error {
+	return checkPrintable(docpayload.Current(p))
+}
+
+func checkPrintable(p docpayload.FrozenPayloadV5) error {
 	if p.Imported {
 		return nil
 	}
-	l, err := supported(p)
+	l, err := supported(p.FrozenPayloadV3)
 	if err != nil {
 		return err
 	}
@@ -178,7 +186,8 @@ func CheckPrintable(p docpayload.FrozenPayloadV3) error {
 	if err != nil {
 		return err
 	}
-	_, _, err = finish(p, l, false, version, pr)
+	pr.introduction = p.Introduction
+	_, _, err = finish(p.FrozenPayloadV3, l, false, version, pr)
 
 	return err
 }
@@ -193,18 +202,21 @@ func BuildInput(p docpayload.FrozenPayloadV3, draft bool) (Input, error) {
 
 // buildData is BuildInput plus the encoded data file.
 func buildData(p docpayload.FrozenPayloadV3, draft bool) (Input, []byte, error) {
-	return buildDocument(p, nil, draft)
+	return buildDocument(docpayload.Current(p), draft)
 }
 
-func buildDocument(p docpayload.FrozenPayloadV3, reasons *docpayload.DiscountReasons, draft bool) (Input, []byte, error) {
+func buildDocument(p docpayload.FrozenPayloadV5, draft bool) (Input, []byte, error) {
+	if err := p.CheckVersion(); err != nil {
+		return Input{}, nil, fmt.Errorf("%w: %w", ErrUnsupported, err)
+	}
 	if p.Imported {
 		return Input{}, nil, ErrImported
 	}
-	l, err := supported(p)
+	l, err := supported(p.FrozenPayloadV3)
 	if err != nil {
 		return Input{}, nil, err
 	}
-	version, err := templateVersion(p, draft)
+	version, err := templateVersion(p.FrozenPayloadV3, draft)
 	if err != nil {
 		return Input{}, nil, err
 	}
@@ -217,15 +229,15 @@ func buildDocument(p docpayload.FrozenPayloadV3, reasons *docpayload.DiscountRea
 		return Input{}, nil, err
 	}
 	if draft {
-		for path, reason := range docpayload.Validate(p) {
+		for path, reason := range docpayload.Validate(p.FrozenPayloadV3) {
 			if !draftExempt[path] {
 				pr.problems[path] = reason
 			}
 		}
 	}
 
-	pr.reasons = reasons
-	return finish(p, l, draft, version, pr)
+	pr.reasons, pr.introduction = p.Reasons, p.Introduction
+	return finish(p.FrozenPayloadV3, l, draft, version, pr)
 }
 
 // templateV1 prints invoices only, and neither it nor templateV2 prints a logo.
@@ -235,7 +247,13 @@ const (
 	templateV5 = "document-v5"
 	templateV6 = docpayload.QuoteTemplate
 	templateV4 = "document-v4"
+	templateV7 = docpayload.IntroductionTemplate
 )
+
+// modernTemplate reports whether a template has the layout that document-v5 brought.
+func modernTemplate(version string) bool {
+	return version == templateV5 || version == templateV6 || version == templateV7
+}
 
 // logoFile is the name of the logo next to the template. Typst reads its format from the bytes.
 const logoFile = "logo"
@@ -244,7 +262,7 @@ const logoFile = "logo"
 // version, language, type, regime or currency the templates cannot
 // print.
 func supported(p docpayload.FrozenPayloadV3) (labels, error) {
-	if p.Version != docpayload.Version1 && p.Version != docpayload.Version2 && p.Version != docpayload.Version3 && p.Version != docpayload.Version4 {
+	if p.Version != docpayload.Version1 && p.Version != docpayload.Version2 && p.Version != docpayload.Version3 && p.Version != docpayload.Version4 && p.Version != docpayload.Version5 {
 		return labels{}, fmt.Errorf("%w: version %d", ErrUnsupported, p.Version)
 	}
 	l, ok := labelsByLanguage[p.Language]
@@ -314,7 +332,7 @@ func finish(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, 
 // returns early, so every field is checked.
 func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, pr *printer) Input {
 	lang := p.Language
-	modern := version == templateV5 || version == templateV6
+	modern := modernTemplate(version)
 	money := func(c int64) string {
 		if modern {
 			return strings.TrimSpace(FormatCents(c, "", lang))
@@ -413,6 +431,9 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		original := pr.line("corrects.number", c.Number, cellFullText)
 		in.Intro = pr.composed("corrects", fmt.Sprintf(sentence, original, date("corrects.issue_date", c.IssueDate, cellFullText)), cellFullText)
 	}
+	if pr.introduction != "" {
+		in.Introduction = pr.note("introduction", pr.introduction)
+	}
 	if sp := p.ServicePeriod; sp != nil {
 		from := date("service_period.from", sp.From, cellMetaValue)
 		to := date("service_period.to", sp.To, cellMetaValue)
@@ -461,10 +482,16 @@ func build(p docpayload.FrozenPayloadV3, l labels, draft bool, version string, p
 		}
 		if d := discountText(line.LineDiscount, p.Currency, lang); d != "" {
 			row.Discount = l.Discount + " " + d
+			if version == templateV7 {
+				row.DiscountPath = "line_discount"
+			}
 			if pr.reasons != nil && pr.reasons.Lines[i] != nil {
 				reason := *pr.reasons.Lines[i]
 				pr.check(path+"discount.reason", reason, true)
 				row.Discount += " – " + reason
+				if version == templateV7 {
+					row.DiscountPath = "discount.reason"
+				}
 			}
 			pr.fit(path+"line_discount", row.Discount, cellDiscount(showVAT))
 		}
@@ -620,7 +647,8 @@ func totalRows(p docpayload.FrozenPayloadV1, l labels, showVAT bool, version str
 	t := p.Totals
 
 	var rows []TotalRow
-	hasDiscount := t.DocumentDiscountCents != 0 || (version == templateV6 && p.DocumentDiscount.PercentPermyriad != nil)
+	hasDiscount := t.DocumentDiscountCents != 0 || (p.DocumentDiscount.PercentPermyriad != nil &&
+		(version == templateV6 || version == templateV7 && p.Type == docpayload.TypeOffer))
 	if showVAT || hasDiscount {
 		rows = append(rows, TotalRow{Label: l.NetTotal, Value: money(t.NetTotalCents), Path: "totals.net_total_cents"})
 	}

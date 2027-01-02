@@ -58,6 +58,8 @@ export interface LineValues extends DiscountValues {
 interface DocumentValues extends DiscountValues {
   customerId: string
   language: Language
+  introduction: string
+  /** The closing text below the lines. */
   notes: string
   subject: string
   customerReference: string
@@ -106,6 +108,7 @@ function emptyDocument(language: Language): DocumentValues {
   return {
     customerId: '',
     language,
+    introduction: '',
     notes: '',
     subject: '',
     customerReference: '',
@@ -162,6 +165,7 @@ function documentValues(document: Invoice | Quote, locale: string): DocumentValu
   return {
     customerId: document.customer_id,
     language: document.language ?? 'de-DE',
+    introduction: document.introduction ?? '',
     notes: document.notes,
     subject: document.subject ?? '',
     customerReference: document.customer_reference,
@@ -255,6 +259,7 @@ function readDocument(
   return {
     customer_id: values.customerId,
     language: values.language,
+    introduction: values.introduction.trim(),
     notes: values.notes.trim(),
     subject: values.subject.trim(),
     customer_reference: values.customerReference.trim(),
@@ -311,6 +316,46 @@ export function toQuoteInput(values: QuoteValues, regime: VatRegime, locale: str
     if (line.discount && reason) line.discount.reason = reason
   })
   return result(input, errors)
+}
+
+/**
+ * What a document still lacks to be printed, as message keys by the JSON path of the field. The API
+ * refuses it too. This check spares a request for every key of a line that is being written.
+ */
+export function missingToPrint(
+  values: { customerId?: string; lines: LineValues[]; serviceFrom?: string; validUntil?: string },
+  kind: 'invoice' | 'cancellation' | 'quote',
+): Record<string, string> {
+  const missing: Record<string, string> = {}
+  const required = messageKey('fieldError.required')
+  if (values.customerId === '') missing.customer_id = required
+  if (kind === 'invoice' && !values.serviceFrom) missing.service_period = required
+  if (kind === 'quote' && !values.validUntil) missing.valid_until = required
+  if (kind !== 'cancellation' && values.lines.length === 0) missing.lines = required
+  values.lines.forEach((line, index) => {
+    if (!line.description.trim()) missing[`lines[${index}].description`] = required
+    if (!line.quantity.trim()) missing[`lines[${index}].quantity_thousandths`] = required
+    if (!line.price.trim()) missing[`lines[${index}].unit_price_cents`] = required
+  })
+  return missing
+}
+
+/** The month that the days cover from its first to its last, such as `2026-12`, or null. */
+export function wholeMonth(from: string, to: string): string | null {
+  const month = from.slice(0, 7)
+  return month && from === `${month}-01` && to === lastOfMonth(month) ? month : null
+}
+
+/** The last day of a month such as `2026-12`. */
+export function lastOfMonth(month: string): string {
+  const [year, number] = month.split('-').map(Number) as [number, number]
+  return new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10)
+}
+
+/** The month that is `count` months after another one. */
+export function addMonths(month: string, count: number): string {
+  const [year, number] = month.split('-').map(Number) as [number, number]
+  return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7)
 }
 
 export function dueDay(start: string, days: number) {
