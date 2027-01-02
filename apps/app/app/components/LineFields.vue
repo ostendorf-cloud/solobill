@@ -158,7 +158,7 @@ function remove(index: number) {
         </UiCollapsibleContent>
       </fieldset>
     </UiCollapsible>
-    <div>
+    <div data-field="lines">
       <UiButton
         type="button"
         variant="outline"

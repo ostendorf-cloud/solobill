@@ -153,7 +153,7 @@ export function useDraftForm<
     return {
       nets: shown?.nets ?? new Map<number, number>(),
       totals: shown?.totals,
-      stale: status !== 'updating',
+      stale: true,
     }
   })
 
@@ -161,14 +161,19 @@ export function useDraftForm<
   const element = useTemplateRef<HTMLFormElement>('formElement')
   const stale = computed(() => failure.value instanceof ApiError && failure.value.code === 'draft_changed')
 
+  function formPath(path: string) {
+    return path === 'service_period'
+      ? 'service_date_from'
+      : path.replace(/discount\.(amount_cents|percent_permyriad)$/, 'discount')
+  }
+
   // The fields the API named when it refused.
   const apiErrors = computed(() => {
     const result: Record<string, string> = {}
     if (!(failure.value instanceof ApiError)) return result
     for (const field of failure.value.fields) {
       const { path, codeKey } = describeField(field)
-      const key = path.replace(/discount\.(amount_cents|percent_permyriad)$/, 'discount')
-      result[key === 'service_period' ? 'service_date_from' : key] = codeKey
+      result[formPath(path)] = codeKey
     }
     return result
   })
@@ -182,7 +187,7 @@ export function useDraftForm<
   async function fix(path: string) {
     wanted.value = ''
     await nextTick()
-    wanted.value = path === 'service_period' ? 'service_date_from' : path
+    wanted.value = formPath(path)
     await opened()
     const field = element.value?.querySelector(`[data-field="${CSS.escape(wanted.value)}"]`)
     field?.querySelector<HTMLElement>('input, select, textarea, button')?.focus()

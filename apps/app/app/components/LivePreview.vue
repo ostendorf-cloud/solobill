@@ -41,17 +41,20 @@ const state = computed(() => {
     case 'updating':
       return t('preview.updating')
     case 'waiting':
-      return t('preview.waiting')
+      return shown.value ? t('preview.stale') : t('preview.waiting')
     default:
       return shown.value ? t('preview.stale') : t('preview.none')
   }
 })
 // At most three, so that the hint stays short.
 const hints = computed(() =>
-  props.missing.slice(0, 3).map((field) => ({
+  props.missing.slice(0, 3).map((field, index, visible) => ({
     path: field.path,
     // A field that is filled in says what is wrong with it.
-    wrong: field.codeKey === messageKey('fieldError.required') ? undefined : t(field.codeKey),
+    wrong:
+      field.codeKey === messageKey('fieldError.required')
+        ? undefined
+        : hintSuffix(t(field.codeKey), index + 1 < visible.length),
     text:
       field.line !== null
         ? `${t('fieldPlace.line', { number: field.line })}: ${t(field.nameKey, { path: field.path })}`
@@ -66,6 +69,10 @@ const hints = computed(() =>
           : undefined,
   })),
 )
+function hintSuffix(message: string, beforeComma: boolean) {
+  return ' ' + (beforeComma ? message.replace(/\.$/, '') : message)
+}
+
 const failed = computed(() => props.live.status === 'failed' && props.missing.length === 0)
 </script>
 
@@ -79,6 +86,7 @@ const failed = computed(() => props.live.status === 'failed' && props.missing.le
         class="flex items-center gap-2"
         :class="current ? 'text-success' : 'text-muted-foreground'"
         data-testid="preview-state"
+        aria-live="polite"
       >
         <span
           class="size-2 shrink-0 rounded-full"
@@ -151,7 +159,7 @@ const failed = computed(() => props.live.status === 'failed' && props.missing.le
           >
             {{ hint.text }}
           </button>
-          <template v-if="hint.wrong"> {{ hint.wrong }}</template>
+          <template v-if="hint.wrong">{{ hint.wrong }}</template>
         </template>
         <template v-if="missing.length > hints.length"> …</template>
       </p>
@@ -173,7 +181,7 @@ const failed = computed(() => props.live.status === 'failed' && props.missing.le
       <div
         v-if="shown"
         class="relative bg-white transition-opacity motion-reduce:transition-none"
-        :class="{ 'opacity-60': live.status === 'incomplete' || live.status === 'failed' }"
+        :class="{ 'opacity-60': !current && live.status !== 'updating' }"
         :style="{ width: `${shown.zoom}%` }"
       >
         <div

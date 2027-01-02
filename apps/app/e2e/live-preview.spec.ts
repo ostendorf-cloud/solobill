@@ -122,6 +122,34 @@ test('only the newest input reaches the page', async ({ page, context, request }
 test.describe('trouble', () => {
   test.use({ allowStatuses: [401, 400, 429, 503] })
 
+  test('preview hints open and focus both discount fields', async ({ page, context, request }) => {
+    await open(page, context, request)
+    await page.route('**/invoices/preview', (route) =>
+      route.fulfill({
+        status: 400,
+        json: {
+          title: 'Invalid discounts',
+          status: 400,
+          code: 'validation_failed',
+          errors: ['discount.amount_cents', 'lines[0].discount.percent_permyriad'].map((field) => ({
+            field,
+            code: 'invalid',
+            detail: '',
+          })),
+        },
+      }),
+    )
+    await page.getByRole('combobox', { name: 'Service' }).selectOption({ index: 2 })
+    for (const [hint, field] of [
+      ['Discount', 'Discount on the whole document'],
+      ['Line 1: Discount', 'Line discount'],
+    ] as const) {
+      await show(page, 'Preview')
+      await page.getByRole('status').getByRole('button', { name: hint, exact: true }).click()
+      await expect(page.getByRole('combobox', { name: field })).toBeFocused()
+    }
+  })
+
   test('the last good page stays until there is a new one', async ({ page, context, request }) => {
     await open(page, context, request)
     await complete(page)
@@ -186,6 +214,7 @@ test.describe('trouble', () => {
     await expect.poll(() => sent).toEqual(['Old', 'Current'])
     next = () => answer('Current', ['Consulting'])
     await show(page, 'Preview')
+    await expect(state(page)).toHaveText('From before your last change')
     expect(await pixels(page)).toBe(recovered)
     await expect(state(page)).toHaveText(live)
     expect(sent).toEqual(['Old', 'Current', 'Current'])
@@ -308,4 +337,26 @@ test('a new draft is issued only after a question on its own page', async ({ pag
   await page.getByRole('button', { name: 'Issue', exact: true }).click()
   await dialog.getByRole('button', { name: 'Issue invoice' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Invoice RE-20260001' })).toBeVisible()
+})
+
+test('preview hints separate invalid values and focus the add line button', async ({
+  page,
+  context,
+  request,
+}) => {
+  await open(page, context, request)
+  await complete(page)
+  await page.getByRole('textbox', { name: 'Quantity' }).fill('abc')
+  await page.getByRole('textbox', { name: 'Unit price (EUR)' }).fill('xyz')
+  await show(page, 'Preview')
+  const hints = page.getByRole('status').filter({ has: page.getByRole('button') })
+  await expect(hints).toHaveText(
+    'Check these fields for the preview: Line 1: Quantity is not valid, Line 1: Unit price (EUR) is not valid.',
+  )
+  await show(page, 'Edit')
+  await page.getByRole('button', { name: 'More for line 1' }).click()
+  await page.getByRole('button', { name: 'Remove line 1' }).click()
+  await show(page, 'Preview')
+  await hints.getByRole('button', { name: 'Lines', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Add line', exact: true })).toBeFocused()
 })
