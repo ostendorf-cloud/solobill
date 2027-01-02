@@ -26,6 +26,7 @@ const (
 
 // Line is the part of a booking in one category at one VAT rate.
 type Line struct {
+	Description *string
 	// Position is the place in the booking, from 1.
 	Position                       int32
 	Category                       string
@@ -36,8 +37,9 @@ type Line struct {
 // Booking is one movement of money. A refund, an expense and a reversal of income have negative
 // amounts.
 type Booking struct {
-	ID   uuid.UUID
-	Kind string
+	Payee *string
+	ID    uuid.UUID
+	Kind  string
 	// DocumentID is the original invoice of a payment.
 	DocumentID     *uuid.UUID
 	MoneyAccountID uuid.UUID
@@ -57,7 +59,7 @@ type Booking struct {
 func booking(r sqlcgen.GetBookingRow) Booking {
 	return Booking{
 		ID: r.ID, Kind: r.Kind, DocumentID: r.DocumentID, MoneyAccountID: r.MoneyAccountID, PaymentDate: r.PaymentDate,
-		ServiceFrom: r.ServiceDateFrom, ServiceTo: r.ServiceDateTo, GrossCents: r.GrossCents, Description: r.Description,
+		ServiceFrom: r.ServiceDateFrom, ServiceTo: r.ServiceDateTo, GrossCents: r.GrossCents, Payee: r.Payee, Description: r.Description,
 		ReversesID: r.ReversesID, Reversed: r.Reversed, CreatedAt: r.CreatedAt, ReceiptID: r.ReceiptID,
 	}
 }
@@ -79,8 +81,11 @@ func withLines(ctx context.Context, q *sqlcgen.Queries, businessID uuid.UUID, bo
 	}
 	for _, l := range rows {
 		b := &bookings[at[l.BookingID]]
+		if l.Description == nil && l.Position == 1 && b.Kind == KindExpense {
+			l.Description = &b.Description
+		}
 		b.Lines = append(b.Lines, Line{
-			Position: l.Position, Category: l.Category, VATRatePermyriad: l.VatRatePermyriad,
+			Position: l.Position, Description: l.Description, Category: l.Category, VATRatePermyriad: l.VatRatePermyriad,
 			NetCents: l.NetCents, VATCents: l.VatCents, GrossCents: l.GrossCents,
 		})
 	}
@@ -122,7 +127,7 @@ func insertBooking(ctx context.Context, q *sqlcgen.Queries, businessID, user uui
 	n, err := q.InsertBooking(ctx, sqlcgen.InsertBookingParams{
 		ID: id, BusinessID: businessID, Kind: b.Kind, DocumentID: b.DocumentID, MoneyAccountID: b.MoneyAccountID,
 		PaymentDate: b.PaymentDate, ServiceDateFrom: b.ServiceFrom, ServiceDateTo: b.ServiceTo, GrossCents: b.GrossCents,
-		LineCount: int32(len(b.Lines)), Description: b.Description, ReversesID: b.ReversesID, CreatedBy: user, //nolint:gosec // A few lines.
+		LineCount: int32(len(b.Lines)), Payee: b.Payee, Description: b.Description, ReversesID: b.ReversesID, CreatedBy: user, //nolint:gosec // A few lines.
 		ReceiptID: b.ReceiptID,
 	})
 	if err != nil {
@@ -138,7 +143,7 @@ func insertBooking(ctx context.Context, q *sqlcgen.Queries, businessID, user uui
 			return uuid.Nil, err
 		}
 		err = q.InsertBookingLine(ctx, sqlcgen.InsertBookingLineParams{
-			ID: lineID, BusinessID: businessID, BookingID: id, Position: int32(i) + 1, Category: l.Category, //nolint:gosec // A few lines.
+			ID: lineID, BusinessID: businessID, BookingID: id, Position: int32(i) + 1, Description: l.Description, Category: l.Category, //nolint:gosec // A few lines.
 			VatRatePermyriad: l.VATRatePermyriad, NetCents: l.NetCents, VatCents: l.VATCents, GrossCents: l.GrossCents,
 		})
 		if err != nil {
@@ -172,7 +177,7 @@ func reversal(b Booking) Booking {
 	out.Lines = make([]Line, len(b.Lines))
 	for i, l := range b.Lines {
 		out.Lines[i] = Line{
-			Position: l.Position, Category: l.Category, VATRatePermyriad: l.VATRatePermyriad,
+			Position: l.Position, Description: l.Description, Category: l.Category, VATRatePermyriad: l.VATRatePermyriad,
 			NetCents: -l.NetCents, VATCents: -l.VATCents, GrossCents: -l.GrossCents,
 		}
 	}

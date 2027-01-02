@@ -8,6 +8,7 @@ import { ArrowLeft, CircleAlert, RefreshCw } from '@lucide/vue'
 const props = withDefaults(
   defineProps<{
     framedForm?: boolean
+    equalColumns?: boolean
     /** One short action, which stays beside the title on a phone too. */
     oneAction?: boolean
     title: string
@@ -38,12 +39,24 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
         <ArrowLeft class="size-4" aria-hidden="true" />
         {{ back.label }}
       </NuxtLink>
-      <div class="flex flex-wrap justify-between gap-4" :class="oneAction ? 'items-start' : 'items-end'">
-        <div class="flex min-w-0 flex-col gap-1" :class="{ 'grow basis-36 gap-0.5!': oneAction }">
+      <div
+        class="flex flex-wrap justify-between gap-4"
+        :class="[oneAction ? 'items-start' : 'items-end', { 'max-md:gap-1': equalColumns }]"
+      >
+        <div
+          class="flex min-w-0 flex-col gap-1"
+          :class="{
+            'grow basis-36 gap-0.5!': oneAction && !equalColumns,
+            'max-md:grow max-md:basis-24': equalColumns,
+          }"
+        >
           <h1 tabindex="-1" class="text-xl font-semibold break-words outline-none">{{ title }}</h1>
           <p v-if="description" class="text-sm text-muted-foreground">{{ description }}</p>
         </div>
-        <div class="flex min-w-0 flex-wrap items-end gap-3">
+        <div
+          class="flex min-w-0 flex-wrap items-end gap-3"
+          :class="{ 'max-md:flex-col max-md:gap-1 max-md:[&>*]:w-full': equalColumns }"
+        >
           <slot name="actions" />
         </div>
       </div>
@@ -60,6 +73,7 @@ const errorText = computed(() => t(errorMessageKey(props.error), errorMessagePar
     <CustomPageFrame
       v-if="$slots.document && status === 'content'"
       kind="split"
+      :class="{ 'lg:[&>div]:grid-cols-2!': equalColumns }"
       class="lg:[&>div>div:first-child]:sticky [&>div>div:first-child]:top-4"
     >
       <slot name="document" />

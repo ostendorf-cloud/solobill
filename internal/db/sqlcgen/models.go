@@ -287,6 +287,7 @@ type Booking struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	ReceiptID       *uuid.UUID
+	Payee           *string
 }
 
 type BookingLine struct {
@@ -301,6 +302,7 @@ type BookingLine struct {
 	GrossCents       int64
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+	Description      *string
 }
 
 type BookingReceiptChange struct {

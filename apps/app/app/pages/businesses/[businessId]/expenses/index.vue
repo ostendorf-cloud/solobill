@@ -47,6 +47,7 @@ const newExpense = (receipt: string) => ({
 const accountName = (id: string) => accounts.data.value?.find((account) => account.id === id)?.name ?? ''
 const facts = (booking: Booking) =>
   [
+    booking.payee,
     ...booking.lines.map((line) =>
       line.vat_rate_permyriad
         ? `${t(`expenseCategory.${line.category}`)}, ${t('invoices.lineVat', { rate: rate(line.vat_rate_permyriad) })}`
@@ -58,6 +59,18 @@ const facts = (booking: Booking) =>
     .join(' · ')
 
 const uploading = ref(false)
+const dropped = shallowRef<File>()
+function drop(event: DragEvent) {
+  if (!writes.value || !ready.value || uploading.value) return
+  const file = event.dataTransfer?.files[0]
+  if (file) {
+    dropped.value = file
+    uploading.value = true
+  }
+}
+watch(uploading, (open) => {
+  if (!open) dropped.value = undefined
+})
 const uploaded = (receiptId: string) => navigateTo(newExpense(receiptId))
 
 const download = useReceiptDownload()
@@ -88,6 +101,8 @@ async function reverse() {
     :error="error"
     :empty-title="t('expenses.empty.title')"
     :empty-text="writes ? t('expenses.empty.text') : t('expenses.empty.readOnly')"
+    @dragover.prevent
+    @drop.prevent="drop"
     @retry="retry"
   >
     <template v-if="writes" #actions>
@@ -196,6 +211,7 @@ async function reverse() {
       <ReceiptUploadDialog
         v-if="store.data.value"
         v-model:open="uploading"
+        :initial="dropped"
         :business-id="businessId"
         :store="store.data.value"
         @uploaded="uploaded"

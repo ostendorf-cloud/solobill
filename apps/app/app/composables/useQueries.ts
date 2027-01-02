@@ -617,15 +617,20 @@ export function useBankImportsQuery(businessId: string) {
   })
 }
 
-export function useBankTransactionsQuery(businessId: string) {
+export function useBankTransactionsQuery(
+  businessId: string,
+  state?: 'open',
+  enabled: MaybeRefOrGetter<boolean> = true,
+) {
   const { $api } = useNuxtApp()
   return useQuery({
-    key: ['bank', businessId, 'transactions'],
+    key: state ? ['bank', businessId, 'transactions', state] : ['bank', businessId, 'transactions'],
+    enabled: () => toValue(enabled),
     query: ({ signal }) =>
       all(async (cursor) =>
         body(
           await $api.GET('/v1/businesses/{business_id}/bank-transactions', {
-            params: { path: { business_id: businessId }, query: query(cursor) },
+            params: { path: { business_id: businessId }, query: { ...query(cursor), state } },
             signal,
           }),
         ),

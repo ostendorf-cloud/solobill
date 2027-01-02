@@ -125,3 +125,15 @@ export function looksLikePrivateKey(text: string): boolean {
 export function bankAddress(value: string): string | null {
   return /^https?:\/\//i.test(value) ? value : null
 }
+
+export function expenseMatches(items: BankTransaction[], date: string, total: number, account: string) {
+  if (!date || total <= 0) return []
+  return items.filter(
+    (item) =>
+      item.state === 'open' &&
+      item.amount_cents < 0 &&
+      item.booking_date === date &&
+      item.rest_cents === -total &&
+      (!account || item.money_account_id === account),
+  )
+}

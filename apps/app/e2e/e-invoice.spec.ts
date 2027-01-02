@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
 import type { APIRequestContext, Page } from '@playwright/test'
+import { softwareReceipt } from './document.ts'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 
 let seeded: { business: string; customer: string; invoice: string }
@@ -97,7 +98,12 @@ test('a changed customer brings their buyer reference, unless one was typed', as
   await expect(reference).toHaveValue('PO-7')
 })
 
-async function uploadReceipt(page: Page, request: APIRequestContext, name: string) {
+async function uploadReceipt(
+  page: Page,
+  request: APIRequestContext,
+  name: string,
+  mimeType = 'application/xml',
+) {
   await request.post(`${apiOrigin}/v1/businesses/${seeded.business}/money-accounts`, {
     headers: { cookie: 'mock_session=1' },
     data: { name: 'Business account', type: 'bank' },
@@ -107,7 +113,7 @@ async function uploadReceipt(page: Page, request: APIRequestContext, name: strin
   const upload = page.getByRole('dialog')
   await upload
     .getByLabel('File', { exact: true })
-    .setInputFiles({ name, mimeType: 'application/xml', buffer: Buffer.from('<Invoice/>') })
+    .setInputFiles({ name, mimeType, buffer: Buffer.from('<Invoice/>') })
   await upload.getByRole('checkbox', { name: 'I know that I cannot remove this file.' }).check()
   await upload.getByRole('button', { name: 'Upload receipt' }).click()
 }
@@ -116,7 +122,8 @@ test('a received e-invoice fills the expense, and its text stays text', async ({
   await uploadReceipt(page, request, 'r.xml')
   await expect(page.getByRole('heading', { name: 'From the e-invoice' })).toBeVisible()
   await expect(page.getByRole('main')).toContainText('Muster <b>Supplier</b>')
-  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('Muster Supplier S-7')
+  await expect(page.getByRole('textbox', { name: 'What for' })).toHaveValue('Paper')
+  await expect(page.getByLabel('Paid to')).toHaveValue('Muster <b>Supplier</b>')
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('119.00')
   const proposal = page.url()
   await page.getByRole('main').getByRole('link', { name: 'Expenses' }).click()
@@ -124,6 +131,8 @@ test('a received e-invoice fills the expense, and its text stays text', async ({
   await page.goto(proposal)
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('119.00')
   await expectAccessible(page)
+  await page.getByLabel('Paid on').fill('2026-03-04')
+  await page.getByRole('combobox', { name: 'Paid from' }).selectOption({ index: 1 })
   await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
   await page.getByRole('button', { name: 'Book expense' }).click()
   await expect(page).toHaveURL(/expenses$/)
@@ -135,7 +144,112 @@ test('a received e-invoice without a proposal says why and leaves the form empty
 }) => {
   await uploadReceipt(page, request, 'owed.xml')
   await expect(page.getByRole('main')).toContainText('You owe the VAT yourself (reverse charge).')
-  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('')
+  await expect(page.getByRole('textbox', { name: 'What for' })).toHaveValue('')
   await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('')
   await expectAccessible(page)
+})
+
+test('one VAT group for several items uses the summary and keeps a manual edit', async ({
+  page,
+  request,
+}) => {
+  await page.route('**/receipts/*/e-invoice', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.invoice.lines = [
+      { ...json.invoice.lines[0], name: 'Ink', net_cents: 5000 },
+      { ...json.invoice.lines[0], name: 'Pens', net_cents: 5000 },
+    ]
+    json.invoice.line_count = 2
+    await route.fulfill({ response, json })
+  })
+  await uploadReceipt(page, request, 'group.xml')
+  const line = page.getByLabel('What for')
+  await expect(line).toHaveValue('Muster Supplier S-7')
+  await expect(line).toHaveAccessibleDescription('From the e-invoice')
+  await line.fill('Supplies')
+  await expect(line).toHaveAccessibleDescription('')
+  await expect(page.getByLabel('Paid on')).toHaveValue('')
+  await expect(page.getByRole('combobox', { name: 'Paid from' })).toHaveValue('')
+  await expect(page.getByRole('combobox', { name: 'Category' })).toHaveValue('')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download', exact: true }).click()
+  expect((await download).suggestedFilename()).toBe('group.xml')
+})
+
+test('a PDF that holds a broken e-invoice shows its warnings beside the document', async ({
+  page,
+  request,
+}) => {
+  let checked = true
+  await page.route('**/receipts/*/content', (route) =>
+    route.fulfill({ body: softwareReceipt(), contentType: 'application/pdf' }),
+  )
+  await page.route('**/receipts/*/e-invoice', async (route) => {
+    const response = await route.fetch()
+    const { proposal, ...json } = await response.json()
+    expect(proposal).toBeTruthy()
+    await route.fulfill({
+      response,
+      json: {
+        ...json,
+        no_proposal_reason: 'reverse_charge',
+        rules_checked: checked,
+        violated_rules: checked ? ['BR-CO-15'] : [],
+      },
+    })
+  })
+  await uploadReceipt(page, request, 'software.pdf', 'application/pdf')
+  const main = page.getByRole('main')
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(main).toContainText('The e-invoice breaks rules of the format (BR-CO-15).')
+  await expect(main).toContainText('You owe the VAT yourself (reverse charge).')
+  await expect(page.getByRole('textbox', { name: 'Amount' })).toHaveValue('')
+  await expectAccessible(page)
+  checked = false
+  await page.reload()
+  await expect(main).toContainText('The rules of the format were not checked.')
+  await expect(main).not.toContainText('breaks rules')
+})
+
+test('the VAT of the invoice survives a category without input VAT', async ({ page, request }) => {
+  await page.route('**/receipts/*/e-invoice', async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.proposal.lines[0].vat_cents = 1902
+    await route.fulfill({ response, json })
+  })
+  await uploadReceipt(page, request, 'rounded.xml')
+  const category = page.getByRole('combobox', { name: 'Category' })
+  const rate = page.getByRole('combobox', { name: 'VAT' })
+  const tax = page.getByRole('textbox', { name: 'VAT on the receipt', includeHidden: true })
+  await category.selectOption('work_equipment')
+  await expect(tax).toHaveValue('19.02')
+  for (const between of ['vat_payment', '']) {
+    await category.selectOption(between)
+    await category.selectOption('work_equipment')
+    await expect(rate).toHaveValue('1900')
+    await expect(tax).toHaveValue('19.02')
+  }
+  // The tax of the invoice belongs to its amount, so another amount gets the computed tax.
+  await page.getByRole('textbox', { name: 'Amount' }).fill('238.00')
+  await category.selectOption('vat_payment')
+  await category.selectOption('work_equipment')
+  await expect(tax).toHaveValue('38.00')
+})
+
+test('booking without an account names the missing field', async ({ page, request }) => {
+  await uploadReceipt(page, request, 'r.xml')
+  await page.getByLabel('Paid on').fill('2026-03-04')
+  await page.getByRole('combobox', { name: 'Category' }).selectOption('work_equipment')
+  const account = page.getByRole('combobox', { name: 'Paid from' })
+  const save = page.getByRole('button', { name: 'Book expense' })
+  await save.click()
+  await expect(account).toBeFocused()
+  await expect(account).toHaveAccessibleDescription('Fill in this field.')
+  await expect(page).toHaveURL(/expenses\/new/)
+  await expectAccessible(page)
+  await account.selectOption({ index: 1 })
+  await save.click()
+  await expect(page).toHaveURL(/expenses$/)
 })

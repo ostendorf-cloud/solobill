@@ -25,6 +25,10 @@ watch(open, (value) => {
   failure.value = null
 })
 
+function drop(event: DragEvent) {
+  const chosen = event.dataTransfer?.files[0]
+  if (chosen && !busy.value) choose(chosen)
+}
 function choose(chosen: File) {
   file.value = chosen
   confirmed.value = false
@@ -53,7 +57,7 @@ async function submit() {
     :busy="busy"
     @submit="submit"
   >
-    <UiField :data-invalid="!!errors.file">
+    <UiField :data-invalid="!!errors.file" @dragover.prevent @drop.prevent="drop">
       <UiFieldLabel :for="`${id}-file`">{{ t('fields.file') }}</UiFieldLabel>
       <FileInput
         :id="`${id}-file`"

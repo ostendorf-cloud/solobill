@@ -9,6 +9,7 @@ import type {
 } from '../../../packages/api-client/src/index'
 import {
   balanceState,
+  expenseMatches,
   bankAddress,
   consentNotice,
   justConnected,
@@ -145,4 +146,26 @@ describe('the return from a bank', () => {
     expect(looksLikePrivateKey('-----BEGIN RSA PRIVATE KEY-----')).toBe(true)
     expect(looksLikePrivateKey('-----BEGIN CERTIFICATE-----')).toBe(false)
   })
+})
+
+it('offers only open debits with the signed remainder on the payment day', () => {
+  const date = '2026-03-04'
+  const debit = {
+    ...transaction('one', date, 'open'),
+    amount_cents: -500,
+    rest_cents: -200,
+    money_account_id: 'a',
+  }
+  const other = { ...debit, id: 'two', money_account_id: 'b' }
+  const items = [
+    debit,
+    other,
+    { ...debit, amount_cents: 500 },
+    { ...debit, state: 'settled' as const },
+    { ...debit, booking_date: '2026-03-03' },
+    { ...debit, rest_cents: 200 },
+  ]
+  expect(expenseMatches(items, date, 200, '')).toEqual([debit, other])
+  expect(expenseMatches(items, date, 200, 'a')).toEqual([debit])
+  expect(expenseMatches(items, date, 500, 'a')).toEqual([])
 })

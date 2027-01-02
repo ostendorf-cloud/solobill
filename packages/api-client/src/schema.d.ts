@@ -5856,6 +5856,11 @@ export interface components {
         /** @description The part of a booking in one category at one VAT rate. */
         BookingLine: {
             /**
+             * @description The purpose of this expense line. If omitted on the first line the booking description is shown.
+             * @example Paper
+             */
+            description?: string;
+            /**
              * @example taxable_income
              * @enum {string}
              */
@@ -5889,6 +5894,11 @@ export interface components {
         };
         /** @description One movement of money. It is never changed; a reversal undoes it. */
         Booking: {
+            /**
+             * @description The recipient of the payment. Absent for older expenses.
+             * @example Paper Shop
+             */
+            payee?: string;
             /**
              * Format: uuid
              * @example 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
@@ -5969,6 +5979,11 @@ export interface components {
         /** @description The part of an expense in one category at one VAT rate. There is one line for each category and rate. */
         ExpenseLineInput: {
             /**
+             * @description The purpose of this expense line. If omitted on the first line the booking description is shown.
+             * @example Paper
+             */
+            description?: string;
+            /**
              * @example goods
              * @enum {string}
              */
@@ -5993,6 +6008,11 @@ export interface components {
         };
         /** @description Money paid out, with its receipt. */
         ExpenseInput: {
+            /**
+             * @description The recipient of the payment. Absent for older expenses.
+             * @example Paper Shop
+             */
+            payee?: string;
             /** @example Paper */
             description: string;
             /**

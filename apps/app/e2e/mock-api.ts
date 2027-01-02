@@ -9,6 +9,7 @@
 // on, and with `?consent=ending`, `ended` or `failed` it adds a connection in that state. `POST /__mock/push`
 // gives the server a key for notifications. `POST /__mock/demo?today=` fills a business with invented data
 // for every page, counted back from that day: preview.ts and the tests of the overview use it.
+import { sampleDocument, softwareReceipt } from './document.ts'
 import { createHash } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { Schemas } from '../../../packages/api-client/src/index.ts'
@@ -51,6 +52,7 @@ interface State {
   customers: Customer[]
   invoices: Invoice[]
   quotes: Quote[]
+  secondPeriod?: Schemas['VatRegimePeriod']
   periods: Schemas['VatRegimePeriod'][]
   invitations: Schemas['Invitation'][]
   series: Schemas['NumberSeries'][]
@@ -849,6 +851,8 @@ function demo(day: string) {
     vat_regime_period: { regime: 'kleinunternehmer', valid_from: '2024-01-01' },
   })
   state.businesses.push(company, second)
+  const secondPeriod = state.periods.pop()!
+  state.secondPeriod = secondPeriod
   const [bakery, limited, club, partner] = [
     ['Testbäckerei Mustermann', 'Berlin'],
     ['Beispiel GmbH', 'Hamburg'],
@@ -1022,6 +1026,26 @@ function demo(day: string) {
   })
   attempt.created_at = `${late.issue_date}T10:35:00Z`
   attempt.expires_at = `${addDays(late.issue_date!, 90)}T10:35:00Z`
+  const plain = id(),
+    electronic = id(),
+    readable = id()
+  for (const [key, name] of [
+    [plain, 'paper.pdf'],
+    [electronic, 'software.pdf'],
+    [readable, 'invoice.xml'],
+  ] as const) {
+    state.receipts.push({
+      id: key,
+      name,
+      content_type: name.endsWith('.xml') ? 'application/xml' : 'application/pdf',
+      size_bytes: name === 'software.pdf' ? softwareReceipt().length : sampleDocument().length,
+      sha256: 'b'.repeat(64),
+      lock: 'governance',
+      retain_until: '2034-12-31T23:00:00Z',
+      booked: false,
+      created_at: at + 'T12:00:00Z',
+    })
+  }
   return {
     business: company.id,
     second: second.id,
@@ -1031,6 +1055,9 @@ function demo(day: string) {
     draft: state.invoices[0]!.id,
     transaction: incoming!.id,
     expense: outgoing!.id,
+    plain,
+    electronic,
+    readable,
     booking: state.bookings.find((item) => item.kind === 'expense')!.id,
     asset: asset.asset.id,
   }
@@ -1199,6 +1226,19 @@ function depreciation(year: number): Schemas['DepreciationYear'] {
  * with "owed" proposes no expense, because the reader owes the VAT.
  */
 function received(name: string): Schemas['ReceivedEInvoice'] {
+  if (name === 'software.pdf') {
+    const data = received('software.xml')
+    const invoice = data.invoice!
+    invoice.seller.name = 'Muster Software GmbH'
+    invoice.lines[0]!.name = 'Jahreslizenz Editor'
+    invoice.lines[0]!.net_cents = 7479
+    invoice.net_cents = 7479
+    invoice.gross_cents = 8900
+    invoice.tax_cents = 1421
+    Object.assign(invoice.taxes[0]!, { basis_cents: 7479, tax_cents: 1421 })
+    Object.assign(data.proposal!.lines[0]!, { gross_cents: 8900, vat_cents: 1421 })
+    return data
+  }
   if (!name.endsWith('.xml')) return { state: 'none', rules_checked: false, violated_rules: [] }
   const party = {
     name: 'Muster <b>Supplier</b>',
@@ -1712,12 +1752,22 @@ createServer(async (request, response) => {
         booked: false,
         created_at: '2026-03-04T09:15:00Z',
       }
+      if (created.name.endsWith('.xml')) created.content_type = 'application/xml'
       state.receipts.unshift(created)
       return send(response, 201, created)
     }
     const receipt = state.receipts.find((item) => item.id === itemId)
     if (!receipt) return problem(response, 404, 'not_found')
-    if (action === 'content') return sendFile(receipt.content_type, receipt.name, '%PDF-1.7\n% mock\n')
+    if (action === 'content')
+      return sendFile(
+        receipt.content_type,
+        receipt.name,
+        receipt.name === 'software.pdf'
+          ? softwareReceipt()
+          : receipt.name.endsWith('.xml')
+            ? '<Invoice/>'
+            : sampleDocument(),
+      )
     if (action === 'e-invoice') return send(response, 200, received(receipt.name))
     return send(response, 200, view(receipt))
   }
@@ -1731,6 +1781,7 @@ createServer(async (request, response) => {
         Math.round((line.gross_cents * line.vat_rate_permyriad) / (10_000 + line.vat_rate_permyriad))
       return {
         position: index + 1,
+        description: line.description ?? (index === 0 ? input.description : undefined),
         category: line.category,
         vat_rate_permyriad: line.vat_rate_permyriad,
         net_cents: vat - line.gross_cents,
@@ -1824,7 +1875,16 @@ createServer(async (request, response) => {
   }
   if (resource === 'bank-imports') return send(response, 200, page(state.imports))
   if (resource === 'bank-transactions') {
-    if (!itemId) return send(response, 200, page(state.transactions.map(bankView)))
+    if (!itemId)
+      return send(
+        response,
+        200,
+        page(
+          state.transactions
+            .map(bankView)
+            .filter((item) => !url.searchParams.has('state') || item.state === url.searchParams.get('state')),
+        ),
+      )
     const found = state.transactions.find((item) => item.id === itemId)
     if (!found) return problem(response, 404, 'not_found')
     if (action === 'mark') {
@@ -1919,7 +1979,14 @@ createServer(async (request, response) => {
     return send(response, 201, invitation)
   }
   if (resource === 'vat-regime-periods') {
-    if (method === 'GET') return send(response, 200, page(state.periods))
+    if (method === 'GET')
+      return send(
+        response,
+        200,
+        page(
+          state.secondPeriod && state.businesses[1]?.id === businessId ? [state.secondPeriod] : state.periods,
+        ),
+      )
     const input = await read(request)
     const old = state.periods.find((item) => item.id === input.supersedes_id)
     if (old) old.superseded = true

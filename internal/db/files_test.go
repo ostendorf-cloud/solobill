@@ -88,8 +88,8 @@ func TestFilesMigrationKeepsTheRowsAndStopsTheWayDown(t *testing.T) {
 	conn := connect(t, database.Owner)
 	rows := func() string {
 		out := older(t, conn)
-		out = append(out, column(t, conn, "SELECT (to_jsonb(r) - 'receipt_id')::text FROM bookings r ORDER BY id")...)
-		out = append(out, column(t, conn, "SELECT to_jsonb(r)::text FROM booking_lines r ORDER BY id")...)
+		out = append(out, column(t, conn, "SELECT (to_jsonb(r) - 'receipt_id' - 'payee')::text FROM bookings r ORDER BY id")...)
+		out = append(out, column(t, conn, "SELECT (to_jsonb(r) - 'description')::text FROM booking_lines r ORDER BY id")...)
 		return strings.Join(out, "\n")
 	}
 	before := rows()
@@ -123,8 +123,8 @@ func TestBookingReceiptMigration(t *testing.T) {
 	snapshot := func() (string, string) {
 		var rows []string
 		for _, query := range []string{
-			"SELECT to_jsonb(b)::text FROM bookings b ORDER BY id",
-			"SELECT to_jsonb(l)::text FROM booking_lines l ORDER BY id",
+			"SELECT (to_jsonb(b)-'payee')::text FROM bookings b ORDER BY id",
+			"SELECT (to_jsonb(l)-'description')::text FROM booking_lines l ORDER BY id",
 			"SELECT to_jsonb(f)::text FROM files f ORDER BY id",
 		} {
 			rows = append(rows, column(t, conn, query)...)
@@ -227,5 +227,61 @@ func TestReceiptMigrationLocks(t *testing.T) {
 	}
 	if len(column(t, writer, "SELECT id::text FROM booking_receipt_changes")) != 1 {
 		t.Fatal("lost the revision")
+	}
+}
+
+func TestExpenseTextMigration(t *testing.T) {
+	t.Parallel()
+	database := seededFiles(t)
+	conn := connect(t, database.Owner)
+	down := func() error { return db.MigrateDown(t.Context(), database.Owner, 20261230021918) }
+	snapshot := func() string {
+		var rows []string
+		for _, query := range []string{
+			"SELECT to_jsonb(b)::text FROM bookings b ORDER BY id",
+			"SELECT to_jsonb(l)::text FROM booking_lines l ORDER BY id",
+			"SELECT conname||pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid IN ('bookings'::regclass,'booking_lines'::regclass) ORDER BY conname",
+		} {
+			rows = append(rows, column(t, conn, query)...)
+		}
+		return strings.Join(rows, "\n")
+	}
+	var before, after string
+	for i := range 2 {
+		if err := down(); err != nil {
+			t.Fatal(err)
+		}
+		if i > 0 && before != snapshot() {
+			t.Fatal("down changed schema or data")
+		}
+		before = snapshot()
+		if err := db.Migrate(t.Context(), database.Owner, slog.New(slog.DiscardHandler)); err != nil {
+			t.Fatal(err)
+		}
+		if i > 0 && after != snapshot() {
+			t.Fatal("up changed schema or data")
+		}
+		after = snapshot()
+	}
+	app := appOf(t, database.App)
+	head := expense("-100", "x", "'"+fileA+"'", "NULL")
+	detail := line(lineID, nextID, "1", "goods", "0", "-100", "0", "-100")
+	withText := func(sql, key, value string) string {
+		return strings.TrimSuffix(strings.Replace(sql, ") VALUES", ", "+key+") VALUES", 1), ")") + ", '" + value + "')"
+	}
+	for _, v := range []string{"  ", strings.Repeat("x", 501)} {
+		if _, err := app.Exec(t.Context(), withText(head, "payee", v)); err == nil || !strings.Contains(err.Error(), "bookings_payee") {
+			t.Fatalf("invalid payee: %v", err)
+		}
+		if _, err := app.Exec(t.Context(), head+";"+withText(detail, "description", v)); err == nil || !strings.Contains(err.Error(), "booking_lines_description") {
+			t.Fatalf("invalid description: %v", err)
+		}
+	}
+	exec(t, app, withText(head, "payee", "Shop")+";"+withText(detail, "description", "Ink"))
+	if err := down(); err == nil || !strings.Contains(err.Error(), "no_payee") {
+		t.Fatalf("unsafe downgrade: %v", err)
+	}
+	if _, err := app.Exec(t.Context(), "UPDATE booking_lines SET description='Other' WHERE id='"+lineID+"'"); err == nil {
+		t.Fatal("changed a posted line")
 	}
 }

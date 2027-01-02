@@ -11,6 +11,8 @@ const props = withDefaults(
     maxlength?: number
     required?: boolean
     multiline?: boolean
+    /** A unit at the end of the field, such as a currency. */
+    suffix?: string
   }>(),
   {
     error: undefined,
@@ -20,6 +22,7 @@ const props = withDefaults(
     maxlength: undefined,
     required: false,
     multiline: false,
+    suffix: undefined,
   },
 )
 
@@ -28,8 +31,21 @@ const model = defineModel<string>({ required: true })
 const id = useId()
 const describedBy = computed(
   () =>
-    [props.hint ? `${id}-hint` : '', props.error ? `${id}-error` : ''].filter(Boolean).join(' ') || undefined,
+    [props.suffix ? `${id}-suffix` : '', props.hint ? `${id}-hint` : '', props.error ? `${id}-error` : '']
+      .filter(Boolean)
+      .join(' ') || undefined,
 )
+const input = computed(() => ({
+  id,
+  modelValue: model.value,
+  type: props.type,
+  inputmode: props.inputmode,
+  maxlength: props.maxlength,
+  autocomplete: 'off',
+  'aria-required': props.required ? ('true' as const) : undefined,
+  'aria-invalid': !!props.error,
+  'aria-describedby': describedBy.value,
+}))
 </script>
 
 <template>
@@ -43,19 +59,12 @@ const describedBy = computed(
       :aria-describedby="describedBy"
       @update:model-value="model = String($event ?? '')"
     />
-    <UiInput
-      v-else
-      :id="id"
-      :model-value="model"
-      :type="type"
-      :inputmode="inputmode"
-      :maxlength="maxlength"
-      autocomplete="off"
-      class="max-md:h-11"
-      :aria-required="required ? 'true' : undefined"
-      :aria-invalid="!!error"
-      :aria-describedby="describedBy"
-      @update:model-value="model = String($event ?? '')"
-    />
+    <UiInputGroup v-else-if="suffix" class="max-md:h-11">
+      <UiInputGroupInput v-bind="input" @update:model-value="model = String($event ?? '')" />
+      <UiInputGroupAddon align="inline-end">
+        <UiInputGroupText :id="`${id}-suffix`">{{ suffix }}</UiInputGroupText>
+      </UiInputGroupAddon>
+    </UiInputGroup>
+    <UiInput v-else v-bind="input" class="max-md:h-11" @update:model-value="model = String($event ?? '')" />
   </FieldLayout>
 </template>

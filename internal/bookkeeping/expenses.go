@@ -34,6 +34,7 @@ const (
 
 // ExpenseLine is one line a person enters. The amounts are positive.
 type ExpenseLine struct {
+	Description      *string
 	Category         string
 	VATRatePermyriad int32
 	GrossCents       int64
@@ -43,6 +44,7 @@ type ExpenseLine struct {
 
 // Expense is what a person enters about money paid out, with its receipt.
 type Expense struct {
+	Payee                  *string
 	Description            string
 	PaymentDate            time.Time
 	MoneyAccountID         uuid.UUID
@@ -65,7 +67,22 @@ func expenseRates(regime, key string) []int32 {
 	return []int32{0}
 }
 
+func expenseText(field string, value *string) (*string, error) {
+	if value == nil {
+		return nil, nil
+	}
+	text := strings.TrimSpace(*value)
+	if text == "" {
+		return nil, problem.Invalid(field, "required")
+	}
+	return &text, problem.Text(field, text, maxText)
+}
+
 func (s *Service) checkExpense(e *Expense) error {
+	var err error
+	if e.Payee, err = expenseText("payee", e.Payee); err != nil {
+		return err
+	}
 	e.Description = strings.TrimSpace(e.Description)
 	if e.Description == "" {
 		return problem.Invalid("description", "required")
@@ -80,6 +97,9 @@ func (s *Service) checkExpense(e *Expense) error {
 	var sum int64
 	for i, l := range e.Lines {
 		field := fmt.Sprintf("lines[%d].", i)
+		if e.Lines[i].Description, err = expenseText(field+"description", l.Description); err != nil {
+			return err
+		}
 		if c, ok := category.Find(l.Category); !ok || (c.Kind != category.Expense && c.Kind != category.Asset) {
 			return problem.Invalid(field+"category", "not a category of expenses")
 		}
@@ -122,7 +142,7 @@ func expenseLine(regime string, i int, l ExpenseLine) (Line, error) {
 		tax = entered
 	}
 	return Line{
-		Category: l.Category, VATRatePermyriad: l.VATRatePermyriad,
+		Description: l.Description, Category: l.Category, VATRatePermyriad: l.VATRatePermyriad,
 		NetCents: tax - l.GrossCents, VATCents: -tax, GrossCents: -l.GrossCents,
 	}, nil
 }
@@ -235,7 +255,7 @@ func recordExpense(ctx context.Context, q *sqlcgen.Queries, businessID, user uui
 	}
 	out, err = insert(ctx, q, businessID, user, "expense.recorded", Booking{
 		Kind: KindExpense, MoneyAccountID: e.MoneyAccountID, ReceiptID: &e.ReceiptID, PaymentDate: e.PaymentDate,
-		ServiceFrom: e.ServiceFrom, ServiceTo: e.ServiceTo, GrossCents: gross, Description: e.Description, Lines: lines,
+		ServiceFrom: e.ServiceFrom, ServiceTo: e.ServiceTo, GrossCents: gross, Payee: e.Payee, Description: e.Description, Lines: lines,
 	})
 	if err != nil {
 		return Booking{}, err

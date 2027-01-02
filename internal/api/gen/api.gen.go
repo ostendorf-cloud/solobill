@@ -3557,6 +3557,11 @@ type Booking struct {
 	// MoneyAccountId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	MoneyAccountId openapi_types.UUID `json:"money_account_id"`
 
+	// Payee The recipient of the payment. Absent for older expenses.
+	//
+	// Example: Paper Shop
+	Payee *string `json:"payee,omitempty"`
+
 	// PaymentDate Example: 2026-03-04
 	PaymentDate openapi_types.Date `json:"payment_date"`
 
@@ -3587,6 +3592,11 @@ type BookingKind string
 type BookingLine struct {
 	// Category Example: taxable_income
 	Category BookingLineCategory `json:"category"`
+
+	// Description The purpose of this expense line. If omitted on the first line the booking description is shown.
+	//
+	// Example: Paper
+	Description *string `json:"description,omitempty"`
 
 	// GrossCents Example: 11900
 	GrossCents int64 `json:"gross_cents"`
@@ -4242,6 +4252,11 @@ type ExpenseInput struct {
 	// MoneyAccountId Example: 0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e
 	MoneyAccountId openapi_types.UUID `json:"money_account_id"`
 
+	// Payee The recipient of the payment. Absent for older expenses.
+	//
+	// Example: Paper Shop
+	Payee *string `json:"payee,omitempty"`
+
 	// PaymentDate Not after today in Germany.
 	//
 	// Example: 2026-03-04
@@ -4263,6 +4278,11 @@ type ExpenseInput struct {
 type ExpenseLineInput struct {
 	// Category Example: goods
 	Category ExpenseLineInputCategory `json:"category"`
+
+	// Description The purpose of this expense line. If omitted on the first line the booking description is shown.
+	//
+	// Example: Paper
+	Description *string `json:"description,omitempty"`
 
 	// GrossCents Example: 11900
 	GrossCents int64 `json:"gross_cents"`

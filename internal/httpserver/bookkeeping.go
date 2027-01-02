@@ -38,14 +38,14 @@ func bookingOf(b bookkeeping.Booking) gen.Booking {
 	lines := make([]gen.BookingLine, len(b.Lines))
 	for i, l := range b.Lines {
 		lines[i] = gen.BookingLine{
-			Position: l.Position, Category: gen.BookingLineCategory(l.Category), VatRatePermyriad: l.VATRatePermyriad,
+			Description: l.Description, Position: l.Position, Category: gen.BookingLineCategory(l.Category), VatRatePermyriad: l.VATRatePermyriad,
 			NetCents: l.NetCents, VatCents: l.VATCents, GrossCents: l.GrossCents,
 		}
 	}
 	return gen.Booking{
 		Id: b.ID, Kind: gen.BookingKind(b.Kind), DocumentId: b.DocumentID, MoneyAccountId: b.MoneyAccountID,
 		PaymentDate: *dateOf(&b.PaymentDate), ServiceDateFrom: dateOf(b.ServiceFrom), ServiceDateTo: dateOf(b.ServiceTo),
-		GrossCents: b.GrossCents, Description: b.Description, Lines: lines, ReversesId: b.ReversesID, Reversed: b.Reversed,
+		GrossCents: b.GrossCents, Payee: b.Payee, Description: b.Description, Lines: lines, ReversesId: b.ReversesID, Reversed: b.Reversed,
 		CreatedAt: b.CreatedAt.UTC(), ReceiptId: b.ReceiptID,
 	}
 }

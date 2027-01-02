@@ -76,6 +76,7 @@ type books struct {
 
 func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, a *Archive) error {
 	var k books
+	summaries := map[uuid.UUID]*string{}
 	page := int32(pageSize)
 	reads := []read{
 		tableFrom("businesses", "The business", func(r sqlcgen.Business) uuid.UUID { return r.ID }, &k.businesses,
@@ -132,7 +133,13 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			}),
 		tableFrom("bookings", "Movements of money", func(r sqlcgen.Booking) uuid.UUID { return r.ID }, &k.bookings,
 			func(after uuid.UUID) ([]sqlcgen.Booking, error) {
-				return q.ExportBookings(ctx, sqlcgen.ExportBookingsParams{BusinessID: b, After: after, MaxRows: page})
+				rows, err := q.ExportBookings(ctx, sqlcgen.ExportBookingsParams{BusinessID: b, After: after, MaxRows: page})
+				for i, r := range rows {
+					if r.Kind == "expense" {
+						summaries[r.ID] = &rows[i].Description
+					}
+				}
+				return rows, err
 			}),
 		tableFrom("booking_receipt_changes", "Changes to receipt links", func(r sqlcgen.BookingReceiptChange) uuid.UUID { return r.ID }, nil,
 			func(after uuid.UUID) ([]sqlcgen.BookingReceiptChange, error) {
@@ -140,7 +147,13 @@ func (s *Service) collect(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, 
 			}),
 		tableFrom("booking_lines", "The categories and VAT rates of the bookings", func(r sqlcgen.BookingLine) uuid.UUID { return r.ID }, &k.lines,
 			func(after uuid.UUID) ([]sqlcgen.BookingLine, error) {
-				return q.ExportBookingLines(ctx, sqlcgen.ExportBookingLinesParams{BusinessID: b, After: after, MaxRows: page})
+				rows, err := q.ExportBookingLines(ctx, sqlcgen.ExportBookingLinesParams{BusinessID: b, After: after, MaxRows: page})
+				for i, r := range rows {
+					if r.Position == 1 && r.Description == nil {
+						rows[i].Description = summaries[r.BookingID]
+					}
+				}
+				return rows, err
 			}),
 		tableFrom("historical_payments", "Invoice payments before the books began", func(r sqlcgen.HistoricalPayment) uuid.UUID { return r.ID }, nil,
 			func(after uuid.UUID) ([]sqlcgen.HistoricalPayment, error) {
@@ -346,6 +359,8 @@ type journalRow struct {
 	ReceiptFile      string
 	ReversesID       *uuid.UUID
 	ReversedByID     *uuid.UUID
+	Payee            *string
+	LineDescription  *string
 }
 
 type statementRow struct {
@@ -423,7 +438,7 @@ func (s *Service) flat(ctx context.Context, q *sqlcgen.Queries, b uuid.UUID, k *
 			BookingID: l.BookingID, Position: l.Position, PaymentDate: booking.PaymentDate.Format(dateLayout), TaxYear: years[l.BookingID],
 			Kind: booking.Kind, Description: booking.Description, Category: l.Category, VatRatePermyriad: l.VatRatePermyriad,
 			NetCents: l.NetCents, VatCents: l.VatCents, GrossCents: l.GrossCents, MoneyAccount: accounts[booking.MoneyAccountID],
-			ReversesID: booking.ReversesID,
+			ReversesID: booking.ReversesID, Payee: booking.Payee, LineDescription: l.Description,
 		}
 		if booking.DocumentID != nil {
 			row.DocumentNumber = numbers[*booking.DocumentID]

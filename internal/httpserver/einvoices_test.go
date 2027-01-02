@@ -172,7 +172,7 @@ func TestAReceivedEInvoiceProposesItsExpense(t *testing.T) {
 	for name, content := range map[string][]byte{"r.pdf": s.pdf(issued), "r.xml": s.xrechnung(issued)} {
 		r := s.receipt(name, content)
 		got := call[gen.ReceivedEInvoice](s.person, http.MethodGet, s.base+"/receipts/"+r.Id.String()+"/e-invoice", nil, http.StatusOK)
-		if got.State != "read" || got.Invoice == nil || got.Proposal == nil || got.Invoice.GrossCents != issued.Totals.GrossCents {
+		if got.State != "read" || got.Invoice == nil || got.Proposal == nil || got.Invoice.Seller.Name == "" || len(got.Proposal.Lines) == 0 || got.Invoice.GrossCents != issued.Totals.GrossCents {
 			t.Errorf("%s = %+v", name, got)
 		}
 	}

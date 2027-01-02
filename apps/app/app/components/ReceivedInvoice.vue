@@ -35,19 +35,8 @@ const facts = computed(() => {
 </script>
 
 <template>
-  <p v-if="received.state === 'unreadable'" class="text-sm">{{ t('received.unreadable') }}</p>
-  <section v-else-if="invoice" class="flex flex-col gap-4">
+  <section v-if="invoice" class="flex flex-col gap-4">
     <h2 class="font-semibold">{{ t('received.title') }}</h2>
-    <p v-if="received.proposal" class="text-sm">{{ t('received.proposed') }}</p>
-    <p v-else-if="received.no_proposal_reason" class="text-sm">
-      {{ t(`received.reason.${received.no_proposal_reason}`) }}
-    </p>
-    <p v-if="received.violated_rules.length" class="text-sm text-destructive">
-      {{ t('received.violated', { rules: received.violated_rules.join(', ') }) }}
-    </p>
-    <p v-else-if="!received.rules_checked" class="text-sm text-muted-foreground">
-      {{ t('received.unchecked') }}
-    </p>
     <FactList :items="facts" />
     <ul class="divide-y rounded-lg border bg-card text-sm">
       <li

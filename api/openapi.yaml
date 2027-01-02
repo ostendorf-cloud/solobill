@@ -6190,6 +6190,7 @@ components:
       type: object
       description: The part of a booking in one category at one VAT rate.
       properties:
+        description: { type: string, minLength: 1, maxLength: 500, description: The purpose of this expense line. If omitted on the first line the booking description is shown., example: Paper }
         category: { type: string, enum: [small_business_income, taxable_income, tax_free_income, vat_refund, asset_sale, goods, external_services, staff, rent, double_household, other_property_costs, telecommunication, travel, training, legal_and_tax_advice, equipment_leasing, maintenance, fees_and_insurance, it_costs, work_equipment, waste_disposal, packaging_and_transport, advertising, interest_on_assets, other_interest, vat_payment, other_expenses, gifts_non_deductible, gifts_deductible, meals_non_deductible, meals_deductible, home_office_non_deductible, home_office_deductible, other_limited_non_deductible, other_limited_deductible, car_leasing, car_taxes_and_insurance, other_travel_costs, asset_purchase], example: taxable_income }
         vat_rate_permyriad: { type: integer, format: int32, example: 1900 }
         net_cents: { type: integer, format: int64, example: 10000 }
@@ -6201,6 +6202,7 @@ components:
       type: object
       description: One movement of money. It is never changed; a reversal undoes it.
       properties:
+        payee: { type: string, minLength: 1, maxLength: 500, description: The recipient of the payment. Absent for older expenses., example: Paper Shop }
         id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
         kind: { type: string, enum: [payment, other_income, expense], example: payment }
         receipt_id: { type: string, format: uuid, description: The current receipt of an expense or other income., example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }
@@ -6227,6 +6229,7 @@ components:
       type: object
       description: The part of an expense in one category at one VAT rate. There is one line for each category and rate.
       properties:
+        description: { type: string, minLength: 1, maxLength: 500, description: The purpose of this expense line. If omitted on the first line the booking description is shown., example: Paper }
         category: { type: string, enum: [goods, external_services, staff, rent, double_household, other_property_costs, telecommunication, travel, training, legal_and_tax_advice, equipment_leasing, maintenance, fees_and_insurance, it_costs, work_equipment, waste_disposal, packaging_and_transport, advertising, interest_on_assets, other_interest, vat_payment, other_expenses, gifts_non_deductible, gifts_deductible, meals_non_deductible, meals_deductible, home_office_non_deductible, home_office_deductible, other_limited_non_deductible, other_limited_deductible, car_leasing, car_taxes_and_insurance, other_travel_costs, asset_purchase], example: goods }
         vat_rate_permyriad: { type: integer, format: int32, example: 1900, description: "1900 is 19 %. It depends on the category and the VAT regime." }
         gross_cents: { type: integer, format: int64, minimum: 1, maximum: 1000000000000, example: 11900 }
@@ -6236,6 +6239,7 @@ components:
       type: object
       description: Money paid out, with its receipt.
       properties:
+        payee: { type: string, minLength: 1, maxLength: 500, description: The recipient of the payment. Absent for older expenses., example: Paper Shop }
         description: { type: string, minLength: 1, maxLength: 500, example: Paper }
         payment_date: { type: string, format: date, example: "2026-03-04", description: Not after today in Germany. }
         money_account_id: { type: string, format: uuid, example: "0199f3a2-7c10-7b3e-9d52-3f6a1c2b4d5e" }

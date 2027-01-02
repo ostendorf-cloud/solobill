@@ -199,11 +199,11 @@ func (a *api) RecordExpense(ctx context.Context, req gen.RecordExpenseRequestObj
 	lines := make([]bookkeeping.ExpenseLine, len(b.Lines))
 	for i, l := range b.Lines {
 		lines[i] = bookkeeping.ExpenseLine{
-			Category: string(l.Category), VATRatePermyriad: l.VatRatePermyriad, GrossCents: l.GrossCents, VATCents: l.VatCents,
+			Description: l.Description, Category: string(l.Category), VATRatePermyriad: l.VatRatePermyriad, GrossCents: l.GrossCents, VATCents: l.VatCents,
 		}
 	}
 	v, err := a.books.RecordExpense(ctx, req.BusinessId, userFrom(ctx).ID, bookkeeping.Expense{
-		Description: b.Description, PaymentDate: b.PaymentDate.Time, MoneyAccountID: b.MoneyAccountId,
+		Payee: b.Payee, Description: b.Description, PaymentDate: b.PaymentDate.Time, MoneyAccountID: b.MoneyAccountId,
 		ReceiptID: b.ReceiptId, ServiceFrom: day(b.ServiceDateFrom), ServiceTo: day(b.ServiceDateTo), Lines: lines,
 		BankTransactionID: b.BankTransactionId,
 	})

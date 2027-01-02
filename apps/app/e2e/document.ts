@@ -17,11 +17,32 @@ export function sampleDocument() {
       return `<< /Length ${text.length} >>\nstream\n${text}\nendstream`
     }),
   ]
+  return pdfFile(objects)
+}
+
+export function softwareReceipt() {
+  const text = `BT /F1 20 Tf 40 698 Td (Muster Software GmbH) Tj /F1 12 Tf 290 0 Td (Rechnung MS-4711) Tj
+ -290 -75 Td (Jahreslizenz Editor) Tj 330 0 Td (74,79 EUR) Tj
+ -165 -60 Td (Umsatzsteuer 19 %) Tj 165 0 Td (14,21 EUR) Tj
+ -165 -36 Td (Gesamt) Tj 165 0 Td (89,00 EUR) Tj ET`
+  return pdfFile([
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 540 764] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+  ])
+}
+
+function pdfFile(objects: string[]) {
   let pdf = '%PDF-1.7\n'
-  let index = 'xref\n0 8\n0000000000 65535 f \n'
+  const count = objects.length + 1
+  let index = `xref\n0 ${count}\n0000000000 65535 f \n`
   for (const [i, object] of objects.entries()) {
     index += String(pdf.length).padStart(10, '0') + ' 00000 n \n'
     pdf += `${i + 1} 0 obj\n${object}\nendobj\n`
   }
-  return Buffer.from(pdf + index + `trailer\n<< /Size 8 /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`)
+  return Buffer.from(
+    pdf + index + `trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`,
+  )
 }

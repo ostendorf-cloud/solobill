@@ -418,7 +418,7 @@ func (q *Queries) ExportBankTransactions(ctx context.Context, arg ExportBankTran
 
 const exportBookingLines = `-- name: ExportBookingLines :many
 SELECT id, business_id, booking_id, position, category, vat_rate_permyriad, net_cents, vat_cents, gross_cents,
-    created_at, updated_at
+    created_at, updated_at, description
 FROM booking_lines WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -451,6 +451,7 @@ func (q *Queries) ExportBookingLines(ctx context.Context, arg ExportBookingLines
 			&i.GrossCents,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Description,
 		); err != nil {
 			return nil, err
 		}
@@ -506,7 +507,7 @@ func (q *Queries) ExportBookingReceiptChanges(ctx context.Context, arg ExportBoo
 
 const exportBookings = `-- name: ExportBookings :many
 SELECT id, business_id, kind, document_id, money_account_id, payment_date, service_date_from, service_date_to,
-    gross_cents, line_count, description, reverses_id, created_by, created_at, updated_at, receipt_id
+    gross_cents, line_count, description, reverses_id, created_by, created_at, updated_at, receipt_id, payee
 FROM bookings WHERE business_id = $1 AND id > $2::uuid
 ORDER BY id
 LIMIT $3
@@ -544,6 +545,7 @@ func (q *Queries) ExportBookings(ctx context.Context, arg ExportBookingsParams) 
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ReceiptID,
+			&i.Payee,
 		); err != nil {
 			return nil, err
 		}

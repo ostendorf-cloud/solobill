@@ -84,8 +84,10 @@ async function save() {
         {{ day(booking.service_date_from) }} – {{ day(booking.service_date_to) }}
       </p>
       <ul class="divide-y">
+        <li v-if="expense && booking.payee">{{ t('expenses.payee') }} · {{ booking.payee }}</li>
         <li v-for="line in booking.lines" :key="line.position" class="py-2">
-          {{ expense ? t(`expenseCategory.${line.category}`) : t(`incomeCategory.${line.category}`) }} ·
+          <span v-if="expense && line.description">{{ line.description }} · </span
+          >{{ expense ? t(`expenseCategory.${line.category}`) : t(`incomeCategory.${line.category}`) }} ·
           {{ t('viewer.vat') }} {{ rate(line.vat_rate_permyriad) }} · {{ money(line.vat_cents) }} ·
           {{ money(line.gross_cents) }}
         </li>

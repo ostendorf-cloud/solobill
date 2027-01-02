@@ -101,8 +101,8 @@ func TestAssetsMigrationKeepsTheRowsAndStopsTheWayDown(t *testing.T) {
 			conn := connect(t, database.Owner)
 			rows := func() string {
 				out := older(t, conn)
-				out = append(out, column(t, conn, "SELECT to_jsonb(r)::text FROM bookings r ORDER BY id")...)
-				out = append(out, column(t, conn, "SELECT to_jsonb(r)::text FROM booking_lines r ORDER BY id")...)
+				out = append(out, column(t, conn, "SELECT (to_jsonb(r) - 'payee')::text FROM bookings r ORDER BY id")...)
+				out = append(out, column(t, conn, "SELECT (to_jsonb(r) - 'description')::text FROM booking_lines r ORDER BY id")...)
 				return strings.Join(out, "\n")
 			}
 			before := rows()
