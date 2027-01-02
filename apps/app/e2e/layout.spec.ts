@@ -10,7 +10,7 @@ import { secureApp } from './https.ts'
 import { settingsGroups } from '../app/utils/settings-groups.ts'
 import { apiOrigin, expect, signIn, test } from './fixtures.ts'
 
-const tabs = ['general', 'business', 'accounts', 'members', 'handover', 'mail', 'import', 'data']
+const tabs = ['general', 'business', 'accounts', 'members', 'tokens', 'mail', 'import', 'data']
 
 // The shared check sets the viewport itself, including the phone width.
 test('every page and settings tab fits in both themes', async ({ page, context, request, baseURL }, info) => {
@@ -204,8 +204,8 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
       'settings-import': '#import input[type=file]',
       'settings-data': '#business-export button',
     }
-    if (name === 'settings-handover')
-      return expect(main.locator('#handover li').first()).toContainText('Casecount')
+    if (name === 'settings-tokens')
+      return expect(main.locator('#tokens li').first()).toContainText('Casecount')
     if (fixture[name])
       return expect(url.includes('?tab=') ? main.locator('#' + url.split('?tab=')[1]) : main).toContainText(
         fixture[name],

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Elastic-2.0
 
-import { accountDeletionLabels, type AccountLabels, type AccountDeletionLabels } from '#ui/accounts'
+import {
+  accountConfirmationLabels,
+  accountDeletionLabels,
+  type AccountLabels,
+  type AccountDeletionLabels,
+} from '#ui/accounts'
 
 // What the shared controls can do and Solobill does not offer: sign-up with a password, mail and API
 // keys. The type asks for their texts, but no screen shows them.
@@ -23,6 +28,7 @@ export function useAccountLabels() {
   return computed<AccountLabels & { accountDeletion: AccountDeletionLabels }>(() => ({
     ...off,
     resetRequest: t('signIn.forgot'),
+    confirmation: { ...accountConfirmationLabels[locale.value === 'de-DE' ? 'de-DE' : 'en-US'] },
     accountDeletion: accountDeletionLabels[locale.value === 'de-DE' ? 'de-DE' : 'en-US'],
     confirmEmail: t('account.deletion.confirmEmail'),
     sendMail: t('account.deletion.sendMail'),

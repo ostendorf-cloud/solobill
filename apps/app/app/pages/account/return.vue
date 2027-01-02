@@ -12,11 +12,21 @@ await useAccountLocale()
 const handoff = await takeProviderReturn(useRouter(), $accounts)
 const localePath = useLocalePath()
 useHead({ title: () => t('account.return.title') })
+const resume = handoff?.resume
+if (resume) {
+  const business = saveTokenResume(resume)
+  await navigateTo(
+    business
+      ? { path: localePath('/businesses/' + business + '/settings'), query: { tab: 'tokens' } }
+      : localePath('/'),
+    { replace: true },
+  )
+}
 if (!handoff) await navigateTo(localePath('/'), { replace: true })
 </script>
 
 <template>
   <CustomPageFrame kind="reading">
-    <AccountPanel v-if="handoff" mode="return" :handoff="handoff" />
+    <AccountPanel v-if="handoff && !resume" mode="return" :handoff="handoff" />
   </CustomPageFrame>
 </template>

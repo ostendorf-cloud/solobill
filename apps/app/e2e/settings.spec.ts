@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { secureApp } from './https.ts'
 import { expectVersion } from './version.ts'
 import type { Page } from '@playwright/test'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
@@ -50,8 +51,8 @@ test.describe('settings and roles', () => {
     await expect(name).toHaveValue('Second')
   })
 
-  test('only the creator sees the one-time handover key', async ({ page, request }) => {
-    const scope = 'quote-handover:' + ids.business
+  test('only the creator sees the one-time token', async ({ page, request }) => {
+    const scope = 'business-read:' + ids.business
     const metadata = {
       id: crypto.randomUUID(),
       scope,
@@ -89,30 +90,43 @@ test.describe('settings and roles', () => {
     })
     const path = `/en-US/businesses/${ids.business}/settings?tab=handover`
     await page.goto(path)
-    await expect(page.getByText('No keys yet')).toBeVisible()
+    await expect(page.getByText('No tokens yet')).toBeVisible()
     await expect(page.getByText('Elsewhere')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Create key' }).press('Enter')
-    await page.getByLabel('Key name').fill('Casecount')
+    await page.getByRole('button', { name: 'Create token' }).press('Enter')
+    await page.getByLabel('Name', { exact: true }).fill('Casecount')
     await expectAccessible(page)
-    await page.getByRole('dialog').getByRole('button', { name: 'Create key' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Create token' }).click()
     await expect(page.getByText('demo value')).toBeVisible()
+    await page.mouse.click(1, 1)
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: () => Promise.reject(new Error('denied')) },
+      }),
+    )
+    await page.getByRole('button', { name: 'Copy token' }).click()
+    await expect(page.getByText('Select the token and copy it manually.')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByText('demo value')).toHaveCount(0)
     await page.reload()
     await expect(page.getByText('demo value')).toHaveCount(0)
-    await page.getByRole('button', { name: /Revoke key/ }).click()
+    await page.getByRole('button', { name: /Casecount/ }).click()
+    await page.getByRole('button', { name: 'Revoke', exact: true }).click()
     await expectAccessible(page)
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke key' }).click()
-    await expect(page.getByText('No keys yet')).toBeVisible()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Revoke' }).click()
+    await expect(page.getByText('No tokens yet')).toBeVisible()
     await request.post(`${apiOrigin}/__mock/role?role=read_only`)
     await page.reload()
-    await expect(page.getByRole('link', { name: 'Quote handover' })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'API tokens' })).toHaveCount(0)
   })
 
   test('searches eleven handover keys within the current business', async ({ page }) => {
     const items = Array.from({ length: 12 }, (_, i) => ({
       id: crypto.randomUUID(),
-      scope: 'quote-handover:' + (i === 11 ? crypto.randomUUID() : ids.business),
+      expires_at: i === 0 ? '2024-01-01T10:00:00Z' : undefined,
+      scope:
+        ['quote-handover', 'business-read', 'business-draft', 'business-full'][i % 4] +
+        ':' +
+        (i === 11 ? crypto.randomUUID() : ids.business),
       name: i === 11 ? 'Other business' : 'Office ' + i,
       created_at: '2026-03-01T10:00:00Z',
     }))
@@ -120,9 +134,15 @@ test.describe('settings and roles', () => {
       route.fulfill({ json: { items, next_cursor: '' } }),
     )
     await page.goto(`/en-US/businesses/${ids.business}/settings?tab=handover`)
-    const revoke = page.getByRole('button', { name: /Revoke key/ })
+    const revoke = page.getByRole('button', { name: /Office / })
     await expect(revoke).toHaveCount(11)
-    const search = page.getByLabel('Search keys by name')
+    await expect(revoke.first()).toContainText(
+      'Read customers and create quote drafts · never used · expired',
+    )
+    await expect(revoke.nth(1)).toContainText('Read only')
+    await expect(revoke.nth(2)).toContainText('Read and create drafts')
+    await expect(revoke.nth(3)).toContainText('Full access')
+    const search = page.getByLabel('Search tokens by name')
     await search.fill('office 10')
     await expect(revoke).toHaveCount(1)
     await expect(revoke).toHaveAccessibleName(/Office 10/)
@@ -132,65 +152,99 @@ test.describe('settings and roles', () => {
     await expect(revoke).toHaveCount(1)
     await expect(revoke).toHaveAccessibleName(/Office 10/)
     await search.fill('Other business')
-    await expect(page.getByText('No matching keys.')).toBeVisible()
+    await expect(page.getByText('No matching tokens.')).toBeVisible()
     await expect(revoke).toHaveCount(0)
     await search.clear()
-    await expect(page).toHaveURL(/settings\?tab=handover$/)
+    await expect(page).toHaveURL(/settings\?tab=tokens$/)
     await expect(revoke).toHaveCount(11)
   })
 
-  test.describe('handover proof', () => {
+  test.describe('token confirmation', () => {
     test.use({ allowStatuses: [401, 403, 404] })
-    for (const [locale, create, label, stale, failed] of [
-      ['en-US', 'Create key', 'Key name', 'Your sign-in was too long ago', 'Passkey verification failed'],
-      [
-        'de-DE',
-        'Schlüssel erstellen',
-        'Name des Schlüssels',
-        'Deine Anmeldung ist zu lange her',
-        'Die Bestätigung mit dem Passkey ist fehlgeschlagen',
-      ],
-    ] as const) {
-      test(`retains the key form after failed proof in ${locale}`, async ({ page }) => {
-        let retry = false
-        await page.route('**/v1/accounts/current/api-keys**', (route) => {
-          if (route.request().method() === 'GET')
-            return route.fulfill({ json: { items: [], next_cursor: '' } })
-          if (retry) return route.fulfill({ status: 201, json: { secret: 'demo value' } })
-          return route.fulfill({
-            status: 403,
-            contentType: 'application/problem+json',
-            json: { status: 403, code: 'fresh_authentication_required', detail: 'Forbidden' },
+    for (const method of ['provider', 'passkey', 'password']) {
+      test('confirms with ' + method, async ({ page: original, request, baseURL }) => {
+        async function check(page: Page) {
+          if (method === 'provider') {
+            await page.goto('/en-US/sign-in')
+            await page.getByRole('button', { name: 'Sign in with Example ID' }).click()
+            await expect(page.getByRole('heading', { name: 'Your businesses' })).toBeVisible()
+          }
+
+          await request.post(
+            apiOrigin + '/__mock/account?password' + (method === 'passkey' ? '&passkey&totp' : ''),
+          )
+          let successes = 0
+          let attempts = 0
+          let expiry = ''
+          await page.route('**/v1/accounts/current/api-keys**', (route) => {
+            const req = route.request()
+            if (req.method() === 'GET') return route.fulfill({ json: { items: [], next_cursor: '' } })
+            const body = req.postDataJSON()
+            attempts++
+            expect(body.name).toBe('Monthly')
+            expect(body.scope).toBe('business-draft:' + ids.business)
+            expiry ||= body.expires_at
+            expect(body.expires_at).toBeTruthy()
+            expect(body.expires_at).toBe(expiry)
+            if (!body.challenge && !body.current_password)
+              return route.fulfill({
+                status: 403,
+                contentType: 'application/problem+json',
+                json: { status: 403, detail: 'Forbidden', code: 'fresh_authentication_required' },
+              })
+            if (method === 'passkey' && !body.totp_code)
+              return route.fulfill({
+                status: 401,
+                contentType: 'application/problem+json',
+                json: { status: 401, detail: 'Unauthorized', code: 'unauthorized' },
+              })
+            successes++
+            return route.fulfill({ status: 201, json: { secret: 'demo value' } })
           })
-        })
-        await page.route('**/credential-changes/passkeys/begin', (route) =>
-          route.fulfill({
-            status: 403,
-            contentType: 'application/problem+json',
-            json: { status: 403, code: 'forbidden', detail: 'Forbidden' },
-          }),
-        )
-        await page.goto(`/${locale}/businesses/${ids.business}/settings?tab=handover`)
-        await page.getByRole('button', { name: create }).click()
-        const dialog = page.getByRole('dialog')
-        const input = dialog.getByLabel(label)
-        await input.fill('Office')
-        const submit = dialog.getByRole('button', { name: create })
-        await submit.click()
-        await expect(dialog.getByRole('alert')).toContainText(stale)
-        await expect(input).toHaveValue('Office')
-        await dialog.getByRole('combobox').selectOption('passkey')
-        await submit.click()
-        await expect(dialog.getByRole('alert')).toContainText(failed)
-        await expect(input).toHaveValue('Office')
-        await dialog.getByRole('combobox').selectOption('recent')
-        retry = true
-        await submit.click()
-        await expect(page.getByText('demo value')).toBeVisible()
+          await page.addInitScript(() => {
+            Object.defineProperty(navigator.credentials, 'get', {
+              value: async () =>
+                Object.create(PublicKeyCredential.prototype, { toJSON: { value: () => ({ id: 'AQID' }) } }),
+            })
+          })
+          await page.goto('/en-US/businesses/' + ids.business + '/settings?tab=tokens')
+          await page.getByRole('button', { name: 'Create token' }).click()
+          const form = page.getByRole('dialog').first()
+          await form.getByLabel('Name', { exact: true }).fill('Monthly')
+          await form.getByText('Read and create drafts').click()
+          await form.getByRole('combobox').selectOption('30')
+          const submit = form.getByRole('button', { name: 'Create token' })
+          await submit.click()
+          const confirm = page.getByRole('dialog').last()
+          await expect(confirm.getByText('Sign in with Example ID')).toBeVisible()
+          await expect(confirm.getByText('Confirm with passkey')).toHaveCount(method === 'passkey' ? 1 : 0)
+          if (method === 'password') {
+            await page.keyboard.press('Escape')
+            await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Monthly')
+            await submit.click()
+            await confirm.getByText('Confirm with password').click()
+            const password = confirm.getByLabel('Current password')
+            await password.fill('correct horse battery')
+            await password.press('Enter')
+          } else if (method === 'passkey') {
+            await confirm.getByText('Confirm with passkey').click()
+            const code = confirm.getByLabel('Code from the authenticator app')
+            await code.fill('123456')
+            await code.press('Enter')
+          } else await confirm.getByText('Sign in with Example ID').click()
+          await expect(page.getByText('demo value')).toBeVisible()
+          expect(page.url()).not.toContain('demo')
+          expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain('demo value')
+          await page.reload()
+          await expect(page.getByText('No tokens yet')).toBeVisible()
+          expect(successes).toBe(1)
+          expect(attempts).toBe(method === 'provider' ? 2 : 3)
+        }
+        if (method === 'provider') await secureApp(baseURL!, check)
+        else await check(original)
       })
     }
   })
-
   for (const configured of [false, true]) {
     const scenario = configured ? 'through refusal and retry' : 'until first setup finishes'
     test('an explicit relay change keeps its password ' + scenario, async ({ page }) => {

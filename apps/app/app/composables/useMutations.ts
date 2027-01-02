@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Elastic-2.0
 
+import { useIdentityConfirmation, type ProviderResume } from '#ui/accounts'
+import { createApiClient } from '@solobill/api-client'
 import { useQueryCache } from '@pinia/colada'
 import type {
   AssetDetail,
@@ -732,43 +734,45 @@ export function useMutations() {
 }
 
 /** Keep the grant in the open dialog only. Refresh metadata independently of the one-time response. */
-export function useKeyMutations(businessId: string) {
+export function useKeyMutations(businessId: string, resume?: ProviderResume) {
   const { $api, $accounts } = useNuxtApp()
   const cache = useQueryCache()
   const controller = new AbortController()
   onScopeDispose(() => controller.abort())
   const header = { Origin: location.origin }
-  const refresh = () => cache.invalidateQueries({ key: ['handover', businessId] })
-  async function grant(name: string, expiry: string, method: string, otp: string) {
-    const input: Schemas['APIKeyInput'] = { name, scope: 'quote-handover:' + businessId }
-    if (expiry) input.expires_at = new Date(expiry).toISOString()
-    if (method === 'passkey') {
-      const { operations } = await import('#ui/accounts/operations')
-      try {
-        const proof = await operations($accounts, controller.signal).verify(
-          { action: 'create_api_key', proof: 'create_api_key' },
-          undefined,
-        )
-        if (!proof.challenge) throw new Error('Missing passkey proof')
-        input.challenge = proof.challenge
-      } catch (cause) {
-        throw new PasskeyProofError('Passkey verification failed', { cause })
-      }
-      if (otp) input.totp_code = otp
+  const refresh = () => cache.invalidateQueries({ key: ['tokens', businessId] })
+  const { state, run } = useIdentityConfirmation($accounts, { operation: 'create_api_key', resume })
+  // The server can request an authenticator code with a 401 while the session is still valid.
+  const client = createApiClient({ csrfCookie: $accounts.csrfCookie })
+  async function grant(name: string, right: string, expiry: string) {
+    try {
+      const result = await run(
+        async (proof) =>
+          body(
+            await client.POST('/v1/accounts/current/api-keys', {
+              params: { header },
+              signal: controller.signal,
+              body: {
+                name,
+                scope: 'business-' + right + ':' + businessId,
+                ...(expiry ? { expires_at: expiry } : {}),
+                ...proof,
+              },
+            }),
+          ),
+        { input: { business: businessId, name, right, expiry } },
+      )
+      void refresh()
+      return result.secret
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'canceled') return ''
+      if (error instanceof Error && 'status' in error && error.status === 401) await $api.GET('/v1/me')
+      throw error
     }
-    const result = body(
-      await $api.POST('/v1/accounts/current/api-keys', {
-        params: { header },
-        body: input,
-        signal: controller.signal,
-      }),
-    )
-    void refresh()
-    return result.secret
   }
   async function revoke(id: string) {
     await $api.DELETE('/v1/accounts/current/api-keys/{id}', { params: { path: { id }, header } })
     await refresh()
   }
-  return { grant, revoke }
+  return { state, grant, revoke }
 }

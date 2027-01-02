@@ -4,6 +4,16 @@ import type { Page } from '@playwright/test'
 import { apiOrigin, expect, expectAccessible, signIn, test } from './fixtures.ts'
 import { secureApp } from './https.ts'
 
+async function confirmPassword(page: Page, locale: string) {
+  const dialog = page.getByRole('dialog').last()
+  await dialog
+    .getByRole('button', { name: locale === 'en-US' ? 'Confirm with password' : 'Mit Passwort bestätigen' })
+    .click()
+  const password = dialog.locator('input[type=password]')
+  await password.fill('correct horse battery')
+  await password.press('Enter')
+}
+
 const texts = {
   'en-US': {
     signIn: /^Sign in with Example ID$/,
@@ -209,9 +219,18 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       const dialog = page.getByRole('dialog').last()
       const password = dialog.getByLabel(text.currentPassword, { exact: true })
       await connect.click()
+      await expect(dialog.getByRole('combobox')).toHaveCount(0)
+      await dialog
+        .getByRole('button', {
+          name: locale === 'en-US' ? 'Confirm with password' : 'Mit Passwort bestätigen',
+        })
+        .click()
       await expect(password).toBeVisible()
       await page.keyboard.press('Escape')
-      await page.keyboard.press('Escape')
+      await dialog.getByRole('button', { name: text.close, exact: true }).click()
+      await expect(connect).toBeVisible()
+      await expect(page.locator('[role="dialog"]')).toHaveCount(1)
+      await dialog.getByRole('button', { name: text.close, exact: true }).click()
       await page.getByRole('switch').click()
       await button(page, text.setUp).click()
       await expect(dialog.getByRole('button', { name: text.setUp, exact: true })).toBeVisible()
@@ -219,6 +238,12 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await page.keyboard.press('Escape')
       await button(page, locale === 'en-US' ? 'Linked sign-ins' : 'Verbundene Anmeldungen').click()
       await connect.click()
+      await expect(dialog.getByRole('combobox')).toHaveCount(0)
+      await dialog
+        .getByRole('button', {
+          name: locale === 'en-US' ? 'Confirm with password' : 'Mit Passwort bestätigen',
+        })
+        .click()
       await expect(password).toBeVisible()
       await password.fill('correct horse battery')
       await password.press('Enter')
@@ -299,10 +324,10 @@ for (const locale of ['en-US', 'de-DE'] as const) {
             await page.goto(`/${locale}/account?panel=delete`)
             await button(page, text.remove).click()
             const dialog = page.getByRole('dialog').last()
-            await dialog.locator('input[type=password]').fill('correct horse battery')
             await dialog
               .getByRole('button', { name: locale === 'en-US' ? 'Send link' : 'Link senden' })
               .click()
+            await confirmPassword(page, locale)
             await expect(
               button(page, locale === 'en-US' ? 'Withdraw request' : 'Anfrage zurückziehen'),
             ).toBeVisible()
@@ -342,8 +367,8 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       await page.goto(`/${locale}/account?panel=delete`)
       await button(page, text.remove).click()
       const dialog = page.getByRole('dialog').last()
-      await dialog.locator('input[type=password]').fill('correct horse battery')
       await dialog.getByRole('button', { name: locale === 'en-US' ? 'Send link' : 'Link senden' }).click()
+      await confirmPassword(page, locale)
       const withdraw = button(page, locale === 'en-US' ? 'Withdraw request' : 'Anfrage zurückziehen')
       await expect(withdraw).toBeVisible()
       await page.reload()
@@ -359,8 +384,8 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       const dialog = page.getByRole('dialog').last()
       await dialog.getByRole('checkbox').check()
       await request.post(`${apiOrigin}/__mock/account?changed`)
-      await dialog.locator('input[type=password]').fill('correct horse battery')
       await dialog.getByRole('button', { name: text.remove, exact: true }).click()
+      await confirmPassword(page, locale)
       await expect(dialog.getByText('New Studio')).toBeVisible()
       await expect(dialog.getByRole('checkbox')).not.toBeChecked()
       await expect(dialog.getByRole('status')).toContainText(
@@ -385,14 +410,14 @@ for (const locale of ['en-US', 'de-DE'] as const) {
       const dialog = page.getByRole('dialog').last()
       await expect(dialog.getByText('Example Studio')).toBeVisible()
       await expect(dialog.getByRole('link')).toHaveAttribute('href', /\/v1\/businesses\/.*\/export/)
-      await dialog.locator('input[type=password]').fill('correct horse battery')
       await dialog.getByRole('button', { name: text.remove, exact: true }).click()
+      await confirmPassword(page, locale)
       await expect(dialog.getByRole('status')).toContainText(
         locale === 'en-US' ? 'Confirm that' : 'Bestätige',
       )
       await dialog.getByRole('checkbox').check()
-      await dialog.locator('input[type=password]').fill('correct horse battery')
       await dialog.getByRole('button', { name: text.remove, exact: true }).click()
+      await confirmPassword(page, locale)
       await expect(page).toHaveURL(new RegExp(`/${locale}/sign-in$`))
       await expect(page.getByText(text.done).first()).toBeVisible()
       await page.goto(`/${locale}/`)
@@ -407,7 +432,8 @@ for (const locale of ['en-US', 'de-DE'] as const) {
         await page.goto(`/${locale}/account?panel=delete`)
         await button(page, text.remove).click()
         await request.post(`${apiOrigin}/__mock/account?soleOwner`)
-        await page.getByRole('dialog').getByRole('button', { name: 'Example ID', exact: true }).click()
+        await page.getByRole('dialog').getByRole('button', { name: text.remove, exact: true }).click()
+        await button(page, text.signIn).click()
         await expect(page).toHaveURL(/\/account\/return\/?$/)
         await expect(page.getByText(text.lastOwner, { exact: false })).toBeVisible()
         await button(page, text.close).click()
@@ -447,7 +473,9 @@ for (const locale of ['en-US', 'de-DE'] as const) {
         await page.goto(`/${locale}/account?panel=delete`)
         await button(page, text.remove).click()
         await expect(page.getByRole('dialog').getByLabel(text.otp, { exact: true })).toHaveCount(0)
-        await page.getByRole('dialog').getByRole('button', { name: 'Example ID', exact: true }).click()
+        await page.getByRole('dialog').getByRole('checkbox').check()
+        await page.getByRole('dialog').getByRole('button', { name: text.remove, exact: true }).click()
+        await button(page, text.signIn).click()
         await expect(page).toHaveURL(/\/account\/return\/?$/)
         const checkbox = page.getByRole('dialog').getByRole('checkbox')
         await expect(checkbox).not.toBeChecked()
