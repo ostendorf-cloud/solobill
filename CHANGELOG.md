@@ -1,5 +1,18 @@
 # Changelog
 
+## [v0.9.0](https://github.com/ostendorf-cloud/solobill/compare/v0.8.0...v0.9.0) (2027-01-02)
+
+### Features
+
+- **pdf:** put VAT before unit price and use euro sign in German sums ([#76](https://github.com/ostendorf-cloud/solobill/pull/76))
+- show the live PDF beside invoice and quote drafts ([#74](https://github.com/ostendorf-cloud/solobill/pull/74))
+- book expenses beside the receipt with payee and line purpose ([#73](https://github.com/ostendorf-cloud/solobill/pull/73))
+- add business API tokens with three access levels ([#75](https://github.com/ostendorf-cloud/solobill/pull/75))
+
+### Bug Fixes
+
+- **bank:** limit each comparison to ten seconds ([#71](https://github.com/ostendorf-cloud/solobill/pull/71))
+
 ## [v0.8.0](https://github.com/ostendorf-cloud/solobill/compare/v0.7.0...v0.8.0) (2027-01-01)
 
 ### Features
