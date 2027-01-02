@@ -139,7 +139,7 @@ async function remove() {
   <CustomSettingsCard
     :title="t('tokens.title')"
     :description="t('tokens.description')"
-    class="pb-0 max-sm:[&_[data-slot=card-header]]:grid-cols-1! max-sm:[&_[data-slot=card-action]]:col-start-1 max-sm:[&_[data-slot=card-action]]:row-start-3 max-sm:[&_[data-slot=card-action]]:justify-self-start"
+    class="pb-0 [&_[data-slot=card-header]]:pr-16 max-sm:[&_[data-slot=card-header]]:grid-cols-1! max-sm:[&_[data-slot=card-action]]:col-start-1 max-sm:[&_[data-slot=card-action]]:row-start-3 max-sm:[&_[data-slot=card-action]]:justify-self-start"
   >
     <template #action
       ><UiButton @click="start">{{ t('tokens.create') }}</UiButton></template

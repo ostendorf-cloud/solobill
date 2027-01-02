@@ -78,9 +78,9 @@ function download() {
       <template #members
         ><SettingsMembers v-if="business.data.value" :business="business.data.value"
       /></template>
-      <template #tokens
+      <template #tokens="{ active }"
         ><SettingsTokens
-          v-if="business.data.value?.role === 'owner'"
+          v-if="active && business.data.value?.role === 'owner'"
           :key="businessId"
           :business-name="business.data.value.legal_name"
           :business-id="businessId"

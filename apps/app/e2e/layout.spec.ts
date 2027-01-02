@@ -349,7 +349,15 @@ test('every page and settings tab fits in both themes', async ({ page, context, 
               exact: true,
             })
             .click()
-          await p.getByRole('dialog').getByRole('button', { name: 'Example ID', exact: true }).click()
+          await p.getByRole('dialog').getByRole('checkbox').check()
+          await p
+            .getByRole('dialog')
+            .getByRole('button', {
+              name: locale === 'en-US' ? 'Delete account' : 'Konto löschen',
+              exact: true,
+            })
+            .click()
+          await provider.click()
           await expect(p.getByRole('dialog').getByRole('checkbox')).toBeVisible()
         }
         await expect(p).toHaveURL(callback)
