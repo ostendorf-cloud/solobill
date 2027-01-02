@@ -52,7 +52,7 @@ test.describe('settings and roles', () => {
   })
 
   test('only the creator sees the one-time token', async ({ page, request }) => {
-    const scope = 'business-read:' + ids.business
+    const scope = 'business-draft:' + ids.business
     const metadata = {
       id: crypto.randomUUID(),
       scope,
@@ -92,7 +92,15 @@ test.describe('settings and roles', () => {
     await page.goto(path)
     await expect(page.getByText('No tokens yet')).toBeVisible()
     await expect(page.getByText('Elsewhere')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Create token' }).press('Enter')
+    const create = page.getByRole('button', { name: 'Create token' })
+    await create.press('Enter')
+    // The panel covers a phone, so only a wide screen has a place beside it.
+    if (page.viewportSize()!.width > 640) {
+      await page.mouse.click(1, 1)
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await create.press('Enter')
+    }
+    await expect(page.getByRole('radio', { name: /Read and create drafts/ })).toBeChecked()
     await page.getByLabel('Name', { exact: true }).fill('Casecount')
     await expectAccessible(page)
     await page.getByRole('dialog').getByRole('button', { name: 'Create token' }).click()
@@ -123,6 +131,7 @@ test.describe('settings and roles', () => {
     const items = Array.from({ length: 12 }, (_, i) => ({
       id: crypto.randomUUID(),
       expires_at: i === 0 ? '2024-01-01T10:00:00Z' : undefined,
+      last_used_at: [undefined, '2027-01-02T23:12:00Z', '2027-01-02T22:59:00Z', '2027-01-01T22:59:00Z'][i],
       scope:
         ['quote-handover', 'business-read', 'business-draft', 'business-full'][i % 4] +
         ':' +
@@ -133,15 +142,17 @@ test.describe('settings and roles', () => {
     await page.route('**/v1/accounts/current/api-keys**', (route) =>
       route.fulfill({ json: { items, next_cursor: '' } }),
     )
+    // In Berlin the third of January has begun.
+    await page.clock.setFixedTime('2027-01-02T23:30:00Z')
     await page.goto(`/en-US/businesses/${ids.business}/settings?tab=handover`)
     const revoke = page.getByRole('button', { name: /Office / })
     await expect(revoke).toHaveCount(11)
     await expect(revoke.first()).toContainText(
       'Read customers and create quote drafts · never used · expired',
     )
-    await expect(revoke.nth(1)).toContainText('Read only')
-    await expect(revoke.nth(2)).toContainText('Read and create drafts')
-    await expect(revoke.nth(3)).toContainText('Full access')
+    await expect(revoke.nth(1)).toContainText('Read only · last used today, 12:12 AM')
+    await expect(revoke.nth(2)).toContainText('Read and create drafts · last used yesterday')
+    await expect(revoke.nth(3)).toContainText('Full access · last used on 01/01/2027')
     const search = page.getByLabel('Search tokens by name')
     await search.fill('office 10')
     await expect(revoke).toHaveCount(1)
@@ -222,6 +233,11 @@ test.describe('settings and roles', () => {
             await page.keyboard.press('Escape')
             await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Monthly')
             await submit.click()
+            await expect(confirm.getByText('Confirm with password')).toBeVisible()
+            await page.mouse.click(1, 1)
+            await expect(page.getByText('Confirm with password')).toHaveCount(0)
+            await expect(form.getByLabel('Name', { exact: true })).toHaveValue('Monthly')
+            await submit.click()
             await confirm.getByText('Confirm with password').click()
             const password = confirm.getByLabel('Current password')
             await password.fill('correct horse battery')
@@ -238,7 +254,7 @@ test.describe('settings and roles', () => {
           await page.reload()
           await expect(page.getByText('No tokens yet')).toBeVisible()
           expect(successes).toBe(1)
-          expect(attempts).toBe(method === 'provider' ? 2 : 3)
+          expect(attempts).toBe({ provider: 2, passkey: 3, password: 4 }[method])
         }
         if (method === 'provider') await secureApp(baseURL!, check)
         else await check(original)

@@ -30,7 +30,7 @@ const labels = computed(() => ({
 const { busy, failure, run } = useAction()
 const open = ref(false)
 const name = ref(resume?.input.name ?? '')
-const right = ref(resume?.input.right ?? 'read')
+const right = ref(resume?.input.right ?? 'draft')
 const period = ref(resume?.input.expiry ? 'custom' : 'none')
 const custom = ref(resume?.input.expiry ? localDay(new Date(resume.input.expiry)) : '')
 const secret = ref('')
@@ -94,7 +94,7 @@ function showDetails(key: Schemas['APIKey']) {
 }
 function start() {
   name.value = ''
-  right.value = 'read'
+  right.value = 'draft'
   period.value = 'none'
   custom.value = ''
   failure.value = null
@@ -139,7 +139,7 @@ async function remove() {
   <CustomSettingsCard
     :title="t('tokens.title')"
     :description="t('tokens.description')"
-    class="pb-0 [&_[data-slot=card-header]]:pr-16 max-sm:[&_[data-slot=card-header]]:grid-cols-1! max-sm:[&_[data-slot=card-action]]:col-start-1 max-sm:[&_[data-slot=card-action]]:row-start-3 max-sm:[&_[data-slot=card-action]]:justify-self-start"
+    class="[&_[data-slot=card-header]]:pr-16 max-sm:[&_[data-slot=card-header]]:grid-cols-1! max-sm:[&_[data-slot=card-action]]:col-start-1 max-sm:[&_[data-slot=card-action]]:row-start-3 max-sm:[&_[data-slot=card-action]]:justify-self-start"
   >
     <template #action
       ><UiButton @click="start">{{ t('tokens.create') }}</UiButton></template
@@ -153,7 +153,7 @@ async function remove() {
     >
       <TextField v-if="items.length > 10" v-model="search" type="search" :label="t('tokens.search')" />
       <p v-if="!visibleKeys.length" role="status">{{ t('tokens.noMatch') }}</p>
-      <ul v-else class="-mx-5 divide-y border-t">
+      <ul v-else class="-mx-5 -mb-5 divide-y border-t [&>li:last-child>button]:rounded-b-xl">
         <li v-for="key in visibleKeys" :key="key.id">
           <button
             class="flex w-full items-center gap-3.5 px-5 py-3.5 text-left hover:bg-muted"
@@ -205,8 +205,8 @@ async function remove() {
   <UiSheet :open="open" @update:open="!$event && close()">
     <CustomSheetContent
       :close-label="t('dialog.close')"
-      class="w-full overflow-y-auto bg-card p-6 text-card-foreground sm:max-w-[520px]"
-      @interact-outside.prevent
+      class="w-full overflow-y-auto bg-card p-6 text-card-foreground motion-reduce:animate-none! motion-reduce:transition-none sm:max-w-[520px]"
+      @interact-outside="secret && $event.preventDefault()"
     >
       <UiSheetHeader class="p-0 pr-10"
         ><UiSheetTitle class="text-lg">{{ secret ? t('tokens.copy') : t('tokens.create') }}</UiSheetTitle>
