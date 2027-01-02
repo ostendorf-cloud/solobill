@@ -74,3 +74,17 @@ html.dark {
 .bg-mark-indigo {
   --mark-foreground: var(--mark-indigo-foreground);
 }
+
+/* The fields of a page that stands beside its document: quiet labels, and no fill in the dark theme.
+   The layer keeps the hover color of a select, which the library sets there too. */
+@layer utilities {
+  .editor-fields [data-invalid='false'] > label {
+    color: var(--muted-foreground);
+  }
+  .dark .editor-fields input,
+  .dark .editor-fields select,
+  .dark .editor-fields textarea,
+  .dark .editor-fields [data-slot='input-group'] {
+    background-color: transparent;
+  }
+}

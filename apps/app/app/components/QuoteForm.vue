@@ -37,7 +37,7 @@ const deleting = ref(false)
 </script>
 
 <template>
-  <form id="draft-form" ref="formElement" novalidate @submit.prevent="form.save">
+  <form id="draft-form" ref="formElement" class="editor-fields" novalidate @submit.prevent="form.save">
     <DraftActions
       v-model:leaving="form.leaving"
       v-model:deleting="deleting"

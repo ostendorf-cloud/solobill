@@ -393,7 +393,7 @@ async function submit() {
     id="expense"
     ref="form"
     novalidate
-    class="flex min-w-0 flex-col gap-4 [&_[data-invalid=false]>label]:text-muted-foreground dark:[&_[data-slot=input-group]]:bg-transparent dark:[&_input]:bg-transparent dark:[&_select]:bg-transparent"
+    class="editor-fields flex min-w-0 flex-col gap-4"
     @submit.prevent="submit"
   >
     <p v-if="fills" class="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm">

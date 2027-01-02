@@ -436,3 +436,44 @@ test('preview hints separate invalid values and focus the add line button', asyn
   await hints.getByRole('button', { name: 'Lines', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Add line', exact: true })).toBeFocused()
 })
+
+test('the fields look the same as on the expense page', async ({ page, context, request }) => {
+  const ids = await (await request.post(`${apiOrigin}/__mock/demo`)).json()
+  await signIn(context)
+  const look = (field: HTMLElement) => {
+    const { backgroundColor, borderTopColor } = getComputedStyle(field)
+    return { backgroundColor, borderTopColor }
+  }
+  const looks = async (path: string, text: string, choice: string) => {
+    await page.goto(`/en-US/businesses/${ids.business}/${path}`)
+    const select = page.getByRole('combobox', { name: choice, exact: true })
+    await expect(select).toBeVisible()
+    const result = []
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+      await expect(page.locator('html')).toHaveClass(colorScheme === 'dark' ? /dark/ : /^((?!dark).)*$/)
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      result.push({
+        text: await page.getByRole('textbox', { name: text, exact: true }).evaluate(look),
+        select: await select.evaluate(look),
+        amount: await page.locator('[data-slot=input-group]').first().evaluate(look),
+        label: await page
+          .locator('label', { hasText: choice })
+          .first()
+          .evaluate((label) => getComputedStyle(label).color),
+      })
+    }
+    return result
+  }
+  const expense = await looks(`expenses/new?receipt=${ids.plain}`, 'Paid to', 'Category')
+  for (const theme of expense) {
+    for (const field of [theme.text, theme.select, theme.amount]) {
+      expect(field.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    }
+  }
+  expect(await looks('invoices/new', 'Subject', 'Customer')).toEqual(expense)
+  expect(await looks('quotes/new', 'Subject', 'Customer')).toEqual(expense)
+  // A text of several lines has no counterpart on the expense page.
+  const description = page.getByRole('textbox', { name: 'Description' })
+  expect((await description.evaluate(look)).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+})
