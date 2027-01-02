@@ -5,11 +5,24 @@ import type { TaxCase, Totals, VatRegime } from '@solobill/api-client'
 // The amounts the API computed for a document. Beside a form the list is plain: it needs no box and
 // names the base of the VAT only when that is not the net amount above it.
 const props = withDefaults(
-  defineProps<{ totals: Totals; regime: VatRegime; taxCase?: TaxCase; plain?: boolean }>(),
+  defineProps<{
+    totals: Totals
+    regime: VatRegime
+    taxCase?: TaxCase
+    plain?: boolean
+    /** The form has changed since: the amounts are muted. */
+    stale?: boolean
+    /** No newer amounts are on their way: the total says so. */
+    outdated?: boolean
+  }>(),
   { taxCase: 'domestic' },
 )
 const { t } = useI18n()
 const { money, rate } = useFormat()
+const grossLabel = computed(() => {
+  if (!props.plain) return t('totals.gross')
+  return props.outdated ? t('draft.grossOutdated') : t('draft.gross')
+})
 const oneBase = computed(() => props.plain && props.totals.vat.length === 1)
 </script>
 
@@ -35,10 +48,10 @@ const oneBase = computed(() => props.plain && props.totals.vat.length === 1)
         <dd class="text-right">{{ money(entry.vat_cents) }}</dd>
       </template>
     </template>
-    <dt class="font-semibold text-foreground" :class="{ 'border-t pt-1': !plain }">
-      {{ plain ? t('draft.gross') : t('totals.gross') }}
+    <dt class="font-semibold" :class="{ 'border-t pt-1': !plain, 'text-foreground': !stale }">
+      {{ grossLabel }}
     </dt>
-    <dd class="text-right font-semibold text-foreground" :class="{ 'border-t pt-1': !plain }">
+    <dd class="text-right font-semibold" :class="{ 'border-t pt-1': !plain, 'text-foreground': !stale }">
       {{ money(totals.gross_cents) }}
     </dd>
   </dl>

@@ -1909,10 +1909,10 @@
     "more": "Weitere Angaben",
     "download": "PDF herunterladen",
     "totalsLater": "Die Summen erscheinen mit der Vorschau.",
-    "totalsStale": "Diese Summen sind von vor deiner letzten Änderung.",
     "price": "Preis",
     "net": "Netto",
     "gross": "Gesamt",
+    "grossOutdated": "Gesamt (nicht aktuell)",
     "unit": {
       "piece": "Stück",
       "hour": "Std.",

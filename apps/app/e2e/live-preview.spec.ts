@@ -122,6 +122,82 @@ test('only the newest input reaches the page', async ({ page, context, request }
 test.describe('trouble', () => {
   test.use({ allowStatuses: [401, 400, 429, 503] })
 
+  test('the field a person types in keeps its place', async ({ page, context, request }) => {
+    await open(page, context, request)
+    await complete(page)
+    await page.getByRole('button', { name: 'Introduction, closing text and discount' }).click()
+    const field = page.getByLabel('Introduction', { exact: true })
+    const totals = page.getByRole('region', { name: 'Totals' })
+    let gate = Promise.withResolvers<null>()
+    let refusal: Parameters<import('@playwright/test').Route['fulfill']>[0]
+    await page.route('**/invoices/preview', async (route) => {
+      await gate.promise
+      await (refusal ? route.fulfill(refusal) : route.fallback()).catch(() => {})
+    })
+    await field.click()
+    const place = async () => (await field.boundingBox())!.y
+    const before = await place()
+
+    for (const word of ['Thank', ' you', ' all']) {
+      gate = Promise.withResolvers<null>()
+      await field.pressSequentially(word)
+      await expect(state(page)).toHaveText('Updating')
+      expect(await place()).toBe(before)
+      gate.resolve(null)
+      await expect(state(page)).toHaveText(live)
+      expect(await place()).toBe(before)
+    }
+    await expect(totals).not.toContainText('not current')
+
+    // The same while the API refuses, asks to wait or is out of order.
+    for (const [status, code, headers] of [
+      [400, 'validation_failed', {}],
+      [429, 'rate_limited', { 'Retry-After': '60' }],
+      [503, 'unavailable', {}],
+    ] as const) {
+      gate = Promise.withResolvers<null>()
+      refusal = { status, headers, json: { title: code, status, code } }
+      await field.pressSequentially('.')
+      await expect(state(page)).toHaveText('Updating')
+      expect(await place()).toBe(before)
+      gate.resolve(null)
+      await expect(state(page)).toHaveText('From before your last change')
+      await expect(totals).toContainText('Total (not current)')
+      expect(await place()).toBe(before)
+    }
+    await expect(field).toBeFocused()
+    await expectAccessible(page)
+  })
+
+  test('a screen reader hears that the page falls behind, not every pause', async ({
+    page,
+    context,
+    request,
+  }) => {
+    await open(page, context, request)
+    await complete(page)
+    const heard: string[] = []
+    await page.exposeFunction('hear', (text: string) => heard.push(text))
+    await page.getByTestId('preview-announcement').evaluate((element) => {
+      new MutationObserver(() =>
+        (window as unknown as { hear: (text: string) => void }).hear(element.textContent),
+      ).observe(element, { childList: true, characterData: true, subtree: true })
+    })
+    const subject = page.getByLabel('Subject', { exact: true })
+    for (const text of ['One', 'Two']) {
+      const answered = page.waitForResponse('**/invoices/preview')
+      await subject.fill(text)
+      await answered
+      await expect(state(page)).toHaveText(live)
+    }
+    expect(heard).toEqual([])
+    const quantity = page.getByRole('textbox', { name: 'Quantity' })
+    await quantity.fill('')
+    await expect.poll(() => heard).toEqual(['From before your last change'])
+    await quantity.fill('2')
+    await expect.poll(() => heard).toEqual(['From before your last change', live])
+  })
+
   test('preview hints open and focus both discount fields', async ({ page, context, request }) => {
     await open(page, context, request)
     await page.route('**/invoices/preview', (route) =>

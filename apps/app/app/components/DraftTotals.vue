@@ -6,16 +6,21 @@ import type { TaxCase, VatRegime } from '@solobill/api-client'
 const props = defineProps<{ form: DraftControls & { regime: VatRegime | null }; taxCase: TaxCase }>()
 const { t } = useI18n()
 const totals = computed(() => props.form.amounts.totals)
+// Marked inside the list: a line that comes and goes would move the field below it while a person types.
+const outdated = computed(() => props.form.amounts.stale && props.form.live.status !== 'updating')
 </script>
 
 <template>
   <section class="flex flex-col gap-2 border-t pt-4" :aria-label="t('totals.title')">
-    <template v-if="totals && form.regime">
-      <p v-if="form.amounts.stale" class="text-sm">
-        {{ t('draft.totalsStale') }}
-      </p>
-      <TotalsList plain :totals="totals" :regime="form.regime" :tax-case="taxCase" />
-    </template>
+    <TotalsList
+      v-if="totals && form.regime"
+      plain
+      :totals="totals"
+      :regime="form.regime"
+      :tax-case="taxCase"
+      :stale="form.amounts.stale"
+      :outdated="outdated"
+    />
     <p v-else class="text-sm text-muted-foreground">{{ t('draft.totalsLater') }}</p>
   </section>
 </template>

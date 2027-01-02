@@ -1909,10 +1909,10 @@
     "more": "More details",
     "download": "Download PDF",
     "totalsLater": "The totals appear with the preview.",
-    "totalsStale": "These totals are from before your last change.",
     "price": "Price",
     "net": "Net",
     "gross": "Total",
+    "grossOutdated": "Total (not current)",
     "unit": {
       "piece": "Piece",
       "hour": "Hr.",

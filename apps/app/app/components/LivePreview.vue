@@ -46,6 +46,11 @@ const state = computed(() => {
       return shown.value ? t('preview.stale') : t('preview.none')
   }
 })
+// A screen reader hears when the page falls behind and when it is current again, not every pause in typing.
+const announced = ref(state.value)
+watch(state, (text) => {
+  if (props.live.status !== 'updating') announced.value = text
+})
 // At most three, so that the hint stays short.
 const hints = computed(() =>
   props.missing.slice(0, 3).map((field, index, visible) => ({
@@ -86,7 +91,6 @@ const failed = computed(() => props.live.status === 'failed' && props.missing.le
         class="flex items-center gap-2"
         :class="current ? 'text-success' : 'text-muted-foreground'"
         data-testid="preview-state"
-        aria-live="polite"
       >
         <span
           class="size-2 shrink-0 rounded-full"
@@ -95,6 +99,7 @@ const failed = computed(() => props.live.status === 'failed' && props.missing.le
         />
         {{ state }}
       </p>
+      <p class="sr-only" aria-live="polite" data-testid="preview-announcement">{{ announced }}</p>
       <div v-if="shown" class="flex items-center text-muted-foreground tabular-nums">
         <UiButton
           v-if="shown.total > 1"
